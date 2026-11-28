@@ -26,15 +26,16 @@ Sign in with Apple, Google or your email (you get a 6-digit code). AI features r
   privacyPolicyUrl: PRIVACY,
   // Remove the "Known in this build" paragraph once the Paid Apps Agreement is active and Pro can be
   // bought in TestFlight; this note is reused for every build until then.
-  whatToTest: `Thanks for testing build 76! About 10 minutes:
+  whatToTest: `Thanks for testing build 77! About 15 minutes:
 1. Sign up and take the level test, or tap "Find your level" on Learn.
 2. On Learn, open "Your path is ready", accept it, and do today's lesson.
-3. Set your learning goal to travel, work or school, then do an A1 or A2 lesson. Some questions show a "For your work goal" tag (or travel, or school).
-4. Get a few answers wrong on purpose, then look for "Fix before it sticks" on Learn.
-5. Have a practice call with Alphonso, hang up, then call again. He should use what you worked on.
-6. Open Weekly on Learn and claim a finished quest.
+3. Get a few answers wrong on purpose, then look for "Fix before it sticks" on Learn.
+4. Have a practice call with Alphonso, hang up, then call again. He should use what you worked on.
+5. New: rehearse a real conversation. Allow AI features first (Settings). On Learn, tap the "Rehearse" card, pick what is coming up (a job interview, a doctor's appointment, an apartment viewing) and get a three-stage plan.
+6. Tap "Start with Alphonso" and do the warm-up stage. Afterwards, look for notes under "How you spoke".
+7. Back in the plan, open "Your phrases": tap a phrase to hear it, then tap the microphone next to it and say it back.
 
-Known in this build: Alphonso Pro cannot be bought by testers yet, so Hector (the AI voice tutor, a Pro feature) is not available. The level test is in English only for now, even for French and Spanish learners. Android is not out yet. Lessons, review, speaking practice and listening are free to use.
+Known in this build: Alphonso Pro cannot be bought by testers yet, so Hector (the AI voice tutor, a Pro feature) is not available, and you get one free rehearsal. The level test is in English only for now, even for French and Spanish learners. Android is not out yet. Lessons, review, speaking practice and listening are free to use.
 
 Tell us what confused you or broke: send feedback with a screenshot from TestFlight, or write to support@learnwithalphonso.com.`,
 };
