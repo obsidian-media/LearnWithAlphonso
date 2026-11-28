@@ -31,9 +31,9 @@ Sign in with Apple, Google or your email (you get a 6-digit code). AI features r
 2. On Learn, open "Your path is ready", accept it, and do today's lesson.
 3. Get a few answers wrong on purpose, then look for "Fix before it sticks" on Learn.
 4. Have a practice call with Alphonso, hang up, then call again. He should use what you worked on.
-5. New: rehearse a real conversation. On Learn, tap "Rehearse", say what is coming up (a job interview, a doctor's visit, a date), and get a short plan.
-6. In the plan, open "Your phrases": tap a phrase to hear it, then tap "Say it" and say it back.
-7. Do a stage with Alphonso. Afterwards, look at "How you spoke": it counts the answers you took a moment before, with a tip for next time.
+5. New: rehearse a real conversation. Allow AI features first (Settings). On Learn, tap the "Rehearse" card, pick what is coming up (a job interview, a doctor's appointment, an apartment viewing) and get a three-stage plan.
+6. Tap "Start with Alphonso" and do the warm-up stage. Afterwards, look for notes under "How you spoke".
+7. Back in the plan, open "Your phrases": tap a phrase to hear it, then tap the microphone next to it and say it back.
 
 Known in this build: Alphonso Pro cannot be bought by testers yet, so Hector (the AI voice tutor, a Pro feature) is not available, and you get one free rehearsal. The level test is in English only for now, even for French and Spanish learners. Android is not out yet. Lessons, review, speaking practice and listening are free to use.
 
