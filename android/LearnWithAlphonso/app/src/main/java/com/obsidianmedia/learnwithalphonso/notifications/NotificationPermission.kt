@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import com.obsidianmedia.learnwithalphonso.core.logic.NotificationPolicy
 import com.obsidianmedia.learnwithalphonso.core.logic.ReminderPermission
 import kotlinx.coroutines.CompletableDeferred
 
@@ -36,6 +37,20 @@ class NotificationPermission(private val context: Context, private val prefs: Sh
         isGranted() -> ReminderPermission.GRANTED
         isUndetermined() -> ReminderPermission.UNDETERMINED
         else -> ReminderPermission.DENIED
+    }
+
+    /**
+     * The gate the planner and the Settings screen read. Granted only when the permission is held AND the learner has not
+     * switched the app's notifications off in the system settings (on any API level); asked-and-refused is denied; never
+     * asked is not determined.
+     */
+    fun gate(): NotificationPolicy.Permission {
+        return when (status()) {
+            ReminderPermission.UNDETERMINED -> NotificationPolicy.Permission.NOT_DETERMINED
+            ReminderPermission.DENIED -> NotificationPolicy.Permission.DENIED
+            ReminderPermission.GRANTED ->
+                if (androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()) NotificationPolicy.Permission.GRANTED else NotificationPolicy.Permission.DENIED
+        }
     }
 
     fun isUndetermined(): Boolean = !isGranted() && !prefs.getBoolean(ASKED_KEY, false)
