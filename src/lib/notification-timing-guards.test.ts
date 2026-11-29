@@ -73,9 +73,10 @@ describe("Android: no cold notification prompt after a lesson", () => {
     expect(android).toContain("recordNotNow(");
   });
 
-  it("the system permission is requested from exactly two places repo-wide: the scheduler wrapper and the card", () => {
+  it("the system permission is requested from exactly three places repo-wide: the scheduler wrapper and the two cards (lesson complete, and the shared hearts/friends card model)", () => {
     expect(callsIn(walk("ios/LearnWithAlphonso/Sources"), /requestAuthorization\(/)).toEqual([
       "LessonPlayerView.swift",
+      "NotificationAskCard.swift",
       "NotificationScheduler.swift",
     ]);
     const androidFiles = walk("android/LearnWithAlphonso").filter((f) => f.includes("src/main"));
