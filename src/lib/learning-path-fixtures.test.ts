@@ -72,25 +72,29 @@ const scenarios: Record<string, PathData> = {
   // Rehearsals: an active rehearsal adds one pinned item (outside the mix). Next stage, then the event day itself.
   rehearsalStage: {
     ...base,
-    rehearsal: {
-      id: "11111111-1111-4111-8111-111111111111",
-      eventKind: "interview",
-      eventDate: "2026-11-16",
-      nextStage: "conversation",
-      allDone: false,
-      lastRunDay: "2026-11-09",
-    },
+    rehearsals: [
+      {
+        id: "11111111-1111-4111-8111-111111111111",
+        eventKind: "interview",
+        eventDate: "2026-11-16",
+        nextStage: "conversation",
+        allDone: false,
+        lastRunDay: "2026-11-09",
+      },
+    ],
   },
   rehearsalEventDay: {
     ...base,
-    rehearsal: {
-      id: "11111111-1111-4111-8111-111111111111",
-      eventKind: "interview",
-      eventDate: "2026-11-11",
-      nextStage: "hard_moments",
-      allDone: false,
-      lastRunDay: "2026-11-09",
-    },
+    rehearsals: [
+      {
+        id: "11111111-1111-4111-8111-111111111111",
+        eventKind: "interview",
+        eventDate: "2026-11-11",
+        nextStage: "hard_moments",
+        allDone: false,
+        lastRunDay: "2026-11-09",
+      },
+    ],
   },
   noRestDay: { ...base, profile: { ...base.profile, pathRestDay: "none" } },
   // v2: no saved goal. The path is built from a SUGGESTED one (goal.suggested) and nothing is saved.

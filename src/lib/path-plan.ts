@@ -173,8 +173,11 @@ export type PathInput = {
   goalSuggested?: boolean;
   /** Weak spots (v2). Left out, the path has neither "Fix your weak spots" nor a refresher. */
   weak?: WeakInput;
-  /** The learner's active rehearsal for this course (Rehearsals), or left out. It adds a pinned item, never a mix entry. */
-  rehearsal?: RehearsalPathInput;
+  /**
+   * The learner's active rehearsals for this course (Rehearsals), already in THE order (nearest event first; see
+   * sortActives), or left out. The FIRST one adds the pinned item, never a mix entry; the others only count in `pinnedMore`.
+   */
+  rehearsals?: RehearsalPathInput[];
 };
 
 /** What the engine needs of an active rehearsal. Every day here is the learner's own calendar day. */
@@ -273,8 +276,14 @@ export type LearningPath = {
   /** "Fix before it sticks": weak-spot items kept apart from Today's plan. Null when there is nothing to fix, or switched off. */
   fix: FixCard | null;
   fixOff: boolean;
-  /** Rehearsal items for today: at most one, outside the mix (empty without an active rehearsal). */
+  /** Rehearsal items for today: at most one, outside the mix (empty without an active rehearsal). Always the FIRST rehearsal's. */
   pinned: PinnedItem[];
+  /**
+   * How many OTHER active rehearsals there are besides the first ("+N more"). Present only when above 0, so a path with at
+   * most one rehearsal is exactly what it was before several-at-once; old builds ignore it. It counts even when the
+   * first rehearsal has nothing pinned today.
+   */
+  pinnedMore?: number;
   status: GoalStatus;
   /** The status in words, and one sentence under it (the goal planner's numbers, never a new calculation). */
   statusLine: string;
@@ -676,6 +685,14 @@ export function rehearsalPinned(
   ];
 }
 
+/** `{ pinnedMore: n }` for n other active rehearsals, or nothing for none (the field is absent, not 0). */
+export function pinnedMoreOf(rehearsals: readonly RehearsalPathInput[] | undefined): {
+  pinnedMore?: number;
+} {
+  const more = (rehearsals?.length ?? 0) - 1;
+  return more > 0 ? { pinnedMore: more } : {};
+}
+
 // ---------------------------------------------------------------- the engine
 
 export function planPath(input: PathInput): LearningPath {
@@ -815,7 +832,9 @@ export function planPath(input: PathInput): LearningPath {
     goal: { suggested: input.goalSuggested === true, built: builtFrom(input) },
     fix: fixCard(fixItems),
     fixOff: input.prefs.fixOff === true,
-    pinned: rehearsalPinned(input.rehearsal, today, restDay),
+    // The nearest event only: the pinned item never falls through to the second rehearsal when the first has nothing today.
+    pinned: rehearsalPinned(input.rehearsals?.[0], today, restDay),
+    ...pinnedMoreOf(input.rehearsals),
     status,
     statusLine: STATUS_LINE[status],
     statusDetail: statusDetail(input.goalPlan),

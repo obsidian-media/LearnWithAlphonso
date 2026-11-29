@@ -59,7 +59,7 @@ const rehearsal = (over: Row = {}): Row => ({
 });
 
 const pathFor = async (tables: Record<string, Row[]>, closes: Record<string, unknown>[] = []) =>
-  (await loadPathData(fakeAdmin(tables, closes), "u1", "en", NOW)).rehearsal;
+  (await loadPathData(fakeAdmin(tables, closes), "u1", "en", NOW)).rehearsals;
 
 beforeEach(() => {
   vi.stubEnv("REHEARSALS_ENABLED", "true");
@@ -74,7 +74,24 @@ afterEach(() => {
 describe("the path's pinned rehearsal", () => {
   it("is there for an account that has an active rehearsal and is not switched off", async () => {
     const pinned = await pathFor({ rehearsals: [rehearsal()] });
-    expect(pinned).toMatchObject({ eventKind: "interview", eventDate: "2026-11-16" });
+    expect(pinned).toHaveLength(1);
+    expect(pinned?.[0]).toMatchObject({ eventKind: "interview", eventDate: "2026-11-16" });
+  });
+
+  it("lists every active rehearsal nearest event first (undated last), however the rows come back", async () => {
+    const pinned = await pathFor({
+      rehearsals: [
+        rehearsal({ id: "33333333-3333-4333-8333-333333333333", event_date: null }),
+        rehearsal({ id: "22222222-2222-4222-8222-222222222222", event_date: "2026-11-20" }),
+        rehearsal({ id: "11111111-1111-4111-8111-111111111111", event_date: "2026-11-16" }),
+        rehearsal({ id: "44444444-4444-4444-8444-444444444444", status: "done" }),
+      ],
+    });
+    expect(pinned?.map((r) => r.id)).toEqual([
+      "11111111-1111-4111-8111-111111111111",
+      "22222222-2222-4222-8222-222222222222",
+      "33333333-3333-4333-8333-333333333333",
+    ]);
   });
 
   it("is left out for an account switched off, though the rehearsal exists", async () => {

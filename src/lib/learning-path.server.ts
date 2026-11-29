@@ -32,25 +32,30 @@ const fail = (what: string, error: { message: string } | null) => {
 };
 
 /**
- * The active rehearsal for the path's pinned item. Only while Rehearsals is on. It is an extra on the page, so a failed
+ * The active rehearsals for the path's pinned item (the first) and its "+N more" count (the rest). Only while Rehearsals is on. It is an extra on the page, so a failed
  * read leaves it out rather than failing the whole path (the rest of the plan is still right without it).
  */
-async function loadRehearsalForPath(
+async function loadRehearsalsForPath(
   db: SupabaseClient,
   userId: string,
   course: Course,
   timeZone: string | null,
-): Promise<RehearsalPathInput | undefined> {
+): Promise<RehearsalPathInput[] | undefined> {
   // Off for everyone, or off for this account, leaves it out.
   if (!(await rehearsalsEnabledFor(db, userId))) return undefined;
   try {
-    const { closeStaleRehearsals, loadActiveRehearsal, loadRuns } =
+    const { closeStaleRehearsals, loadActiveRehearsals, loadRuns } =
       await import("@/lib/rehearsals.server");
     // One that ran out of time ends first, so the path never pins a rehearsal that is over.
     await closeStaleRehearsals(db, userId, timeZone);
-    const row = await loadActiveRehearsal(db, userId, course);
-    if (!row) return undefined;
-    return rehearsalPathInput(row, await loadRuns(db, userId, row.id), timeZone);
+    // In THE order (nearest event first): the path pins the first and counts the rest.
+    const rows = await loadActiveRehearsals(db, userId, course);
+    if (rows.length === 0) return undefined;
+    return await Promise.all(
+      rows.map(async (row) =>
+        rehearsalPathInput(row, await loadRuns(db, userId, row.id), timeZone),
+      ),
+    );
   } catch {
     return undefined;
   }
@@ -182,7 +187,7 @@ export async function loadPathData(
     course,
     now,
     timeZone,
-    rehearsal: await loadRehearsalForPath(untyped, userId, course, timeZone),
+    rehearsals: await loadRehearsalsForPath(untyped, userId, course, timeZone),
     currentLevel: known && LEVEL_ORDER.includes(known) ? known : "A1",
     goal: saved
       ? {

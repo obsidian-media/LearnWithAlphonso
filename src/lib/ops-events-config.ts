@@ -13,6 +13,7 @@ export const REHEARSAL_USAGE_EVENT_NAMES = [
   "rehearsal_stage_finished",
   "rehearsal_outcome",
   "rehearsal_paywall",
+  "rehearsal_limit_reached",
 ] as const;
 
 export type OpsThreshold = { amberAt: number; redAt: number; alertPerHour: number };
@@ -56,6 +57,7 @@ export const OPS_EVENT_LABELS: Record<string, string> = {
   rehearsal_stage_finished: "Rehearsal stages finished (count)",
   rehearsal_outcome: "Rehearsal outcomes tapped (count)",
   rehearsal_paywall: "Rehearsal paywall shown (count)",
+  rehearsal_limit_reached: "Rehearsal limit reached (count)",
 };
 
 /** A readable label for an event: the table above, else the name with spaces ("some_new_event" to "Some new event"). */
