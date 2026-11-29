@@ -221,7 +221,13 @@ export const SOCIAL_SURFACES: readonly SocialSurface[] = [
  * Functions that mention blocked_users but are not a surface: they create or react to a block itself, not a place
  * where learners meet. The registry test accepts these and nothing else.
  */
-export const BLOCKED_USERS_NON_SURFACES: readonly string[] = ["block_user", "_buddy_on_block"];
+export const BLOCKED_USERS_NON_SURFACES: readonly string[] = [
+  "block_user",
+  "_buddy_on_block",
+  // The push gate: it WITHHOLDS a friends push from or to a blocked or restricted learner (drop 'blocked' or
+  // 'restricted'), so it is a refusal, not a place learners meet. Executed in notification-gate-migration.test.ts.
+  "notification_admit",
+];
 
 /**
  * Surfaces that deliberately do not hide a restricted learner, with the reason (the registry test pins that each

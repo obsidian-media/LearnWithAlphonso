@@ -53,11 +53,14 @@ class RehearsalsFlag(
     private var value = false
     private var readAt: Long? = null
 
-    suspend fun enabled(): Boolean {
+    suspend fun enabled(): Boolean = enabledOrNull() == true
+
+    /** Like [enabled], but null when the switch could not be read (so a caller can tell "off" from "could not tell" and ask again). */
+    suspend fun enabledOrNull(): Boolean? {
         val at = readAt
         if (at != null && now() - at < ttlMs) return value
         val fresh = read()
-        if (fresh == null) { value = false; readAt = null; return false }
+        if (fresh == null) { value = false; readAt = null; return null }
         value = fresh
         readAt = now()
         return fresh

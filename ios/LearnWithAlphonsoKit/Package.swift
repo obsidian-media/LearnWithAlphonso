@@ -47,6 +47,7 @@ let package = Package(
                 .copy("Resources/icon3d-achievements.json"),
                 .copy("Resources/mascot-moments.json"),
                 .copy("Resources/mascot-poses-available.json"),
+                .copy("Resources/notification-copy.json"),
             ]
         ),
         .testTarget(

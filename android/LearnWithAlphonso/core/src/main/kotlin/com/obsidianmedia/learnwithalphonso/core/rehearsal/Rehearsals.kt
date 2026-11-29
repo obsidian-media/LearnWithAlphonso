@@ -2,12 +2,14 @@ package com.obsidianmedia.learnwithalphonso.core.rehearsal
 
 import com.obsidianmedia.learnwithalphonso.core.content.ContentJson
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -126,8 +128,35 @@ data class RehearsalSummary(
     val kind: EventKind get() = EventKind.fromWire(eventKind) ?: EventKind.OTHER
 }
 
+/** How many active rehearsals Pro may hold at once, per course. The server's `maxActivePro` is the number the screens use; this is only the answer of an older server that omits it. */
+const val MAX_ACTIVE_PRO_DEFAULT = 3
+
+/** One active rehearsal with its own progress, next stage and finished runs (the server's `actives` entry). */
+@Serializable
+data class ActiveRehearsal(
+    val rehearsal: Rehearsal,
+    /** Stage wire value to "todo" or "done". */
+    val progress: Map<String, String> = emptyMap(),
+    val nextStage: String? = null,
+    val runs: List<RunMemory> = emptyList(),
+    val hardModeDone: Boolean = false,
+) {
+    val next: Stage? get() = Stage.fromWire(nextStage)
+    fun isDone(stage: Stage): Boolean = progress[stage.wire] == "done"
+    /** Stages done, 0 to 3. */
+    fun doneCount(): Int = Stage.entries.count { isDone(it) }
+}
+
 @Serializable
 data class RehearsalState(
+    /**
+     * Every active rehearsal in this course, in THE server order (event date, undated last, then created, then id). The screens show
+     * it as given and never sort. An older server has no list: its one `active` is built into it.
+     */
+    val actives: List<ActiveRehearsal> = emptyList(),
+    /** How many active rehearsals Pro may hold at once. The one number: no screen hard-codes it. */
+    val maxActivePro: Int = MAX_ACTIVE_PRO_DEFAULT,
+    /** The first of [actives] (kept for builds from before several at once). [focus] swaps this and the next four fields to another entry. */
     val active: Rehearsal? = null,
     /** Stage wire value to "todo" or "done"; null with no active rehearsal. */
     val progress: Map<String, String>? = null,
@@ -139,7 +168,7 @@ data class RehearsalState(
     val freeAvailable: Boolean = false,
     /** The active rehearsal has a finished hard-mode run ("Hard mode done"). An older server omits it: false. */
     val hardModeDone: Boolean = false,
-    /** Hector (Pro): true Pro, false not Pro, null "could not tell" (the run's own start decides). An older server omits it: null. */
+    /** Hector (Pro): true Pro, false not Pro, null "could not tell" (the run's start decides). An older server omits it: null. */
     val hectorAvailable: Boolean? = null,
 ) {
     val next: Stage? get() = Stage.fromWire(nextStage)
@@ -150,6 +179,77 @@ data class RehearsalState(
 
     /** The newest finished run of a stage (the debrief's source), or null. */
     fun latestRun(stage: Stage): RunMemory? = runs.filter { it.stage == stage.wire }.maxByOrNull { it.finishedAt }
+
+    /**
+     * The state as the plan, call and phrasebook of ONE rehearsal read it: [active], progress, next stage, runs and hard mode
+     * are that entry's. A null id means "as the server sent it" (the first). An id that is not (or no longer) in [actives] focuses
+     * NOTHING (no active rehearsal): a plan or call never silently becomes another rehearsal.
+     */
+    fun focus(id: String?): RehearsalState {
+        if (id == null) return this
+        val entry = actives.firstOrNull { it.rehearsal.id == id }
+            ?: return copy(active = null, progress = null, nextStage = null, runs = emptyList(), hardModeDone = false)
+        return copy(active = entry.rehearsal, progress = entry.progress, nextStage = entry.nextStage, runs = entry.runs, hardModeDone = entry.hardModeDone)
+    }
+
+    /** The learner's Pro ended while rehearsals they prepared are still going (4A): they keep working, none can be added. Only a KNOWN free account lapses. */
+    fun proLapsed(pro: ProState): Boolean = pro == ProState.FREE && actives.any { !it.rehearsal.free }
+
+    fun proLapsed(isPro: Boolean): Boolean = proLapsed(ProState.of(known = true, isPro = isPro))
+}
+
+/**
+ * What the phone knows about the learner's Pro. The store answers a moment after launch (and after a purchase), and "not Pro yet"
+ * is not "free": only [FREE] may block, hide or label anything. [UNKNOWN] lets the server's 402 decide.
+ */
+enum class ProState {
+    PRO, FREE, UNKNOWN;
+
+    /** Might be Pro: show what Pro would show, and never lock Hector on a guess. */
+    val maybePro: Boolean get() = this != FREE
+
+    companion object {
+        fun of(known: Boolean, isPro: Boolean): ProState = if (!known) UNKNOWN else if (isPro) PRO else FREE
+    }
+}
+
+/** Which rehearsal a plan or "How did it go?" is about. Decided ONCE when it opens and kept, so a reorder (an Adjust that changes a date) never moves the learner to another rehearsal. */
+object RehearsalSelection {
+    /**
+     * The id to open: [requested] when it is an active rehearsal; the nearest (the first of the server's order) when nothing was
+     * requested; null when [requested] is not active (closed, deleted, stale): the caller goes back to the list, never to another one.
+     */
+    fun resolve(state: RehearsalState?, requested: String?): String? {
+        val actives = state?.actives ?: return null
+        if (requested.isNullOrEmpty()) return actives.firstOrNull()?.rehearsal?.id
+        return requested.takeIf { id -> actives.any { it.rehearsal.id == id } }
+    }
+}
+
+/** Whether the learner may start another rehearsal now, and if not, which sheet says why. The server stays the authority. */
+enum class AddGate {
+    ALLOWED,
+    /** Not Pro and the free rehearsal is used. */
+    FREE_USED,
+    /** Not Pro (a lapsed Pro) and one is already going. */
+    PRO_NEEDED,
+    /** Pro and already at the cap. */
+    CAP;
+
+    companion object {
+        /** [ProState.UNKNOWN] never blocks here: the server's answer to a create (402 or 409) decides. */
+        fun decide(state: RehearsalState, pro: ProState): AddGate = when (pro) {
+            ProState.UNKNOWN -> ALLOWED
+            ProState.PRO -> if (state.actives.size >= state.maxActivePro) CAP else ALLOWED
+            ProState.FREE -> when {
+                !state.freeAvailable -> FREE_USED
+                state.actives.isNotEmpty() -> PRO_NEEDED
+                else -> ALLOWED
+            }
+        }
+
+        fun decide(state: RehearsalState, isPro: Boolean): AddGate = decide(state, ProState.of(known = true, isPro = isPro))
+    }
 }
 
 /** One stage of a quick-start as the server describes it: the wire key and what the stage is for. */
@@ -190,11 +290,18 @@ object RehearsalDecoding {
         if (runCatching { (root["freeAvailable"] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull }.getOrNull() == null) return null
         // The two Hector fields are read the web's way: anything but a real boolean is "unknown" (null) or false, never a failure.
         val lenient = buildJsonObject {
-            root.forEach { (k, v) -> if (k != "hectorAvailable" && k != "hardModeDone") put(k, v) }
+            root.forEach { (k, v) -> if (k != "hectorAvailable" && k != "hardModeDone" && k != "actives" && k != "maxActivePro") put(k, v) }
             put("hardModeDone", (root["hardModeDone"] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull == true)
             put("hectorAvailable", (root["hectorAvailable"] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull)
         }
-        return runCatching { ContentJson.json.decodeFromJsonElement(RehearsalState.serializer(), lenient) }.getOrNull()
+        val base = runCatching { ContentJson.json.decodeFromJsonElement(RehearsalState.serializer(), lenient) }.getOrNull() ?: return null
+        // `actives`: an entry that cannot be read is dropped, never the whole answer. An older server has none: its one `active` is the list.
+        val listed = (root["actives"] as? JsonArray)?.mapNotNull { runCatching { ContentJson.json.decodeFromJsonElement(ActiveRehearsal.serializer(), it) }.getOrNull() }
+        val actives = listed ?: base.active?.let { a ->
+            listOf(ActiveRehearsal(a, base.progress ?: emptyMap(), base.nextStage, base.runs, base.hardModeDone))
+        }.orEmpty()
+        val max = (root["maxActivePro"] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull?.takeIf { it > 0 } ?: MAX_ACTIVE_PRO_DEFAULT
+        return base.copy(actives = actives, maxActivePro = max)
     }
 
     /** `{ rehearsal }` from create, adjust, cancel and outcome. */
@@ -204,25 +311,44 @@ object RehearsalDecoding {
     }.getOrNull()
 
     /** The error code in a refused answer (`{ "error": "paywall" }`), if any. */
-    fun errorCode(text: String): String? = runCatching {
-        ContentJson.json.parseToJsonElement(text).jsonObject["error"]?.jsonPrimitive?.contentOrNull
-    }.getOrNull()
+    fun errorCode(text: String): String? = refusal(text).code
+
+    /** The parts of a refused answer the mapping reads: `error`, `reason` (a 402) and `limit` (a 409 limit_reached). All optional. */
+    data class Refusal(val code: String? = null, val reason: String? = null, val limit: Int? = null)
+
+    fun refusal(text: String): Refusal = runCatching {
+        val o = ContentJson.json.parseToJsonElement(text).jsonObject
+        Refusal(
+            o["error"]?.jsonPrimitive?.contentOrNull,
+            o["reason"]?.jsonPrimitive?.contentOrNull,
+            (o["limit"] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull,
+        )
+    }.getOrDefault(Refusal())
 }
 
 /** What a refused request means to the learner; the screens turn each into words ([RehearsalCopy.errorText]). */
-enum class RehearsalError { PAYWALL, RETRY, BLOCKED_TEXT, ACTIVE_EXISTS, CLOSED, NOT_FOUND, NOT_ENABLED, INVALID, INVALID_PRESET, CONSENT, FAILED;
+enum class RehearsalError { PAYWALL, PRO_NEEDED, LIMIT_REACHED, RETRY, BLOCKED_TEXT, ACTIVE_EXISTS, CLOSED, NOT_FOUND, NOT_ENABLED, INVALID, INVALID_PRESET, CONSENT, FAILED;
 
     companion object {
-        /** The same table as the web's errorOf: the status says most of it, the code tells a few apart. */
-        fun of(status: Int, code: String?): RehearsalError = when (status) {
-            402 -> PAYWALL
+        /**
+         * The same table as the web's errorOf: the status says most of it, the code (and a 402's reason) tells a few apart. A 409
+         * limit_reached with a limit of 1 is a free learner who lost a double-tap race, not the Pro cap: it reads as "already going".
+         */
+        fun of(status: Int, code: String?, reason: String? = null, limit: Int? = null): RehearsalError = when (status) {
+            402 -> if (reason == "pro_needed") PRO_NEEDED else PAYWALL
             503 -> RETRY
-            409 -> if (code == "closed") CLOSED else ACTIVE_EXISTS
+            409 -> when {
+                code == "closed" -> CLOSED
+                code == "limit_reached" && (limit == null || limit > 1) -> LIMIT_REACHED
+                else -> ACTIVE_EXISTS
+            }
             404 -> if (code == "not_enabled") NOT_ENABLED else NOT_FOUND
             403 -> CONSENT
             400 -> when (code) { "blocked_text" -> BLOCKED_TEXT; "invalid_preset" -> INVALID_PRESET; else -> INVALID }
             else -> FAILED
         }
+
+        fun of(status: Int, refusal: RehearsalDecoding.Refusal): RehearsalError = of(status, refusal.code, refusal.reason, refusal.limit)
     }
 }
 
@@ -480,9 +606,12 @@ enum class RehearsalEntry {
     PAYWALL;
 
     companion object {
-        fun decide(state: RehearsalState, isPro: Boolean): RehearsalEntry = when {
+        fun decide(state: RehearsalState, isPro: Boolean): RehearsalEntry = decide(state, ProState.of(known = true, isPro = isPro))
+
+        /** The paywall only for a learner KNOWN to be free; an unknown one gets the intake and the server decides. */
+        fun decide(state: RehearsalState, pro: ProState): RehearsalEntry = when {
             state.active != null -> PLAN
-            isPro || state.freeAvailable -> INTAKE
+            pro.maybePro || state.freeAvailable -> INTAKE
             else -> PAYWALL
         }
     }
@@ -490,8 +619,10 @@ enum class RehearsalEntry {
 
 /** The words of Rehearsals: the web's src/lib/rehearsal-copy.ts and the rules' screen text, word for word. */
 object RehearsalCopy {
-    fun errorText(error: RehearsalError): String = when (error) {
+    fun errorText(error: RehearsalError, maxActive: Int = MAX_ACTIVE_PRO_DEFAULT): String = when (error) {
         RehearsalError.PAYWALL -> "You have used your free rehearsal. More rehearsals are part of Alphonso Pro, and your first one stays here to look back on."
+        RehearsalError.PRO_NEEDED -> "Your Pro ended. Your rehearsals keep going, and you can't add new ones until you have Pro again."
+        RehearsalError.LIMIT_REACHED -> "You have $maxActive rehearsals going. Finish one, or tap \"How did it go?\" on one whose event has passed, to make room."
         RehearsalError.RETRY -> "We could not check your plan just now. Please try again in a moment."
         RehearsalError.BLOCKED_TEXT -> "Some of those words can't be used here. Please rephrase and try again."
         RehearsalError.ACTIVE_EXISTS -> "You already have a rehearsal going for this course."
@@ -608,6 +739,74 @@ object RehearsalCopy {
         val d = LocalDate.parse(date)
         return "${d.dayOfMonth} ${d.month.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ENGLISH)}"
     }
+
+    // ---- several at once (v3): the list, the limit and cap sheets, the Pro-lapse banner, the "+N more" link and the rail chip
+
+    const val LIST_TITLE = "Your rehearsals"
+    const val PAST_TITLE = "Past"
+    const val ADD_ROW = "Add a rehearsal"
+    const val ALL_REHEARSALS = "All rehearsals"
+    const val LAPSE_BANNER = "Your Pro ended. Your rehearsals keep going. You can't add new ones."
+    const val LAPSE_BUTTON = "Get Pro back"
+    const val ACTIVE_TAG = "Active"
+    const val LIMIT_TITLE = "Free limit reached"
+    const val LIMIT_SUBTITLE = "Your free rehearsal is in use"
+    const val LIMIT_BODY = "You have one free rehearsal, with all three stages. To prepare a second event, like a pharmacy visit, you need Pro."
+    const val LIMIT_BULLET_1 = "Several rehearsals at once"
+    const val LIMIT_BULLET_2 = "Rehearse with Hector (AI tutor), including hard mode"
+    const val CAP_BODY = "Finish one, or tap \"How did it go?\" on one whose event has passed, to make room. Your plans stay safe."
+    const val GOT_IT = "Got it"
+
+    /** "2 of 3 rehearsals going": Pro only; a free learner has no counter. */
+    fun counterLine(active: Int, max: Int): String = "$active of $max rehearsals going"
+
+    /** "You have 3 rehearsals going". */
+    fun capTitle(max: Int): String = "You have $max rehearsals going"
+
+    /** "3 of 3 in use": the Add row at the cap. */
+    fun addRowAtCap(active: Int, max: Int): String = "$active of $max in use"
+
+    /** The small link under Learn's pinned item: "+1 more rehearsal", "+2 more rehearsals". */
+    fun moreLink(others: Int): String = "+$others more ${if (others == 1) "rehearsal" else "rehearsals"}"
+
+    /** The link when nothing is pinned today but others are going: "Your rehearsals (2)" (all of them, the first included). */
+    fun standaloneLink(others: Int): String = "$LIST_TITLE (${others + 1})"
+
+    /** The Learn rail card's chip when more than one is going: "2 going". */
+    fun goingChip(active: Int): String? = if (active > 1) "$active going" else null
+
+    /** A list card's date: "Today", "Tomorrow", "Tue 1 Dec · in 5 days", or "No date yet". */
+    fun cardWhen(eventDate: String?, today: LocalDate): String {
+        val days = RehearsalRules.daysToGo(eventDate, today) ?: return "No date yet"
+        val label = dateLabel(eventDate) ?: return "No date yet"
+        return when {
+            days == 0 -> "Today"
+            days == 1 -> "Tomorrow"
+            days > 1 -> "$label · in $days days"
+            else -> label
+        }
+    }
+
+    /** What a screen reader says for a list card: "Job interview, Tue 1 Dec · in 5 days, 1 of 3 stages done". */
+    fun cardSpoken(entry: ActiveRehearsal, today: LocalDate): String =
+        "${entry.rehearsal.kind.label}, ${cardWhen(entry.rehearsal.eventDate, today)}, ${entry.doneCount()} of 3 stages done"
+
+    /** The outcome chip of a Past item: the learner's tap in words, or "Closed" when there was none. */
+    fun pastChip(item: RehearsalSummary): String {
+        val choice = runCatching { (item.outcome as? JsonObject)?.get("choice")?.jsonPrimitive?.contentOrNull }.getOrNull()
+        return when (choice) { "well" -> "Went well"; "ok" -> "OK"; "hard" -> "It was hard"; "moved" -> "Moved"; else -> "Closed" }
+    }
+
+    /** Who plays the partner on a card: the one of the latest run (Hector rehearsals), else Alphonso. Always labelled AI. */
+    fun partnerLine(entry: ActiveRehearsal): String =
+        "${RehearsalPartner.fromWire(entry.runs.lastOrNull()?.persona).displayName} ($AI_LABEL)"
+
+    /** What a screen reader says for a card's "How did it go?" button: which rehearsal it closes. */
+    fun followUpLabel(entry: ActiveRehearsal, today: LocalDate): String =
+        "$FOLLOW_UP_TITLE ${entry.rehearsal.kind.label}, ${cardWhen(entry.rehearsal.eventDate, today)}"
+
+    /** An active rehearsal whose event day has passed: the card offers "How did it go?". */
+    fun isOverdue(eventDate: String?, today: LocalDate): Boolean = (RehearsalRules.daysToGo(eventDate, today) ?: 0) < 0
 
     const val PAYWALL_TITLE = "Rehearsals are part of Pro"
     const val PAYWALL_SUBTITLE = "You have used your free rehearsal"

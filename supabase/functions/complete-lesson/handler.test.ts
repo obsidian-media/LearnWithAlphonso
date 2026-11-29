@@ -1064,6 +1064,63 @@ Deno.test("only friends actually passed get an overtake push", async () => {
   assertEquals(pushes, ["passed"]);
 });
 
+// ---- the notification gate (database switch notification_gate_settings.enabled) ----
+
+/** A friend passed on the leaderboard; the gate's admit answers with `decision`. Returns what the gate was asked and sent. */
+async function overtakeWithGate(
+  switchRow: Row[] | null,
+  decision: "send" | "defer" | "drop" | "throws",
+) {
+  const { db, handler, pushes } = setup();
+  db.tables.friendships = [{ user_id: USER, friend_id: "passed", status: "accepted" }];
+  db.tables.language_progress = [{ user_id: "passed", language: "fr", xp: 1 }];
+  if (switchRow) db.tables.notification_gate_settings = switchRow;
+  const asked: Record<string, unknown>[] = [];
+  const realRpc = db.rpc.bind(db);
+  db.rpc = (name: string, args: Record<string, unknown>) => {
+    if (name !== "notification_reserve") return realRpc(name, args);
+    asked.push(args);
+    if (decision === "throws") return Promise.resolve({ data: null, error: { message: "boom" } });
+    return Promise.resolve({
+      data: [
+        {
+          decision,
+          not_before: decision === "defer" ? "2026-12-03T07:00:00Z" : null,
+          reason: decision === "drop" ? "cap" : null,
+        },
+      ],
+      error: null,
+    });
+  };
+  await handler(post(body(["a", "d"])));
+  return { asked, pushes };
+}
+
+Deno.test("overtake, switch row absent or off: the old call, the gate is never asked", async () => {
+  for (const row of [null, [{ singleton: true, enabled: false }]]) {
+    const { asked, pushes } = await overtakeWithGate(row, "drop");
+    assertEquals(asked, []);
+    assertEquals(pushes, ["passed"]);
+  }
+});
+
+Deno.test(
+  "overtake, switch on: the friend's own gate decides (send sends; drop, defer and a broken gate send nothing)",
+  async () => {
+    const on = [{ singleton: true, enabled: true }];
+    const sent = await overtakeWithGate(on, "send");
+    assertEquals(sent.pushes, ["passed"]);
+    assertEquals(sent.asked.length, 1);
+    assertEquals(sent.asked[0]._user, "passed");
+    assertEquals(sent.asked[0]._type, "overtake");
+    for (const decision of ["drop", "defer", "throws"] as const) {
+      const r = await overtakeWithGate(on, decision);
+      assertEquals(r.pushes, [], decision);
+      assertEquals(r.asked.length, 1, decision);
+    }
+  },
+);
+
 Deno.test("the hourly ceiling is 60", () => {
   assertEquals(HOURLY_COMPLETION_LIMIT, 60);
 });
