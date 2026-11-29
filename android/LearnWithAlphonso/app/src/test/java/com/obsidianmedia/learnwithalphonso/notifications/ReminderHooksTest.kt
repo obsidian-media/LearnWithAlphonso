@@ -26,9 +26,12 @@ class ReminderHooksTest {
         var replaces = 0
         var cancelAlls = 0
         var legacyCalls = 0
-        override suspend fun replace(items: List<ScheduledNotification>) { last = items; replaces++ }
-        override suspend fun cancelAll() { cancelAlls++ }
-        override fun cancelLegacyOnce() { legacyCalls++ }
+        val events = ArrayList<String>()
+        /** When set, [replace] waits here (a plan that is mid-flight). */
+        var replaceGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+        override suspend fun replace(items: List<ScheduledNotification>) { events += "replace"; replaceGate?.await(); last = items; replaces++ }
+        override suspend fun cancelAll() { events += "cancelAll"; last = emptyList(); cancelAlls++ }
+        override fun cancelLegacyOnce() { events += "legacy"; legacyCalls++ }
     }
 
     private class MemoryKv : NotificationKeyValue {
@@ -50,6 +53,7 @@ class ReminderHooksTest {
         val practice: NotificationPracticeCache,
         val hooks: ReminderHooks,
         val reports: MutableList<List<Pair<String, Int>>>,
+        val reportOk: () -> Boolean,
     )
 
     private fun rig(
@@ -58,6 +62,8 @@ class ReminderHooksTest {
         isPro: Boolean = false,
         language: String = "en",
         recap: Boolean = false,
+        reportsLand: () -> Boolean = { true },
+        progressGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null,
     ): Rig {
         val scheduler = FakeScheduler()
         val kv = MemoryKv()
@@ -69,11 +75,11 @@ class ReminderHooksTest {
         val reports = ArrayList<List<Pair<String, Int>>>()
         hooks = ReminderHooks(
             scheduler = scheduler, prefsStore = store, practice = practice,
-            progress = { progress() }, isPro = { isPro }, permission = { permission },
-            report = { reports += it }, scope = CoroutineScope(Dispatchers.Unconfined),
+            progress = { progressGate?.await(); progress() }, isPro = { isPro }, permission = { permission },
+            report = { reports += it; reportsLand() }, scope = CoroutineScope(Dispatchers.Unconfined),
             zone = { paris }, language = { language }, now = { now },
         )
-        return Rig(scheduler, kv, store, practice, hooks, reports)
+        return Rig(scheduler, kv, store, practice, hooks, reports, reportsLand)
     }
 
     @Test
@@ -173,13 +179,44 @@ class ReminderHooksTest {
     fun `hearts at zero for a free learner plan one at the refill, never for Pro`() = runBlocking {
         val refill = Instant.parse("2026-12-02T14:00:00Z").toEpochMilli().toDouble()
         val free = rig(progress = { learner(hearts = 0, refillAt = refill) })
-        free.store.update(NotificationPrefsPatch(hearts = true))
+        // The default is off: a new kind never opts anyone in.
+        assertFalse(free.store.prefs.value.hearts)
         free.hooks.onLaunch()
+        assertTrue(free.scheduler.last!!.none { it.id == "np-hearts" })
+        free.store.update(NotificationPrefsPatch(hearts = true))
         assertTrue(free.scheduler.last!!.any { it.id == "np-hearts" && it.type == "hearts" })
+        // The same learner, same switch, but Pro: nothing. Only the Pro flag differs.
         val pro = rig(progress = { learner(hearts = 0, refillAt = refill) }, isPro = true)
         pro.store.update(NotificationPrefsPatch(hearts = true))
+        assertTrue(pro.store.prefs.value.hearts)
         pro.hooks.onLaunch()
         assertTrue(pro.scheduler.last!!.none { it.id == "np-hearts" })
+    }
+
+    @Test
+    fun `a heart spent mid-lesson plans the refill because the stored progress re-plans`() = runBlocking {
+        val refill = Instant.parse("2026-12-02T14:00:00Z").toEpochMilli().toDouble()
+        var stored = learner(hearts = 1)
+        val r = rig(progress = { stored })
+        r.store.update(NotificationPrefsPatch(hearts = true))
+        r.hooks.onLaunch()
+        assertTrue(r.scheduler.last!!.none { it.id == "np-hearts" })
+        // The lesson spends the last heart and writes the progress; the store's callback calls onProgressUpdated.
+        stored = learner(hearts = 0, refillAt = refill)
+        r.hooks.onProgressUpdated()
+        assertTrue(r.scheduler.last!!.any { it.id == "np-hearts" })
+    }
+
+    @Test
+    fun `a stored update replaces a lesson result that is now older`() {
+        var stored = learner(streak = 5, lastActive = "2026-12-01")
+        val r = rig(progress = { stored })
+        r.hooks.onLessonFinished(learner(streak = 6, lastActive = "2026-12-02"))
+        assertEquals(listOf("np-study-2026-12-03"), r.scheduler.last!!.map { it.id })
+        // Another device's progress arrives through the store: the planner follows the store, not the old result.
+        stored = learner(streak = 5, lastActive = "2026-12-01")
+        r.hooks.onProgressUpdated()
+        assertEquals(listOf("np-study-2026-12-02"), r.scheduler.last!!.map { it.id })
     }
 
     @Test
@@ -215,11 +252,71 @@ class ReminderHooksTest {
     }
 
     @Test
-    fun `the old fixed ids are cancelled on the way in and never planned`() {
+    fun `the old fixed ids are cancelled before the first plan is scheduled`() {
         val r = rig()
         r.hooks.onLaunch()
-        assertTrue(r.scheduler.legacyCalls >= 1)
-        assertEquals(listOf("streak-reminder", "due-review-nudge", "weekly-recap", "weakness-practice-nudge"), NotificationPolicy.LEGACY_IDS)
+        assertEquals(listOf("legacy", "replace"), r.scheduler.events.take(2))
+    }
+
+    @Test
+    fun `a sign-out while a plan is gathering its inputs schedules nothing and cancels everything`() {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val r = rig(progressGate = gate)
+        r.hooks.onLaunch() // suspended reading the progress, holding the plan lock
+        r.hooks.onSignedOut()
+        gate.complete(Unit)
+        assertEquals("the stale plan scheduled nothing", 0, r.scheduler.replaces)
+        assertEquals(1, r.scheduler.cancelAlls)
+        assertEquals(emptyList<ScheduledNotification>(), r.scheduler.last)
+        assertEquals("and reported nothing", 0, r.reports.size)
+    }
+
+    @Test
+    fun `a sign-out while the scheduler is mid-replace cancels after it finishes, so nothing is left behind`() {
+        val r = rig()
+        r.scheduler.replaceGate = kotlinx.coroutines.CompletableDeferred()
+        r.hooks.onLaunch() // inside replace, waiting
+        r.hooks.onSignedOut()
+        assertEquals("the cancel waits for the plan under way", 0, r.scheduler.cancelAlls)
+        r.scheduler.replaceGate!!.complete(Unit)
+        assertEquals(listOf("legacy", "replace", "cancelAll"), r.scheduler.events)
+        assertEquals(emptyList<ScheduledNotification>(), r.scheduler.last)
+    }
+
+    @Test
+    fun `a report that did not land is tried again at the next plan, one that did is not`() = runBlocking {
+        var lands = false
+        val r = rig(reportsLand = { lands })
+        r.hooks.onLaunch()
+        assertEquals(1, r.reports.size)
+        r.hooks.onLaunch()
+        assertEquals("a failure is not recorded as reported", 2, r.reports.size)
+        lands = true
+        r.hooks.onLaunch()
+        assertEquals(3, r.reports.size)
+        r.hooks.onLaunch()
+        assertEquals("a success is", 3, r.reports.size)
+    }
+
+    @Test
+    fun `the report never holds up the next plan`() = runBlocking {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val scheduler = FakeScheduler()
+        val kv = MemoryKv()
+        lateinit var hooks: ReminderHooks
+        val store = NotificationPrefsStore(NotificationPrefsCache(kv).also { it.save(NotificationPrefs(recap = false)) }, { null }) { hooks.replan() }
+        hooks = ReminderHooks(
+            scheduler = scheduler, prefsStore = store, practice = NotificationPracticeCache(kv),
+            progress = { learner() }, isPro = { false }, permission = { NotificationPolicy.Permission.GRANTED },
+            report = { gate.await(); true }, scope = CoroutineScope(Dispatchers.Unconfined),
+            zone = { paris }, language = { "en" }, now = { now },
+        )
+        hooks.onLaunch() // the report is now stuck on the network
+        store.update(NotificationPrefsPatch(streak = false))
+        assertEquals("the toggle re-planned while the report was still waiting", 2, scheduler.replaces)
+        assertTrue(scheduler.last!!.none { it.type == "streak" })
+        gate.complete(Unit)
+        Unit
     }
 
     @Test
@@ -240,6 +337,5 @@ class ReminderHooksTest {
         val a = ReminderWorker.notificationId("np-study-2026-12-02")
         assertEquals(a, ReminderWorker.notificationId("np-study-2026-12-02"))
         assertTrue(a >= 0)
-        assertTrue(NotificationPrefs.DEFAULTS.streak)
     }
 }

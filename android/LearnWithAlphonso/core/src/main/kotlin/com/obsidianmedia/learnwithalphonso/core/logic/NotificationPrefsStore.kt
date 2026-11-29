@@ -44,11 +44,16 @@ class NotificationPrefsStore(
     private val state = MutableStateFlow(cache.load())
     val prefs: StateFlow<NotificationPrefs> get() = state
 
+    /** Bumped by [clear]: a read or write that began under an earlier account must not write anything after it. */
+    @Volatile private var epoch = 0
+
     /** At launch and when Settings opens: send what is still owed, then read the server's row. Offline the phone's copy stands. */
     suspend fun refresh() {
+        val mine = epoch
         state.value = cache.load()
         val r = remote() ?: return
-        val result = NotificationPrefsSync.refresh(cache, r::fetch, r::save)
+        val result = NotificationPrefsSync.refresh(cache, r::fetch, { mine == epoch }, r::save)
+        if (mine != epoch) return
         if (result != state.value) {
             state.value = result
             onChange()
@@ -57,20 +62,23 @@ class NotificationPrefsStore(
 
     /** A switch or the study time changed on this phone. */
     suspend fun update(patch: NotificationPrefsPatch) {
+        val mine = epoch
         val local = cache.load().applying(patch)
         cache.save(local)
         state.value = local
         onChange()
         val r = remote() ?: return
-        val confirmed = NotificationPrefsSync.apply(patch, cache) { owed -> r.save(owed) }
+        val confirmed = NotificationPrefsSync.apply(patch, cache, { mine == epoch }) { owed -> r.save(owed) }
+        if (mine != epoch) return
         if (confirmed != state.value) {
             state.value = confirmed
             onChange()
         }
     }
 
-    /** Sign-out and account deletion: nothing of the previous account's choices carries to the next. */
+    /** Sign-out and account deletion: nothing of the previous account's choices carries to the next, even from a call still in flight. */
     fun clear() {
+        epoch++
         cache.clear()
         state.value = NotificationPrefs.DEFAULTS
     }

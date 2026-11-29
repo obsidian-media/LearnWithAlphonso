@@ -162,63 +162,57 @@ class NotificationPrefsCache(private val store: NotificationKeyValue) {
     }
 }
 
+/** What is still owed after [sent] went through: the keys whose owed value is exactly what was sent are settled. */
+internal fun NotificationPrefsPatch.minus(sent: NotificationPrefsPatch) = NotificationPrefsPatch(
+    streak = if (streak == sent.streak) null else streak,
+    practice = if (practice == sent.practice) null else practice,
+    rehearsal = if (rehearsal == sent.rehearsal) null else rehearsal,
+    hearts = if (hearts == sent.hearts) null else hearts,
+    recap = if (recap == sent.recap) null else recap,
+    friends = if (friends == sent.friends) null else friends,
+    studyMinute = if (studyMinute == sent.studyMinute) null else studyMinute,
+)
+
+/** The server refused this write and will refuse it again (22023, another 4xx): keeping it owed would only retry for ever. A network failure, a 5xx, a timeout, a rate limit or an auth hiccup is not permanent. */
+fun isPermanentRefusal(e: Throwable): Boolean =
+    e is com.obsidianmedia.learnwithalphonso.core.net.ProgressSyncError.Server && e.status in 400..499 && e.status !in RETRYABLE_4XX
+
+private val RETRYABLE_4XX = setOf(401, 403, 408, 425, 429)
+
 /** The write-locally-first rule: a toggle never waits for the network, and a failed write is kept and retried. */
 object NotificationPrefsSync {
     /**
      * A change from the Settings screen. The local copy changes first and is what the planner uses at once; the server
-     * write follows. A failed write leaves the change owed (retried by [refresh]). Returns the local value.
+     * write follows. A write that failed for a reason that may pass (offline, 5xx) stays owed and is retried by [refresh];
+     * one the server refuses for good is dropped. [stillCurrent] is false once the account has gone: nothing is written
+     * to the cache after that. Returns the local value.
      */
     suspend fun apply(
         patch: NotificationPrefsPatch,
         cache: NotificationPrefsCache,
+        stillCurrent: () -> Boolean = { true },
         save: suspend (NotificationPrefsPatch) -> NotificationPrefs,
     ): NotificationPrefs {
         cache.save(cache.load().applying(patch))
         val owed = cache.pending().merged(patch)
         cache.setPending(owed)
-        val confirmed = try {
-            save(owed)
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
-        }
-        // Settled only when nothing newer was changed while the write ran; a newer change stays owed, and the local
-        // value (which already includes it) stays too.
-        if (confirmed != null && cache.pending() == owed) {
-            cache.setPending(NotificationPrefsPatch())
-            cache.save(confirmed)
-        }
+        settle(owed, cache, stillCurrent, save)
         return cache.load()
     }
 
     /**
-     * At launch and sign-in: first send what is still owed, then read. Offline (or on any failure) the cached copy
-     * stands. Returns the preferences the planner should use.
+     * At launch and sign-in: first send what is still owed (a permanent refusal drops it, a transient failure keeps it),
+     * then ALWAYS read the server's row, keeping whatever is still owed on top of it. Offline the cached copy stands.
+     * Returns the preferences the planner should use.
      */
     suspend fun refresh(
         cache: NotificationPrefsCache,
         fetch: suspend () -> NotificationPrefs,
+        stillCurrent: () -> Boolean = { true },
         save: suspend (NotificationPrefsPatch) -> NotificationPrefs,
     ): NotificationPrefs {
         val owed = cache.pending()
-        if (!owed.isEmpty) {
-            val confirmed = try {
-                save(owed)
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                null
-            }
-            if (confirmed != null) {
-                // Only what was sent is settled: a change made while the write ran stays owed.
-                if (cache.pending() == owed) {
-                    cache.setPending(NotificationPrefsPatch())
-                    cache.save(confirmed)
-                }
-            }
-            return cache.load()
-        }
+        if (!owed.isEmpty) settle(owed, cache, stillCurrent, save)
         val row = try {
             fetch()
         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -226,8 +220,30 @@ object NotificationPrefsSync {
         } catch (e: Exception) {
             null
         }
-        if (row != null) cache.save(row)
+        if (row != null && stillCurrent()) cache.save(row.applying(cache.pending()))
         return cache.load()
+    }
+
+    /** Sends [owed] once. Success or a permanent refusal settles those keys; anything else leaves them owed. */
+    private suspend fun settle(
+        owed: NotificationPrefsPatch,
+        cache: NotificationPrefsCache,
+        stillCurrent: () -> Boolean,
+        save: suspend (NotificationPrefsPatch) -> NotificationPrefs,
+    ) {
+        val confirmed = try {
+            save(owed)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (isPermanentRefusal(e) && stillCurrent()) cache.setPending(cache.pending().minus(owed))
+            return
+        }
+        if (!stillCurrent()) return
+        // Only what was sent is settled: a newer change made while the write ran stays owed and stays on top.
+        val remaining = cache.pending().minus(owed)
+        cache.setPending(remaining)
+        cache.save(confirmed.applying(remaining))
     }
 }
 

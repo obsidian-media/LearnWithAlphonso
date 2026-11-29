@@ -5,10 +5,10 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import com.obsidianmedia.learnwithalphonso.AlphonsoApplication
 import androidx.work.CoroutineWorker
 import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
@@ -32,6 +32,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.ZoneId
 import java.util.Locale
@@ -63,6 +65,9 @@ interface NotificationScheduler {
  * The four fixed-id kinds of earlier builds (streak-reminder, due-review-nudge, weekly-recap, weakness-practice-nudge)
  * are cancelled once at the first run of this build and never used again; the streak moves to the study slot, and the
  * due-review and weak-spot nudges are now one "practice ready" notification.
+ *
+ * Plans run one at a time (a lock), so a sign-out's cancel can never be overtaken by a plan that was already under way:
+ * [onSignedOut] bumps an epoch, and a plan that began under an earlier one schedules and reports nothing.
  */
 class ReminderHooks(
     private val scheduler: NotificationScheduler,
@@ -72,8 +77,8 @@ class ReminderHooks(
     private val progress: suspend () -> LessonCompletionProgress?,
     private val isPro: () -> Boolean,
     private val permission: () -> NotificationPolicy.Permission,
-    /** Tells the server how many are planned for today and tomorrow (best effort: a failure is ignored). */
-    private val report: suspend (List<Pair<String, Int>>) -> Unit,
+    /** Tells the server how many are planned for today and tomorrow. True only when it landed; a failure is retried at the next plan. */
+    private val report: suspend (List<Pair<String, Int>>) -> Boolean,
     private val scope: CoroutineScope,
     private val zone: () -> ZoneId = { ZoneId.systemDefault() },
     private val language: () -> String = { NotificationCopy.language(Locale.getDefault().language) },
@@ -82,9 +87,14 @@ class ReminderHooks(
 ) {
     private var running = false
     private var queued = false
-    private var lastReported: List<String> = emptyList()
+    private val lock = Mutex()
 
-    /** Progress handed over by a lesson that just finished: newer than the stored copy until the next launch or resume. */
+    /** Bumped at sign-out: work that began under an earlier epoch is stale and writes nothing. */
+    @Volatile private var epoch = 0
+    private var lastReported: List<String> = emptyList()
+    private var reporting: List<String>? = null
+
+    /** Progress handed over by a lesson that just finished: newer than the stored copy until the store catches up. */
     private var fresher: LessonCompletionProgress? = null
 
     /** Every launch (and resume): plan from the stored progress. */
@@ -93,7 +103,13 @@ class ReminderHooks(
         replan()
     }
 
-    /** A lesson finished: its result is the newest progress there is. */
+    /** The stored progress changed (a sync landed, a lesson spent a heart): it is the newest there is. */
+    fun onProgressUpdated() {
+        fresher = null
+        replan()
+    }
+
+    /** A lesson finished: its result is the newest progress there is until the store catches up. */
     fun onLessonFinished(result: LessonCompletionProgress) {
         fresher = result
         replan()
@@ -113,10 +129,13 @@ class ReminderHooks(
 
     /** Sign-out and account deletion: the previous account's reminders must not fire for whoever signs in next. */
     fun onSignedOut() {
+        epoch++
         fresher = null
         lastReported = emptyList()
+        reporting = null
         practice.clear()
-        scope.launch { scheduler.cancelAll() }
+        // Under the same lock as a plan: a plan already inside the scheduler finishes first, then this cancels it.
+        scope.launch { lock.withLock { scheduler.cancelAll() } }
     }
 
     /** Plans again. Safe to call from anywhere, as often as needed: calls made while a plan is running fold into one more run. */
@@ -144,13 +163,15 @@ class ReminderHooks(
         }
     }
 
-    private suspend fun applyPlan() {
+    private suspend fun applyPlan() = lock.withLock {
+        val mine = epoch
         scheduler.cancelLegacyOnce()
         val known = fresher ?: progress()
+        if (mine != epoch) return@withLock
         if (known == null) {
             // Signed out (or nothing known yet): nothing of ours should be waiting.
             scheduler.replace(emptyList())
-            return
+            return@withLock
         }
         val facts = practice.load()
         val nowMs = now()
@@ -173,7 +194,7 @@ class ReminderHooks(
         val table = copy()
         if (table == null) {
             scheduler.replace(emptyList())
-            return
+            return@withLock
         }
         val lang = language()
         val items = planned.mapNotNull { p ->
@@ -181,19 +202,30 @@ class ReminderHooks(
             val body = table.body(p, lang) ?: return@mapNotNull null
             ScheduledNotification(p.id, p.type.wire, p.fireAtMillis(tz), title, body)
         }
+        if (mine != epoch) return@withLock
         scheduler.replace(items)
-        reportPlan(planned.filter { p -> items.any { it.id == p.id } }, nowMs, tz)
+        reportPlan(planned.filter { p -> items.any { it.id == p.id } }, nowMs, tz, mine)
     }
 
-    /** After a plan: how many are planned for the learner's today and tomorrow, so the server's daily cap counts them. Only when the numbers changed. */
-    private suspend fun reportPlan(scheduled: List<NotificationPolicy.PlannedNotification>, nowMs: Long, tz: ZoneId) {
+    /**
+     * After a plan: how many are planned for the learner's today and tomorrow, so the server's daily cap counts them. Only
+     * when the numbers changed, and never inside the plan loop (the network must not delay the next re-plan). The numbers
+     * count as reported only once the server took them.
+     */
+    private fun reportPlan(scheduled: List<NotificationPolicy.PlannedNotification>, nowMs: Long, tz: ZoneId, mine: Int) {
         val today = localDateString(nowMs, tz)
         val tomorrow = localDateString(nowMs + 86_400_000L, tz)
         val days = listOf(today, tomorrow).map { day -> day to minOf(NotificationPolicy.DAILY_CAP, scheduled.count { it.fireAt.startsWith(day) }) }
         val stamp = days.map { "${it.first}:${it.second}" }
-        if (stamp == lastReported) return
-        lastReported = stamp
-        report(days)
+        if (stamp == lastReported || stamp == reporting) return
+        reporting = stamp
+        scope.launch {
+            try {
+                if (report(days) && mine == epoch) lastReported = stamp
+            } finally {
+                if (reporting == stamp) reporting = null
+            }
+        }
     }
 }
 
@@ -258,61 +290,99 @@ object NotificationChannels {
     }
 }
 
+/** The few WorkManager calls the scheduler needs, so its rules can be tested without a device. */
+interface WorkPort {
+    /** Every tag carried by a job of ours that has not run yet. */
+    suspend fun pendingTags(): Set<String>
+
+    fun enqueue(item: ScheduledNotification, delayMs: Long)
+
+    fun cancelUnique(id: String)
+
+    /** Everything carrying our tag, pending or not. */
+    fun cancelAllOurs()
+}
+
 /**
- * One unique WorkManager job per planned id, all tagged [TAG], so "cancel everything of ours that is not in the plan" is
- * one query. Scheduling an id again replaces the pending job.
+ * One unique job per planned id, all tagged [TAG], so "cancel everything of ours that is not in the plan" is one query.
+ * Scheduling an id again replaces the pending job. The rules live here; [WorkManagerPort] is the real adapter.
  */
-class WorkManagerNotificationScheduler(
-    private val context: Context,
-    private val prefs: SharedPreferences,
+class PortNotificationScheduler(
+    private val port: WorkPort,
+    private val legacyDone: () -> Boolean,
+    private val markLegacyDone: () -> Unit,
     private val now: () -> Long = System::currentTimeMillis,
 ) : NotificationScheduler {
-    private val work get() = WorkManager.getInstance(context)
-
     override suspend fun replace(items: List<ScheduledNotification>) {
         val keep = items.map { it.id }.toSet()
-        for (id in pendingIds()) if (id !in keep) work.cancelUniqueWork(id)
-        for (item in items) {
-            val request = OneTimeWorkRequestBuilder<ReminderWorker>()
-                .setInitialDelay((item.fireAtMillis - now()).coerceAtLeast(0L), TimeUnit.MILLISECONDS)
-                .addTag(TAG)
-                .addTag(item.id)
-                .setInputData(
-                    Data.Builder()
-                        .putString(ReminderWorker.ID, item.id)
-                        .putString(ReminderWorker.TYPE, item.type)
-                        .putString(ReminderWorker.TITLE, item.title)
-                        .putString(ReminderWorker.BODY, item.body)
-                        .putLong(ReminderWorker.FIRE_AT, item.fireAtMillis)
-                        .build(),
-                )
-                .build()
-            work.enqueueUniqueWork(item.id, ExistingWorkPolicy.REPLACE, request)
+        for (tag in port.pendingTags()) {
+            if (tag.startsWith(NotificationPolicy.ID_PREFIX) && tag !in keep) port.cancelUnique(tag)
         }
+        for (item in items) port.enqueue(item, (item.fireAtMillis - now()).coerceAtLeast(0L))
     }
 
-    override suspend fun cancelAll() {
-        work.cancelAllWorkByTag(TAG)
-    }
+    override suspend fun cancelAll() = port.cancelAllOurs()
 
     override fun cancelLegacyOnce() {
-        if (prefs.getBoolean(LEGACY_CANCELLED_KEY, false)) return
-        for (id in NotificationPolicy.LEGACY_IDS) work.cancelUniqueWork(id)
-        prefs.edit().putBoolean(LEGACY_CANCELLED_KEY, true).apply()
-    }
-
-    /** The ids of our jobs that have not run yet (their tag is the id). */
-    private suspend fun pendingIds(): Set<String> = withContext(Dispatchers.IO) {
-        work.getWorkInfosByTag(TAG).get()
-            .filter { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.BLOCKED }
-            .flatMap { it.tags }
-            .filter { it.startsWith(NotificationPolicy.ID_PREFIX) }
-            .toSet()
+        if (legacyDone()) return
+        for (id in NotificationPolicy.LEGACY_IDS) port.cancelUnique(id)
+        markLegacyDone()
     }
 
     companion object {
         const val TAG = "np"
         const val LEGACY_CANCELLED_KEY = "np.legacyIdentifiersCancelled.v1"
+    }
+}
+
+class WorkManagerPort(private val context: Context) : WorkPort {
+    private val work get() = WorkManager.getInstance(context)
+
+    override suspend fun pendingTags(): Set<String> = withContext(Dispatchers.IO) {
+        work.getWorkInfosByTag(PortNotificationScheduler.TAG).get()
+            .filter { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.BLOCKED }
+            .flatMap { it.tags }
+            .toSet()
+    }
+
+    override fun enqueue(item: ScheduledNotification, delayMs: Long) {
+        val request = OneTimeWorkRequestBuilder<ReminderWorker>()
+            .setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
+            .addTag(PortNotificationScheduler.TAG)
+            .addTag(item.id)
+            .setInputData(
+                Data.Builder()
+                    .putString(ReminderWorker.ID, item.id)
+                    .putString(ReminderWorker.TYPE, item.type)
+                    .putString(ReminderWorker.TITLE, item.title)
+                    .putString(ReminderWorker.BODY, item.body)
+                    .putLong(ReminderWorker.FIRE_AT, item.fireAtMillis)
+                    .build(),
+            )
+            .build()
+        work.enqueueUniqueWork(item.id, ExistingWorkPolicy.REPLACE, request)
+    }
+
+    override fun cancelUnique(id: String) {
+        work.cancelUniqueWork(id)
+    }
+
+    override fun cancelAllOurs() {
+        work.cancelAllWorkByTag(PortNotificationScheduler.TAG)
+    }
+}
+
+/** What a job does when it finally runs. WorkManager is inexact and Doze can hold a job for hours. */
+object ReminderDelivery {
+    enum class Decision { POST, DROP_QUIET, DROP_LATE }
+
+    /** A reminder later than this after its time is dropped (except hearts: a heart that is back is still true hours later). */
+    const val MAX_LATE_MS = 3 * 60 * 60 * 1000L
+
+    fun decide(type: String, fireAtMillis: Long, nowMs: Long, zone: ZoneId): Decision = when {
+        NotificationPolicy.inQuietHours(NotificationPolicy.localMinute(nowMs, zone)) -> Decision.DROP_QUIET
+        type != NotificationPolicy.Type.HEARTS.wire && fireAtMillis > 0L && nowMs - fireAtMillis > MAX_LATE_MS -> Decision.DROP_LATE
+        else -> Decision.POST
     }
 }
 
@@ -322,12 +392,13 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val type = inputData.getString(TYPE) ?: return Result.failure()
         val title = inputData.getString(TITLE) ?: return Result.failure()
         val body = inputData.getString(BODY) ?: return Result.failure()
-        val fireAt = inputData.getLong(FIRE_AT, 0L)
-        val nowMs = System.currentTimeMillis()
-        // WorkManager is inexact and Doze can hold a job for hours. A reminder that arrives in quiet hours, or long after
-        // its time, is worse than none: drop it (the next plan makes the next one).
-        if (NotificationPolicy.inQuietHours(NotificationPolicy.localMinute(nowMs, ZoneId.systemDefault()))) return Result.success()
-        if (fireAt > 0L && nowMs - fireAt > MAX_LATE_MS) return Result.success()
+        val decision = ReminderDelivery.decide(type, inputData.getLong(FIRE_AT, 0L), System.currentTimeMillis(), ZoneId.systemDefault())
+        if (decision != ReminderDelivery.Decision.POST) {
+            // A reminder that arrives in quiet hours, or long after its time, is worse than none. Drop it, then plan
+            // again so the next one is scheduled and nothing waits on this one.
+            withContext(Dispatchers.Main) { (applicationContext as? AlphonsoApplication)?.container?.reminders?.replan() }
+            return Result.success()
+        }
         NotificationChannels.post(applicationContext, NotificationChannels.forType(type), notificationId(id), title, body, type)
         return Result.success()
     }
@@ -338,9 +409,6 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         const val TITLE = "title"
         const val BODY = "body"
         const val FIRE_AT = "fireAt"
-
-        /** A reminder later than this after its time is dropped. */
-        const val MAX_LATE_MS = 3 * 60 * 60 * 1000L
 
         /** A stable notification id per planned id (so a repeat replaces, not stacks). */
         fun notificationId(plannedId: String): Int = plannedId.hashCode() and 0x7fffffff

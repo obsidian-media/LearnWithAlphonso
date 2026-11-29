@@ -1,5 +1,9 @@
 package com.obsidianmedia.learnwithalphonso.core.logic
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -66,6 +70,43 @@ class NotificationPrefsStoreTest {
         store.clear()
         assertEquals(NotificationPrefs.DEFAULTS, store.prefs.value)
         assertTrue(kv.map.isEmpty())
+    }
+
+    @Test
+    fun `a refresh still reading when the account signs out writes nothing afterwards`() = runTest {
+        val kv = MemoryStore()
+        val gate = CompletableDeferred<Unit>()
+        val remote = object : NotificationPrefsStore.Remote {
+            override suspend fun fetch(): NotificationPrefs { gate.await(); return NotificationPrefs(streak = false, hearts = true) }
+            override suspend fun save(patch: NotificationPrefsPatch) = NotificationPrefs.DEFAULTS
+        }
+        var changes = 0
+        val store = NotificationPrefsStore(NotificationPrefsCache(kv), { remote }) { changes++ }
+        val job = CoroutineScope(Dispatchers.Unconfined).launch { store.refresh() }
+        // The previous account signs out while its read is still on the wire.
+        store.clear()
+        gate.complete(Unit)
+        job.join()
+        assertEquals(NotificationPrefs.DEFAULTS, store.prefs.value, "the next account does not inherit the old row")
+        assertTrue(kv.map.isEmpty(), "and nothing of it was cached: ${kv.map.keys}")
+        assertEquals(0, changes, "and no re-plan was triggered from it")
+    }
+
+    @Test
+    fun `a write still in flight when the account signs out settles nothing afterwards`() = runTest {
+        val kv = MemoryStore()
+        val gate = CompletableDeferred<Unit>()
+        val remote = object : NotificationPrefsStore.Remote {
+            override suspend fun fetch() = NotificationPrefs.DEFAULTS
+            override suspend fun save(patch: NotificationPrefsPatch): NotificationPrefs { gate.await(); return NotificationPrefs(hearts = true) }
+        }
+        val store = NotificationPrefsStore(NotificationPrefsCache(kv), { remote })
+        val job = CoroutineScope(Dispatchers.Unconfined).launch { store.update(NotificationPrefsPatch(hearts = true)) }
+        store.clear()
+        gate.complete(Unit)
+        job.join()
+        assertEquals(NotificationPrefs.DEFAULTS, store.prefs.value)
+        assertTrue(kv.map.isEmpty(), "nothing of the old account is written back: ${kv.map.keys}")
     }
 
     @Test

@@ -61,7 +61,8 @@ import com.obsidianmedia.learnwithalphonso.data.WeeklyRecapCache
 import com.obsidianmedia.learnwithalphonso.net.ConnectivityMonitor
 import com.obsidianmedia.learnwithalphonso.notifications.NotificationPermission
 import com.obsidianmedia.learnwithalphonso.notifications.ReminderHooks
-import com.obsidianmedia.learnwithalphonso.notifications.WorkManagerNotificationScheduler
+import com.obsidianmedia.learnwithalphonso.notifications.PortNotificationScheduler
+import com.obsidianmedia.learnwithalphonso.notifications.WorkManagerPort
 import com.obsidianmedia.learnwithalphonso.podcast.MediaControllerPort
 import com.obsidianmedia.learnwithalphonso.podcast.PodcastDownloadManager
 import com.obsidianmedia.learnwithalphonso.podcast.PodcastPlayer
@@ -231,7 +232,11 @@ class AppContainer(context: Context) {
     private val database = Room.databaseBuilder(app, AlphonsoDatabase::class.java, "alphonso.db")
         .addMigrations(AlphonsoDatabase.MIGRATION_1_2, AlphonsoDatabase.MIGRATION_2_3, AlphonsoDatabase.MIGRATION_3_4)
         .build()
-    val syncStore: SyncQueueStore = RoomSyncQueueStore(database.syncDao(), onProgressUpdated = { WidgetPublisher.publish(app, it, themeManager.theme.value.raw) }, inTransaction = { block -> database.withTransaction { block() } }, onCleared = { WidgetPublisher.clear(app) })
+    val syncStore: SyncQueueStore = RoomSyncQueueStore(database.syncDao(), onProgressUpdated = {
+        WidgetPublisher.publish(app, it, themeManager.theme.value.raw)
+        // Hearts, streak and last active day all come from here: every change re-plans (a heart spent mid-lesson, a sync from another device).
+        reminders.onProgressUpdated()
+    }, inTransaction = { block -> database.withTransaction { block() } }, onCleared = { WidgetPublisher.clear(app) })
 
     /** The home-screen streak widget draws in the app's theme: a theme change (the first value, at launch, covers a snapshot an older build wrote without one) rewrites its snapshot and redraws it. */
     private val widgetThemeSync = appScope.launch { themeManager.theme.collect { WidgetPublisher.republishTheme(app, it.raw) } }
@@ -290,22 +295,30 @@ class AppContainer(context: Context) {
 
     /** The phone's local reminders: every trigger below calls replan, which makes the pending `np-` notifications match the plan. */
     val reminders: ReminderHooks = ReminderHooks(
-        scheduler = WorkManagerNotificationScheduler(app, prefs),
+        scheduler = PortNotificationScheduler(
+            WorkManagerPort(app),
+            legacyDone = { prefs.getBoolean(PortNotificationScheduler.LEGACY_CANCELLED_KEY, false) },
+            markLegacyDone = { prefs.edit().putBoolean(PortNotificationScheduler.LEGACY_CANCELLED_KEY, true).apply() },
+        ),
         prefsStore = notificationPrefs,
         practice = notificationPracticeCache,
         progress = { syncStore.lastKnownProgress() },
         isPro = { entitlements.isPro },
         permission = { notificationPermission.gate() },
         report = { days ->
-            if (!FirstRunDevice.isBlocked && session.currentAccessToken() != null) {
+            if (FirstRunDevice.isBlocked || session.currentAccessToken() == null) {
+                false
+            } else {
                 try {
                     // The server checks each day against the zone it has stored for the learner, so send the zone first.
                     progressClient.setMyTimeZone(java.time.ZoneId.systemDefault().id)
                     progressClient.reportLocalPlan(days)
+                    true
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    // Best effort: a refusal (22023) or no network just means the server's count stays as it was.
+                    // Best effort: a refusal (22023) or no network just means the server's count stays as it was; the next plan tries again.
+                    false
                 }
             }
         },

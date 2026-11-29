@@ -148,28 +148,80 @@ class NotificationPrefsTest {
             NotificationPrefs(streak = false)
         }
         assertFalse(result.recap, "the newer local choice is not overwritten by the older confirmation")
-        assertEquals(NotificationPrefsPatch(streak = false, recap = false), cache.pending())
+        assertEquals(NotificationPrefsPatch(recap = false), cache.pending(), "only what was sent is settled")
+    }
+
+    private fun server(status: Int) = com.obsidianmedia.learnwithalphonso.core.net.ProgressSyncError.Server(status, "refused")
+
+    @Test
+    fun `a permanent refusal drops what was owed, a transient failure keeps it`() = runTest {
+        // 22023 arrives as a 400: the server will say no every time.
+        val refused = NotificationPrefsCache(MemoryStore())
+        NotificationPrefsSync.apply(NotificationPrefsPatch(studyMinute = 1081), refused) { throw server(400) }
+        assertTrue(refused.pending().isEmpty, "a refused change is not owed for ever")
+        for (status in listOf(401, 403, 408, 429, 500, 503)) {
+            val cache = NotificationPrefsCache(MemoryStore())
+            NotificationPrefsSync.apply(NotificationPrefsPatch(hearts = true), cache) { throw server(status) }
+            assertEquals(NotificationPrefsPatch(hearts = true), cache.pending(), "a $status is retried")
+        }
+        val offline = NotificationPrefsCache(MemoryStore())
+        NotificationPrefsSync.apply(NotificationPrefsPatch(hearts = true), offline) { throw java.io.IOException() }
+        assertEquals(NotificationPrefsPatch(hearts = true), offline.pending())
     }
 
     @Test
-    fun `refresh sends what is owed first then reads, and offline the cache stands`() = runTest {
+    fun `a refused owed write is dropped at refresh and the server row is still read`() = runTest {
+        val cache = NotificationPrefsCache(MemoryStore())
+        cache.save(NotificationPrefs(hearts = true))
+        cache.setPending(NotificationPrefsPatch(hearts = true))
+        val result = NotificationPrefsSync.refresh(cache, { NotificationPrefs(recap = false) }, save = { throw server(400) })
+        assertTrue(cache.pending().isEmpty)
+        assertEquals(NotificationPrefs(recap = false), result, "the server's row replaces the refused local value")
+    }
+
+    @Test
+    fun `a transient failure keeps the debt, still reads, and keeps the owed change on top of the row`() = runTest {
         val cache = NotificationPrefsCache(MemoryStore())
         cache.save(NotificationPrefs(hearts = true))
         cache.setPending(NotificationPrefsPatch(hearts = true))
         var fetched = 0
-        // Offline: neither works. The cached copy and the debt both remain.
-        var result = NotificationPrefsSync.refresh(cache, { fetched++; throw java.io.IOException() }, { throw java.io.IOException() })
+        val result = NotificationPrefsSync.refresh(cache, { fetched++; NotificationPrefs(recap = false) }, save = { throw server(503) })
+        assertEquals(1, fetched, "the read is never skipped because a write failed")
+        assertEquals(NotificationPrefsPatch(hearts = true), cache.pending())
+        assertEquals(NotificationPrefs(recap = false, hearts = true), result)
+    }
+
+    @Test
+    fun `refresh offline leaves the cache and the debt alone`() = runTest {
+        val cache = NotificationPrefsCache(MemoryStore())
+        cache.save(NotificationPrefs(hearts = true))
+        cache.setPending(NotificationPrefsPatch(hearts = true))
+        val result = NotificationPrefsSync.refresh(cache, { throw java.io.IOException() }, save = { throw java.io.IOException() })
         assertEquals(NotificationPrefs(hearts = true), result)
         assertEquals(NotificationPrefsPatch(hearts = true), cache.pending())
-        assertEquals(0, fetched, "an owed write is retried before any read")
-        // Online: the owed write goes, and the debt is settled.
-        result = NotificationPrefsSync.refresh(cache, { fetched++; NotificationPrefs.DEFAULTS }, { NotificationPrefs(hearts = true, recap = false) })
-        assertEquals(NotificationPrefs(hearts = true, recap = false), result)
+    }
+
+    @Test
+    fun `refresh sends what is owed, settles it, and reads the row`() = runTest {
+        val cache = NotificationPrefsCache(MemoryStore())
+        cache.save(NotificationPrefs(hearts = true))
+        cache.setPending(NotificationPrefsPatch(hearts = true))
+        val server = NotificationPrefs(hearts = true, recap = false)
+        val result = NotificationPrefsSync.refresh(cache, { server }, save = { server })
+        assertEquals(server, result)
         assertTrue(cache.pending().isEmpty)
         // Nothing owed: the server's row is read and cached.
-        result = NotificationPrefsSync.refresh(cache, { NotificationPrefs(streak = false) }, { error("nothing is owed") })
-        assertEquals(NotificationPrefs(streak = false), result)
+        val next = NotificationPrefsSync.refresh(cache, { NotificationPrefs(streak = false) }, save = { error("nothing is owed") })
+        assertEquals(NotificationPrefs(streak = false), next)
         assertEquals(NotificationPrefs(streak = false), cache.load())
+    }
+
+    @Test
+    fun `nothing is written once the account has gone`() = runTest {
+        val cache = NotificationPrefsCache(MemoryStore())
+        var current = true
+        NotificationPrefsSync.refresh(cache, { current = false; NotificationPrefs(streak = false) }, { current }, { error("nothing owed") })
+        assertEquals(NotificationPrefs.DEFAULTS, cache.load(), "the old account's row is not cached after sign-out")
     }
 
     @Test
