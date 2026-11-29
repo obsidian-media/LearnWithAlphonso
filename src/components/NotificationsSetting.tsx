@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { DsButton, DsCard, DsSwitch } from "@/components/ds/Blocks";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -30,7 +30,9 @@ const NOTIFICATIONS_COPY = {
   saveFailed: "Couldn't save that. Your setting was put back. Try again.",
   studyTime: "Study reminder time",
   quiet: "Quiet hours: 9:30 pm to 8 am. No reminders then.",
-  support: "Replies from support always arrive.",
+  support: "Replies from support are always sent.",
+  friendsNote: "Gift, duel, nudge and leaderboard messages from friends.",
+  permission: "Your phone's own notification permission for the app also has to be on.",
   where: "Reminders arrive on the iPhone and Android app. The website does not send reminders.",
 } as const;
 
@@ -51,6 +53,8 @@ export function NotificationsSetting({ client }: { client?: PrefsRpcClient } = {
   const [prefs, setPrefs] = useState<NotificationPrefsRow | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
+  const inFlight = useRef(new Set<string>());
   const alive = useRef(true);
 
   useEffect(() => {
@@ -62,9 +66,13 @@ export function NotificationsSetting({ client }: { client?: PrefsRpcClient } = {
 
   const load = useCallback(async () => {
     setLoadFailed(false);
+    setError(null);
     try {
       const row = await fetchNotificationPrefs(rpc);
-      if (alive.current) setPrefs(row);
+      if (alive.current) {
+        setPrefs(row);
+        setError(null);
+      }
     } catch {
       if (alive.current) setLoadFailed(true);
     }
@@ -77,16 +85,27 @@ export function NotificationsSetting({ client }: { client?: PrefsRpcClient } = {
   async function change(patch: NotificationPrefsPatch) {
     if (!prefs) return;
     const keys = Object.keys(patch) as (keyof NotificationPrefsPatch)[];
+    // One save per control at a time; the control is disabled meanwhile, and this guards a double event.
+    if (keys.some((k) => inFlight.current.has(k))) return;
     const before = Object.fromEntries(keys.map((k) => [k, prefs[k]]));
+    keys.forEach((k) => inFlight.current.add(k));
+    setPending(new Set(inFlight.current));
     setError(null);
     setPrefs((p) => (p ? { ...p, ...patch } : p));
     try {
-      await saveNotificationPrefs(rpc, patch);
+      const row = await saveNotificationPrefs(rpc, patch);
+      if (!alive.current) return;
+      // The server's answer is the truth for the keys this change touched.
+      const truth = Object.fromEntries(keys.map((k) => [k, row[k]]));
+      setPrefs((p) => (p ? { ...p, ...truth } : p));
     } catch {
       if (!alive.current) return;
-      // Put back only the keys this change touched, so a different change still in flight is not undone.
+      // Put back only the keys this change touched, so a change to another control is not undone.
       setPrefs((p) => (p ? { ...p, ...before } : p));
       setError(NOTIFICATIONS_COPY.saveFailed);
+    } finally {
+      keys.forEach((k) => inFlight.current.delete(k));
+      if (alive.current) setPending(new Set(inFlight.current));
     }
   }
 
@@ -113,16 +132,24 @@ export function NotificationsSetting({ client }: { client?: PrefsRpcClient } = {
         ) : (
           <div className="grid gap-3">
             {NOTIFICATION_SWITCHES.map((key) => (
-              <div key={key} className="flex min-h-11 items-center gap-2.5">
-                <span className="ds-type-body min-w-0 flex-1 text-ds-ink" aria-hidden="true">
-                  {SWITCH_LABELS[key]}
-                </span>
-                <DsSwitch
-                  on={shown[key]}
-                  label={SWITCH_LABELS[key]}
-                  onChange={(next) => void change({ [key]: next })}
-                />
-              </div>
+              <Fragment key={key}>
+                <div className="flex min-h-11 items-center gap-2.5">
+                  <span className="ds-type-body min-w-0 flex-1 text-ds-ink" aria-hidden="true">
+                    {SWITCH_LABELS[key]}
+                  </span>
+                  <DsSwitch
+                    on={shown[key]}
+                    label={SWITCH_LABELS[key]}
+                    disabled={pending.has(key)}
+                    onChange={(next) => void change({ [key]: next })}
+                  />
+                </div>
+                {key === "friends" && (
+                  <p className="-mt-2 ds-type-footnote text-ds-ink-soft">
+                    {NOTIFICATIONS_COPY.friendsNote}
+                  </p>
+                )}
+              </Fragment>
             ))}
             <div className="flex min-h-11 items-center gap-2.5">
               <label htmlFor="notif-study-time" className="ds-type-body min-w-0 flex-1 text-ds-ink">
@@ -131,6 +158,7 @@ export function NotificationsSetting({ client }: { client?: PrefsRpcClient } = {
               <select
                 id="notif-study-time"
                 value={shown.study_minute}
+                disabled={pending.has("study_minute")}
                 onChange={(e) => void change({ study_minute: Number(e.target.value) })}
                 className="min-h-11 rounded-[var(--ds-radius-key)] border-2 border-ds-line bg-ds-surface px-3 ds-type-body text-ds-ink"
               >
@@ -146,6 +174,7 @@ export function NotificationsSetting({ client }: { client?: PrefsRpcClient } = {
           </div>
         )}
         <p className="ds-type-footnote text-ds-ink-soft">{NOTIFICATIONS_COPY.where}</p>
+        <p className="ds-type-footnote text-ds-ink-soft">{NOTIFICATIONS_COPY.permission}</p>
         {error && (
           <p role="alert" className="ds-type-caption text-ds-wrong-ink">
             {error}

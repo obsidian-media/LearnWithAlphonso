@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_PREFS_ROW, type PrefsRpcClient } from "@/lib/notification-prefs";
@@ -124,6 +124,95 @@ describe("NotificationsSetting", () => {
     fail = false;
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await sw("Streak reminder")).toBeInTheDocument();
+  });
+
+  /** A client whose set calls wait until the test settles them, in any order. */
+  function deferredClient() {
+    const pendingSets: {
+      patch: Partial<Row>;
+      settle: (ok: boolean, row?: Partial<Row>) => void;
+    }[] = [];
+    const client = {
+      rpc: vi.fn((fn: string, args?: { _patch?: Partial<Row> }) => {
+        if (fn === "get_my_notification_prefs") {
+          return Promise.resolve({ data: [DEFAULT_PREFS_ROW], error: null });
+        }
+        return new Promise((resolve) => {
+          pendingSets.push({
+            patch: args?._patch ?? {},
+            settle: (ok, row) =>
+              resolve(
+                ok
+                  ? { data: [{ ...DEFAULT_PREFS_ROW, ...args?._patch, ...row }], error: null }
+                  : { data: null, error: { message: "offline" } },
+              ),
+          });
+        });
+      }),
+    } as unknown as PrefsRpcClient & { rpc: ReturnType<typeof vi.fn> };
+    return { client, pendingSets };
+  }
+
+  it("blocks a second change to a control while its own save is pending", async () => {
+    const { client, pendingSets } = deferredClient();
+    const user = userEvent.setup();
+    render(<NotificationsSetting client={client} />);
+    const streak = await sw("Streak reminder");
+    await user.click(streak);
+    expect(streak).toBeDisabled();
+    await user.click(streak);
+    expect(pendingSets).toHaveLength(1);
+    await act(async () => pendingSets[0].settle(false));
+    expect(streak).not.toBeDisabled();
+    expect(streak).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("rolls both controls back when two saves fail, in either order", async () => {
+    const { client, pendingSets } = deferredClient();
+    const user = userEvent.setup();
+    render(<NotificationsSetting client={client} />);
+    const streak = await sw("Streak reminder");
+    const friends = await sw("Friends");
+    await user.click(streak);
+    await user.click(friends);
+    expect(pendingSets).toHaveLength(2);
+    await act(async () => pendingSets[1].settle(false));
+    await act(async () => pendingSets[0].settle(false));
+    expect(streak).toHaveAttribute("aria-checked", "true");
+    expect(friends).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("keeps a change that succeeded when another that finished later fails", async () => {
+    const { client, pendingSets } = deferredClient();
+    const user = userEvent.setup();
+    render(<NotificationsSetting client={client} />);
+    const streak = await sw("Streak reminder");
+    const friends = await sw("Friends");
+    await user.click(streak);
+    await user.click(friends);
+    await act(async () => pendingSets[1].settle(true));
+    await act(async () => pendingSets[0].settle(false));
+    expect(friends).toHaveAttribute("aria-checked", "false");
+    expect(streak).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("shows what the server saved, not what was asked for", async () => {
+    const { client, pendingSets } = deferredClient();
+    const user = userEvent.setup();
+    render(<NotificationsSetting client={client} />);
+    await sw("Friends");
+    await user.selectOptions(screen.getByLabelText("Study reminder time"), "540");
+    await act(async () => pendingSets[0].settle(true, { study_minute: 555 }));
+    expect(screen.getByLabelText("Study reminder time")).toHaveValue("555");
+  });
+
+  it("explains Friends and the phone permission", async () => {
+    const { client } = fakeClient();
+    render(<NotificationsSetting client={client} />);
+    await sw("Friends");
+    expect(screen.getByText(/Gift, duel, nudge and leaderboard/)).toBeInTheDocument();
+    expect(screen.getByText(/phone's own notification permission/)).toBeInTheDocument();
+    expect(screen.getByText("Replies from support are always sent.")).toBeInTheDocument();
   });
 
   it("labels the study times in 12-hour form, 8:00 am to 9:00 pm", async () => {
