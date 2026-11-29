@@ -61,7 +61,9 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.obsidianmedia.learnwithalphonso.AppContainer
 import com.obsidianmedia.learnwithalphonso.BuildConfig
+import com.obsidianmedia.learnwithalphonso.core.logic.NotificationCard
 import com.obsidianmedia.learnwithalphonso.core.net.FriendProgress
+import com.obsidianmedia.learnwithalphonso.ui.notifications.NotificationAskSlot
 import com.obsidianmedia.learnwithalphonso.ui.social.AvatarCircle
 import com.obsidianmedia.learnwithalphonso.ui.social.BlockConfirmDialog
 import com.obsidianmedia.learnwithalphonso.ui.social.ReportSheet
@@ -73,7 +75,7 @@ import com.obsidianmedia.learnwithalphonso.ui.social.ToastBanner
 fun FriendsScreen(container: AppContainer, onBack: () -> Unit, onOpenDuels: () -> Unit, onEnterCode: (String) -> Unit, seededVm: FriendsViewModel? = null, seededBuddyVm: BuddyViewModel? = null) {
     val ds = LocalAlphonsoTokens.current
     val context = LocalContext.current
-    val vm: FriendsViewModel = seededVm ?: viewModel { FriendsViewModel(container.progressClient, container.nudgeCache, container.session.userId, BuildConfig.API_BASE_URL) }
+    val vm: FriendsViewModel = seededVm ?: viewModel { FriendsViewModel(container.progressClient, container.nudgeCache, container.session.userId, BuildConfig.API_BASE_URL, onFriendAction = container.notificationCards::recordFriendAction) }
     val state by vm.state.collectAsState()
     val buddyVm: BuddyViewModel = seededBuddyVm ?: viewModel { BuddyViewModel(container.progressClient) }
     var knownAgeRange by remember { mutableStateOf<String?>(null) }
@@ -114,6 +116,10 @@ fun FriendsScreen(container: AppContainer, onBack: () -> Unit, onOpenDuels: () -
                         val code = InviteLink.codeFromEntry(manualCode)
                         DsCompactButton("Add", { code?.let { onEnterCode(it); manualCode = "" } }, enabled = code != null)
                     }
+                }
+                // "Let me know when friends reach out": only once a friend exists and the learner has acted (invite, nudge or gift).
+                if (!state.isLoading && state.error == null && state.friends.isNotEmpty()) {
+                    NotificationAskSlot(container, NotificationCard.FRIENDS)
                 }
                 DsOverline("Study buddy")
                 BuddySection(buddyVm, state.friends, knownAgeRange, onReport = { reportTarget = it })
@@ -193,7 +199,7 @@ private fun FriendRow(friend: FriendProgress, canNudge: Boolean, giftState: Gift
 @Composable
 fun InviteAcceptScreen(container: AppContainer, code: String, onDone: () -> Unit) {
     val ds = LocalAlphonsoTokens.current
-    val vm: InviteAcceptViewModel = viewModel(key = "invite-$code") { InviteAcceptViewModel(container.progressClient, code) }
+    val vm: InviteAcceptViewModel = viewModel(key = "invite-$code") { InviteAcceptViewModel(container.progressClient, code, container.notificationCards::recordFriendAction) }
     val state by vm.state.collectAsState()
     DsSceneScreen(DsScene.PRACTICE) {
         Column(Modifier.fillMaxWidth()) {
