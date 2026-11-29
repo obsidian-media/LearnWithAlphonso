@@ -53,14 +53,32 @@ final class RehearsalModel {
         return nil
     }
 
+    /// The id of the rehearsal the last successful create made, so the screen can open THAT plan (with several going, the
+    /// nearest is not necessarily the new one). Cleared at the start of every create.
+    private(set) var lastCreatedId: String?
+
+    /// Runs a create, remembers the new id, then reads the state again. nil on success, else what went wrong.
+    private func changeCreating(_ body: (RehearsalClient) async -> Result<Rehearsal, RehearsalError>) async -> RehearsalError? {
+        lastCreatedId = nil
+        busy = true
+        defer { busy = false }
+        guard let client = await client() else { return .failed }
+        switch await body(client) {
+        case .failure(let e): error = e; return e
+        case .success(let made): lastCreatedId = made.id
+        }
+        await refresh()
+        return nil
+    }
+
     func create(_ intake: RehearsalIntake) async -> RehearsalError? {
-        await change { if case .failure(let e) = await $0.create(intake) { return e } else { return nil } }
+        await changeCreating { await $0.create(intake) }
     }
 
     /// A quick-start create: the server builds the brief from the preset, then the state is read again.
     func create(preset: String, eventDate: String?) async -> RehearsalError? {
         let course = courseCode
-        return await change { if case .failure(let e) = await $0.create(course: course, preset: preset, eventDate: eventDate) { return e } else { return nil } }
+        return await changeCreating { await $0.create(course: course, preset: preset, eventDate: eventDate) }
     }
 
     /// The quick-start cards for this course, in server order. nil error and an empty list never happen together.
@@ -165,6 +183,8 @@ enum RehearsalStart: Equatable {
     case auto
     case run(RehearsalStage)
     case outcome
+    /// The Rehearse list (the "+N more" link on Learn).
+    case list
 }
 
 /// The whole Rehearsals experience, presented full screen from Learn.
@@ -181,6 +201,7 @@ struct RehearsalFlowView: View {
         case picker
         case preview(RehearsalPreset)
         case intake(adjusting: Bool)
+        case list
         case plan
         case phrases
         case run(RehearsalStage)
@@ -188,6 +209,11 @@ struct RehearsalFlowView: View {
     }
 
     @State private var screen: Screen = .loading
+    /// The rehearsal the plan, the phrases, the run and "How did it go?" are about. nil is the nearest one.
+    @State private var selectedId: String?
+    /// The limit or cap sheet, from the Add row's check or from the server's refusal.
+    @State private var limitSheet: RehearsalLimitSheetItem?
+    @State private var addNotice: String?
     @State private var showPaywall = false
     /// Back from the phrasebook: the plan puts VoiceOver focus on its entry row.
     @State private var returnedFromPhrases = false
@@ -221,45 +247,57 @@ struct RehearsalFlowView: View {
                     }
                     .padding(AlphonsoDS.Space.gutter)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                case .list:
+                    if let state = model.state {
+                        RehearsalListView(
+                            state: state, pro: pro, notice: addNotice,
+                            onOpen: { selectedId = $0; screen = .plan },
+                            onOutcome: { selectedId = $0; screen = .outcome },
+                            onAdd: { addTapped() },
+                            onGetPro: { showHectorPaywall = true })
+                    } else { Color.clear.task { await open() } }
                 case .picker:
                     RehearsalPresetPickerView(model: model, onPick: { screen = .preview($0) },
-                                              onSomethingElse: { screen = .intake(adjusting: false) }, onCancel: { onClose() })
+                                              onSomethingElse: { screen = .intake(adjusting: false) },
+                                              onCancel: { if model.state?.actives.isEmpty == false { screen = .list } else { onClose() } })
                 case .preview(let preset):
-                    RehearsalPresetPreviewView(model: model, preset: preset, onPaywall: { showPaywall = true },
-                                               onStarted: { screen = .plan },
-                                               onPersonalise: { screen = .intake(adjusting: true) },
+                    RehearsalPresetPreviewView(model: model, preset: preset, onRefused: { handleRefusal($0) },
+                                               onStarted: { selectedId = model.lastCreatedId; screen = .plan },
+                                               onPersonalise: { selectedId = model.lastCreatedId; screen = .intake(adjusting: true) },
                                                onBack: { screen = .picker })
                 case .intake(let adjusting):
-                    RehearsalIntakeView(model: model, course: course, adjusting: adjusting ? model.state?.active : nil,
-                                        onPaywall: { showPaywall = true }, onDone: { screen = .plan },
+                    RehearsalIntakeView(model: model, course: course, adjusting: adjusting ? currentEntry?.rehearsal : nil,
+                                        onRefused: { handleRefusal($0) },
+                                        onDone: { if !adjusting { selectedId = model.lastCreatedId }; screen = .plan },
                                         onCancel: {
                                             if adjusting { screen = .plan } else { screen = .picker }
                                         })
                 case .plan:
-                    if let active = model.state?.active {
-                        RehearsalPlanView(model: model, rehearsal: active,
+                    if let entry = currentEntry {
+                        RehearsalPlanView(model: model, entry: entry,
                                           onStart: { choosing = RehearsalStageChoice(stage: $0) }, onAdjust: { screen = .intake(adjusting: true) },
-                                          onDeleted: { Task { await open() } },
+                                          onDeleted: { Task { await backToListOrPicker() } },
                                           onOpenPhrases: { screen = .phrases }, focusPhrases: returnedFromPhrases,
-                                          onFocusedPhrases: { returnedFromPhrases = false })
+                                          onFocusedPhrases: { returnedFromPhrases = false },
+                                          onOpenList: { selectedId = nil; screen = .list })
                     } else { Color.clear.task { await open() } }
                 case .phrases:
                     // Live phrases when the state is loaded, else the copy kept on the device (offline).
                     if let snapshot = phrasesSnapshot {
                         RehearsalPhrasebookView(snapshot: snapshot, course: course, session: session,
-                                                onBack: { returnedFromPhrases = true; screen = model.state?.active != nil ? .plan : .loading })
+                                                onBack: { returnedFromPhrases = true; screen = currentEntry != nil ? .plan : .loading })
                     } else { Color.clear.task { await open() } }
                 case .run(let stage):
-                    if let active = model.state?.active {
-                        RehearsalRunView(model: model, rehearsal: active, stage: stage, course: course, session: session,
+                    if let entry = currentEntry {
+                        RehearsalRunView(model: model, rehearsal: entry.rehearsal, stage: stage, course: course, session: session,
                                          persona: runPersona, hardMode: runHardMode,
                                          onPaywall: { showPaywall = true }, onProRequired: { showHectorPaywall = true },
                                          onRunStage: { choosing = RehearsalStageChoice(stage: $0) }, onPlan: { screen = .plan })
                             .id(runToken)
                     } else { Color.clear.task { await open() } }
                 case .outcome:
-                    if let active = model.state?.active {
-                        RehearsalOutcomeView(model: model, rehearsal: active, onDone: { Task { await open() } })
+                    if let entry = currentEntry {
+                        RehearsalOutcomeView(model: model, rehearsal: entry.rehearsal, onDone: { Task { await backToListOrPicker() } })
                     } else { Color.clear.task { await open() } }
                 }
             }
@@ -290,6 +328,10 @@ struct RehearsalFlowView: View {
                 copy: RehearsalPaywallCopy.make(history: model.state?.history ?? []),
                 entitlementStore: entitlementStore, onClose: { showPaywall = false })
         }
+        .sheet(item: $limitSheet) { item in
+            RehearsalLimitSheet(copy: RehearsalLimitSheetCopy.make(item.kind), entitlementStore: entitlementStore,
+                                onClose: { limitSheet = nil })
+        }
         .sheet(isPresented: $showHectorPaywall) {
             if let entitlementStore {
                 PaywallView(entitlementStore: entitlementStore, source: .rehearsalEntry, onClose: {
@@ -300,24 +342,72 @@ struct RehearsalFlowView: View {
         }
     }
 
+    /// The rehearsal on screen: the one the learner picked, else (nothing picked) the nearest. A picked one that is no
+    /// longer active is nil, never silently another rehearsal.
+    private var currentEntry: RehearsalActive? {
+        guard let state = model.state else { return nil }
+        return selectedId == nil ? state.nearest : state.entry(id: selectedId)
+    }
+
+    /// Pro comes from the app's one entitlement store; with none it is unknown, never "free".
+    private var pro: RehearsalProStatus {
+        guard let entitlementStore else { return .unknown }
+        return entitlementStore.isPro ? .pro : .free
+    }
+
+    /// "Add a rehearsal": the phone checks what it knows (the server still decides at create).
+    private func addTapped() {
+        guard let state = model.state else { return }
+        addNotice = nil
+        switch RehearsalAddGate.decide(state: state, pro: pro) {
+        case .allow: screen = .picker
+        case .freeLimit: limitSheet = RehearsalLimitSheetItem(kind: .freeLimit)
+        case .proCap(let limit): limitSheet = RehearsalLimitSheetItem(kind: .proCap(limit: limit))
+        case .unavailable: addNotice = RehearsalError.retry.userMessage
+        }
+    }
+
+    /// A refused create (402 / 409): the same sheet the check above would have shown. Any other error is ignored here (the
+    /// screen already prints it).
+    private func handleRefusal(_ failure: RehearsalError) {
+        let cap = model.state?.maxActivePro ?? RehearsalLimits.defaultMaxActivePro
+        if let kind = RehearsalAddGate.sheet(for: failure, maxActive: cap) { limitSheet = RehearsalLimitSheetItem(kind: kind) }
+    }
+
+    /// After a rehearsal closed or was deleted: the list while others are going, else the quick-start picker.
+    private func backToListOrPicker() async {
+        await model.refresh()
+        selectedId = nil
+        screen = (model.state?.actives.isEmpty ?? true) ? .picker : .list
+    }
+
     /// The phrasebook's phrases: live from the loaded state, else the copy kept on the device (offline).
     private var phrasesSnapshot: RehearsalPhraseSnapshot? {
-        let progress = model.state?.progress
-        let live = model.state?.active.flatMap({ RehearsalPhraseSnapshot(rehearsal: $0, progress: progress) })
+        let live = currentEntry.flatMap { RehearsalPhraseSnapshot(rehearsal: $0.rehearsal, progress: $0.progress) }
         return live ?? RehearsalPhraseStore().load(course: course.wireCode)
     }
 
-    /// Reads the state and picks the screen: what the launcher asked for when it can be done, else the plan, else the intake.
+    /// Reads the state and picks the screen: what the launcher asked for when it can be done, else the plan of the nearest
+    /// rehearsal, else the quick-start picker.
     private func open() async {
         await model.refresh()
         guard let state = model.state else { screen = .loading; return }
-        guard state.active != nil else { screen = .picker; return }
-        switch (screen == .loading ? start : .auto) {
+        guard !state.actives.isEmpty else { selectedId = nil; screen = .picker; return }
+        let firstOpen = screen == .loading
+        switch (firstOpen ? start : .auto) {
         case .run(let stage):
             screen = .plan
             choosing = RehearsalStageChoice(stage: stage)
         case .outcome: screen = .outcome
-        case .auto: screen = .plan
+        case .list: screen = .list
+        case .auto:
+            if firstOpen || selectedId == nil || state.entry(id: selectedId) != nil {
+                screen = .plan
+            } else {
+                // The one that was on screen is gone: the list, never another rehearsal's plan.
+                selectedId = nil
+                screen = .list
+            }
         }
     }
 }
@@ -421,7 +511,8 @@ private extension View {
 struct RehearsalPresetPreviewView: View {
     let model: RehearsalModel
     let preset: RehearsalPreset
-    let onPaywall: () -> Void
+    /// A refused create: the flow decides whether it is a limit sheet.
+    let onRefused: (RehearsalError) -> Void
     let onStarted: () -> Void
     let onPersonalise: () -> Void
     let onBack: () -> Void
@@ -498,13 +589,13 @@ struct RehearsalPresetPreviewView: View {
         error = nil
         let date = withDate ? RehearsalDates.string(from: pickedDate) : nil
         if let failure = await model.create(preset: preset.id, eventDate: date) {
-            if failure == .paywall { onPaywall() }
+            onRefused(failure)
             error = failure
         } else if personalise {
             // The create worked but reading the state back may not have: try once more before opening the adjust flow.
-            if model.state?.active == nil { await model.refresh() }
+            if model.state?.entry(id: model.lastCreatedId) == nil { await model.refresh() }
             // Still nothing: the plan screen reads the state itself and shows its error line with Try again, never a blank intake.
-            if model.state?.active == nil { onStarted() } else { onPersonalise() }
+            if model.state?.entry(id: model.lastCreatedId) == nil { onStarted() } else { onPersonalise() }
         } else {
             onStarted()
         }
@@ -518,7 +609,8 @@ struct RehearsalIntakeView: View {
     let course: Course
     /// The rehearsal being adjusted, or nil for a new one.
     let adjusting: Rehearsal?
-    let onPaywall: () -> Void
+    /// A refused create: the flow decides whether it is a limit sheet.
+    let onRefused: (RehearsalError) -> Void
     let onDone: () -> Void
     let onCancel: () -> Void
 
@@ -658,7 +750,7 @@ struct RehearsalIntakeView: View {
             let failure: RehearsalError?
             if let adjusting { failure = await model.adjust(id: adjusting.id, intake) } else { failure = await model.create(intake) }
             if let failure {
-                if failure == .paywall { onPaywall() }
+                onRefused(failure)
                 error = failure
             } else {
                 onDone()
@@ -671,7 +763,8 @@ struct RehearsalIntakeView: View {
 
 struct RehearsalPlanView: View {
     let model: RehearsalModel
-    let rehearsal: Rehearsal
+    /// The rehearsal on screen with its own progress, next stage and hard-mode mark (several can be going).
+    let entry: RehearsalActive
     let onStart: (RehearsalStage) -> Void
     let onAdjust: () -> Void
     let onDeleted: () -> Void
@@ -680,6 +773,10 @@ struct RehearsalPlanView: View {
     var focusPhrases = false
     /// Called once the focus was moved, so a later return to the plan does not steal it again.
     var onFocusedPhrases: () -> Void = {}
+    /// "Your rehearsals": back to the list (where the other rehearsals, Add and Past are).
+    var onOpenList: () -> Void = {}
+
+    private var rehearsal: Rehearsal { entry.rehearsal }
 
     @AccessibilityFocusState private var phrasesFocused: Bool
     @State private var confirmingDelete = false
@@ -687,7 +784,7 @@ struct RehearsalPlanView: View {
     @Environment(\.alphonsoDS) private var ds
 
     private var rows: [(stage: RehearsalStage, row: RehearsalPlan.StageRow)] {
-        RehearsalPlan.rows(progress: model.state?.progress, nextStage: model.state?.nextStage)
+        RehearsalPlan.rows(progress: entry.progress, nextStage: entry.nextStage)
     }
 
     var body: some View {
@@ -708,15 +805,17 @@ struct RehearsalPlanView: View {
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, item in stageRow(item.stage, item.row) }
 
                 let phraseRows = RehearsalPhrasebook.rows(brief: rehearsal.brief)
-                if RehearsalPhrasebook.isOffered(progress: model.state?.progress, rows: phraseRows) {
+                if RehearsalPhrasebook.isOffered(progress: entry.progress, rows: phraseRows) {
                     RehearsalPhrasebookEntry(count: phraseRows.count, onOpen: onOpenPhrases)
                         .accessibilityFocused($phrasesFocused)
                 }
 
-                if let next = model.state?.nextStage {
+                if let next = entry.nextStage {
                     Button(RehearsalPlan.nextButton(next)) { onStart(next) }
                         .buttonStyle(.alphonsoPrimary(fullWidth: true))
                 }
+                Button(RehearsalList.allRehearsalsButton) { onOpenList() }
+                    .buttonStyle(.alphonsoSecondary(fullWidth: true))
                 RehearsalErrorLine(error: error)
                 HStack {
                     Button(RehearsalPlan.adjustLabel) { onAdjust() }
@@ -765,7 +864,7 @@ struct RehearsalPlanView: View {
                     Text(stage.label).dsText(.headline).foregroundStyle(ds.ink)
                     Text(row == .done ? "Done \u{00B7} you can repeat it" : "\(stage.blurb) \u{00B7} about \(stage.minutes) min")
                         .dsText(.caption).foregroundStyle(row == .done ? ds.rightInk : ds.inkSoft)
-                    if RehearsalPlan.showsHardModeDone(stage: stage, state: model.state) {
+                    if RehearsalPlan.showsHardModeDone(stage: stage, hardModeDone: entry.hardModeDone) {
                         Text(RehearsalPlan.hardModeDoneLabel).dsText(.caption).foregroundStyle(ds.rightInk)
                     }
                 }
@@ -863,7 +962,7 @@ struct RehearsalRunView: View {
         .onAppear {
             guard !initialized else { return }
             initialized = true
-            previousFinishedAt = RehearsalPlan.latestRun(model.state?.runs ?? [], stage: stage, hardMode: hardMode)?.finishedAt
+            previousFinishedAt = RehearsalPlan.latestRun(model.state?.entry(id: rehearsal.id)?.runs ?? [], stage: stage, hardMode: hardMode)?.finishedAt
             // The stage's fixed opening line, spoken by Alphonso; it is never sent to the server as his words.
             conversation.appendOpener(stage.opener(course: course.wireCode))
             voice.onCapture = { capture in await handle(capture) }
@@ -1056,7 +1155,7 @@ struct RehearsalRunView: View {
         let added = (recapModel.status == .ready && recapModel.recap?.saved == true) ? (recapModel.recap?.reviewCount ?? 0) : 0
         rehearsalSpeaking = recapModel.rehearsalSpeaking
         phase = .debrief(RehearsalDebrief.make(
-            stage: stage, kind: rehearsal.kind, runs: model.state?.runs ?? [], previousFinishedAt: previousFinishedAt,
+            stage: stage, kind: rehearsal.kind, runs: model.state?.entry(id: rehearsal.id)?.runs ?? [], previousFinishedAt: previousFinishedAt,
             seconds: elapsed, turns: conversation.turns.count - conversation.openerIndices.count, addedToFix: added,
             hardMode: hardMode))
     }
@@ -1224,6 +1323,178 @@ struct RehearsalOutcomeView: View {
     private func finish(_ run: () async -> RehearsalError?) async {
         error = nil
         if let failure = await run() { error = failure } else { onDone() }
+    }
+}
+
+// MARK: - The list
+
+/// The Rehearse list: a card per rehearsal going (nearest event first, the server's order), "Add a rehearsal", and
+/// "Past". All words and rules live in the Kit (RehearsalList, RehearsalAddGate); this lays them out.
+struct RehearsalListView: View {
+    let state: RehearsalState
+    let pro: RehearsalProStatus
+    let notice: String?
+    let onOpen: (String) -> Void
+    let onOutcome: (String) -> Void
+    let onAdd: () -> Void
+    let onGetPro: () -> Void
+    @Environment(\.alphonsoDS) private var ds
+
+    var body: some View {
+        let today = RehearsalDates.string(from: Date())
+        ScrollView {
+            VStack(alignment: .leading, spacing: AlphonsoDS.Space.s3) {
+                Text(RehearsalList.title).dsText(.title).foregroundStyle(ds.ink).accessibilityAddTraits(.isHeader)
+                if let counter = RehearsalList.counter(state: state, pro: pro) {
+                    Text(counter).dsText(.footnote).foregroundStyle(ds.inkSoft)
+                }
+                if RehearsalList.showsLapseBanner(state: state, pro: pro) { lapseBanner }
+                ForEach(RehearsalList.rows(state: state, today: today)) { row in card(row) }
+                addRow
+                if let notice {
+                    Text(notice).dsText(.footnote).foregroundStyle(ds.wrongInk).accessibilityAddTraits(.updatesFrequently)
+                }
+                past
+                HStack(alignment: .top, spacing: AlphonsoDS.Space.s2) {
+                    AILabelView()
+                    Text(RehearsalPlan.footer).dsText(.caption).foregroundStyle(ds.inkSoft)
+                }
+            }
+            .padding(AlphonsoDS.Space.gutter)
+        }
+    }
+
+    private var lapseBanner: some View {
+        RehearsalCard {
+            Text(RehearsalList.lapseBanner).dsText(.footnote).foregroundStyle(ds.ink)
+            Button(RehearsalList.lapseButton) { onGetPro() }.buttonStyle(.alphonsoSecondary)
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    private func card(_ row: RehearsalListRow) -> some View {
+        RehearsalCard {
+            Button { onOpen(row.id) } label: {
+                VStack(alignment: .leading, spacing: AlphonsoDS.Space.s1) {
+                    Text(row.title).dsText(.headline).foregroundStyle(ds.ink)
+                    Text(row.dateLine).dsText(.footnote).foregroundStyle(ds.inkSoft)
+                    HStack(spacing: 6) {
+                        ForEach(0..<RehearsalStage.allCases.count, id: \.self) { index in
+                            Circle().fill(index < row.stagesDone ? ds.rightInk : ds.sunk).frame(width: 10, height: 10)
+                        }
+                    }
+                    .accessibilityHidden(true)
+                    if let next = row.nextStageLabel {
+                        Text("Next: \(next)").dsText(.caption).foregroundStyle(ds.inkSoft)
+                    }
+                    HStack(spacing: AlphonsoDS.Space.s1) {
+                        Text("With Alphonso").dsText(.caption).foregroundStyle(ds.inkSoft)
+                        AILabelView()
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: AlphonsoDS.Space.minTouch, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(row.spoken)
+            .accessibilityAddTraits(.isButton)
+            if row.isOverdue {
+                Button(RehearsalList.howDidItGo) { onOutcome(row.id) }.buttonStyle(.alphonsoSecondary)
+            }
+        }
+    }
+
+    private var addRow: some View {
+        Button { onAdd() } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(RehearsalList.addTitle).dsText(.headline).foregroundStyle(ds.actionText)
+                    if let detail = RehearsalList.addDetail(state: state, pro: pro) {
+                        Text(detail).dsText(.caption).foregroundStyle(ds.inkSoft)
+                    }
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "plus").foregroundStyle(ds.actionText).accessibilityHidden(true)
+            }
+            .padding(AlphonsoDS.Space.s3)
+            .frame(maxWidth: .infinity, minHeight: AlphonsoDS.Space.minTouch, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous).fill(ds.card))
+            .overlay(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous).strokeBorder(ds.line, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(RehearsalList.addDetail(state: state, pro: pro).map { "\(RehearsalList.addTitle), \($0)" } ?? RehearsalList.addTitle)
+    }
+
+    @ViewBuilder
+    private var past: some View {
+        let rows = RehearsalList.past(state: state)
+        if !rows.isEmpty {
+            Text(RehearsalList.pastTitle).dsText(.headline).foregroundStyle(ds.ink).accessibilityAddTraits(.isHeader)
+            ForEach(rows) { row in
+                RehearsalCard {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(row.title).dsText(.headline).foregroundStyle(ds.ink)
+                            Text(row.detail).dsText(.caption).foregroundStyle(ds.inkSoft)
+                        }
+                        Spacer(minLength: AlphonsoDS.Space.s2)
+                        Text(row.chip).dsText(.caption).foregroundStyle(ds.inkSoft)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+}
+
+/// `.sheet(item:)` needs an identifier.
+struct RehearsalLimitSheetItem: Identifiable, Equatable {
+    let kind: RehearsalLimitSheetCopy.Kind
+    var id: String {
+        switch kind {
+        case .freeLimit: return "free"
+        case .proCap(let limit): return "cap-\(limit)"
+        }
+    }
+}
+
+/// The limit sheet (a learner who is not Pro: "See Pro" opens the existing paywall) and the cap sheet (Pro at the cap:
+/// one way out). Copy and numbers come from the Kit.
+struct RehearsalLimitSheet: View {
+    let copy: RehearsalLimitSheetCopy
+    let entitlementStore: EntitlementStore?
+    let onClose: () -> Void
+
+    @State private var showingPro = false
+    @Environment(\.alphonsoDS) private var ds
+
+    var body: some View {
+        if showingPro, let entitlementStore {
+            PaywallView(entitlementStore: entitlementStore, source: .rehearsalEntry, onClose: onClose)
+        } else {
+            VStack(alignment: .leading, spacing: AlphonsoDS.Space.s3) {
+                Text(copy.title).dsText(.title).foregroundStyle(ds.ink).accessibilityAddTraits(.isHeader)
+                if let subtitle = copy.subtitle { Text(subtitle).dsText(.headline).foregroundStyle(ds.ink) }
+                Text(copy.body).dsText(.footnote).foregroundStyle(ds.inkSoft)
+                if !copy.bullets.isEmpty {
+                    VStack(alignment: .leading, spacing: AlphonsoDS.Space.s1) {
+                        ForEach(copy.bullets, id: \.self) { line in Text(line).dsText(.footnote).foregroundStyle(ds.ink) }
+                    }
+                }
+                HStack(spacing: AlphonsoDS.Space.s2) {
+                    if let primary = copy.primary {
+                        Button(primary) { showingPro = true }.buttonStyle(.alphonsoPrimary(fullWidth: true))
+                            .disabled(entitlementStore == nil)
+                    }
+                    Button(copy.secondary) { onClose() }.buttonStyle(.alphonsoSecondary(fullWidth: true))
+                }
+                if let note = copy.note { Text(note).dsText(.caption).foregroundStyle(ds.inkSoft) }
+            }
+            .padding(AlphonsoDS.Space.gutter)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .background(ds.surface)
+            .presentationDetents([.medium, .large])
+        }
     }
 }
 

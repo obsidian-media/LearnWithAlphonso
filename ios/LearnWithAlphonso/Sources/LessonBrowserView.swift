@@ -121,6 +121,8 @@ struct LessonBrowserView: View {
     @State private var rehearsalLaunch: RehearsalLaunch?
     @State private var showRehearsalPaywall = false
     @State private var rehearsalNotice: String?
+    @State private var featureRetry = RehearsalFeatureRetry()
+    @Environment(\.scenePhase) private var scenePhase
 
     private struct RehearsalLaunch: Identifiable {
         let id = UUID()
@@ -404,12 +406,26 @@ struct LessonBrowserView: View {
         }
         if rehearsalsOn {
             let card = RehearsalLearnEntry.card(state: rehearsalModel?.state)
-            items.append(LearnForYouRail.Item(
+            let chip = RehearsalLearnEntry.chip(state: rehearsalModel?.state)
+            // First in the rail: testers could not find it at the end of a sideways row. Review stays reachable (it is
+            // the next card), and the order of the others is unchanged.
+            items.insert(LearnForYouRail.Item(
                 id: "rehearsal", emoji: "\u{1F4AC}", title: card.title, value: card.value,
-                spoken: "\(card.title), \(card.value)",
-                action: { Task { await openRehearsal(.auto) } }))
+                spoken: [card.title, card.value, chip].compactMap { $0 }.joined(separator: ", "),
+                badge: chip,
+                action: { Task { await openRehearsal(.auto) } }), at: 0)
         }
         return items
+    }
+
+    /// Asks the server whether Rehearsals are on, when the retry policy says a look is due.
+    private func checkRehearsalFeature() async {
+        guard featureRetry.shouldCheck(now: Date()) else { return }
+        featureRetry.begin(now: Date())
+        let result = await RehearsalFeature.probe(baseURL: AppConfig.apiBaseURL)
+        featureRetry.record(result, now: Date())
+        // A failure to ask never turns an answered "on" back off.
+        if result == .on { rehearsalsOn = true } else if result == .off { rehearsalsOn = false }
     }
 
     /// Reads the state first, so the Pro sheet is decided on what the server says now: a learner who is not Pro with the
@@ -540,7 +556,8 @@ struct LessonBrowserView: View {
                         onBuild: { showingPathBuild = true },
                         onOpenLesson: { openedLesson = OpenedLesson(id: $0) },
                         onOpenReview: { showingReview = true },
-                        pinnedEnabled: rehearsalsOn, onOpenPinned: { openPinned($0) }
+                        pinnedEnabled: rehearsalsOn, onOpenPinned: { openPinned($0) },
+                        onOpenRehearsalList: { Task { await openRehearsal(.list) } }
                     )
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
@@ -685,7 +702,12 @@ struct LessonBrowserView: View {
                 railPath = made
                 await made.load()
             }
-            .task { rehearsalsOn = await RehearsalFeature.isEnabled(baseURL: AppConfig.apiBaseURL) }
+            // Asked on every appearance and on returning to the foreground, but the retry policy (Kit) spaces the asks: a
+            // failure no longer hides the card until relaunch, and a down server is not hammered.
+            .task { await checkRehearsalFeature() }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { Task { await checkRehearsalFeature() } }
+            }
             .task(id: "\(course.wireCode)-\(rehearsalsOn)") {
                 guard rehearsalsOn else { rehearsalModel = nil; return }
                 let made = RehearsalModel(session: session, courseCode: course.wireCode)
@@ -763,8 +785,8 @@ struct LessonBrowserView: View {
                 }
             }
             .sheet(isPresented: $showRehearsalPaywall) {
-                RehearsalPaywallSheet(
-                    copy: RehearsalPaywallCopy.make(history: rehearsalModel?.state?.history ?? []),
+                RehearsalLimitSheet(
+                    copy: RehearsalLimitSheetCopy.make(.freeLimit),
                     entitlementStore: hectorAccess?.entitlementStore,
                     onClose: { showRehearsalPaywall = false })
             }
