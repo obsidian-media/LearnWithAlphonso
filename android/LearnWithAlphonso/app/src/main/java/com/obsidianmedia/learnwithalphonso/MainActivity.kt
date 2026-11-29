@@ -157,8 +157,14 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         if (FirstRunDevice.isBlocked) return
-        lifecycleScope.launch { container.syncCoordinator.triggerSync() }
+        // Plan again once the sync lands, not on the hearts the phone had before it (the store also re-plans on any progress it takes in).
+        lifecycleScope.launch {
+            container.syncCoordinator.triggerSync()
+            container.reminders.onLaunch()
+        }
         lifecycleScope.launch { container.aiConsent.refresh() }
+        // The permission or the zone may have changed while the app was away: plan now too, offline or not.
+        container.reminders.onLaunch()
     }
 
     override fun onStop() {

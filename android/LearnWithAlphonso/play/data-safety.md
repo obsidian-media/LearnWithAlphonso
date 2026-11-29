@@ -1,4 +1,6 @@
 > Status (verified 2026-11-22 against d8350542): answers match the code (Sentry, PostHog opt-in, FCM only, Turnstile, support retention); the Play form itself is not filled in yet (no Play app record), see `docs/OPEN-ITEMS.md` item 3.
+>
+> Delta check 2026-11-29 (main b64b5443): the notification tables added by #795 to #803 (`notification_prefs`, `notification_local_plan`, `notification_log`, `notification_outbox`) hold per-learner notification settings, planned-notification counts and type-and-day records of sent pushes, with no text or names; they fall under the existing App functionality rows (Personal info: Other info, App activity: App interactions), so no answer changes. The Android app has no notification settings screen yet and does not report a plan.
 
 # Google Play Data safety answers
 

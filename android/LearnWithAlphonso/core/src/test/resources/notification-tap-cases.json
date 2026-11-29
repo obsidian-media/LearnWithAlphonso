@@ -1,0 +1,190 @@
+{
+  "version": 1,
+  "comment": "Contract for tapDestination(): a notification's data (type, optional kind and id) and the build that receives it -> a destination name, or null (the tap just opens the app). 'old' is a build from before the notification foundation (it routes only support replies). Written by hand. Owned by the server slice; iOS and Android copy this file byte-for-byte.",
+  "cases": [
+    {
+      "name": "old build: a support reply opens the Help chat",
+      "data": {
+        "type": "support"
+      },
+      "build": "old",
+      "destination": "help"
+    },
+    {
+      "name": "old build: a nudge only opens the app",
+      "data": {
+        "type": "nudge"
+      },
+      "build": "old",
+      "destination": null
+    },
+    {
+      "name": "old build: a new type only opens the app",
+      "data": {
+        "type": "friends",
+        "kind": "gift"
+      },
+      "build": "old",
+      "destination": null
+    },
+    {
+      "name": "old build: a rehearsal reminder only opens the app",
+      "data": {
+        "type": "rehearsal",
+        "id": "r1"
+      },
+      "build": "old",
+      "destination": null
+    },
+    {
+      "name": "new build: a support reply opens the Help chat",
+      "data": {
+        "type": "support"
+      },
+      "build": "new",
+      "destination": "help"
+    },
+    {
+      "name": "new build: streak opens Today",
+      "data": {
+        "type": "streak"
+      },
+      "build": "new",
+      "destination": "today"
+    },
+    {
+      "name": "new build: practice opens Practice",
+      "data": {
+        "type": "practice"
+      },
+      "build": "new",
+      "destination": "practice"
+    },
+    {
+      "name": "new build: hearts opens Learn",
+      "data": {
+        "type": "hearts"
+      },
+      "build": "new",
+      "destination": "learn"
+    },
+    {
+      "name": "new build: recap opens the leaderboard",
+      "data": {
+        "type": "recap"
+      },
+      "build": "new",
+      "destination": "leaderboard"
+    },
+    {
+      "name": "new build: rehearsal opens that rehearsal's plan",
+      "data": {
+        "type": "rehearsal",
+        "id": "r1"
+      },
+      "build": "new",
+      "destination": "rehearsal:r1"
+    },
+    {
+      "name": "new build: rehearsal without an id opens the Rehearse list",
+      "data": {
+        "type": "rehearsal"
+      },
+      "build": "new",
+      "destination": "rehearsals"
+    },
+    {
+      "name": "new build: a friend's gift opens Friends",
+      "data": {
+        "type": "friends",
+        "kind": "gift"
+      },
+      "build": "new",
+      "destination": "friends"
+    },
+    {
+      "name": "new build: a duel opens that duel",
+      "data": {
+        "type": "friends",
+        "kind": "duel",
+        "id": "d9"
+      },
+      "build": "new",
+      "destination": "duel:d9"
+    },
+    {
+      "name": "new build: a duel without an id opens Friends",
+      "data": {
+        "type": "friends",
+        "kind": "duel"
+      },
+      "build": "new",
+      "destination": "friends"
+    },
+    {
+      "name": "new build: a nudge opens Today",
+      "data": {
+        "type": "friends",
+        "kind": "nudge"
+      },
+      "build": "new",
+      "destination": "today"
+    },
+    {
+      "name": "new build: an overtake opens the leaderboard",
+      "data": {
+        "type": "friends",
+        "kind": "overtake"
+      },
+      "build": "new",
+      "destination": "leaderboard"
+    },
+    {
+      "name": "new build: a friends push of an unknown kind only opens the app",
+      "data": {
+        "type": "friends",
+        "kind": "confetti"
+      },
+      "build": "new",
+      "destination": null
+    },
+    {
+      "name": "new build: a friends push with no kind only opens the app",
+      "data": {
+        "type": "friends"
+      },
+      "build": "new",
+      "destination": null
+    },
+    {
+      "name": "new build: the shipped nudge type still opens Today",
+      "data": {
+        "type": "nudge"
+      },
+      "build": "new",
+      "destination": "today"
+    },
+    {
+      "name": "new build: the shipped overtake type still opens the leaderboard",
+      "data": {
+        "type": "overtake"
+      },
+      "build": "new",
+      "destination": "leaderboard"
+    },
+    {
+      "name": "new build: an unknown type only opens the app",
+      "data": {
+        "type": "something-new"
+      },
+      "build": "new",
+      "destination": null
+    },
+    {
+      "name": "new build: no type only opens the app",
+      "data": {},
+      "build": "new",
+      "destination": null
+    }
+  ]
+}

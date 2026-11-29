@@ -1,0 +1,401 @@
+{
+  "version": 1,
+  "comment": "Contract for the notification_prefs row and its two RPCs, get_my_notification_prefs() and set_my_notification_prefs(_patch). The row's keys are the planner's prefs keys. `updated_at` is null when the learner has no row yet and a timestamp after a write; the tests check only whether it is present. A patch is an object of only the keys to change. Every invalid patch is refused with SQLSTATE 22023 and writes nothing. The SQL test runs this file against the real functions. Owned by the server slice; web, iOS and Android copy it.",
+  "defaults": {
+    "streak": true,
+    "practice": true,
+    "rehearsal": false,
+    "hearts": false,
+    "recap": true,
+    "friends": true,
+    "study_minute": 1080
+  },
+  "keys": {
+    "switches": ["streak", "practice", "rehearsal", "hearts", "recap", "friends"],
+    "studyMinute": {
+      "min": 480,
+      "max": 1260,
+      "step": 15
+    }
+  },
+  "get": {
+    "request": {},
+    "responseForLearnerWithNoRow": {
+      "streak": true,
+      "practice": true,
+      "rehearsal": false,
+      "hearts": false,
+      "recap": true,
+      "friends": true,
+      "study_minute": 1080,
+      "updated_at": null
+    }
+  },
+  "validPatches": [
+    {
+      "name": "an empty patch changes nothing",
+      "patch": {},
+      "response": {
+        "streak": true,
+        "practice": true,
+        "rehearsal": false,
+        "hearts": false,
+        "recap": true,
+        "friends": true,
+        "study_minute": 1080
+      },
+      "updatedAt": "null"
+    },
+    {
+      "name": "turning rehearsal on",
+      "patch": {
+        "rehearsal": true
+      },
+      "response": {
+        "streak": true,
+        "practice": true,
+        "rehearsal": true,
+        "hearts": false,
+        "recap": true,
+        "friends": true,
+        "study_minute": 1080
+      },
+      "updatedAt": "present"
+    },
+    {
+      "name": "turning hearts on and friends off together",
+      "patch": {
+        "hearts": true,
+        "friends": false
+      },
+      "response": {
+        "streak": true,
+        "practice": true,
+        "rehearsal": false,
+        "hearts": true,
+        "recap": true,
+        "friends": false,
+        "study_minute": 1080
+      },
+      "updatedAt": "present"
+    },
+    {
+      "name": "turning streak off",
+      "patch": {
+        "streak": false
+      },
+      "response": {
+        "streak": false,
+        "practice": true,
+        "rehearsal": false,
+        "hearts": false,
+        "recap": true,
+        "friends": true,
+        "study_minute": 1080
+      },
+      "updatedAt": "present"
+    },
+    {
+      "name": "the latest study time",
+      "patch": {
+        "study_minute": 1260
+      },
+      "response": {
+        "streak": true,
+        "practice": true,
+        "rehearsal": false,
+        "hearts": false,
+        "recap": true,
+        "friends": true,
+        "study_minute": 1260
+      },
+      "updatedAt": "present"
+    },
+    {
+      "name": "the earliest study time",
+      "patch": {
+        "study_minute": 480
+      },
+      "response": {
+        "streak": true,
+        "practice": true,
+        "rehearsal": false,
+        "hearts": false,
+        "recap": true,
+        "friends": true,
+        "study_minute": 480
+      },
+      "updatedAt": "present"
+    },
+    {
+      "name": "a study time on a quarter hour",
+      "patch": {
+        "study_minute": 1155
+      },
+      "response": {
+        "streak": true,
+        "practice": true,
+        "rehearsal": false,
+        "hearts": false,
+        "recap": true,
+        "friends": true,
+        "study_minute": 1155
+      },
+      "updatedAt": "present"
+    }
+  ],
+  "invalidPatches": [
+    {
+      "name": "an unknown key",
+      "patch": {
+        "sparkles": true
+      },
+      "messageContains": "unknown key"
+    },
+    {
+      "name": "a switch given as a string",
+      "patch": {
+        "streak": "yes"
+      },
+      "messageContains": "true or false"
+    },
+    {
+      "name": "a switch given as null",
+      "patch": {
+        "streak": null
+      },
+      "messageContains": "true or false"
+    },
+    {
+      "name": "a switch given as a number",
+      "patch": {
+        "recap": 1
+      },
+      "messageContains": "true or false"
+    },
+    {
+      "name": "a study time past 21:00",
+      "patch": {
+        "study_minute": 1275
+      },
+      "messageContains": "480..1260"
+    },
+    {
+      "name": "a study time before 08:00",
+      "patch": {
+        "study_minute": 470
+      },
+      "messageContains": "480..1260"
+    },
+    {
+      "name": "a study time off the quarter hour",
+      "patch": {
+        "study_minute": 500
+      },
+      "messageContains": "480..1260"
+    },
+    {
+      "name": "a fractional study time",
+      "patch": {
+        "study_minute": 1080.5
+      },
+      "messageContains": "480..1260"
+    },
+    {
+      "name": "a study time given as a string",
+      "patch": {
+        "study_minute": "1080"
+      },
+      "messageContains": "must be a number"
+    },
+    {
+      "name": "a valid key beside an unknown one writes neither",
+      "patch": {
+        "streak": false,
+        "nope": 1
+      },
+      "messageContains": "unknown key"
+    },
+    {
+      "name": "a patch that is an array",
+      "patch": [],
+      "messageContains": "JSON object"
+    },
+    {
+      "name": "a patch that is a string",
+      "patch": "streak",
+      "messageContains": "JSON object"
+    },
+    {
+      "name": "a patch that is null",
+      "patch": null,
+      "messageContains": "JSON object"
+    }
+  ],
+  "reportLocalPlan": {
+    "comment": "Entries are {day, planned}; `{today}` and `{tomorrow}` stand for the learner's local days at the time of the call. At most two entries, each a distinct date that is today or tomorrow, planned 0..2.",
+    "valid": [
+      {
+        "name": "today and tomorrow",
+        "days": [
+          {
+            "day": "{today}",
+            "planned": 2
+          },
+          {
+            "day": "{tomorrow}",
+            "planned": 1
+          }
+        ],
+        "written": 2
+      },
+      {
+        "name": "today only",
+        "days": [
+          {
+            "day": "{today}",
+            "planned": 0
+          }
+        ],
+        "written": 1
+      },
+      {
+        "name": "an empty report writes nothing",
+        "days": [],
+        "written": 0
+      }
+    ],
+    "invalid": [
+      {
+        "name": "three entries",
+        "days": [
+          {
+            "day": "{today}",
+            "planned": 1
+          },
+          {
+            "day": "{tomorrow}",
+            "planned": 1
+          },
+          {
+            "day": "{today}",
+            "planned": 1
+          }
+        ],
+        "messageContains": "at most two"
+      },
+      {
+        "name": "planned above 2",
+        "days": [
+          {
+            "day": "{today}",
+            "planned": 3
+          }
+        ],
+        "messageContains": "0, 1 or 2"
+      },
+      {
+        "name": "planned below 0",
+        "days": [
+          {
+            "day": "{today}",
+            "planned": -1
+          }
+        ],
+        "messageContains": "0, 1 or 2"
+      },
+      {
+        "name": "a fractional planned",
+        "days": [
+          {
+            "day": "{today}",
+            "planned": 1.5
+          }
+        ],
+        "messageContains": "0, 1 or 2"
+      },
+      {
+        "name": "yesterday",
+        "days": [
+          {
+            "day": "{yesterday}",
+            "planned": 1
+          }
+        ],
+        "messageContains": "only today and tomorrow"
+      },
+      {
+        "name": "the day after tomorrow",
+        "days": [
+          {
+            "day": "{dayAfterTomorrow}",
+            "planned": 1
+          }
+        ],
+        "messageContains": "only today and tomorrow"
+      },
+      {
+        "name": "the same day twice",
+        "days": [
+          {
+            "day": "{today}",
+            "planned": 1
+          },
+          {
+            "day": "{today}",
+            "planned": 2
+          }
+        ],
+        "messageContains": "twice"
+      },
+      {
+        "name": "a date that does not exist",
+        "days": [
+          {
+            "day": "2026-02-30",
+            "planned": 1
+          }
+        ],
+        "messageContains": "not a real date"
+      },
+      {
+        "name": "a date in the wrong format",
+        "days": [
+          {
+            "day": "12/02/2026",
+            "planned": 1
+          }
+        ],
+        "messageContains": "each entry"
+      },
+      {
+        "name": "an extra key on an entry",
+        "days": [
+          {
+            "day": "{today}",
+            "planned": 1,
+            "user_id": "someone-else"
+          }
+        ],
+        "messageContains": "each entry"
+      },
+      {
+        "name": "a missing planned",
+        "days": [
+          {
+            "day": "{today}"
+          }
+        ],
+        "messageContains": "each entry"
+      },
+      {
+        "name": "a report that is not an array",
+        "days": {
+          "day": "{today}",
+          "planned": 1
+        },
+        "messageContains": "at most two"
+      }
+    ]
+  }
+}

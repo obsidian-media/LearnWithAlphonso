@@ -153,6 +153,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onOpenHelp: () -
                 ExplainSection(container)
                 VoicesSection(container)
                 AnalyticsSection()
+                NotificationsSection(container)
                 AiFeaturesSection(container)
                 AiUsageSection(container)
                 Section("Account", footer = null) {
