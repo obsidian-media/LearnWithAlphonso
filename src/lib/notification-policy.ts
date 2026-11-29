@@ -20,11 +20,14 @@
  *      picker's range keeps out of quiet hours (a stored value outside it is clamped).
  *   5. RECAP: next Monday 10:00 local.
  *   6. CAP: at most 2 per local day; when more, keep hearts, then the study slot, then the recap.
- *   7. WINDOW: streak and practice today and tomorrow only; rehearsal up to 7 days; hearts the next refill; recap the
+ *   7. WINDOW: streak and practice today and tomorrow only; rehearsal 7 days (today to today + 6; see rehearsal-reminder-plan.ts, which owns the rehearsal rules); hearts the next refill; recap the
  *      next Monday.
  *   8. COPY KEYS, never strings (tests/fixtures/notification-copy.json). A notification never carries a learner's own
  *      words or a friend's name.
  */
+
+import { planRehearsalReminders } from "./rehearsal-reminder-plan";
+import type { EventKind } from "./rehearsal-rules";
 
 // ---------------------------------------------------------------------------------------------------------------
 // Constants (the policy; not learner settings)
@@ -43,7 +46,10 @@ export const POLICY = {
   DEFAULT_STUDY_MINUTE: 18 * 60,
   /** A streak reminder needs a streak of at least this many days. */
   STREAK_MIN: 3,
-  /** Rehearsal reminders start this many days before the event. */
+  /**
+   * Rehearsal reminders are planned for this many local days, today included (today to today + 6), and start at most
+   * this many days before the event. Equal to the reference planner's window (rehearsal-reminder-plan.ts).
+   */
   REHEARSAL_WINDOW_DAYS: 7,
   /** Seconds of practice assumed per due review, for "about N minutes" (rounded, never below 2 minutes). */
   SECONDS_PER_REVIEW: 30,
@@ -114,7 +120,7 @@ export type PlanState = {
   dueReviewCount: number;
   /** One open weakness category from the fixed taxonomy, or null. */
   weakCategory: string | null;
-  /** Active rehearsals; the planner picks the nearest dated one itself. */
+  /** Active rehearsals; the planner picks the nearest dated one itself, for each day. */
   rehearsals: RehearsalState[];
   /** 0 (Sunday) to 6, or null for no rest day. */
   restDay: number | null;
@@ -258,15 +264,30 @@ export function plan(input: PlanInput): PlannedNotification[] {
   type Kept = { order: number; item: PlannedNotification };
   const kept: Kept[] = [];
 
-  // --- the nearest dated rehearsal (one rehearsal drives the reminder) ---
-  let nearest: RehearsalState | null = null;
-  for (const r of state.rehearsals) {
-    if (r.eventDate === null || r.eventDate < today) continue;
-    if (nearest === null || r.eventDate < (nearest.eventDate as string)) nearest = r;
+  // --- the rehearsal reminder: the reference planner's own plan, one a day about the NEAREST event ---
+  // (rehearsal-reminder-plan.ts decides the day, the moment, the rank and the rest-day / all-done / practised rules; the
+  // study slot below only lets it compete for the day's one slot.) The window is 7 days, today included.
+  const reminders = new Map<string, ReturnType<typeof planRehearsalReminders>[number]>();
+  if (prefs.rehearsal) {
+    for (const p of planRehearsalReminders({
+      today,
+      restDay: state.restDay,
+      actives: state.rehearsals.map((r) => ({
+        id: r.id,
+        eventKind: r.kind as EventKind,
+        eventDate: r.eventDate,
+        allDone: r.allStagesDone,
+        lastRunDay: r.practisedToday ? today : null,
+      })),
+      enabled: true,
+      permission: "granted",
+    })) {
+      reminders.set(p.day, p);
+    }
   }
 
   // --- study slot, one per day ---
-  for (let offset = 0; offset <= POLICY.REHEARSAL_WINDOW_DAYS; offset++) {
+  for (let offset = 0; offset < POLICY.REHEARSAL_WINDOW_DAYS; offset++) {
     const day = addDays(today, offset);
     if (wallToInstant(day, studyMinute, zone) <= nowMs) continue;
     const candidates: Candidate[] = [];
@@ -324,32 +345,27 @@ export function plan(input: PlanInput): PlannedNotification[] {
       }
     }
 
-    if (prefs.rehearsal && nearest !== null) {
-      const days = daysBetween(day, nearest.eventDate as string);
-      const resting = state.restDay !== null && weekdayOf(day) === state.restDay;
-      const stagesOk = !nearest.allStagesDone || days === 0;
-      const practised = offset === 0 && nearest.practisedToday;
-      if (days >= 0 && days <= POLICY.REHEARSAL_WINDOW_DAYS && !resting && stagesOk && !practised) {
-        const r = nearest;
-        candidates.push({
-          rank: days <= 1 ? STUDY_RANK.rehearsalNear : STUDY_RANK.rehearsalFar,
-          build: () => ({
-            type: "rehearsal",
-            titleKey: "rehearsal.title",
-            bodyKey:
-              days === 0
-                ? "rehearsal.body.today"
-                : days === 1
-                  ? "rehearsal.body.tomorrow"
-                  : "rehearsal.body.days",
-            params: (days >= 2 ? { kind: r.kind, days } : { kind: r.kind }) as Record<
-              string,
-              string | number
-            >,
-            deepLink: `rehearsal:${r.id}`,
-          }),
-        });
-      }
+    const reminder = reminders.get(day);
+    if (reminder !== undefined) {
+      const { days, eventKind, rehearsalId, rank } = reminder;
+      candidates.push({
+        rank,
+        build: () => ({
+          type: "rehearsal",
+          titleKey: "rehearsal.title",
+          bodyKey:
+            days === 0
+              ? "rehearsal.body.today"
+              : days === 1
+                ? "rehearsal.body.tomorrow"
+                : "rehearsal.body.days",
+          params: (days >= 2 ? { kind: eventKind, days } : { kind: eventKind }) as Record<
+            string,
+            string | number
+          >,
+          deepLink: `rehearsal:${rehearsalId}`,
+        }),
+      });
     }
 
     if (candidates.length === 0) continue;

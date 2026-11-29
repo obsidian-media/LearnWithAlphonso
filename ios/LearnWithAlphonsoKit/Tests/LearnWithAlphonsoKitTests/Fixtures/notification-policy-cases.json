@@ -798,17 +798,6 @@
             "days": 2
           },
           "deepLink": "rehearsal:r1"
-        },
-        {
-          "id": "np-study-2026-12-09",
-          "type": "rehearsal",
-          "fireAt": "2026-12-09T18:00",
-          "titleKey": "rehearsal.title",
-          "bodyKey": "rehearsal.body.tomorrow",
-          "params": {
-            "kind": "presentation"
-          },
-          "deepLink": "rehearsal:r1"
         }
       ]
     },
@@ -887,18 +876,6 @@
           "params": {
             "kind": "presentation",
             "days": 3
-          },
-          "deepLink": "rehearsal:r1"
-        },
-        {
-          "id": "np-study-2026-12-09",
-          "type": "rehearsal",
-          "fireAt": "2026-12-09T18:00",
-          "titleKey": "rehearsal.title",
-          "bodyKey": "rehearsal.body.days",
-          "params": {
-            "kind": "presentation",
-            "days": 2
           },
           "deepLink": "rehearsal:r1"
         }
@@ -1147,6 +1124,53 @@
             "kind": "housing"
           },
           "deepLink": "rehearsal:near"
+        },
+        {
+          "id": "np-study-2026-12-05",
+          "type": "rehearsal",
+          "fireAt": "2026-12-05T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "meeting",
+            "days": 4
+          },
+          "deepLink": "rehearsal:far"
+        },
+        {
+          "id": "np-study-2026-12-06",
+          "type": "rehearsal",
+          "fireAt": "2026-12-06T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "meeting",
+            "days": 3
+          },
+          "deepLink": "rehearsal:far"
+        },
+        {
+          "id": "np-study-2026-12-07",
+          "type": "rehearsal",
+          "fireAt": "2026-12-07T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "meeting",
+            "days": 2
+          },
+          "deepLink": "rehearsal:far"
+        },
+        {
+          "id": "np-study-2026-12-08",
+          "type": "rehearsal",
+          "fireAt": "2026-12-08T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.tomorrow",
+          "params": {
+            "kind": "meeting"
+          },
+          "deepLink": "rehearsal:far"
         }
       ]
     },
@@ -1981,6 +2005,562 @@
             "minutes": 3
           },
           "deepLink": "practice"
+        }
+      ]
+    },
+    {
+      "name": "rehearsal 7 days out: the window ends the day before the event",
+      "override": {
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null,
+          "rehearsals": [
+            {
+              "id": "r1",
+              "kind": "interview",
+              "eventDate": "2026-12-09",
+              "allStagesDone": false,
+              "practisedToday": false
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "rehearsal",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "interview",
+            "days": 7
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-03",
+          "type": "rehearsal",
+          "fireAt": "2026-12-03T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "interview",
+            "days": 6
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-04",
+          "type": "rehearsal",
+          "fireAt": "2026-12-04T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "interview",
+            "days": 5
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-05",
+          "type": "rehearsal",
+          "fireAt": "2026-12-05T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "interview",
+            "days": 4
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-06",
+          "type": "rehearsal",
+          "fireAt": "2026-12-06T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "interview",
+            "days": 3
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-07",
+          "type": "rehearsal",
+          "fireAt": "2026-12-07T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "interview",
+            "days": 2
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-08",
+          "type": "rehearsal",
+          "fireAt": "2026-12-08T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.tomorrow",
+          "params": {
+            "kind": "interview"
+          },
+          "deepLink": "rehearsal:r1"
+        }
+      ]
+    },
+    {
+      "name": "the event day on a rest day still gets its warm-up (the other days are not skipped)",
+      "override": {
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null,
+          "restDay": 0,
+          "rehearsals": [
+            {
+              "id": "r1",
+              "kind": "interview",
+              "eventDate": "2026-12-06",
+              "allStagesDone": false,
+              "practisedToday": false
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "rehearsal",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "interview",
+            "days": 4
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-03",
+          "type": "rehearsal",
+          "fireAt": "2026-12-03T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "interview",
+            "days": 3
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-04",
+          "type": "rehearsal",
+          "fireAt": "2026-12-04T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "interview",
+            "days": 2
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-05",
+          "type": "rehearsal",
+          "fireAt": "2026-12-05T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.tomorrow",
+          "params": {
+            "kind": "interview"
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-06",
+          "type": "rehearsal",
+          "fireAt": "2026-12-06T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.today",
+          "params": {
+            "kind": "interview"
+          },
+          "deepLink": "rehearsal:r1"
+        }
+      ]
+    },
+    {
+      "name": "the next event takes over the day after the nearest event's day",
+      "override": {
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null,
+          "rehearsals": [
+            {
+              "id": "a",
+              "kind": "interview",
+              "eventDate": "2026-12-03",
+              "allStagesDone": false,
+              "practisedToday": false
+            },
+            {
+              "id": "b",
+              "kind": "meeting",
+              "eventDate": "2026-12-07",
+              "allStagesDone": false,
+              "practisedToday": false
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "rehearsal",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.tomorrow",
+          "params": {
+            "kind": "interview"
+          },
+          "deepLink": "rehearsal:a"
+        },
+        {
+          "id": "np-study-2026-12-03",
+          "type": "rehearsal",
+          "fireAt": "2026-12-03T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.today",
+          "params": {
+            "kind": "interview"
+          },
+          "deepLink": "rehearsal:a"
+        },
+        {
+          "id": "np-study-2026-12-04",
+          "type": "rehearsal",
+          "fireAt": "2026-12-04T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "meeting",
+            "days": 3
+          },
+          "deepLink": "rehearsal:b"
+        },
+        {
+          "id": "np-study-2026-12-05",
+          "type": "rehearsal",
+          "fireAt": "2026-12-05T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "meeting",
+            "days": 2
+          },
+          "deepLink": "rehearsal:b"
+        },
+        {
+          "id": "np-study-2026-12-06",
+          "type": "rehearsal",
+          "fireAt": "2026-12-06T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.tomorrow",
+          "params": {
+            "kind": "meeting"
+          },
+          "deepLink": "rehearsal:b"
+        },
+        {
+          "id": "np-study-2026-12-07",
+          "type": "rehearsal",
+          "fireAt": "2026-12-07T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.today",
+          "params": {
+            "kind": "meeting"
+          },
+          "deepLink": "rehearsal:b"
+        }
+      ]
+    },
+    {
+      "name": "the nearest event finished: the next unfinished one takes the days, the nearest only its own day",
+      "override": {
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null,
+          "rehearsals": [
+            {
+              "id": "a",
+              "kind": "interview",
+              "eventDate": "2026-12-04",
+              "allStagesDone": true,
+              "practisedToday": false
+            },
+            {
+              "id": "b",
+              "kind": "meeting",
+              "eventDate": "2026-12-08",
+              "allStagesDone": false,
+              "practisedToday": false
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "rehearsal",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "meeting",
+            "days": 6
+          },
+          "deepLink": "rehearsal:b"
+        },
+        {
+          "id": "np-study-2026-12-03",
+          "type": "rehearsal",
+          "fireAt": "2026-12-03T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "meeting",
+            "days": 5
+          },
+          "deepLink": "rehearsal:b"
+        },
+        {
+          "id": "np-study-2026-12-04",
+          "type": "rehearsal",
+          "fireAt": "2026-12-04T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.today",
+          "params": {
+            "kind": "interview"
+          },
+          "deepLink": "rehearsal:a"
+        },
+        {
+          "id": "np-study-2026-12-05",
+          "type": "rehearsal",
+          "fireAt": "2026-12-05T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "meeting",
+            "days": 3
+          },
+          "deepLink": "rehearsal:b"
+        },
+        {
+          "id": "np-study-2026-12-06",
+          "type": "rehearsal",
+          "fireAt": "2026-12-06T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "meeting",
+            "days": 2
+          },
+          "deepLink": "rehearsal:b"
+        },
+        {
+          "id": "np-study-2026-12-07",
+          "type": "rehearsal",
+          "fireAt": "2026-12-07T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.tomorrow",
+          "params": {
+            "kind": "meeting"
+          },
+          "deepLink": "rehearsal:b"
+        },
+        {
+          "id": "np-study-2026-12-08",
+          "type": "rehearsal",
+          "fireAt": "2026-12-08T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.today",
+          "params": {
+            "kind": "meeting"
+          },
+          "deepLink": "rehearsal:b"
+        }
+      ]
+    },
+    {
+      "name": "a finished event 6 days out does not block an unfinished one 7 days out",
+      "override": {
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null,
+          "rehearsals": [
+            {
+              "id": "a",
+              "kind": "interview",
+              "eventDate": "2026-12-08",
+              "allStagesDone": true,
+              "practisedToday": false
+            },
+            {
+              "id": "b",
+              "kind": "meeting",
+              "eventDate": "2026-12-09",
+              "allStagesDone": false,
+              "practisedToday": false
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "rehearsal",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "meeting",
+            "days": 7
+          },
+          "deepLink": "rehearsal:b"
+        },
+        {
+          "id": "np-study-2026-12-03",
+          "type": "rehearsal",
+          "fireAt": "2026-12-03T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "meeting",
+            "days": 6
+          },
+          "deepLink": "rehearsal:b"
+        },
+        {
+          "id": "np-study-2026-12-04",
+          "type": "rehearsal",
+          "fireAt": "2026-12-04T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "meeting",
+            "days": 5
+          },
+          "deepLink": "rehearsal:b"
+        },
+        {
+          "id": "np-study-2026-12-05",
+          "type": "rehearsal",
+          "fireAt": "2026-12-05T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "meeting",
+            "days": 4
+          },
+          "deepLink": "rehearsal:b"
+        },
+        {
+          "id": "np-study-2026-12-06",
+          "type": "rehearsal",
+          "fireAt": "2026-12-06T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "meeting",
+            "days": 3
+          },
+          "deepLink": "rehearsal:b"
+        },
+        {
+          "id": "np-study-2026-12-07",
+          "type": "rehearsal",
+          "fireAt": "2026-12-07T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "meeting",
+            "days": 2
+          },
+          "deepLink": "rehearsal:b"
+        },
+        {
+          "id": "np-study-2026-12-08",
+          "type": "rehearsal",
+          "fireAt": "2026-12-08T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.today",
+          "params": {
+            "kind": "interview"
+          },
+          "deepLink": "rehearsal:a"
+        }
+      ]
+    },
+    {
+      "name": "two events on the same date: the unfinished one beats the finished one",
+      "override": {
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null,
+          "rehearsals": [
+            {
+              "id": "a",
+              "kind": "interview",
+              "eventDate": "2026-12-04",
+              "allStagesDone": true,
+              "practisedToday": false
+            },
+            {
+              "id": "b",
+              "kind": "meeting",
+              "eventDate": "2026-12-04",
+              "allStagesDone": false,
+              "practisedToday": false
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "rehearsal",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "meeting",
+            "days": 2
+          },
+          "deepLink": "rehearsal:b"
+        },
+        {
+          "id": "np-study-2026-12-03",
+          "type": "rehearsal",
+          "fireAt": "2026-12-03T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.tomorrow",
+          "params": {
+            "kind": "meeting"
+          },
+          "deepLink": "rehearsal:b"
+        },
+        {
+          "id": "np-study-2026-12-04",
+          "type": "rehearsal",
+          "fireAt": "2026-12-04T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.today",
+          "params": {
+            "kind": "meeting"
+          },
+          "deepLink": "rehearsal:b"
         }
       ]
     }

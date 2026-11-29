@@ -12,6 +12,11 @@ import {
   type PlanInput,
   type PlannedNotification,
 } from "./notification-policy";
+import {
+  planRehearsalReminders,
+  REMINDER_WINDOW_DAYS,
+  type ReminderInput,
+} from "./rehearsal-reminder-plan";
 
 const fixture = <T>(name: string): T =>
   JSON.parse(readFileSync(new URL(`../../tests/fixtures/${name}`, import.meta.url), "utf8")) as T;
@@ -261,6 +266,177 @@ describe("notification-copy.json", () => {
       expect(copy.keys[`friends.${type}.body`].params).toEqual([]);
     }
     expect(copy.keys["friends.nudge.title"].en).toBe("A friend is cheering you on");
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The rehearsal reminder: ONE rule. The policy and the reference planner (rehearsal-reminder-plan.ts) must agree on
+// every case of the planner's own fixture, and the rehearsal bodies in the copy file are the reviewed table.
+// ---------------------------------------------------------------------------------------------------------------
+
+type ReminderFixtureCase = {
+  name: string;
+  input: ReminderInput;
+  expected: { day: string; rehearsalId: string; eventKind: string; moment: string; days: number }[];
+};
+const reminderCases = fixture<{ cases: ReminderFixtureCase[] }>(
+  "rehearsal-reminder-cases.json",
+).cases;
+
+/** The same case, asked of the policy: only the rehearsal switch on, study time 18:00 UTC, the day's 08:00 as `now`. */
+function policyFor(c: ReminderFixtureCase) {
+  const { input } = c;
+  const permission: PlanInput["permission"] =
+    input.permission === "undetermined" ? "notDetermined" : input.permission;
+  return plan({
+    now: `${input.today}T08:00:00Z`,
+    timeZone: "UTC",
+    permission,
+    prefs: {
+      streak: false,
+      practice: false,
+      rehearsal: input.enabled,
+      hearts: false,
+      recap: false,
+      friends: false,
+      study_minute: 18 * 60,
+    },
+    state: {
+      lastActiveDay: null,
+      streak: 0,
+      freezes: 0,
+      hearts: 5,
+      heartsRefillAt: null,
+      isPro: false,
+      dueReviewCount: 0,
+      weakCategory: null,
+      restDay: input.restDay,
+      rehearsals: input.actives.map((a) => ({
+        id: a.id,
+        kind: a.eventKind,
+        eventDate: a.eventDate,
+        allStagesDone: a.allDone,
+        practisedToday: a.lastRunDay === input.today,
+      })),
+    },
+  });
+}
+
+describe("the rehearsal reminder: the policy and the reference planner are one rule", () => {
+  it("covers every planner case, including each of the three rules that used to differ", () => {
+    expect(reminderCases.length).toBeGreaterThanOrEqual(26);
+    for (const name of [
+      "seven days out fills the whole window",
+      "the event day on a rest day still gets its warm-up",
+      "two events: the nearest changes when the nearer one has passed",
+      "the nearest done hands over to the next unfinished one, and wins only on its own day",
+      "a finished event 6 days out does not block an unfinished one 7 days out",
+      "two events on the same date: the unfinished one beats the finished one",
+      "the list's order never decides which event is the nearest",
+    ])
+      expect(
+        reminderCases.some((c) => c.name === name),
+        name,
+      ).toBe(true);
+  });
+
+  it.each(reminderCases.map((c) => [c.name, c] as const))(
+    "%s: the policy plans the planner's days, kinds and moments",
+    (_name, c) => {
+      const got = policyFor(c).map((p) => {
+        const day = p.fireAt.slice(0, 10);
+        return {
+          day,
+          rehearsalId: p.deepLink.slice("rehearsal:".length),
+          eventKind: p.params.kind,
+          moment: p.bodyKey.slice("rehearsal.body.".length),
+          // "tomorrow" and "today" carry no number in the notification; the planner's count is 1 and 0.
+          days: p.params.days ?? (p.bodyKey === "rehearsal.body.tomorrow" ? 1 : 0),
+          fireTime: p.fireAt.slice(11),
+        };
+      });
+      expect(got).toEqual(
+        c.expected.map((e) => ({
+          day: e.day,
+          rehearsalId: e.rehearsalId,
+          eventKind: e.eventKind,
+          moment: e.moment,
+          days: e.days,
+          fireTime: "18:00",
+        })),
+      );
+    },
+  );
+
+  it("the window is the same 7 days in both, and the reminder is never planned beyond it", () => {
+    expect(POLICY.REHEARSAL_WINDOW_DAYS).toBe(REMINDER_WINDOW_DAYS);
+    for (const c of reminderCases) expect(policyFor(c).length).toBeLessThanOrEqual(7);
+  });
+
+  it("agrees with the planner on every pair of events (dates, finished or not, either order, any rest day)", () => {
+    const offsets = [0, 1, 3, 6, 7, 8];
+    const day = (n: number) => new Date(Date.UTC(2026, 11, 1 + n)).toISOString().slice(0, 10);
+    let compared = 0;
+    for (const da of offsets)
+      for (const db of offsets)
+        for (const doneA of [false, true])
+          for (const doneB of [false, true])
+            for (const swap of [false, true])
+              for (const restDay of [null, 0, 3]) {
+                const a = {
+                  id: "a",
+                  eventKind: "interview" as const,
+                  eventDate: day(da),
+                  allDone: doneA,
+                  lastRunDay: null,
+                };
+                const b = {
+                  id: "b",
+                  eventKind: "meeting" as const,
+                  eventDate: day(db),
+                  allDone: doneB,
+                  lastRunDay: null,
+                };
+                const input: ReminderInput = {
+                  today: day(0),
+                  restDay,
+                  actives: swap ? [b, a] : [a, b],
+                  enabled: true,
+                  permission: "granted",
+                };
+                const want = planRehearsalReminders(input).map(
+                  (p) => `${p.day} ${p.rehearsalId} ${p.moment}`,
+                );
+                const got = policyFor({ name: "", input, expected: [] }).map(
+                  (p) => `${p.fireAt.slice(0, 10)} ${p.deepLink.slice(10)} ${p.bodyKey.slice(15)}`,
+                );
+                expect(got, JSON.stringify(input)).toEqual(want);
+                compared++;
+              }
+    expect(compared).toBe(6 * 6 * 2 * 2 * 2 * 3);
+  });
+
+  it("the rehearsal bodies in the copy file are the reviewed table, word for word, in every language", () => {
+    const reviewed = fixture<{ bodies: Record<string, Record<string, Record<string, string>>> }>(
+      "rehearsal-reminder-copy.json",
+    ).bodies;
+    let checked = 0;
+    for (const lang of copy.languages)
+      for (const kind of Object.keys(copy.kinds))
+        for (const moment of ["days", "tomorrow", "today"]) {
+          const filled = (copy.keys[`rehearsal.body.${moment}`]![lang] as string).replace(
+            "{kind}",
+            copy.kinds[kind]![lang]!,
+          );
+          expect(filled, `${lang} ${kind} ${moment}`).toBe(reviewed[lang]![kind]![moment]);
+          checked++;
+        }
+    expect(checked).toBe(63);
+  });
+
+  it("{kind} appears only in the rehearsal bodies (the French kind phrase carries its own possessive)", () => {
+    for (const [key, entry] of keyEntries)
+      expect(entry.params.includes("kind"), key).toBe(key.startsWith("rehearsal.body."));
   });
 });
 
