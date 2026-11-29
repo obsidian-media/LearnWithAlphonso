@@ -287,7 +287,7 @@ GRANT EXECUTE ON FUNCTION public.notification_log_sent(uuid, text, timestamptz) 
 
 -- ---- admit + reserve, atomically per learner ----
 -- send-push asks THIS, not notification_admit directly. It takes a per-learner advisory lock (its own namespace, the same
--- pattern as the rehearsals lock), runs the gate and, when the answer is 'send', writes the log row in the SAME transaction,
+-- pattern as the other per-learner locks), runs the gate and, when the answer is 'send', writes the log row in the SAME transaction,
 -- so two simultaneous nudges cannot both read "nothing sent yet". The lock is held to the end of the transaction, i.e. until
 -- the row is written. send-push then delivers; if no device received it, it calls notification_release so the day's cap is
 -- not spent on a push that went nowhere. A support reply (product) is never logged: it does not count toward the cap.
