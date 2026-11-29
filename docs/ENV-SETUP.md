@@ -116,6 +116,8 @@ DB triggers (the `maintenance-sweep` pg_cron job, the report and support trigger
 `20261117100300_support_notifications.sql` and `20261127170000_admin_health_screen.sql`) and `functions/v1/send-push`.
 The old host still answers; it must keep serving until a migration repoints these URLs.
 
+**Notification gate (no env var).** The switch for the server push gate is a database row, `notification_gate_settings.enabled` (migration `20261204120000`, default `false`, so nothing changes until it is turned on). Turn it on or off with `SELECT public.set_notification_gate_enabled(true);` (service role; `false` turns it off). Two `pg_cron` jobs came with the notification work: `notification-log-prune` (daily 03:41, deletes `notification_log` and `notification_local_plan` rows older than 14 days) and `notification-outbox-drain` (every 5 minutes; calls `functions/v1/send-push` with `send_push_secret` from Vault, or `push_trigger_service_key` when Vault holds no `send_push_secret`; it does nothing while the gate is off, apart from expiring and deleting old outbox rows). Neither needs a new secret.
+
 ---
 
 ## GitHub Actions secrets (build / deploy / mobile)

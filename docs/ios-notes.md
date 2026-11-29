@@ -4,6 +4,8 @@ Behaviour of the iOS app that no other living doc records. Every claim was check
 
 ## 1. Local notifications
 
+> Changed after this section was checked (#798, 2026-11-29): `NotificationScheduler` no longer schedules one request per kind. It plans the learner's notifications from their notification preferences, the OS permission and their progress (`replan()`, using the shared policy in `NotificationPolicy.swift`), cancels the old fixed-identifier requests once (`cancelLegacyOnce`), and reports how many it planned for today and tomorrow through `report_local_plan`. The table below describes the schedule that #798 replaced and has not been re-verified against the new planner.
+
 All local notifications go through `NotificationScheduler` (`LearnWithAlphonso/Sources/NotificationScheduler.swift`). A notification has one stable identifier per kind, and `schedule()` removes any pending request with that identifier first (line 41), so rescheduling replaces and callers never cancel by hand. Triggers are one-shot `UNCalendarNotificationTrigger`s (`repeats: false`, line 51), in the device's calendar. Sound is the default; there is no badge or deep link (the foreground delegate shows only support replies, see "Foreground and taps").
 
 | Kind (identifier) | Fires | Cancelled / skipped when | Rescheduled from |
