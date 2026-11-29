@@ -10,28 +10,43 @@ import {
 } from "@/lib/rehearsal-api";
 import { REHEARSAL_ERROR_TEXT } from "@/lib/rehearsal-copy";
 import { localToday, shortDay } from "@/lib/rehearsal-dates";
+import { addGate, isProLapsed } from "@/lib/rehearsal-gate";
 import type { PresetSummary } from "@/lib/rehearsal-presets";
 import { EVENT_KIND_LABELS } from "@/lib/rehearsal-rules";
 import { useProStatus } from "@/lib/use-pro-status";
 import { ActiveRehearsal } from "./ActiveRehearsal";
 import { HowDidItGo } from "./HowDidItGo";
 import { RehearsalIntakeForm } from "./RehearsalIntakeForm";
-import { RehearsalPaywallSheet } from "./RehearsalPaywallSheet";
+import { RehearsalList } from "./RehearsalList";
+import { RehearsalPaywallSheet, type GateReason } from "./RehearsalPaywallSheet";
 import { Phrasebook } from "./Phrasebook";
 import { PresetPreview } from "./PresetPreview";
 import { QuickStartPicker } from "./QuickStartPicker";
 
 /**
- * Rehearsals, in the order the learner meets them: "How did it go?" once the event day has passed; otherwise the plan
- * of the active rehearsal (Adjust re-opens the four questions); with none, the quick-start picker (eight ready-made
- * situations; "Something else" leads to the intake, and with no presets offered the intake comes first), or, for a learner who is not Pro
- * and has used the free rehearsal, their finished rehearsals (still readable) and the Pro sheet. The page is behind
- * the server flag REHEARSALS_ENABLED: while it is off, the API answers "not_enabled" and the learner sees a plain
- * "not available" instead of a form that could never be submitted.
+ * Rehearsals. With none going: the quick-start picker (eight ready-made situations; "Something else" leads to the
+ * intake, and with no presets offered the intake comes first), or, for a learner who is not Pro and has used the free
+ * rehearsal, their finished rehearsals (still readable) and the Pro sheet. With one or more going: THE LIST, in the
+ * server's order, with Past and an Add row; a card opens that rehearsal's plan ("How did it go?" once its event day
+ * has passed; Adjust re-opens the four questions). Add is checked locally first (addGate) and again by the server,
+ * so a stale answer still ends at the right sheet. The page is behind the server flag REHEARSALS_ENABLED: while it is
+ * off, the API answers "not_enabled" and the learner sees a plain "not available".
  */
-export function RehearsePage({ course, today = localToday() }: { course: Course; today?: string }) {
+export function RehearsePage({
+  course,
+  today = localToday(),
+  initialId = null,
+}: {
+  course: Course;
+  today?: string;
+  /** Open this rehearsal's plan straight away (the pinned item and the Learn card link here). Ignored once it is gone. */
+  initialId?: string | null;
+}) {
   const [state, setState] = useState<RehearsalState | null>(null);
   const [error, setError] = useState<RehearsalError | null>(null);
+  const [openId, setOpenId] = useState<string | null>(initialId);
+  const [adding, setAdding] = useState(false);
+  const [gate, setGate] = useState<{ reason: GateReason; inUse: boolean } | null>(null);
   const [adjusting, setAdjusting] = useState(false);
   const [sheet, setSheet] = useState(true);
   const [phrases, setPhrases] = useState(false);
@@ -90,31 +105,144 @@ export function RehearsePage({ course, today = localToday() }: { course: Course;
     );
   }
 
-  const active = state.active;
-  if (active) {
-    if (adjusting)
-      return (
+  const { actives } = state;
+  // Opening a plan, or leaving one, starts clean: Adjust, the phrasebook and its focus belong to ONE rehearsal.
+  const openPlan = (id: string | null) => {
+    setOpenId(id);
+    setAdjusting(false);
+    setPhrases(false);
+    setCameBack(false);
+  };
+  // A refusal the add flow got back from the server (a race, a stale plan): the same sheets, chosen by its answer.
+  const refused = (e: RehearsalError) => {
+    if (e === "paywall") setGate({ reason: "free_used", inUse: actives.length > 0 });
+    else if (e === "pro_needed") setGate({ reason: "pro_needed", inUse: true });
+    else if (e === "limit_reached") setGate({ reason: "limit_reached", inUse: false });
+  };
+  const gateSheet = gate && (
+    <RehearsalPaywallSheet
+      done={state.history[0] ?? null}
+      reason={gate.reason}
+      inUse={gate.inUse}
+      max={state.maxActivePro}
+      onClose={() => setGate(null)}
+    />
+  );
+  const onAdd = () => {
+    const g = addGate({
+      pro: pro.state,
+      actives,
+      freeAvailable: state.freeAvailable,
+      max: state.maxActivePro,
+      justPaid: pro.justPaid,
+    });
+    if (g.kind === "open") setAdding(true);
+    else setGate({ reason: g.reason, inUse: g.inUse });
+  };
+
+  // The add flow: the picker, a preview, or the four questions. Reached with nothing going, or from the Add row.
+  const addFlow = (
+    <>
+      {actives.length > 0 && (
+        <BackToList
+          onClick={() => {
+            setAdding(false);
+            setPicked(null);
+            setElseChosen(false);
+          }}
+        />
+      )}
+      {presets.length === 0 || elseChosen ? (
         <RehearsalIntakeForm
           course={course}
-          existing={active}
           today={today}
-          onCreated={() => void load()}
-          onCancel={() => setAdjusting(false)}
+          onPaywall={refused}
+          onCreated={async (created) => {
+            await load();
+            setAdding(false);
+            openPlan(created.id);
+          }}
         />
-      );
-    if (active.eventDate && today > active.eventDate)
+      ) : picked ? (
+        <PresetPreview
+          course={course}
+          preset={picked}
+          today={today}
+          onBack={() => setPicked(null)}
+          onPaywall={refused}
+          onCreated={async (created, personalise) => {
+            await load();
+            setAdding(false);
+            openPlan(created.id);
+            // Personalise is the same four questions as Adjust, opened on the rehearsal just made.
+            if (personalise) setAdjusting(true);
+          }}
+        />
+      ) : (
+        <QuickStartPicker
+          presets={presets}
+          freeAvailable={state.freeAvailable}
+          onPick={setPicked}
+          onSomethingElse={() => setElseChosen(true)}
+        />
+      )}
+    </>
+  );
+
+  if (actives.length > 0) {
+    if (adding)
       return (
-        <HowDidItGo
-          rehearsal={active}
-          nextStage={state.nextStage}
-          today={today}
-          onDone={() => void load()}
-        />
+        <>
+          {addFlow}
+          {gateSheet}
+        </>
       );
-    if (phrases && state.progress?.warmup === "done")
+    const open = actives.find((a) => a.rehearsal.id === openId) ?? null;
+    if (!open)
+      return (
+        <>
+          <RehearsalList
+            state={state}
+            isPro={pro.state === "pro"}
+            lapsed={isProLapsed(pro.state, actives, pro.justPaid)}
+            today={today}
+            onOpen={openPlan}
+            onAdd={onAdd}
+          />
+          {gateSheet}
+        </>
+      );
+    const back = <BackToList onClick={() => openPlan(null)} />;
+    const rehearsal = open.rehearsal;
+    if (adjusting)
+      return (
+        <>
+          {back}
+          <RehearsalIntakeForm
+            course={course}
+            existing={rehearsal}
+            today={today}
+            onCreated={() => void load()}
+            onCancel={() => setAdjusting(false)}
+          />
+        </>
+      );
+    if (rehearsal.eventDate && today > rehearsal.eventDate)
+      return (
+        <>
+          {back}
+          <HowDidItGo
+            rehearsal={rehearsal}
+            nextStage={open.nextStage}
+            today={today}
+            onDone={() => void load()}
+          />
+        </>
+      );
+    if (phrases && open.progress?.warmup === "done")
       return (
         <Phrasebook
-          rehearsal={active}
+          rehearsal={rehearsal}
           onBack={() => {
             setPhrases(false);
             setCameBack(true);
@@ -122,52 +250,39 @@ export function RehearsePage({ course, today = localToday() }: { course: Course;
         />
       );
     return (
-      <ActiveRehearsal
-        rehearsal={active}
-        progress={state.progress}
-        nextStage={state.nextStage}
-        hectorAvailable={state.hectorAvailable}
-        hardModeDone={state.hardModeDone}
-        today={today}
-        onAdjust={() => setAdjusting(true)}
-        onOpenPhrases={() => {
-          setCameBack(false);
-          setPhrases(true);
-        }}
-        restoreFocus={cameBack}
-        onDeleted={() => void load()}
-      />
+      <>
+        {back}
+        <ActiveRehearsal
+          rehearsal={rehearsal}
+          progress={open.progress}
+          nextStage={open.nextStage}
+          hectorAvailable={state.hectorAvailable}
+          hardModeDone={open.hardModeDone}
+          today={today}
+          onAdjust={() => setAdjusting(true)}
+          onOpenPhrases={() => {
+            setCameBack(false);
+            setPhrases(true);
+          }}
+          restoreFocus={cameBack}
+          onDeleted={() => {
+            openPlan(null);
+            void load();
+          }}
+        />
+      </>
     );
   }
 
   // No rehearsal. The free one is still there, or the learner is Pro: the intake.
   const needsPro = !state.freeAvailable;
-  if (!needsPro || pro.state === "pro") {
-    if (presets.length === 0 || elseChosen)
-      return <RehearsalIntakeForm course={course} today={today} onCreated={() => void load()} />;
-    if (picked)
-      return (
-        <PresetPreview
-          course={course}
-          preset={picked}
-          today={today}
-          onBack={() => setPicked(null)}
-          onCreated={async (_created, personalise) => {
-            await load();
-            // Personalise is the same four questions as Adjust, opened on the rehearsal just made.
-            if (personalise) setAdjusting(true);
-          }}
-        />
-      );
+  if (!needsPro || pro.state === "pro")
     return (
-      <QuickStartPicker
-        presets={presets}
-        freeAvailable={state.freeAvailable}
-        onPick={setPicked}
-        onSomethingElse={() => setElseChosen(true)}
-      />
+      <>
+        {addFlow}
+        {gateSheet}
+      </>
     );
-  }
   if (pro.state === "loading")
     return (
       <p role="status" className="px-5 py-8 ds-type-footnote text-ds-ink-soft">
@@ -186,6 +301,21 @@ export function RehearsePage({ course, today = localToday() }: { course: Course;
       <FinishedRehearsals history={state.history} />
       {sheet && <RehearsalPaywallSheet done={last} onClose={() => setSheet(false)} />}
     </>
+  );
+}
+
+/** The way back from a plan or the add flow to the list. */
+function BackToList({ onClick }: { onClick: () => void }) {
+  return (
+    <div className="px-5 pt-4">
+      <button
+        type="button"
+        onClick={onClick}
+        className="min-h-11 ds-type-footnote font-semibold text-ds-brand"
+      >
+        ‹ Your rehearsals
+      </button>
+    </div>
   );
 }
 

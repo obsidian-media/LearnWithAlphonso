@@ -5,7 +5,7 @@ import { saveGoal } from "@/lib/learning-goal-client";
 import { usePath } from "@/lib/learning-path-client";
 import type { LearningPath } from "@/lib/path-plan";
 import { ItemLink, ItemRow } from "../path/PathParts";
-import { PinnedRows } from "./PinnedRehearsal";
+import { MoreRehearsalsLink, PinnedRows } from "./PinnedRehearsal";
 
 const CARD = "rounded-[18px] border-2 border-ds-line bg-ds-card p-3";
 
@@ -67,7 +67,8 @@ export function PathReadyCard({
 export function TodayCard({ path }: { path: LearningPath }) {
   const items = path.today.items;
   const pinned = path.pinned ?? [];
-  if (items.length === 0 && pinned.length === 0) return null;
+  const more = path.pinnedMore ?? 0;
+  if (items.length === 0 && pinned.length === 0 && more === 0) return null;
   const done = items.filter((i) => i.state === "done").length;
   return (
     <section aria-label="Today" className={`${CARD} grid gap-2`}>
@@ -79,7 +80,13 @@ export function TodayCard({ path }: { path: LearningPath }) {
       </div>
       <ul className="grid gap-2">
         {/* The rehearsal's one item for today comes first, highlighted. It is not part of the minutes above. */}
-        <PinnedRows pinned={pinned} />
+        <PinnedRows pinned={pinned} more={more} />
+        {/* Other rehearsals are going but the nearest has nothing pinned today: still one way to the list. */}
+        {pinned.length === 0 && more > 0 && (
+          <li>
+            <MoreRehearsalsLink more={more} standalone />
+          </li>
+        )}
         {items.map((item) => (
           <li key={`${item.type}-${item.id}`}>
             <ItemRow item={item} />

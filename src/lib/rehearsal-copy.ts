@@ -30,6 +30,49 @@ export function debriefTitle(stage: Stage, kind: EventKind): string {
   return "That was the hard moments";
 }
 
+/** Pro's counter on the list: "2 of 3 rehearsals going". `max` is the server's `maxActivePro`, never a literal. */
+export const goingCounter = (n: number, max: number) => `${n} of ${max} rehearsals going`;
+
+/** The Add row at the cap: shown, never hidden, and it opens the cap sheet. */
+export const addRowAtCap = (n: number, max: number) => `${n} of ${max} in use`;
+
+/** The small link under a pinned item, and the chip on the Learn card. `n` is how many OTHER rehearsals there are. */
+export const moreRehearsalsLink = (n: number) =>
+  `+${n} more ${n === 1 ? "rehearsal" : "rehearsals"}`;
+export const goingChip = (activeCount: number) => `${activeCount} going`;
+
+/** The Pro-lapse banner (4A): every rehearsal keeps going, nothing new can be added. */
+export const PRO_LAPSE_BANNER =
+  "Your Pro ended. Your rehearsals keep going. You can't add new ones.";
+
+/**
+ * The gate sheets in front of "Add a rehearsal" (8.2). Free and Pro never share one: the numbers come from the
+ * server's `maxActivePro` and the one free rehearsal, not from a string per case.
+ */
+export const gateCopy = {
+  freeInUse: {
+    tag: "Free limit reached",
+    title: "Your free rehearsal is in use",
+    body: "You have one free rehearsal, with all three stages. To prepare a second event, like a pharmacy visit, you need Pro.",
+    bullets: ["Several rehearsals at once", "Rehearse with Hector (AI tutor), including hard mode"],
+  },
+  proNeeded: (max: number) => ({
+    tag: "Pro needed",
+    title: "Rehearse every event that matters",
+    body: `Your Pro ended, so you can't add a rehearsal. The ones you have keep going. Pro keeps up to ${max} rehearsals going at once, so the interview and the pharmacy visit each get a plan.`,
+    bullets: [
+      "Each has its own 3 stages and key phrases",
+      "Hector, the tougher AI partner, and hard mode",
+      "Cancel any time. Your first rehearsal stays yours.",
+    ],
+  }),
+  cap: (max: number) => ({
+    tag: `Up to ${max} at once`,
+    title: `You have ${max} rehearsals going`,
+    body: 'Finish one, or tap "How did it go?" on one whose event has passed, to make room. Your plans stay safe.',
+  }),
+};
+
 /** What a refused request says to the learner. */
 export const REHEARSAL_ERROR_TEXT: Record<RehearsalError, string> = {
   paywall:

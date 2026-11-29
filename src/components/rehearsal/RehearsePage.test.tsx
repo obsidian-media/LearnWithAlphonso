@@ -48,6 +48,7 @@ const { RehearsePage } = await import("./RehearsePage");
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const state = fixture.state;
+const FIRST = state.actives[0].rehearsal.id;
 const empty = fixture.stateEmpty;
 
 beforeEach(() => {
@@ -74,7 +75,7 @@ describe("RehearsePage", () => {
 
   it("with an active rehearsal shows the plan: done and next stages, a link to each", async () => {
     api.fetchRehearsals.mockResolvedValue({ ok: true, value: state });
-    render(<RehearsePage course="en" today="2026-11-26" />);
+    render(<RehearsePage course="en" today="2026-11-26" initialId={FIRST} />);
     expect(await screen.findByRole("heading", { name: "Job interview" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Next: The real conversation" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Repeat Warm-up" })).toBeInTheDocument();
@@ -84,7 +85,7 @@ describe("RehearsePage", () => {
   it("Adjust opens the four questions again, filled in", async () => {
     api.fetchRehearsals.mockResolvedValue({ ok: true, value: state });
     const user = userEvent.setup();
-    render(<RehearsePage course="en" today="2026-11-26" />);
+    render(<RehearsePage course="en" today="2026-11-26" initialId={FIRST} />);
     await user.click(await screen.findByRole("button", { name: "Adjust" }));
     expect(screen.getByRole("form", { name: "Plan a rehearsal" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Job interview" })).toBeChecked();
@@ -92,14 +93,14 @@ describe("RehearsePage", () => {
 
   it("the day after the event shows 'How did it go?' instead of the plan", async () => {
     api.fetchRehearsals.mockResolvedValue({ ok: true, value: state });
-    render(<RehearsePage course="en" today="2026-12-02" />);
+    render(<RehearsePage course="en" today="2026-12-02" initialId={FIRST} />);
     expect(await screen.findByRole("heading", { name: "How did it go?" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Next:/ })).toBeNull();
   });
 
   it("on the event day itself it is still the plan", async () => {
     api.fetchRehearsals.mockResolvedValue({ ok: true, value: state });
-    render(<RehearsePage course="en" today="2026-12-01" />);
+    render(<RehearsePage course="en" today="2026-12-01" initialId={FIRST} />);
     expect(await screen.findByRole("heading", { name: "Job interview" })).toBeInTheDocument();
   });
 
@@ -109,7 +110,7 @@ describe("RehearsePage", () => {
       .mockResolvedValueOnce({ ok: true, value: { ...empty, freeAvailable: false } });
     api.rehearsalOutcome.mockResolvedValue({ ok: true, value: { rehearsal: {} } });
     const user = userEvent.setup();
-    render(<RehearsePage course="en" today="2026-12-02" />);
+    render(<RehearsePage course="en" today="2026-12-02" initialId={FIRST} />);
     await user.click(await screen.findByRole("button", { name: /^Went well/ }));
     await waitFor(() => expect(api.fetchRehearsals).toHaveBeenCalledTimes(2));
   });
@@ -120,7 +121,7 @@ describe("RehearsePage", () => {
       .mockResolvedValueOnce({ ok: true, value: empty });
     api.deleteRehearsal.mockResolvedValue({ ok: true, value: { ok: true } });
     const user = userEvent.setup();
-    render(<RehearsePage course="en" today="2026-11-26" />);
+    render(<RehearsePage course="en" today="2026-11-26" initialId={FIRST} />);
     await user.click(await screen.findByRole("button", { name: "Delete this rehearsal" }));
     expect(api.deleteRehearsal).not.toHaveBeenCalled(); // one tap is not enough
     await user.click(screen.getByRole("button", { name: "Yes, delete it" }));
@@ -286,11 +287,17 @@ describe("RehearsePage phrasebook", () => {
       ok: true,
       value: {
         ...state,
-        progress: { warmup: "todo", conversation: "todo", hard_moments: "todo" },
-        nextStage: "warmup",
+        actives: [
+          {
+            ...state.actives[0],
+            progress: { warmup: "todo", conversation: "todo", hard_moments: "todo" },
+            nextStage: "warmup",
+          },
+          ...state.actives.slice(1),
+        ],
       },
     });
-    render(<RehearsePage course="en" today="2026-11-26" />);
+    render(<RehearsePage course="en" today="2026-11-26" initialId={FIRST} />);
     await screen.findByRole("heading", { name: "Job interview" });
     expect(screen.queryByRole("button", { name: /^Your phrases/ })).toBeNull();
   });
@@ -298,7 +305,7 @@ describe("RehearsePage phrasebook", () => {
   it("opens the phrasebook from the plan once the warm-up is done, and goes back", async () => {
     api.fetchRehearsals.mockResolvedValue({ ok: true, value: state });
     const user = userEvent.setup();
-    render(<RehearsePage course="en" today="2026-11-26" />);
+    render(<RehearsePage course="en" today="2026-11-26" initialId={FIRST} />);
     await user.click(await screen.findByRole("button", { name: /^Your phrases/ }));
     expect(
       screen.getByRole("heading", { name: /Your phrases for this job interview/i }),
@@ -312,7 +319,7 @@ describe("RehearsePage phrasebook", () => {
 
   it("the entry row counts the phrases and says they can be heard and said", async () => {
     api.fetchRehearsals.mockResolvedValue({ ok: true, value: state });
-    render(<RehearsePage course="en" today="2026-11-26" />);
+    render(<RehearsePage course="en" today="2026-11-26" initialId={FIRST} />);
     const row = await screen.findByRole("button", { name: /^Your phrases/ });
     expect(row).toHaveTextContent("6 phrases · tap to hear, say them");
     const next = screen.getByRole("button", { name: "Next: The real conversation" });
@@ -320,12 +327,16 @@ describe("RehearsePage phrasebook", () => {
   });
 
   it("hides the entry when the brief has no key phrases", async () => {
-    const active = state.active as unknown as { brief: object };
+    const [first, ...rest] = state.actives;
+    const bare = {
+      ...first,
+      rehearsal: { ...first.rehearsal, brief: { ...first.rehearsal.brief, keyPhrases: [] } },
+    };
     api.fetchRehearsals.mockResolvedValue({
       ok: true,
-      value: { ...state, active: { ...active, brief: { ...active.brief, keyPhrases: [] } } },
+      value: { ...state, actives: [bare, ...rest] },
     });
-    render(<RehearsePage course="en" today="2026-11-26" />);
+    render(<RehearsePage course="en" today="2026-11-26" initialId={FIRST} />);
     await screen.findByRole("heading", { name: "Job interview" });
     expect(screen.queryByRole("button", { name: /^Your phrases/ })).toBeNull();
   });
