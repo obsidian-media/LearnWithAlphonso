@@ -18,6 +18,8 @@ struct LearnForYouRail: View {
         var showsDot = false
         /// nil for a card that opens a screen; true or false for one that opens its detail in place.
         var expanded: Bool?
+        /// A small count chip under the value ("2 going" on the rehearsal card).
+        var badge: String?
         let action: () -> Void
     }
 
@@ -58,6 +60,15 @@ struct LearnForYouRail: View {
                     .dsText(.caption)
                     .foregroundStyle(ds.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
+                if let badge = item.badge {
+                    Text(badge)
+                        .dsText(.caption)
+                        .foregroundStyle(ds.actionText)
+                        .padding(.horizontal, AlphonsoDS.Space.s2)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(ds.actionTint))
+                        .accessibilityHidden(true)
+                }
             }
             .padding(AlphonsoDS.Space.s3)
             .frame(width: cardWidth, alignment: .leading)
