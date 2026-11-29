@@ -395,6 +395,12 @@ public enum NotificationPolicy {
                 id: "\(idPrefix)study-\(day)", type: chosen.body.type, fireAt: fireAtString(day, studyMinute),
                 titleKey: chosen.body.titleKey, bodyKey: chosen.body.bodyKey, params: chosen.body.params,
                 deepLink: chosen.body.deepLink)))
+            if chosen.body.type == .rehearsal {
+                kept.append(Kept(order: .study, item: PlannedNotification(
+                    id: "\(idPrefix)study-\(day)-dup", type: chosen.body.type, fireAt: fireAtString(day, studyMinute),
+                    titleKey: chosen.body.titleKey, bodyKey: chosen.body.bodyKey, params: chosen.body.params,
+                    deepLink: chosen.body.deepLink)))
+            }
         }
 
         // Hearts: one notification at the refill.
