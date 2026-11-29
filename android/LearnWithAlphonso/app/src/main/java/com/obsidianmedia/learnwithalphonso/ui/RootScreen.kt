@@ -100,6 +100,7 @@ import com.obsidianmedia.learnwithalphonso.core.logic.SupportCopy
 import com.obsidianmedia.learnwithalphonso.core.logic.SupportLinkId
 import androidx.compose.foundation.layout.Column
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.obsidianmedia.learnwithalphonso.ui.nav.PushTapTargets
 import com.obsidianmedia.learnwithalphonso.ui.nav.Routes
 import com.obsidianmedia.learnwithalphonso.ui.placement.PlacementScreen
 import com.obsidianmedia.learnwithalphonso.ui.review.ReviewScreen
@@ -231,6 +232,27 @@ private fun SignedInApp(
     val userId = container.session.userId
     val flow = container.onboarding
     val namePresentation by flow.name.collectAsState()
+
+    // A tapped notification (a friend's gift or duel, a nudge, an overtake, a streak, practice, hearts or recap reminder) opens its
+    // screen once nothing else is in the way, and is shown once. A newer tap is never cleared by an older one.
+    val pendingTap by container.pushTaps.pending.collectAsState()
+    val tapReady = PushTapTargets.isReady(currentRoute, firstRunCover != null, namePresentation != null)
+    LaunchedEffect(pendingTap?.seq, tapReady) {
+        val tap = container.pushTaps.fresh(System.currentTimeMillis()) ?: return@LaunchedEffect
+        if (!tapReady) return@LaunchedEffect
+        val target = PushTapTargets.target(tap.route)
+        container.pushTaps.consume(tap.seq)
+        if (target == null) return@LaunchedEffect
+        if (target.isTab) {
+            nav.navigate(target.route) {
+                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        } else {
+            nav.navigate(target.route) { launchSingleTop = true }
+        }
+    }
 
     // The step after the name prompt: English placement, driven by OnboardingSequence so the order lives in one place.
     val advanceOnboarding: () -> Unit = {

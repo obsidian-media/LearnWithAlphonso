@@ -20,7 +20,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.obsidianmedia.learnwithalphonso.core.logic.InviteLink
 import com.obsidianmedia.learnwithalphonso.core.logic.PushTap
-import com.obsidianmedia.learnwithalphonso.core.logic.PushTapDestination
+import com.obsidianmedia.learnwithalphonso.core.logic.PushTapRoute
 import com.obsidianmedia.learnwithalphonso.core.logic.ReferralLink
 import com.obsidianmedia.learnwithalphonso.core.auth.AuthState
 import com.obsidianmedia.learnwithalphonso.core.logic.ReferralPending
@@ -54,7 +54,8 @@ class MainActivity : ComponentActivity() {
         handleOAuthCallback(intent)
         handleInviteLink(intent)
         handleReferralLink(intent)
-        handlePushTap(intent)
+        // A recreation (rotation, process restore) replays the launch intent: only a fresh launch is a tap.
+        if (savedInstanceState == null) handlePushTap(intent)
         startTimeZoneSync()
         setContent {
             val themeId by container.themeManager.theme.collectAsState()
@@ -92,14 +93,30 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * A tap on a push notification: the type word the server sent travels in the launch intent (a closed or background
-     * app) or on the notification the foreground handler posts. Only a support reply has a destination (PushTap).
+     * A tap on a notification: the type (and kind, id) travels in the launch intent (a closed or background app, or a push
+     * from the system tray) or on the notification the foreground handler or a local reminder posts. A support reply opens
+     * the Help chat as before; every other destination waits in [AppContainer.pushTaps] until the app can show it (PushTap).
      */
     private fun handlePushTap(intent: Intent?) {
-        val type = intent?.getStringExtra(PushTap.EXTRA_TYPE) ?: return
-        if (PushTap.destination(type) == PushTapDestination.HELP) pendingHelp = true
-        // Consumed: a rotation or a later onNewIntent must not open the chat a second time.
-        intent.removeExtra(PushTap.EXTRA_TYPE)
+        if (intent == null) return
+        // Launched from the recents list: Android replays the ORIGINAL launch intent, which is not a new tap.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        // The extras come from outside the app: reading them can fail, and a wrong type is nothing, not a crash.
+        val extras = runCatching { intent.extras }.getOrNull() ?: return
+        @Suppress("DEPRECATION")
+        fun extra(key: String): Any? = runCatching { extras.get(key) }.getOrNull()
+        val route = runCatching { PushTap.route(extra(PushTap.EXTRA_TYPE), extra(PushTap.EXTRA_KIND), extra(PushTap.EXTRA_ID)) }.getOrNull()
+        // Consumed: a rotation or a later onNewIntent must not act on the same tap a second time.
+        runCatching {
+            intent.removeExtra(PushTap.EXTRA_TYPE)
+            intent.removeExtra(PushTap.EXTRA_KIND)
+            intent.removeExtra(PushTap.EXTRA_ID)
+        }
+        when (route) {
+            null -> Unit
+            PushTapRoute.Help -> pendingHelp = true
+            else -> container.pushTaps.post(route, System.currentTimeMillis())
+        }
     }
 
     /** https://learnwithalphonso.com/invite/{code}, opened as an App Link or from a share. */
@@ -157,6 +174,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         if (FirstRunDevice.isBlocked) return
+        // A tap nobody could show while the app was away must not surprise the learner later.
+        container.pushTaps.expireStale(System.currentTimeMillis())
         // Plan again once the sync lands, not on the hearts the phone had before it (the store also re-plans on any progress it takes in).
         lifecycleScope.launch {
             container.syncCoordinator.triggerSync()
