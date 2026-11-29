@@ -131,21 +131,36 @@ public struct RehearsalPhraseStore {
 
     public init(defaults: UserDefaults = .standard) { self.defaults = defaults }
 
-    /// Keeps the active rehearsal's phrases; with none (no active rehearsal, or a brief with no phrases) the old copy is dropped.
-    public func save(active: Rehearsal?, progress: RehearsalProgress?) {
-        guard let active, let snapshot = RehearsalPhraseSnapshot(rehearsal: active, progress: progress),
-              let data = try? JSONEncoder().encode(snapshot) else {
+    /// Keeps the phrases of every active rehearsal (several can be going); with none (no active rehearsal, or briefs
+    /// with no phrases) the old copy is dropped.
+    public func save(actives: [RehearsalActive]) {
+        let snapshots = actives.compactMap { RehearsalPhraseSnapshot(rehearsal: $0.rehearsal, progress: $0.progress) }
+        guard !snapshots.isEmpty, let data = try? JSONEncoder().encode(snapshots) else {
             defaults.removeObject(forKey: Self.key)
             return
         }
         defaults.set(data, forKey: Self.key)
     }
 
-    /// The saved phrases for a course; nil when none, unreadable, or saved for another course.
-    public func load(course: String) -> RehearsalPhraseSnapshot? {
-        guard let data = defaults.data(forKey: Self.key),
-              let snapshot = try? JSONDecoder().decode(RehearsalPhraseSnapshot.self, from: data),
-              snapshot.course == course, !snapshot.rows.isEmpty else { return nil }
-        return snapshot
+    /// One rehearsal's phrases (the shape before several could be going).
+    public func save(active: Rehearsal?, progress: RehearsalProgress?) {
+        guard let active else { save(actives: []); return }
+        save(actives: [RehearsalActive(rehearsal: active, progress: progress, nextStageWire: nil, runs: [], hardModeDone: false)])
+    }
+
+    /// Everything saved: a list, or the single snapshot an earlier build wrote.
+    private func all() -> [RehearsalPhraseSnapshot] {
+        guard let data = defaults.data(forKey: Self.key) else { return [] }
+        if let list = try? JSONDecoder().decode([RehearsalPhraseSnapshot].self, from: data) { return list }
+        if let one = try? JSONDecoder().decode(RehearsalPhraseSnapshot.self, from: data) { return [one] }
+        return []
+    }
+
+    /// The saved phrases for a course, and for one rehearsal when `rehearsalId` is given (never another rehearsal's
+    /// phrases); nil when none, unreadable, or saved for another course. With no id, the first saved one (the nearest).
+    public func load(course: String, rehearsalId: String? = nil) -> RehearsalPhraseSnapshot? {
+        all().first { snapshot in
+            snapshot.course == course && !snapshot.rows.isEmpty && (rehearsalId == nil || snapshot.rehearsalId == rehearsalId)
+        }
     }
 }
