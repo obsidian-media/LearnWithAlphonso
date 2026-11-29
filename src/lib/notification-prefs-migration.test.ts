@@ -122,6 +122,31 @@ describe("set_my_notification_prefs: the fixture's valid patches", () => {
     else expect(updated_at).toBeNull();
   });
 
+  it("a whole number written 1260.0 or 1.26e3 is accepted and stored as an integer (JSON.stringify cannot write these, so raw text)", async () => {
+    for (const [raw, expected] of [
+      ['{"study_minute":1080.0}', 1080],
+      ['{"study_minute":1.08e3}', 1080],
+      ['{"study_minute":1260.00}', 1260],
+    ] as const) {
+      const u = await newUser();
+      const r = await as(u, () =>
+        db.query<Row>("SELECT * FROM public.set_my_notification_prefs($1::jsonb)", [raw]),
+      );
+      expect(r.rows[0]).toMatchObject({ study_minute: expected });
+    }
+  });
+
+  it("1080.5 written as raw text is refused with 22023", async () => {
+    const u = await newUser();
+    await expect(
+      as(u, () =>
+        db.query("SELECT * FROM public.set_my_notification_prefs($1::jsonb)", [
+          '{"study_minute":1080.5}',
+        ]),
+      ),
+    ).rejects.toMatchObject({ code: "22023" });
+  });
+
   it("a later patch changes only its own keys and the earlier ones stay", async () => {
     const u = await newUser();
     await setPrefs(u, { rehearsal: true, study_minute: 1200 });

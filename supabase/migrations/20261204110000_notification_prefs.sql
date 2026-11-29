@@ -170,7 +170,7 @@ BEGIN
     coalesce((_patch ->> 'hearts')::boolean, false),
     coalesce((_patch ->> 'recap')::boolean, true),
     coalesce((_patch ->> 'friends')::boolean, true),
-    coalesce((_patch ->> 'study_minute')::smallint, 1080::smallint)
+    coalesce(((_patch ->> 'study_minute')::numeric)::smallint, 1080::smallint)
   )
   ON CONFLICT (user_id) DO UPDATE SET
     streak = CASE WHEN _patch ? 'streak' THEN excluded.streak ELSE t.streak END,
