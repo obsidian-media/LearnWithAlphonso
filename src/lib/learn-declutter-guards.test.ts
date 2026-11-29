@@ -105,9 +105,9 @@ describe("Android Learn", () => {
     expect(climbMap.match(/"Continue lesson"/g)?.length).toBe(1);
   });
   it("one rail replaces the Review row and the stacked path, mission and challenge cards", () => {
-    // Exactly one rail call: the Rehearsals card is appended to the same list.
+    // Exactly one rail call: the Rehearsals card is put FIRST in the same list (testers could not find it at the end).
     expect(screen.match(/(?<!fun )\bForYouRail\(/g)?.length).toBe(1);
-    expect(screen).toContain("ForYouRail(cards + listOfNotNull(rehearsalItem))");
+    expect(screen).toContain("ForYouRail(listOfNotNull(rehearsalItem) + cards)");
     expect(screen).not.toContain('item(key = "review")');
     expect(screen).not.toContain('item(key = "team-mission")');
     expect(screen).toContain("{ onOpenReview(state.course) }");
