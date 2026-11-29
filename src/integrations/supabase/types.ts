@@ -1342,6 +1342,87 @@ export type Database = {
         };
         Relationships: [];
       };
+      notification_local_plan: {
+        Row: {
+          local_day: string;
+          planned: number;
+          reported_at: string;
+          user_id: string;
+        };
+        Insert: {
+          local_day: string;
+          planned: number;
+          reported_at?: string;
+          user_id: string;
+        };
+        Update: {
+          local_day?: string;
+          planned?: number;
+          reported_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      notification_log: {
+        Row: {
+          id: number;
+          local_day: string;
+          sent_at: string;
+          type: string;
+          user_id: string;
+        };
+        Insert: {
+          id?: never;
+          local_day: string;
+          sent_at?: string;
+          type: string;
+          user_id: string;
+        };
+        Update: {
+          id?: never;
+          local_day?: string;
+          sent_at?: string;
+          type?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      notification_prefs: {
+        Row: {
+          friends: boolean;
+          hearts: boolean;
+          practice: boolean;
+          recap: boolean;
+          rehearsal: boolean;
+          streak: boolean;
+          study_minute: number;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          friends?: boolean;
+          hearts?: boolean;
+          practice?: boolean;
+          recap?: boolean;
+          rehearsal?: boolean;
+          streak?: boolean;
+          study_minute?: number;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          friends?: boolean;
+          hearts?: boolean;
+          practice?: boolean;
+          recap?: boolean;
+          rehearsal?: boolean;
+          streak?: boolean;
+          study_minute?: number;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       nudges: {
         Row: {
           created_at: string;
@@ -4153,6 +4234,19 @@ export type Database = {
           name_confirmed_at: string;
         }[];
       };
+      get_my_notification_prefs: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          friends: boolean;
+          hearts: boolean;
+          practice: boolean;
+          recap: boolean;
+          rehearsal: boolean;
+          streak: boolean;
+          study_minute: number;
+          updated_at: string;
+        }[];
+      };
       get_my_team: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -4354,6 +4448,7 @@ export type Database = {
         }[];
       };
       policy_social_restricted: { Args: { p_user: string }; Returns: boolean };
+      prune_notification_log: { Args: Record<PropertyKey, never>; Returns: number };
       record_podcast_play_event: {
         Args: { _episode_id: string; _seconds_listened: number };
         Returns: undefined;
@@ -4414,6 +4509,7 @@ export type Database = {
           ok: boolean;
         }[];
       };
+      report_local_plan: { Args: { _days: Json }; Returns: number };
       request_buddy: {
         Args: { _friend: string };
         Returns: {
@@ -4482,6 +4578,19 @@ export type Database = {
       set_ai_consent: { Args: { _granted: boolean }; Returns: string };
       set_cefr_level: { Args: { _language: string; _level: string }; Returns: undefined };
       set_learner_time_zone: { Args: { _time_zone: string; _user_id: string }; Returns: string };
+      set_my_notification_prefs: {
+        Args: { _patch: Json };
+        Returns: {
+          friends: boolean;
+          hearts: boolean;
+          practice: boolean;
+          recap: boolean;
+          rehearsal: boolean;
+          streak: boolean;
+          study_minute: number;
+          updated_at: string;
+        }[];
+      };
       set_my_time_zone: { Args: { _time_zone: string }; Returns: string };
       set_rehearsals_off: {
         Args: { _actor?: string; _off: boolean; _reason: string; _user_id: string };
