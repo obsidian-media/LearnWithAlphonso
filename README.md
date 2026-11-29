@@ -403,7 +403,8 @@ compile verification that exists):
   could not be saved is announced on the Learn tab. Two edge cases are
   deliberately unsolved and documented in `ARCHITECTURE.md`
 - Local (not push) notification scheduling: streak reminder, due-review
-  nudge, weekly leaderboard recap
+  nudge, weekly leaderboard recap; since #798 one planned daily set that
+  follows the learner's notification settings (Settings > Notifications)
 - Code signing via an App Store Connect API key (`.github/workflows/ios-release.yml`,
   manual trigger) — no interactive Apple ID login needed anywhere in the
   pipeline. App Store Connect app record exists ("Learn With Alphonso",
