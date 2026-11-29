@@ -1,0 +1,321 @@
+{
+  "version": 1,
+  "comment": "Every notification title and body, by key, in English, French and Spanish. English is the source text. A notification carries a KEY plus parameters, never a string; each phone resolves the key here, so all three platforms say the same words. Parameter slots are written {name}. FR and ES were drafted by the builder in the informal register and must be reviewed by a person before they ship on a device. Owned by the server slice; web, iOS and Android copy it byte-for-byte. A lint test reads `rules`.",
+  "languages": ["en", "fr", "es"],
+  "rules": {
+    "maxTitleLength": 40,
+    "maxBodyLength": 140,
+    "forbiddenCharacters": ["!"],
+    "forbiddenWords": {
+      "en": [
+        "hurry",
+        "only",
+        "last chance",
+        "don't miss",
+        "do not miss",
+        "you will lose",
+        "you'll lose",
+        "at risk",
+        "expires",
+        "running out",
+        "missed"
+      ],
+      "fr": [
+        "dépêche",
+        "seulement",
+        "dernière chance",
+        "ne rate pas",
+        "tu vas perdre",
+        "en danger",
+        "expire",
+        "bientôt perdu",
+        "raté"
+      ],
+      "es": [
+        "date prisa",
+        "solo",
+        "sólo",
+        "última oportunidad",
+        "no te pierdas",
+        "vas a perder",
+        "en peligro",
+        "expira",
+        "perdido"
+      ]
+    },
+    "noEmoji": true,
+    "bannedParams": [
+      "name",
+      "friendName",
+      "displayName",
+      "senderName",
+      "username",
+      "brief",
+      "counterpart",
+      "worries",
+      "text",
+      "message"
+    ],
+    "note": "Titles are keys ending in .title; every other key is a body."
+  },
+  "kinds": {
+    "interview": {
+      "en": "interview",
+      "fr": "entretien",
+      "es": "entrevista"
+    },
+    "meeting": {
+      "en": "meeting",
+      "fr": "réunion",
+      "es": "reunión"
+    },
+    "presentation": {
+      "en": "presentation",
+      "fr": "présentation",
+      "es": "presentación"
+    },
+    "appointment": {
+      "en": "appointment",
+      "fr": "rendez-vous",
+      "es": "cita"
+    },
+    "housing": {
+      "en": "meeting with the landlord",
+      "fr": "rendez-vous avec le propriétaire",
+      "es": "reunión con el casero"
+    },
+    "first_day": {
+      "en": "first day",
+      "fr": "premier jour",
+      "es": "primer día"
+    },
+    "other": {
+      "en": "conversation",
+      "fr": "conversation",
+      "es": "conversación"
+    }
+  },
+  "weaknessCategories": {
+    "past-tense": {
+      "en": "the past tense",
+      "fr": "le passé",
+      "es": "el pasado"
+    },
+    "articles": {
+      "en": "articles",
+      "fr": "les articles",
+      "es": "los artículos"
+    },
+    "prepositions": {
+      "en": "prepositions",
+      "fr": "les prépositions",
+      "es": "las preposiciones"
+    },
+    "subject-verb-agreement": {
+      "en": "subject-verb agreement",
+      "fr": "l'accord sujet-verbe",
+      "es": "la concordancia sujeto-verbo"
+    },
+    "plurals": {
+      "en": "plurals",
+      "fr": "les pluriels",
+      "es": "los plurales"
+    },
+    "question-formation": {
+      "en": "forming questions",
+      "fr": "la formation des questions",
+      "es": "la formación de preguntas"
+    },
+    "modal-verbs": {
+      "en": "modal verbs",
+      "fr": "les verbes modaux",
+      "es": "los verbos modales"
+    },
+    "word-order": {
+      "en": "word order",
+      "fr": "l'ordre des mots",
+      "es": "el orden de las palabras"
+    },
+    "pronouns": {
+      "en": "pronouns",
+      "fr": "les pronoms",
+      "es": "los pronombres"
+    },
+    "comparatives": {
+      "en": "comparisons",
+      "fr": "les comparatifs",
+      "es": "los comparativos"
+    },
+    "conditionals": {
+      "en": "conditionals",
+      "fr": "le conditionnel",
+      "es": "los condicionales"
+    },
+    "phrasal-verbs": {
+      "en": "phrasal verbs",
+      "fr": "les verbes à particule",
+      "es": "los phrasal verbs"
+    },
+    "negation": {
+      "en": "negation",
+      "fr": "la négation",
+      "es": "la negación"
+    },
+    "vocabulary-choice": {
+      "en": "choosing the right word",
+      "fr": "le choix du bon mot",
+      "es": "elegir la palabra correcta"
+    },
+    "spelling": {
+      "en": "spelling",
+      "fr": "l'orthographe",
+      "es": "la ortografía"
+    }
+  },
+  "keys": {
+    "streak.title": {
+      "params": ["streak"],
+      "en": "Your {streak}-day streak",
+      "fr": "Ta série de {streak} jours",
+      "es": "Tu racha de {streak} días"
+    },
+    "streak.body.noFreeze": {
+      "params": [],
+      "en": "It is still open today. A short lesson keeps it going.",
+      "fr": "Elle est encore ouverte aujourd'hui. Une courte leçon la prolonge.",
+      "es": "Sigue abierta hoy. Una lección corta la mantiene."
+    },
+    "streak.body.oneFreeze": {
+      "params": ["freezes"],
+      "en": "It is still open today. A short lesson keeps it going. You have {freezes} streak freeze if you would rather rest.",
+      "fr": "Elle est encore ouverte aujourd'hui. Une courte leçon la prolonge. Tu as {freezes} protection de série si tu préfères te reposer.",
+      "es": "Sigue abierta hoy. Una lección corta la mantiene. Tienes {freezes} protección de racha si prefieres descansar."
+    },
+    "streak.body.freezes": {
+      "params": ["freezes"],
+      "en": "It is still open today. A short lesson keeps it going. You have {freezes} streak freezes if you would rather rest.",
+      "fr": "Elle est encore ouverte aujourd'hui. Une courte leçon la prolonge. Tu as {freezes} protections de série si tu préfères te reposer.",
+      "es": "Sigue abierta hoy. Una lección corta la mantiene. Tienes {freezes} protecciones de racha si prefieres descansar."
+    },
+    "practice.title": {
+      "params": [],
+      "en": "Alphonso (AI tutor)",
+      "fr": "Alphonso (tuteur IA)",
+      "es": "Alphonso (tutor de IA)"
+    },
+    "practice.body.reviewsOne": {
+      "params": ["n", "minutes"],
+      "en": "{n} review is ready. About {minutes} minutes.",
+      "fr": "{n} révision est prête. Environ {minutes} minutes.",
+      "es": "{n} repaso está listo. Unos {minutes} minutos."
+    },
+    "practice.body.reviews": {
+      "params": ["n", "minutes"],
+      "en": "{n} reviews are ready. About {minutes} minutes.",
+      "fr": "{n} révisions sont prêtes. Environ {minutes} minutes.",
+      "es": "{n} repasos están listos. Unos {minutes} minutos."
+    },
+    "practice.body.weak": {
+      "params": ["category"],
+      "en": "A quick practice is ready on {category}.",
+      "fr": "Un petit exercice est prêt sur {category}.",
+      "es": "Hay una práctica rápida lista sobre {category}."
+    },
+    "rehearsal.title": {
+      "params": [],
+      "en": "Alphonso (AI tutor)",
+      "fr": "Alphonso (tuteur IA)",
+      "es": "Alphonso (tutor de IA)"
+    },
+    "rehearsal.body.days": {
+      "params": ["kind", "days"],
+      "en": "Your {kind} is in {days} days. Want 5 minutes of practice?",
+      "fr": "Ton {kind} est dans {days} jours. Envie de 5 minutes d'entraînement ?",
+      "es": "Tu {kind} es en {days} días. ¿Quieres practicar 5 minutos?"
+    },
+    "rehearsal.body.tomorrow": {
+      "params": ["kind"],
+      "en": "Your {kind} is tomorrow. A short practice if you like.",
+      "fr": "Ton {kind} est demain. Un court entraînement si tu veux.",
+      "es": "Tu {kind} es mañana. Una práctica corta si quieres."
+    },
+    "rehearsal.body.today": {
+      "params": ["kind"],
+      "en": "Your {kind} is today. Here is a 2-minute warm-up if you want one.",
+      "fr": "Ton {kind} est aujourd'hui. Voici un échauffement de 2 minutes si tu veux.",
+      "es": "Tu {kind} es hoy. Aquí tienes un calentamiento de 2 minutos si quieres."
+    },
+    "hearts.title": {
+      "params": [],
+      "en": "A heart is back",
+      "fr": "Un cœur est de retour",
+      "es": "Ha vuelto un corazón"
+    },
+    "hearts.body": {
+      "params": [],
+      "en": "You can play again. Ready whenever you are.",
+      "fr": "Tu peux rejouer. Quand tu veux.",
+      "es": "Ya puedes volver a jugar. Cuando quieras."
+    },
+    "recap.title": {
+      "params": [],
+      "en": "Your week",
+      "fr": "Ta semaine",
+      "es": "Tu semana"
+    },
+    "recap.body.neutral": {
+      "params": [],
+      "en": "A new week starts today. Your tutor is here when you are ready.",
+      "fr": "Une nouvelle semaine commence. Ton tuteur est là quand tu veux.",
+      "es": "Empieza una semana nueva. Tu tutor está aquí cuando quieras."
+    },
+    "friends.gift.title": {
+      "params": [],
+      "en": "Streak freeze",
+      "fr": "Protection de série",
+      "es": "Protección de racha"
+    },
+    "friends.gift.body": {
+      "params": [],
+      "en": "A friend sent you a streak freeze.",
+      "fr": "Un ami t'a envoyé une protection de série.",
+      "es": "Un amigo te ha enviado una protección de racha."
+    },
+    "friends.duel.title": {
+      "params": [],
+      "en": "Duel",
+      "fr": "Duel",
+      "es": "Duelo"
+    },
+    "friends.duel.body": {
+      "params": [],
+      "en": "A friend challenged you to a duel. Join whenever you like.",
+      "fr": "Un ami t'a lancé un duel. Rejoins-le quand tu veux.",
+      "es": "Un amigo te ha retado a un duelo. Únete cuando quieras."
+    },
+    "friends.nudge.title": {
+      "params": [],
+      "en": "A friend is cheering you on",
+      "fr": "Un ami t'encourage",
+      "es": "Un amigo te anima"
+    },
+    "friends.nudge.body": {
+      "params": [],
+      "en": "A short lesson today would make their day.",
+      "fr": "Une courte leçon aujourd'hui lui ferait plaisir.",
+      "es": "Una lección corta hoy le alegraría el día."
+    },
+    "friends.overtake.title": {
+      "params": [],
+      "en": "Leaderboard",
+      "fr": "Classement",
+      "es": "Clasificación"
+    },
+    "friends.overtake.body": {
+      "params": [],
+      "en": "A friend moved ahead of you on the leaderboard.",
+      "fr": "Un ami est passé devant toi au classement.",
+      "es": "Un amigo te ha pasado en la clasificación."
+    }
+  }
+}
