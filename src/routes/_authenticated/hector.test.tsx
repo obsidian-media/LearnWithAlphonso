@@ -8,7 +8,9 @@ import {
   installFakeAudioContext,
   room,
   QUIET,
+  SAMPLE_MS,
   SPEECH,
+  restoreSampleClock,
 } from "../../lib/__testutils__/fake-audio-context";
 import { fakeConsentApi, withAiConsent } from "../../lib/__testutils__/ai-consent";
 
@@ -655,13 +657,17 @@ describe("web Hector hands-free", () => {
   const NOTE_KEY = "handsFree.safetyNoteSeen.v2";
   const getUserMedia = vi.fn();
   const recorders: { state: string }[] = [];
+  /** The level-sample count (`room.reads`) at each recorder stop. */
+  const stoppedAtRead: number[] = [];
 
   beforeEach(() => {
     localStorage.removeItem("showAlphonsoWhilePractising");
     localStorage.removeItem("handsFree.preferred.v1");
     localStorage.removeItem(NOTE_KEY);
-    installFakeAudioContext();
+    // Timed by level samples, not by the wall clock: see installFakeAudioContext.
+    installFakeAudioContext({ sampleClock: true });
     recorders.length = 0;
+    stoppedAtRead.length = 0;
     getUserMedia.mockReset();
     getUserMedia.mockResolvedValue({ getTracks: () => [{ stop: vi.fn() }] });
     Object.defineProperty(navigator, "mediaDevices", {
@@ -684,13 +690,18 @@ describe("web Hector hands-free", () => {
         }
         stop() {
           this.state = "inactive";
+          stoppedAtRead.push(room.reads);
           this.onstop?.();
         }
       },
     );
   });
+  afterEach(restoreSampleClock);
 
   const wait = (ms: number) => act(() => new Promise<void>((r) => setTimeout(r, ms)));
+  /** Waits (in real time, as long as it takes) until the hook has taken `n` level samples in all. */
+  const untilReads = (n: number) =>
+    waitFor(() => expect(room.reads).toBeGreaterThanOrEqual(n), { timeout: 10_000 });
 
   async function openCall() {
     await renderPage();
@@ -725,14 +736,25 @@ describe("web Hector hands-free", () => {
     await openCall();
     await turnOn(user);
     await waitFor(() => expect(recorders[0]?.state).toBe("recording"));
-    await wait(500);
+    // Time here is the level samples (SAMPLE_MS each), not the wall clock, so a slow machine cannot starve the
+    // turn of the samples it needs. Quiet through the 0.3 s calibration, then speech until Hector hears it.
+    await untilReads(room.reads + 5);
     room.rms = SPEECH;
-    await wait(700);
+    await waitFor(
+      () => expect(screen.getByTestId("hands-free-status")).toHaveTextContent("Hearing you..."),
+      {
+        timeout: 10_000,
+      },
+    );
     room.rms = QUIET;
-    await wait(500);
-    expect(recorders[0].state).toBe("recording");
-    await waitFor(() => expect(recorders[0].state).toBe("inactive"), { timeout: 1500 });
-  }, 15_000);
+    await waitFor(() => expect(recorders[0].state).toBe("inactive"), { timeout: 10_000 });
+    // The turn ended 1.2 s of quiet after the last loud sample: 12 samples, or 13 when the sum of the 0.1 s steps
+    // lands a hair short of 1.2. A 2.5 s threshold would take 25; a threshold under 1.2 s, fewer than 12.
+    const quiet = (stoppedAtRead[0]! - room.lastLoudRead) * SAMPLE_MS;
+    expect(quiet).toBeGreaterThanOrEqual(1200);
+    expect(quiet).toBeLessThanOrEqual(1300);
+    expect(stoppedAtRead).toHaveLength(1);
+  }, 30_000);
 
   it("the Pro gate is kept: a free learner gets the paywall, no call and no switch", async () => {
     routes["/api/pro-status"] = status(FREE);
