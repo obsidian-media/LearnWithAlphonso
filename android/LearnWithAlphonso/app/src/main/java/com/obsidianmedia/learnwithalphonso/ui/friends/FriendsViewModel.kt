@@ -54,6 +54,8 @@ class FriendsViewModel(
     private val userId: String?,
     private val apiBaseUrl: String,
     private val seed: FriendsUiState? = null,
+    /** The learner's own friend action (a nudge or a gift that went through): the moment the notification card belongs to. */
+    private val onFriendAction: () -> Unit = {},
 ) : ViewModel() {
     private val _state = MutableStateFlow(seed ?: FriendsUiState())
     val state: StateFlow<FriendsUiState> = _state.asStateFlow()
@@ -95,6 +97,7 @@ class FriendsViewModel(
         viewModelScope.launch {
             if (runCatching { client.sendNudge(friend.userId) }.isSuccess) {
                 nudgeCache.recordNudge(friend.userId)
+                onFriendAction()
                 _state.update { it.copy(nudgeVersion = it.nudgeVersion + 1) }
             }
         }
@@ -156,6 +159,7 @@ class FriendsViewModel(
         viewModelScope.launch {
             val outcome = runCatching { client.giftStreakFreeze(friend.userId) }.getOrNull()
                 ?: GiftFreezeOutcome(false, GiftFreezeReason.ERROR, null)
+            if (outcome.ok) onFriendAction()
             _state.update { it.copy(givingId = null, toast = FreezeGiftLogic.message(outcome, friend.displayName)) }
             loadGiftState()
         }
@@ -196,7 +200,7 @@ sealed interface InviteState {
 }
 
 /** Port of the web's invite.$code route: preview first, then a single accept. */
-class InviteAcceptViewModel(private val client: ProgressSyncClient, private val code: String) : ViewModel() {
+class InviteAcceptViewModel(private val client: ProgressSyncClient, private val code: String, private val onAccepted: () -> Unit = {}) : ViewModel() {
     private val _state = MutableStateFlow<InviteState>(InviteState.Loading)
     val state: StateFlow<InviteState> = _state.asStateFlow()
     private var inviterName = "your friend"
@@ -219,7 +223,7 @@ class InviteAcceptViewModel(private val client: ProgressSyncClient, private val 
             val r = runCatching { client.acceptFriendInvite(code) }.getOrNull()
             _state.value = when {
                 r == null -> InviteState.Error("Couldn't accept the invite. Try again.")
-                r.first -> InviteState.Accepted(inviterName)
+                r.first -> { onAccepted(); InviteState.Accepted(inviterName) }
                 r.second == "invalid-code" -> InviteState.Invalid
                 r.second == "cannot invite yourself" -> InviteState.Self
                 else -> InviteState.Error("Couldn't accept the invite (${r.second}).")
