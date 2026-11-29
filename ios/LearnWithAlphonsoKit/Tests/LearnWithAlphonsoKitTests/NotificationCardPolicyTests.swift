@@ -17,10 +17,11 @@ final class NotificationCardPolicyTests: XCTestCase {
     /// Friends defaults to on for a new learner, so the card is exercised with it switched off.
     private func friends(
         _ permission: ReminderPermission? = .notDetermined, prefs: NotificationPrefs? = NotificationPrefs(friends: false),
-        isPro: Bool? = false, state: ReminderPromptState? = nil, at: Date? = nil
+        isPro: Bool? = false, state: ReminderPromptState? = nil, at: Date? = nil, inContext: Bool = true
     ) -> NotificationCardDecision {
         NotificationCardPolicy.decide(
-            kind: .friends, permission: permission, prefs: prefs, isPro: isPro, state: state ?? fresh, now: at ?? now)
+            kind: .friends, permission: permission, prefs: prefs, isPro: isPro, state: state ?? fresh, now: at ?? now,
+            inContext: inContext)
     }
 
     // MARK: hearts
@@ -40,8 +41,11 @@ final class NotificationCardPolicyTests: XCTestCase {
         XCTAssertEqual(hearts(isPro: nil), .hidden)
     }
 
-    func testHeartsCardHiddenWhenAlreadyOn() {
-        XCTAssertEqual(hearts(prefs: NotificationPrefs(hearts: true)), .hidden)
+    func testHeartsSwitchOnHidesTheCardOnlyWhenGranted() {
+        let on = NotificationPrefs(hearts: true)
+        XCTAssertEqual(hearts(.granted, prefs: on), .hidden)
+        XCTAssertEqual(hearts(.notDetermined, prefs: on), .turnOn)
+        XCTAssertEqual(hearts(.denied, prefs: on), .openSettings)
     }
 
     // MARK: friends
@@ -52,8 +56,25 @@ final class NotificationCardPolicyTests: XCTestCase {
         XCTAssertEqual(friends(isPro: nil), .turnOn)
     }
 
-    func testFriendsCardHiddenWhenAlreadyOn() {
-        XCTAssertEqual(friends(prefs: NotificationPrefs(friends: true)), .hidden)
+    /// `friends` is on by default, so a new learner has never been asked: the card must still ask.
+    func testFriendsSwitchOnByDefaultStillAsksUntilGranted() {
+        let defaultOn = NotificationPrefs()
+        XCTAssertTrue(defaultOn.friends)
+        XCTAssertEqual(friends(.notDetermined, prefs: defaultOn), .turnOn)
+        XCTAssertEqual(friends(.denied, prefs: defaultOn), .openSettings)
+        XCTAssertEqual(friends(.granted, prefs: defaultOn), .hidden)
+    }
+
+    func testFriendsCardWaitsForTheFirstFriendAction() {
+        XCTAssertEqual(friends(inContext: false), .hidden)
+        XCTAssertEqual(friends(.denied, inContext: false), .hidden)
+        XCTAssertEqual(friends(inContext: true), .turnOn)
+    }
+
+    func testTheSystemDialogIsRequestedOnlyWhileUndetermined() {
+        XCTAssertTrue(NotificationCardPolicy.shouldRequestSystemDialog(permission: .notDetermined))
+        XCTAssertFalse(NotificationCardPolicy.shouldRequestSystemDialog(permission: .granted))
+        XCTAssertFalse(NotificationCardPolicy.shouldRequestSystemDialog(permission: .denied))
     }
 
     // MARK: unknowns and the system permission
@@ -117,8 +138,8 @@ final class NotificationCardPolicyTests: XCTestCase {
         let suite = "NotificationCardPolicyTests-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
-        let heartsStore = NotificationCardStore(kind: .hearts, defaults: defaults)
-        let friendsStore = NotificationCardStore(kind: .friends, defaults: defaults)
+        let heartsStore = NotificationCardStore(kind: .hearts, userID: "a", defaults: defaults)
+        let friendsStore = NotificationCardStore(kind: .friends, userID: "a", defaults: defaults)
         XCTAssertEqual(heartsStore.load(), ReminderPromptState())
         heartsStore.recordNotNow(now: now)
         XCTAssertEqual(heartsStore.load().dismissals, 1)
@@ -126,6 +147,13 @@ final class NotificationCardPolicyTests: XCTestCase {
         XCTAssertEqual(friendsStore.load(), ReminderPromptState())
         heartsStore.recordNotNow(now: now.addingTimeInterval(4 * day))
         XCTAssertEqual(heartsStore.load().dismissals, 2)
+        // Another account on the same phone starts fresh.
+        XCTAssertEqual(NotificationCardStore(kind: .hearts, userID: "b", defaults: defaults).load(), ReminderPromptState())
+        XCTAssertFalse(friendsStore.isInContext())
+        friendsStore.recordInContext()
+        XCTAssertTrue(friendsStore.isInContext())
+        XCTAssertFalse(NotificationCardStore(kind: .friends, userID: "b", defaults: defaults).isInContext())
+        XCTAssertFalse(heartsStore.isInContext())
     }
 
     // MARK: copy
@@ -137,7 +165,7 @@ final class NotificationCardPolicyTests: XCTestCase {
         }
         for line in lines {
             XCTAssertFalse(line.contains("\u{2014}"))
-            XCTAssertTrue(line.unicodeScalars.allSatisfy { $0.value < 0x2600 }, line)
+            XCTAssertFalse(line.unicodeScalars.contains { $0.properties.isEmojiPresentation || ($0.properties.isEmoji && $0.value > 0x7F) }, line)
             for word in ["Pro", "unlimited", "upgrade", "Upgrade", "subscribe"] {
                 XCTAssertFalse(line.contains(word), line)
             }

@@ -11,20 +11,44 @@ import LearnWithAlphonsoKit
 @MainActor
 final class NotificationCardModel: ObservableObject {
     let kind: NotificationCardKind
-    @Published private(set) var history: ReminderPromptState
+    /// The "Not now" history of the signed-in account; nil until `attach` (a card never shows before then).
+    @Published private(set) var history: ReminderPromptState?
+    /// Whether the moment this card belongs to has happened (hearts: always; friends: after the first friend action).
+    @Published private(set) var inContext = false
     @Published private(set) var busy = false
+    private var cards: NotificationCardStore?
 
     init(kind: NotificationCardKind) {
         self.kind = kind
-        self.history = NotificationCardStore(kind: kind).load()
+    }
+
+    /// Binds the card to the signed-in account (its history is kept per account). Call when the screen appears.
+    func attach(userID: String?) {
+        guard let userID else {
+            cards = nil
+            history = nil
+            inContext = false
+            return
+        }
+        let store = NotificationCardStore(kind: kind, userID: userID)
+        cards = store
+        history = store.load()
+        inContext = kind == .hearts || store.isInContext()
+    }
+
+    /// The learner's first friend action (add, nudge or gift) makes the friends card due.
+    func recordFriendAction() {
+        cards?.recordInContext()
+        if cards != nil { inContext = true }
     }
 
     /// What the card should do now. `isPro` is nil until the entitlement has been read; the store's authorization is
     /// nil until the first read of the system permission has returned. Either unknown hides the card.
     func decision(isPro: Bool?, store: NotificationPrefsStore, now: Date = Date()) -> NotificationCardDecision {
-        NotificationCardPolicy.decide(
+        guard let history else { return .hidden }
+        return NotificationCardPolicy.decide(
             kind: kind, permission: Self.permission(from: store.authorization), prefs: store.prefs, isPro: isPro,
-            state: history, now: now)
+            state: history, now: now, inContext: inContext)
     }
 
     private static func permission(from status: UNAuthorizationStatus?) -> ReminderPermission? {
@@ -44,7 +68,8 @@ final class NotificationCardModel: ObservableObject {
         busy = true
         defer { busy = false }
         await store.refreshAuthorization()
-        if store.authorization == .notDetermined {
+        if let permission = Self.permission(from: store.authorization),
+           NotificationCardPolicy.shouldRequestSystemDialog(permission: permission) {
             if await scheduler.requestAuthorization() {
                 // One permission covers local and remote notifications; this registers for the session of the grant
                 // (RootView's registerIfAuthorized covers later launches).
@@ -57,9 +82,8 @@ final class NotificationCardModel: ObservableObject {
     }
 
     func notNow(scheduler: NotificationScheduler) {
-        let cards = NotificationCardStore(kind: kind)
-        cards.recordNotNow()
-        history = cards.load()
+        cards?.recordNotNow()
+        if let cards { history = cards.load() }
         scheduler.replan()
     }
 }

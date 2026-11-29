@@ -131,10 +131,16 @@ struct FriendsView: View {
         }
         .tint(ds.choice)
         .task { await loadAll() }
-        .task { await notificationStore.refreshAuthorization() }
+        .task {
+            friendsCard.attach(userID: session.userID)
+            await notificationStore.refreshAuthorization()
+        }
         // The invite sheet closing (an accept) means the list may have a new friend.
         .onChange(of: pendingInvite.code) { old, new in
-            if old != nil, new == nil { Task { await loadAll() } }
+            if old != nil, new == nil {
+                friendsCard.recordFriendAction()
+                Task { await loadAll() }
+            }
         }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
@@ -280,6 +286,7 @@ struct FriendsView: View {
             outcome = GiftFreezeOutcome(ok: false, reason: .error, freezes: nil)
         }
         givingID = nil
+        if outcome.ok { friendsCard.recordFriendAction() }
         showToast(FreezeGiftCopy.message(for: outcome, friendName: friend.displayName), into: $nudgeBannerMessage)
         await loadGiftState()
     }
@@ -309,6 +316,7 @@ struct FriendsView: View {
         do {
             try await client.sendNudge(recipientID: friend.userID)
             NudgeCooldownCache.recordNudge(friendID: friend.userID)
+            friendsCard.recordFriendAction()
         } catch {
             // Non-critical -- a nudge is a nice-to-have, not worth surfacing an error for.
         }

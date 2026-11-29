@@ -85,7 +85,10 @@ struct OutOfHeartsSheet: View {
         }
         .presentationDetents([.medium, .large])
         .background(ds.surface)
-        .task { await notificationStore.refreshAuthorization() }
+        .task {
+            heartsCard.attach(userID: session.userID)
+            await notificationStore.refreshAuthorization()
+        }
     }
 
     /// The model's sentence, with the countdown in the heart colour so it reads at a glance.

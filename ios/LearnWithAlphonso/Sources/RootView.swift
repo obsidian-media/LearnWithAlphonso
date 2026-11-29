@@ -542,7 +542,7 @@ struct RootView: View {
     /// scheduler itself.
     private func planNotifications() async {
         notificationScheduler.progressProvider = { [syncQueueStore] in syncQueueStore.lastKnownProgress() }
-        notificationScheduler.isProProvider = { [entitlementStore] in entitlementStore.isPro }
+        notificationScheduler.isProProvider = { [entitlementStore] in entitlementStore.isProIfKnown }
         notificationScheduler.planReporter = { [session] days in
             guard !FirstRunDevice.isBlocked, session.userID != nil, let token = await session.freshAccessToken() else { return false }
             // The server checks each day against the zone it has stored for the learner, so send the zone first.

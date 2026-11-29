@@ -64,23 +64,37 @@ public enum NotificationCardPolicy {
     ///   - isPro: nil until the entitlement has been read. Pro learners have unlimited hearts, so they never see the
     ///     hearts card.
     ///   - state: this card's own "Not now" history.
+    ///   - inContext: the moment the card belongs to has happened (hearts: always, the card lives in the out-of-hearts
+    ///     sheet; friends: after the learner's first friend action).
+    ///
+    /// A switch that is already on hides the card only while the system permission is granted: with the permission
+    /// still undetermined the card is the way to ask for it (a default-on learner has never been asked), and with it
+    /// denied the card offers the system Settings.
     public static func decide(
         kind: NotificationCardKind, permission: ReminderPermission?, prefs: NotificationPrefs?, isPro: Bool?,
-        state: ReminderPromptState, now: Date
+        state: ReminderPromptState, now: Date, inContext: Bool = true
     ) -> NotificationCardDecision {
-        guard let permission, let prefs else { return .hidden }
+        guard inContext, let permission, let prefs else { return .hidden }
+        let switchIsOn: Bool
         switch kind {
         case .hearts:
             guard let isPro, !isPro else { return .hidden }
-            if prefs.hearts { return .hidden }
+            switchIsOn = prefs.hearts
         case .friends:
-            if prefs.friends { return .hidden }
+            switchIsOn = prefs.friends
         }
+        if switchIsOn && permission == .granted { return .hidden }
         guard state.dismissals < maxDismissals else { return .hidden }
         if let last = state.lastDismissedAt, now.timeIntervalSince(last) < TimeInterval(minDaysBetweenOffers) * 86_400 {
             return .hidden
         }
         return permission == .denied ? .openSettings : .turnOn
+    }
+
+    /// Whether accepting a card should show the system dialog: only while the permission (re-read at the moment of the
+    /// tap) is still undetermined. iOS shows it once ever, so any later card only sets its switch.
+    public static func shouldRequestSystemDialog(permission: ReminderPermission) -> Bool {
+        permission == .notDetermined
     }
 
     /// The preference that accepting a card turns on.
@@ -95,29 +109,38 @@ public enum NotificationCardPolicy {
     public static let streakCardPatch = NotificationPrefsPatch(streak: true, practice: true, recap: true)
 }
 
-/// Local persistence of one card's "Not now" history (one history per kind, so a "Not now" on one card never silences
-/// another).
+/// Local persistence of one card's history: "Not now" and whether its moment has happened. Keyed per account, so a
+/// second account on the phone never inherits the first one's "Not now".
 public struct NotificationCardStore {
     private let defaults: UserDefaults
     private let kind: NotificationCardKind
+    private let userID: String
 
-    public init(kind: NotificationCardKind, defaults: UserDefaults = .standard) {
+    public init(kind: NotificationCardKind, userID: String, defaults: UserDefaults = .standard) {
         self.kind = kind
+        self.userID = userID
         self.defaults = defaults
     }
 
-    static func countKey(_ kind: NotificationCardKind) -> String { "lwa.notification-card.\(kind.rawValue).dismissals" }
-    static func dateKey(_ kind: NotificationCardKind) -> String { "lwa.notification-card.\(kind.rawValue).lastDismissedAt" }
+    static func key(_ kind: NotificationCardKind, _ userID: String, _ field: String) -> String {
+        "lwa.notification-card.\(userID).\(kind.rawValue).\(field)"
+    }
 
     public func load() -> ReminderPromptState {
-        let seconds = defaults.object(forKey: Self.dateKey(kind)) as? Double
+        let seconds = defaults.object(forKey: Self.key(kind, userID, "lastDismissedAt")) as? Double
         return ReminderPromptState(
-            dismissals: defaults.integer(forKey: Self.countKey(kind)), lastDismissedAt: seconds.map { Date(timeIntervalSince1970: $0) })
+            dismissals: defaults.integer(forKey: Self.key(kind, userID, "dismissals")),
+            lastDismissedAt: seconds.map { Date(timeIntervalSince1970: $0) })
     }
 
     public func recordNotNow(now: Date = Date()) {
         let next = ReminderPromptPolicy.afterNotNow(load(), now: now)
-        defaults.set(next.dismissals, forKey: Self.countKey(kind))
-        defaults.set(next.lastDismissedAt?.timeIntervalSince1970, forKey: Self.dateKey(kind))
+        defaults.set(next.dismissals, forKey: Self.key(kind, userID, "dismissals"))
+        defaults.set(next.lastDismissedAt?.timeIntervalSince1970, forKey: Self.key(kind, userID, "lastDismissedAt"))
     }
+
+    /// Has the moment this card belongs to happened (the friends card: the first add, nudge or gift)?
+    public func isInContext() -> Bool { defaults.bool(forKey: Self.key(kind, userID, "inContext")) }
+
+    public func recordInContext() { defaults.set(true, forKey: Self.key(kind, userID, "inContext")) }
 }
