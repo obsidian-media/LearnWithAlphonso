@@ -47,7 +47,7 @@ import kotlinx.coroutines.launch
  * has not answered (a Pro learner has unlimited hearts and must never be told about them).
  */
 @Composable
-fun NotificationAskSlot(container: AppContainer, card: NotificationCard, modifier: Modifier = Modifier, extraInContext: Boolean = true) {
+fun NotificationAskSlot(container: AppContainer, card: NotificationCard, modifier: Modifier = Modifier) {
     val cards = container.notificationCards
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -72,7 +72,7 @@ fun NotificationAskSlot(container: AppContainer, card: NotificationCard, modifie
         onDispose { lifecycle.removeObserver(observer) }
     }
 
-    val inContext = extraInContext && remember(moment, userId) { cards.isInContext(card) }
+    val inContext = remember(moment, userId) { cards.isInContext(card) }
     val decision = history?.let {
         NotificationCardPolicy.decide(
             card, permission, prefs.takeIf { prefsKnown }, ProState.of(entitlement.known, entitlement.isPro), it, System.currentTimeMillis(), inContext,

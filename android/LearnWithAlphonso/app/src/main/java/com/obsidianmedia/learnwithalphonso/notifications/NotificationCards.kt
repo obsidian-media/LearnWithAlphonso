@@ -13,6 +13,7 @@ import com.obsidianmedia.learnwithalphonso.core.logic.NotificationPrefsPatch
 import com.obsidianmedia.learnwithalphonso.core.logic.NotificationPrefsStore
 import com.obsidianmedia.learnwithalphonso.core.logic.ReminderPermission
 import com.obsidianmedia.learnwithalphonso.core.logic.ReminderPromptState
+import com.obsidianmedia.learnwithalphonso.core.logic.SystemAsk
 import com.obsidianmedia.learnwithalphonso.push.PushRegistrar
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -77,21 +78,23 @@ class NotificationCards(
      */
     suspend fun accept(card: NotificationCard) {
         val owner = userId()
-        val granted = acceptPatch(NotificationCardPolicy.patch(card))
-        // The dialog can outlast a sign-out: a refusal is only ever recorded for the account that was asked.
-        if (!granted && owner != null && userId() == owner) store(card)?.recordNotNow(now())
+        acceptPatch(NotificationCardPolicy.patch(card)) {
+            // The dialog can outlast a sign-out: a refusal is only ever recorded for the account that was asked.
+            if (owner != null && userId() == owner) store(card)?.recordNotNow(now())
+        }
     }
 
     /** The lesson-complete card's "Remind me": streak, practice and recap. */
-    suspend fun acceptLessonCard(): Boolean = acceptPatch(NotificationCardPolicy.STREAK_CARD_PATCH)
+    suspend fun acceptLessonCard(): Boolean = acceptPatch(NotificationCardPolicy.STREAK_CARD_PATCH) == SystemAsk.GRANTED
 
-    private suspend fun acceptPatch(patch: NotificationPrefsPatch): Boolean = NotificationCardFlow.accept(
+    private suspend fun acceptPatch(patch: NotificationPrefsPatch, onRefused: () -> Unit = {}): SystemAsk = NotificationCardFlow.accept(
         patch,
         // The only place in the app that shows the system permission dialog.
         askSystem = { permission.requestIfUndetermined() },
         afterGrant = { pushRegistrar.registerIfAuthorized() },
         savePrefs = { prefsStore.update(it) },
         replan = replan,
+        onRefused = onRefused,
     )
 
     companion object {

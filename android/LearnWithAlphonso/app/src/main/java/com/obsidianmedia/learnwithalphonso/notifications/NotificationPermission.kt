@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.obsidianmedia.learnwithalphonso.core.logic.NotificationPolicy
 import com.obsidianmedia.learnwithalphonso.core.logic.ReminderPermission
+import com.obsidianmedia.learnwithalphonso.core.logic.SystemAsk
 import kotlinx.coroutines.CompletableDeferred
 
 /**
@@ -55,17 +56,17 @@ class NotificationPermission(private val context: Context, private val prefs: Sh
 
     fun isUndetermined(): Boolean = !isGranted() && !prefs.getBoolean(ASKED_KEY, false)
 
-    /** Shows the system dialog once; returns the resulting grant state. */
-    suspend fun requestIfUndetermined(): Boolean {
-        if (isGranted()) return true
-        if (!isUndetermined()) return false
-        val l = launcher ?: return false
+    /** Shows the system dialog once. Held already: GRANTED. Asked before, or no launcher to show it with: NOT_SHOWN, which is not a refusal. */
+    suspend fun requestIfUndetermined(): SystemAsk {
+        if (isGranted()) return SystemAsk.GRANTED
+        if (!isUndetermined()) return SystemAsk.NOT_SHOWN
+        val l = launcher ?: return SystemAsk.NOT_SHOWN
         prefs.edit().putBoolean(ASKED_KEY, true).apply()
-        pending?.let { return it.await() }
+        pending?.let { return if (it.await()) SystemAsk.GRANTED else SystemAsk.REFUSED }
         val deferred = CompletableDeferred<Boolean>()
         pending = deferred
         l.launch(Manifest.permission.POST_NOTIFICATIONS)
-        return deferred.await()
+        return if (deferred.await()) SystemAsk.GRANTED else SystemAsk.REFUSED
     }
 
     companion object {

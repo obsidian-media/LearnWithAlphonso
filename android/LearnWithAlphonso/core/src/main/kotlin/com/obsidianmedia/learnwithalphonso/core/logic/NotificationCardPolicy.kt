@@ -135,24 +135,42 @@ class NotificationCardStore(
     fun recordInContext() = kv.put(key("inContext"), "1")
 }
 
+/** What asking the system for notification permission came to. */
+enum class SystemAsk {
+    /** The permission is held (it already was, or the learner just allowed it). */
+    GRANTED,
+
+    /** The system dialog was shown and the learner refused. */
+    REFUSED,
+
+    /** No dialog was shown: it was asked before, or it could not be shown now. Not a refusal. */
+    NOT_SHOWN,
+}
+
 /** What accepting a card does, in one order for all three cards (hearts, friends, lesson complete). */
 object NotificationCardFlow {
     /**
-     * [askSystem] shows the system dialog only if the permission is still undetermined right now, and says whether the
-     * permission is held afterwards. The switches are written either way (the learner's wish, kept even if the system
-     * dialog is refused), then the plan is made again. Returns whether the permission is held.
+     * [askSystem] shows the system dialog only if the permission is still undetermined right now. The switches are
+     * written either way (the learner's wish, kept even if the system dialog is refused), then the plan is made again.
+     * A dialog the learner refused calls [onRefused] (the hearts and friends cards count it as one "Not now", so the card
+     * waits out its cool-down); a dialog that was never shown is not a refusal and calls nothing.
      */
     suspend fun accept(
         patch: NotificationPrefsPatch,
-        askSystem: suspend () -> Boolean,
+        askSystem: suspend () -> SystemAsk,
         afterGrant: suspend () -> Unit,
         savePrefs: suspend (NotificationPrefsPatch) -> Unit,
         replan: () -> Unit,
-    ): Boolean {
-        val granted = askSystem()
-        if (granted) afterGrant()
+        onRefused: () -> Unit = {},
+    ): SystemAsk {
+        val asked = askSystem()
+        when (asked) {
+            SystemAsk.GRANTED -> afterGrant()
+            SystemAsk.REFUSED -> onRefused()
+            SystemAsk.NOT_SHOWN -> Unit
+        }
         savePrefs(patch)
         replan()
-        return granted
+        return asked
     }
 }

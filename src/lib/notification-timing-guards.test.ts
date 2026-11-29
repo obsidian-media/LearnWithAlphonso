@@ -34,6 +34,17 @@ const callsIn = (files: string[], re: RegExp) =>
     .map((f) => f.replace(/^.*\//, ""))
     .sort();
 
+// The number of calling lines in one file (not just whether it calls): a second call in the same file is a second ask.
+const callCount = (file: string, re: RegExp) =>
+  read(file)
+    .split("\n")
+    .filter(
+      (l) =>
+        re.test(l) &&
+        !/\b(fun|func) (requestAuthorization|requestIfUndetermined)\b/.test(l) &&
+        !/^\s*(\/\/|\*|\/\*)/.test(l),
+    ).length;
+
 const ios = read("ios/LearnWithAlphonso/Sources/LessonPlayerView.swift");
 /** The lesson-complete parts (round 6), where the reminder card itself is drawn. */
 const iosStage = read("ios/LearnWithAlphonso/Sources/LessonStageViews.swift");
@@ -150,6 +161,17 @@ describe("Android: the in-context cards (hearts, friends) only ask through the s
   it("the card draws and delegates: accept goes to NotificationCards, never to the permission class", () => {
     expect(slot).toContain("cards.accept(card)");
     expect(slot).not.toMatch(/notificationPermission|POST_NOTIFICATIONS|requestIfUndetermined/);
+  });
+  it("exactly one requestIfUndetermined call, in NotificationCards.kt, and the card actions are called from two places only", () => {
+    const appFiles = walk("android/LearnWithAlphonso").filter((f) => f.includes("src/main"));
+    expect(callCount(`${base}/notifications/NotificationCards.kt`, /requestIfUndetermined\(/)).toBe(
+      1,
+    );
+    expect(appFiles.reduce((n, f) => n + callCount(f, /requestIfUndetermined\(/), 0)).toBe(1);
+    // Who may accept a card: the shared card (hearts, friends) and the lesson-complete card, once each.
+    const accepts = /[cC]ards\.accept\(|\.acceptLessonCard\(/;
+    expect(callsIn(appFiles, accepts)).toEqual(["LessonScreen.kt", "NotificationAskCard.kt"]);
+    expect(appFiles.reduce((n, f) => n + callCount(f, accepts), 0)).toBe(2);
   });
   it("the hearts card lives in the out-of-hearts screen and the friends card on Friends, nowhere cold", () => {
     expect(between(lesson, "internal fun OutOfHeartsContent(", "\n}\n")).toContain(

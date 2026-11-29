@@ -171,32 +171,34 @@ class NotificationCardPolicyTest {
 
     // ---- accepting ----
 
+    private suspend fun accept(ask: SystemAsk, log: MutableList<String>): SystemAsk = NotificationCardFlow.accept(
+        NotificationCardPolicy.patch(NotificationCard.HEARTS),
+        askSystem = { log += "ask"; ask },
+        afterGrant = { log += "register" },
+        savePrefs = { log += "save:${it.hearts}" },
+        replan = { log += "replan" },
+        onRefused = { log += "notNow" },
+    )
+
     @Test
     fun `accepting asks first, then writes the switch, then plans again`() = runBlocking {
         val log = ArrayList<String>()
-        val granted = NotificationCardFlow.accept(
-            NotificationCardPolicy.patch(NotificationCard.HEARTS),
-            askSystem = { log += "ask"; true },
-            afterGrant = { log += "register" },
-            savePrefs = { log += "save:${it.hearts}" },
-            replan = { log += "replan" },
-        )
-        assertTrue(granted)
+        assertEquals(SystemAsk.GRANTED, accept(SystemAsk.GRANTED, log))
         assertEquals(listOf("ask", "register", "save:true", "replan"), log)
     }
 
     @Test
-    fun `a refused system dialog still keeps the learner's wish and does not register for push`() = runBlocking {
+    fun `a refused system dialog records one Not now, keeps the wish and does not register for push`() = runBlocking {
         val log = ArrayList<String>()
-        val granted = NotificationCardFlow.accept(
-            NotificationCardPolicy.patch(NotificationCard.FRIENDS),
-            askSystem = { false },
-            afterGrant = { log += "register" },
-            savePrefs = { log += "save:${it.friends}" },
-            replan = { log += "replan" },
-        )
-        assertFalse(granted)
-        assertEquals(listOf("save:true", "replan"), log)
+        assertEquals(SystemAsk.REFUSED, accept(SystemAsk.REFUSED, log))
+        assertEquals(listOf("ask", "notNow", "save:true", "replan"), log)
+    }
+
+    @Test
+    fun `no dialog shown (asked before, or no launcher) is not a refusal and records nothing`() = runBlocking {
+        val log = ArrayList<String>()
+        assertEquals(SystemAsk.NOT_SHOWN, accept(SystemAsk.NOT_SHOWN, log))
+        assertEquals(listOf("ask", "save:true", "replan"), log)
     }
 
     @Test
