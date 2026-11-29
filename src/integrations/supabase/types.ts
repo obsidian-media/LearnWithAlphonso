@@ -3943,6 +3943,7 @@ export type Database = {
           _event_date: string;
           _event_kind: string;
           _free: boolean;
+          _max_active?: number;
           _user_id: string;
           _worries: string;
         };

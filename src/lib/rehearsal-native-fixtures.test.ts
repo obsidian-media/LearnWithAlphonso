@@ -7,7 +7,14 @@ const NATIVE_DIRS = [
   "../../android/LearnWithAlphonso/core/src/test/resources/",
 ];
 /** Shared fixtures every native test suite reads: the API contract and the phrase-check cases. */
-const SHARED = ["rehearsal-api.json", "phrase-check-cases.json"];
+const SHARED = [
+  "rehearsal-api.json",
+  "phrase-check-cases.json",
+  // Rehearsals v3 (several at once): the pinned item and its count, the reminder planner's cases, and its copy.
+  "rehearsal-path-cases.json",
+  "rehearsal-reminder-cases.json",
+  "rehearsal-reminder-copy.json",
+];
 
 describe.each(SHARED)("%s in the native tests", (name) => {
   const source = readFileSync(new URL(`../../tests/fixtures/${name}`, import.meta.url), "utf8");

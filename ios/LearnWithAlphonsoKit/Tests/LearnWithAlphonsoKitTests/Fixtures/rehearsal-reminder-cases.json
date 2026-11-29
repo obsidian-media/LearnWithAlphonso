@@ -1,0 +1,1145 @@
+{
+  "note": "tests/fixtures/rehearsal-reminder-cases.json: the reference planner's contract (src/lib/rehearsal-reminder-plan.ts). The iOS and Android planners read these same cases byte for byte. today is 2026-12-01, a Tuesday; restDay is 0 (Sunday) to 6.",
+  "cases": [
+    {
+      "name": "five days out",
+      "note": "every day from today to the event day; rank 3 until tomorrow, then rank 1",
+      "input": {
+        "today": "2026-12-01",
+        "restDay": null,
+        "actives": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-12-06",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ],
+        "enabled": true,
+        "permission": "granted"
+      },
+      "expected": [
+        {
+          "day": "2026-12-01",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 5,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-02",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 4,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-03",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 3,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-04",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 2,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-05",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "tomorrow",
+          "days": 1,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.tomorrow"
+        },
+        {
+          "day": "2026-12-06",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "today",
+          "days": 0,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.today"
+        }
+      ]
+    },
+    {
+      "name": "ten days out",
+      "note": "nothing until 7 days before; the window ends 7 days from today",
+      "input": {
+        "today": "2026-12-01",
+        "restDay": null,
+        "actives": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-12-11",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ],
+        "enabled": true,
+        "permission": "granted"
+      },
+      "expected": [
+        {
+          "day": "2026-12-04",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 7,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-05",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 6,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-06",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 5,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-07",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 4,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        }
+      ]
+    },
+    {
+      "name": "seven days out fills the whole window",
+      "note": "7 entries is the cap: today (7 days) through the 7th day (1 day)",
+      "input": {
+        "today": "2026-12-01",
+        "restDay": null,
+        "actives": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-12-08",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ],
+        "enabled": true,
+        "permission": "granted"
+      },
+      "expected": [
+        {
+          "day": "2026-12-01",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 7,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-02",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 6,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-03",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 5,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-04",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 4,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-05",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 3,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-06",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 2,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-07",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "tomorrow",
+          "days": 1,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.tomorrow"
+        }
+      ]
+    },
+    {
+      "name": "eight days out starts tomorrow",
+      "note": "8 days is outside the 7-day lead",
+      "input": {
+        "today": "2026-12-01",
+        "restDay": null,
+        "actives": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-12-09",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ],
+        "enabled": true,
+        "permission": "granted"
+      },
+      "expected": [
+        {
+          "day": "2026-12-02",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 7,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-03",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 6,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-04",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 5,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-05",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 4,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-06",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 3,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-07",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 2,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        }
+      ]
+    },
+    {
+      "name": "far away",
+      "note": "an event beyond the lead and the window gives nothing",
+      "input": {
+        "today": "2026-12-01",
+        "restDay": null,
+        "actives": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-12-20",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ],
+        "enabled": true,
+        "permission": "granted"
+      },
+      "expected": []
+    },
+    {
+      "name": "event today",
+      "note": "the warm-up on the event day, once",
+      "input": {
+        "today": "2026-12-01",
+        "restDay": null,
+        "actives": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-12-01",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ],
+        "enabled": true,
+        "permission": "granted"
+      },
+      "expected": [
+        {
+          "day": "2026-12-01",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "today",
+          "days": 0,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.today"
+        }
+      ]
+    },
+    {
+      "name": "event today, all stages done",
+      "note": "the event-day warm-up is still sent",
+      "input": {
+        "today": "2026-12-01",
+        "restDay": null,
+        "actives": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-12-01",
+            "allDone": true,
+            "lastRunDay": null
+          }
+        ],
+        "enabled": true,
+        "permission": "granted"
+      },
+      "expected": [
+        {
+          "day": "2026-12-01",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "today",
+          "days": 0,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.today"
+        }
+      ]
+    },
+    {
+      "name": "event tomorrow",
+      "note": "tomorrow, then the event day",
+      "input": {
+        "today": "2026-12-01",
+        "restDay": null,
+        "actives": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-12-02",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ],
+        "enabled": true,
+        "permission": "granted"
+      },
+      "expected": [
+        {
+          "day": "2026-12-01",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "tomorrow",
+          "days": 1,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.tomorrow"
+        },
+        {
+          "day": "2026-12-02",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "today",
+          "days": 0,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.today"
+        }
+      ]
+    },
+    {
+      "name": "rest day is skipped",
+      "note": "Wednesday 2 December is the rest day: no reminder that day",
+      "input": {
+        "today": "2026-12-01",
+        "restDay": 3,
+        "actives": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-12-04",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ],
+        "enabled": true,
+        "permission": "granted"
+      },
+      "expected": [
+        {
+          "day": "2026-12-01",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 3,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-03",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "tomorrow",
+          "days": 1,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.tomorrow"
+        },
+        {
+          "day": "2026-12-04",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "today",
+          "days": 0,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.today"
+        }
+      ]
+    },
+    {
+      "name": "the event day on a rest day still gets its warm-up",
+      "note": "Sunday 6 December is the rest day and the event day",
+      "input": {
+        "today": "2026-12-01",
+        "restDay": 0,
+        "actives": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-12-06",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ],
+        "enabled": true,
+        "permission": "granted"
+      },
+      "expected": [
+        {
+          "day": "2026-12-01",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 5,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-02",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 4,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-03",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 3,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-04",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 2,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-05",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "tomorrow",
+          "days": 1,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.tomorrow"
+        },
+        {
+          "day": "2026-12-06",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "today",
+          "days": 0,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.today"
+        }
+      ]
+    },
+    {
+      "name": "no rest day at all",
+      "note": "restDay null: every day counts",
+      "input": {
+        "today": "2026-12-01",
+        "restDay": null,
+        "actives": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-12-03",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ],
+        "enabled": true,
+        "permission": "granted"
+      },
+      "expected": [
+        {
+          "day": "2026-12-01",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 2,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-02",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "tomorrow",
+          "days": 1,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.tomorrow"
+        },
+        {
+          "day": "2026-12-03",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "today",
+          "days": 0,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.today"
+        }
+      ]
+    },
+    {
+      "name": "all stages done before the event",
+      "note": "nothing until the event-day warm-up",
+      "input": {
+        "today": "2026-12-01",
+        "restDay": null,
+        "actives": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-12-04",
+            "allDone": true,
+            "lastRunDay": null
+          }
+        ],
+        "enabled": true,
+        "permission": "granted"
+      },
+      "expected": [
+        {
+          "day": "2026-12-04",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "today",
+          "days": 0,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.today"
+        }
+      ]
+    },
+    {
+      "name": "undated is never reminded",
+      "note": "no event, no countdown",
+      "input": {
+        "today": "2026-12-01",
+        "restDay": null,
+        "actives": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": null,
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ],
+        "enabled": true,
+        "permission": "granted"
+      },
+      "expected": []
+    },
+    {
+      "name": "switch off",
+      "note": "the learner's Rehearsal reminders switch is off",
+      "input": {
+        "today": "2026-12-01",
+        "restDay": null,
+        "actives": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-12-03",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ],
+        "enabled": false,
+        "permission": "granted"
+      },
+      "expected": []
+    },
+    {
+      "name": "permission denied",
+      "note": "an unauthorised schedule is nothing",
+      "input": {
+        "today": "2026-12-01",
+        "restDay": null,
+        "actives": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-12-03",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ],
+        "enabled": true,
+        "permission": "denied"
+      },
+      "expected": []
+    },
+    {
+      "name": "permission not asked yet",
+      "note": "nothing is planned before the learner has allowed notifications",
+      "input": {
+        "today": "2026-12-01",
+        "restDay": null,
+        "actives": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-12-03",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ],
+        "enabled": true,
+        "permission": "undetermined"
+      },
+      "expected": []
+    },
+    {
+      "name": "already practised today",
+      "note": "finishing a run cancels that day's reminder, not the later days",
+      "input": {
+        "today": "2026-12-01",
+        "restDay": null,
+        "actives": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-12-04",
+            "allDone": false,
+            "lastRunDay": "2026-12-01"
+          }
+        ],
+        "enabled": true,
+        "permission": "granted"
+      },
+      "expected": [
+        {
+          "day": "2026-12-02",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 2,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-03",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "tomorrow",
+          "days": 1,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.tomorrow"
+        },
+        {
+          "day": "2026-12-04",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "today",
+          "days": 0,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.today"
+        }
+      ]
+    },
+    {
+      "name": "practised yesterday does not cancel today",
+      "note": "only the same local day counts",
+      "input": {
+        "today": "2026-12-01",
+        "restDay": null,
+        "actives": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-12-03",
+            "allDone": false,
+            "lastRunDay": "2026-11-30"
+          }
+        ],
+        "enabled": true,
+        "permission": "granted"
+      },
+      "expected": [
+        {
+          "day": "2026-12-01",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 2,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-02",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "tomorrow",
+          "days": 1,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.tomorrow"
+        },
+        {
+          "day": "2026-12-03",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "today",
+          "days": 0,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.today"
+        }
+      ]
+    },
+    {
+      "name": "two events: the nearest changes when the nearer one has passed",
+      "note": "A is nearer until its day, then B becomes the nearest",
+      "input": {
+        "today": "2026-12-01",
+        "restDay": null,
+        "actives": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-12-03",
+            "allDone": false,
+            "lastRunDay": null
+          },
+          {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "eventKind": "meeting",
+            "eventDate": "2026-12-06",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ],
+        "enabled": true,
+        "permission": "granted"
+      },
+      "expected": [
+        {
+          "day": "2026-12-01",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 2,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-02",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "tomorrow",
+          "days": 1,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.tomorrow"
+        },
+        {
+          "day": "2026-12-03",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "today",
+          "days": 0,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.today"
+        },
+        {
+          "day": "2026-12-04",
+          "rehearsalId": "22222222-2222-4222-8222-222222222222",
+          "eventKind": "meeting",
+          "moment": "days",
+          "days": 2,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-05",
+          "rehearsalId": "22222222-2222-4222-8222-222222222222",
+          "eventKind": "meeting",
+          "moment": "tomorrow",
+          "days": 1,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.tomorrow"
+        },
+        {
+          "day": "2026-12-06",
+          "rehearsalId": "22222222-2222-4222-8222-222222222222",
+          "eventKind": "meeting",
+          "moment": "today",
+          "days": 0,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.today"
+        }
+      ]
+    },
+    {
+      "name": "the nearer event is closed",
+      "note": "only B is active: its own countdown",
+      "input": {
+        "today": "2026-12-01",
+        "restDay": null,
+        "actives": [
+          {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "eventKind": "appointment",
+            "eventDate": "2026-12-03",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ],
+        "enabled": true,
+        "permission": "granted"
+      },
+      "expected": [
+        {
+          "day": "2026-12-01",
+          "rehearsalId": "22222222-2222-4222-8222-222222222222",
+          "eventKind": "appointment",
+          "moment": "days",
+          "days": 2,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-02",
+          "rehearsalId": "22222222-2222-4222-8222-222222222222",
+          "eventKind": "appointment",
+          "moment": "tomorrow",
+          "days": 1,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.tomorrow"
+        },
+        {
+          "day": "2026-12-03",
+          "rehearsalId": "22222222-2222-4222-8222-222222222222",
+          "eventKind": "appointment",
+          "moment": "today",
+          "days": 0,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.today"
+        }
+      ]
+    },
+    {
+      "name": "the nearest done does not hand over to the next",
+      "note": "A is all done: quiet until its event day, B waits for its own",
+      "input": {
+        "today": "2026-12-01",
+        "restDay": null,
+        "actives": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-12-03",
+            "allDone": true,
+            "lastRunDay": null
+          },
+          {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "eventKind": "presentation",
+            "eventDate": "2026-12-06",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ],
+        "enabled": true,
+        "permission": "granted"
+      },
+      "expected": [
+        {
+          "day": "2026-12-03",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "interview",
+          "moment": "today",
+          "days": 0,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.today"
+        },
+        {
+          "day": "2026-12-04",
+          "rehearsalId": "22222222-2222-4222-8222-222222222222",
+          "eventKind": "presentation",
+          "moment": "days",
+          "days": 2,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-05",
+          "rehearsalId": "22222222-2222-4222-8222-222222222222",
+          "eventKind": "presentation",
+          "moment": "tomorrow",
+          "days": 1,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.tomorrow"
+        },
+        {
+          "day": "2026-12-06",
+          "rehearsalId": "22222222-2222-4222-8222-222222222222",
+          "eventKind": "presentation",
+          "moment": "today",
+          "days": 0,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.today"
+        }
+      ]
+    },
+    {
+      "name": "an overdue event does not hide the next one",
+      "note": "A's day has passed (How did it go? is in the app); B is the nearest",
+      "input": {
+        "today": "2026-12-01",
+        "restDay": null,
+        "actives": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-11-30",
+            "allDone": false,
+            "lastRunDay": null
+          },
+          {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "eventKind": "first_day",
+            "eventDate": "2026-12-03",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ],
+        "enabled": true,
+        "permission": "granted"
+      },
+      "expected": [
+        {
+          "day": "2026-12-01",
+          "rehearsalId": "22222222-2222-4222-8222-222222222222",
+          "eventKind": "first_day",
+          "moment": "days",
+          "days": 2,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-02",
+          "rehearsalId": "22222222-2222-4222-8222-222222222222",
+          "eventKind": "first_day",
+          "moment": "tomorrow",
+          "days": 1,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.tomorrow"
+        },
+        {
+          "day": "2026-12-03",
+          "rehearsalId": "22222222-2222-4222-8222-222222222222",
+          "eventKind": "first_day",
+          "moment": "today",
+          "days": 0,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.today"
+        }
+      ]
+    },
+    {
+      "name": "a dated event before an undated one",
+      "note": "the undated one is last in the server order and never reminded",
+      "input": {
+        "today": "2026-12-01",
+        "restDay": null,
+        "actives": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "housing",
+            "eventDate": "2026-12-02",
+            "allDone": false,
+            "lastRunDay": null
+          },
+          {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "eventKind": "interview",
+            "eventDate": null,
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ],
+        "enabled": true,
+        "permission": "granted"
+      },
+      "expected": [
+        {
+          "day": "2026-12-01",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "housing",
+          "moment": "tomorrow",
+          "days": 1,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.tomorrow"
+        },
+        {
+          "day": "2026-12-02",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "housing",
+          "moment": "today",
+          "days": 0,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.today"
+        }
+      ]
+    },
+    {
+      "name": "an undated one ahead of a dated one never hides it",
+      "note": "the undated rehearsal is skipped, not the countdown behind it",
+      "input": {
+        "today": "2026-12-01",
+        "restDay": null,
+        "actives": [
+          {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "eventKind": "meeting",
+            "eventDate": null,
+            "allDone": false,
+            "lastRunDay": null
+          },
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "housing",
+            "eventDate": "2026-12-02",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ],
+        "enabled": true,
+        "permission": "granted"
+      },
+      "expected": [
+        {
+          "day": "2026-12-01",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "housing",
+          "moment": "tomorrow",
+          "days": 1,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.tomorrow"
+        },
+        {
+          "day": "2026-12-02",
+          "rehearsalId": "11111111-1111-4111-8111-111111111111",
+          "eventKind": "housing",
+          "moment": "today",
+          "days": 0,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.today"
+        }
+      ]
+    },
+    {
+      "name": "no active rehearsal",
+      "note": "nothing to say",
+      "input": {
+        "today": "2026-12-01",
+        "restDay": null,
+        "actives": [],
+        "enabled": true,
+        "permission": "granted"
+      },
+      "expected": []
+    }
+  ]
+}

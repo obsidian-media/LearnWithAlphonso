@@ -31,8 +31,14 @@ const h = vi.hoisted(() => ({
   rpcResult: null as { data: unknown; error: unknown } | null,
   /** What each table read returns. */
   active: null as unknown,
+  /** The active rows a list read returns; null means "just `active`, if there is one" (most tests hold one rehearsal). */
+  actives: null as unknown[] | null,
   history: [] as unknown[],
   runs: [] as unknown[],
+  /** Runs per rehearsal id (a rehearsal_runs read filtered by rehearsal_id); falls back to `runs`. */
+  runsFor: null as Record<string, unknown[]> | null,
+  /** The list read of active rehearsals fails. */
+  listError: false,
   zone: null as string | null,
   freeUsed: false,
   freeReadError: false,
@@ -89,10 +95,22 @@ vi.mock("@/integrations/supabase/client.server", () => {
           data: h.freeUsed ? { user_id: "u1" } : null,
           error: h.freeReadError ? { message: "down" } : null,
         };
-      if (table === "rehearsal_runs") return { data: h.runs, error: null };
+      if (table === "rehearsal_runs") {
+        const id = ops.find((o) => o.m === "eq" && o.args[0] === "rehearsal_id")?.args[1] as
+          string | undefined;
+        return { data: h.runsFor && id ? (h.runsFor[id] ?? []) : h.runs, error: null };
+      }
       if (table === "learner_time_zones")
         return { data: h.zone ? { time_zone: h.zone } : null, error: null };
       if (ops.some((o) => o.m === "maybeSingle")) return { data: h.active, error: null };
+      // The list of a learner's ACTIVE rehearsals (loadActiveRehearsals): a query filtered to status = active.
+      if (
+        table === "rehearsals" &&
+        ops.some((o) => o.m === "eq" && o.args[0] === "status" && o.args[1] === "active")
+      )
+        return h.listError
+          ? { data: null, error: { message: "down" } }
+          : { data: h.actives ?? (h.active ? [h.active] : []), error: null };
       return { data: h.history, error: null };
     };
     for (const m of ["select", "eq", "neq", "order", "limit", "delete", "in"])
@@ -197,6 +215,9 @@ beforeEach(() => {
   h.usage = [];
   h.rpcResult = null;
   h.active = null;
+  h.actives = null;
+  h.runsFor = null;
+  h.listError = false;
   h.history = [];
   h.runs = [];
   h.zone = null;
@@ -212,6 +233,189 @@ beforeEach(() => {
   h.pro.mockResolvedValue("inactive");
   h.blocked.mockImplementation((t: string[]) => t.map(() => false));
   h.llm.mockImplementation(async () => llmReply(JSON.stringify(validBrief())));
+});
+
+describe("create: several at once (Pro up to 3 per course)", () => {
+  const maxActiveSent = () => h.rpcs.find((r) => r.fn === "create_rehearsal")?.args._max_active;
+  const going = (n: number) => Array.from({ length: n }, () => ({ id: ID }));
+
+  it.each([0, 1, 2])(
+    "Pro with %i going creates another, and asks the database for room for 3",
+    async (n) => {
+      h.pro.mockResolvedValue("active");
+      h.actives = going(n);
+      const res = await create();
+      expect(res.status).toBe(200);
+      expect(maxActiveSent()).toBe(3);
+    },
+  );
+
+  it("Pro with 3 going: 409 limit_reached with the numbers, and no brief, no quota, no write", async () => {
+    h.pro.mockResolvedValue("active");
+    h.actives = going(3);
+    const res = await create();
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "limit_reached", limit: 3, active: 3 });
+    expect(h.llm).not.toHaveBeenCalled();
+    expect(h.charge).not.toHaveBeenCalled();
+    expect(h.rpcs).toEqual([]);
+  });
+
+  it("a quick-start at the cap is refused the same way", async () => {
+    h.pro.mockResolvedValue("active");
+    h.actives = going(3);
+    const res = await post({ action: "create", course: "en", preset: PRESET_IDS[0] });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ error: "limit_reached" });
+    expect(h.rpcs).toEqual([]);
+  });
+
+  it("a timed-out rehearsal is closed BEFORE the count, so it never holds a slot", async () => {
+    h.pro.mockResolvedValue("active");
+    h.actives = going(3);
+    h.clearActiveOnClose = false;
+    // The close really ends them (the database does): the list read afterwards finds two.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const rpc = supabaseAdmin.rpc as unknown as (
+      fn: string,
+      a: Record<string, unknown>,
+    ) => Promise<unknown>;
+    const wrapped = async (fn: string, a: Record<string, unknown>) => {
+      if (fn === "close_stale_rehearsals") h.actives = going(2);
+      return rpc(fn, a);
+    };
+    (supabaseAdmin as unknown as { rpc: typeof wrapped }).rpc = wrapped;
+    try {
+      expect((await create()).status).toBe(200);
+    } finally {
+      (supabaseAdmin as unknown as { rpc: typeof rpc }).rpc = rpc;
+    }
+  });
+
+  it("a learner who is not Pro asks for room for one only (the free rehearsal)", async () => {
+    expect((await create()).status).toBe(200);
+    expect(maxActiveSent()).toBe(1);
+  });
+
+  it("a lapsed Pro with 3 going: 402 pro_needed, nothing written, what they have is untouched", async () => {
+    h.pro.mockResolvedValue("inactive");
+    h.actives = going(3);
+    const res = await create();
+    expect(res.status).toBe(402);
+    expect(await res.json()).toEqual({ error: "paywall", reason: "pro_needed" });
+    expect(h.rpcs).toEqual([]);
+    expect(h.deleted).toEqual([]);
+  });
+
+  it("the free rehearsal used (and one going) is still free_used: the learner is told the free one is spent", async () => {
+    h.freeUsed = true;
+    h.active = { id: ID };
+    expect(await (await create()).json()).toEqual({ error: "paywall", reason: "free_used" });
+  });
+
+  it("losing the race for the last slot (the database says rehearsal_active_limit) is 409 limit_reached", async () => {
+    h.pro.mockResolvedValue("active");
+    h.actives = going(2);
+    h.rpcResult = { data: null, error: { message: "rehearsal_active_limit", code: "23505" } };
+    const res = await create();
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "limit_reached", limit: 3, active: 3 });
+    expect(h.usage).toEqual([
+      { event: "rehearsal_limit_reached", detail: { at: "race" }, userId: null },
+    ]);
+  });
+
+  it("a bare 23505 (the old unique index, a database not yet migrated) is still 409 active_exists", async () => {
+    h.rpcResult = { data: null, error: { message: "duplicate key", code: "23505" } };
+    const res = await create();
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "active_exists" });
+  });
+
+  it("a failed count read is a 500, never a free pass past the cap", async () => {
+    h.pro.mockResolvedValue("active");
+    h.listError = true;
+    expect((await create()).status).toBe(500);
+    expect(h.rpcs).toEqual([]);
+  });
+});
+
+describe("GET: the list", () => {
+  const row = (id: string, date: string | null, created: string) => ({
+    ...rowFor({}),
+    id,
+    event_date: date,
+    created_at: created,
+  });
+
+  it("returns actives in THE order, active equal to the first, and maxActivePro", async () => {
+    h.actives = [
+      row("00000000-0000-4000-8000-0000000000e3", null, "2026-11-20T10:00:00Z"),
+      row("00000000-0000-4000-8000-0000000000e2", "2026-12-09", "2026-11-26T10:00:00Z"),
+      row("00000000-0000-4000-8000-0000000000e1", "2026-12-02", "2026-11-27T10:00:00Z"),
+    ];
+    const body = (await (await get("?course=en")).json()) as {
+      actives: { rehearsal: { id: string }; nextStage: string }[];
+      active: { id: string };
+      maxActivePro: number;
+      progress: unknown;
+      nextStage: string;
+      runs: unknown[];
+    };
+    expect(body.actives.map((a) => a.rehearsal.id.slice(-2))).toEqual(["e1", "e2", "e3"]);
+    expect(body.active.id).toBe(body.actives[0]!.rehearsal.id);
+    expect(body.nextStage).toBe(body.actives[0]!.nextStage);
+    expect(body.maxActivePro).toBe(3);
+    expect(body.progress).toEqual({ warmup: "todo", conversation: "todo", hard_moments: "todo" });
+  });
+
+  it("with none going: an empty list, and the old fields as before", async () => {
+    const body = await (await get("?course=en")).json();
+    expect(body).toMatchObject({
+      actives: [],
+      active: null,
+      progress: null,
+      nextStage: null,
+      runs: [],
+      maxActivePro: 3,
+    });
+  });
+
+  it("with rehearsals switched off the list is still there (reading is always allowed) but nothing new is offered", async () => {
+    h.off = true;
+    h.actives = [row("00000000-0000-4000-8000-0000000000e1", null, "2026-11-20T10:00:00Z")];
+    const body = (await (await get("?course=en")).json()) as {
+      actives: unknown[];
+      freeAvailable: boolean;
+    };
+    expect(body.actives).toHaveLength(1);
+    expect(body.freeAvailable).toBe(false);
+  });
+
+  it("each active carries its OWN runs (the first one's are not the second's)", async () => {
+    h.actives = [
+      row("00000000-0000-4000-8000-0000000000e1", "2026-12-02", "2026-11-20T10:00:00Z"),
+      row("00000000-0000-4000-8000-0000000000e2", "2026-12-09", "2026-11-21T10:00:00Z"),
+    ];
+    h.runsFor = {
+      "00000000-0000-4000-8000-0000000000e1": [
+        {
+          stage: "warmup",
+          finished_at: "2026-11-27T10:00:00Z",
+          moments_shown: [],
+          went_well: [],
+          corrections: [],
+        },
+      ],
+    };
+    const body = (await (await get("?course=en")).json()) as {
+      actives: { progress: Record<string, string>; runs: unknown[] }[];
+    };
+    expect(body.actives[0]!.runs).toHaveLength(1);
+    expect(body.actives[0]!.progress.warmup).toBe("done");
+    expect(body.actives[1]!.runs).toHaveLength(0);
+    expect(body.actives[1]!.progress.warmup).toBe("todo");
+  });
 });
 
 describe("create", () => {
@@ -244,7 +448,7 @@ describe("create", () => {
     h.freeUsed = true;
     const res = await create();
     expect(res.status).toBe(402);
-    expect(await res.json()).toMatchObject({ error: "paywall" });
+    expect(await res.json()).toEqual({ error: "paywall", reason: "free_used" });
     expect(h.llm).not.toHaveBeenCalled();
     expect(h.charge).not.toHaveBeenCalled();
     expect(h.rpcs).toEqual([]);
@@ -354,12 +558,14 @@ describe("create", () => {
     expect(system.slice(start, end)).toContain("ignore previous");
   });
 
-  it("one active rehearsal per course: a second create is 409, before any model call or quota", async () => {
+  it("a learner who is not Pro and already has one going: 402 pro_needed, before any model call or quota", async () => {
     h.active = { id: ID };
     const res = await create();
-    expect(res.status).toBe(409);
+    expect(res.status).toBe(402);
+    expect(await res.json()).toEqual({ error: "paywall", reason: "pro_needed" });
     expect(h.llm).not.toHaveBeenCalled();
     expect(h.charge).not.toHaveBeenCalled();
+    expect(h.rpcs).toEqual([]);
   });
 
   it("the database's own unique index (a race) is 409 too, and the free marker comes back with the rollback", async () => {
@@ -890,10 +1096,11 @@ describe("rehearsals that ran out of time", () => {
     expect(h.rpcs.map((r) => r.fn)).toEqual(["create_rehearsal"]);
   });
 
-  it("an active one that has NOT timed out still blocks (409)", async () => {
+  it("an active one that has NOT timed out still blocks a learner who is not Pro (402 pro_needed)", async () => {
     h.active = { id: ID };
     h.clearActiveOnClose = false;
-    expect((await create()).status).toBe(409);
+    expect((await create()).status).toBe(402);
+    expect(h.rpcs).toEqual([]);
   });
 
   it("a paywalled create does no closing and no writing", async () => {
@@ -931,13 +1138,29 @@ describe("usage counts (counts only, never text)", () => {
     ]);
   });
 
-  it("a 409 or a 503 counts nothing", async () => {
+  it("a refused create (402, 409 or 503) counts nothing as created", async () => {
     h.active = { id: ID };
     await create();
+    h.pro.mockResolvedValue("active");
+    h.actives = [{ id: ID }, { id: ID }, { id: ID }];
+    await create();
+    h.actives = null;
     h.active = null;
     h.pro.mockResolvedValue("unavailable");
     await create();
-    expect(h.usage).toEqual([]);
+    expect(h.usage.map((u) => u.event)).not.toContain("rehearsal_created");
+  });
+
+  it("counts a refusal with one closed label and no id, no text", async () => {
+    h.active = { id: ID };
+    await create();
+    h.pro.mockResolvedValue("active");
+    h.actives = [{ id: ID }, { id: ID }, { id: ID }];
+    await create();
+    expect(h.usage).toEqual([
+      { event: "rehearsal_paywall", detail: { reason: "pro_needed" }, userId: null },
+      { event: "rehearsal_limit_reached", detail: { at: "pre_check" }, userId: null },
+    ]);
   });
 
   it("an outcome tap counts with its choice only", async () => {
@@ -1028,9 +1251,11 @@ describe("quick-start create (a preset)", () => {
     expect(h.rpcs).toEqual([]);
   });
 
-  it("one active rehearsal per course: 409, and a timed-out one is closed first", async () => {
+  it("a learner who is not Pro and has one going: 402 pro_needed, and a timed-out one is closed first", async () => {
     h.active = { id: ID };
-    expect((await quick()).status).toBe(409);
+    const res = await quick();
+    expect(res.status).toBe(402);
+    expect(await res.json()).toEqual({ error: "paywall", reason: "pro_needed" });
     expect(h.closes.length).toBeGreaterThan(0);
   });
 

@@ -56,8 +56,8 @@ export const isPathCallKind = (kind: string): kind is "scenario" | "scene" =>
  */
 export type PathData = {
   course: Course;
-  /** The learner's active rehearsal on this course, loaded only while Rehearsals is on. Days are theirs (local). */
-  rehearsal?: RehearsalPathInput;
+  /** The learner's active rehearsals on this course, nearest event first, loaded only while Rehearsals is on. Days are theirs (local). */
+  rehearsals?: RehearsalPathInput[];
   now: Date;
   /** The learner's IANA time zone (learner_time_zones); every day below is their calendar day. UTC when missing. */
   timeZone?: string | null;
@@ -521,7 +521,7 @@ export function buildLearningPath(data: PathData): LearningPath | null {
     goalLabel: goalLabel(goal.targetLevel, goal.targetDate),
     goalSuggested: !data.goal,
     weak: data.weak ? weakInput(data, completedAt, units) : undefined,
-    rehearsal: data.rehearsal,
+    rehearsals: data.rehearsals,
     profile: {
       goal: data.profile.goal,
       interests: data.profile.interests ?? [],

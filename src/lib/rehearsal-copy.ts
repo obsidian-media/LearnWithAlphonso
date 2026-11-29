@@ -1,5 +1,5 @@
 import type { RehearsalError } from "./rehearsal-api";
-import { EVENT_SHORT, type EventKind, type Stage } from "./rehearsal-rules";
+import { EVENT_SHORT, MAX_ACTIVE_PRO, type EventKind, type Stage } from "./rehearsal-rules";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -34,6 +34,9 @@ export function debriefTitle(stage: Stage, kind: EventKind): string {
 export const REHEARSAL_ERROR_TEXT: Record<RehearsalError, string> = {
   paywall:
     "You have used your free rehearsal. More rehearsals are part of Alphonso Pro, and your first one stays here to look back on.",
+  pro_needed:
+    "Your Pro ended. Your rehearsals keep going, and you can't add new ones until you have Pro again.",
+  limit_reached: `You have ${MAX_ACTIVE_PRO} rehearsals going. Finish one, or tap "How did it go?" on one whose event has passed, to make room.`,
   retry: "We could not check your plan just now. Please try again in a moment.",
   blocked_text: "Some of those words can't be used here. Please rephrase and try again.",
   active_exists: "You already have a rehearsal going for this course.",
