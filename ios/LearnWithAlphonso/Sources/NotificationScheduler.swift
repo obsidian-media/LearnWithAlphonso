@@ -34,6 +34,11 @@ final class NotificationScheduler {
     /// Bumped by cancelAll (sign-out): a plan that started before it must not add anything afterwards.
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var timeZoneObserver: NSObjectProtocol?
+    /// The current course's rehearsals as the server last said it, or nil while that is not known (not loaded yet, a read
+    /// that failed, another course loading). Nil is UNKNOWN, never "none": while it is nil the rehearsal reminders already
+    /// pending are left alone (see `applyPlan`), so one failed read cannot cancel a valid reminder.
+    @ObservationIgnored private var rehearsalState: RehearsalState?
+    @ObservationIgnored private var rehearsalRestDay: Int?
 
     private static let legacyIdentifiers = ["streak-reminder", "due-review-nudge", "weekly-recap", "weakness-practice-nudge"]
     private static let legacyCancelledKey = "np.legacyIdentifiersCancelled.v1"
@@ -64,6 +69,8 @@ final class NotificationScheduler {
         try? await center.setBadgeCount(0)
         lastReported = []
         generation += 1
+        rehearsalState = nil
+        rehearsalRestDay = nil
     }
 
     // MARK: - What the screens tell the planner
@@ -72,6 +79,21 @@ final class NotificationScheduler {
     func updateDueReviews(_ due: [ReviewItem], now: Date = Date()) {
         practiceCache.setDueReviewCount(dueReviewCount(from: due, today: utcDateString(now)))
         replan(now: now)
+    }
+
+    /// The current course's rehearsals loaded or changed (a create, a close, a moved date, a finished run): plan again from
+    /// them. `restDay` is the path's rest day, 0 (Sunday) to 6, or nil for none. Only the course on screen is ever fed.
+    func updateRehearsals(_ state: RehearsalState, restDay: Int?) {
+        guard rehearsalState != state || rehearsalRestDay != restDay else { return }
+        rehearsalState = state
+        rehearsalRestDay = restDay
+        replan()
+    }
+
+    /// The rehearsals are not known (another course is loading, or Rehearsals are being checked): what is pending stays.
+    func forgetRehearsals() {
+        rehearsalState = nil
+        rehearsalRestDay = nil
     }
 
     /// The weakness trend loaded: the categories still open, most relevant first.
@@ -121,6 +143,16 @@ final class NotificationScheduler {
             return
         }
         let facts = practiceCache.load()
+        let zone = TimeZone.current.identifier
+        let timeZone = TimeZone(identifier: zone) ?? .current
+        // The rehearsals as the planner reads them: only when they are KNOWN. Unknown plans nothing for rehearsals and
+        // leaves the pending reminders alone (below).
+        let knownRehearsals = rehearsalState
+        let today = RehearsalReminderFeed.localDay(of: now, timeZone: timeZone)
+        var rehearsals: [NotificationPolicy.RehearsalState] = []
+        if let known = knownRehearsals {
+            rehearsals = RehearsalReminderFeed.states(from: known, today: today, timeZone: timeZone)
+        }
         // nil while the entitlement is loading: hearts are then not planned (a Pro learner has unlimited hearts).
         let knownPro: Bool? = isProProvider?() ?? nil
         let state = NotificationPolicy.PlanState(
@@ -132,30 +164,44 @@ final class NotificationScheduler {
             isPro: knownPro ?? false,
             dueReviewCount: facts.dueReviewCount,
             weakCategory: facts.weakCategory,
-            rehearsals: [],  // the rehearsal reminder is a later slice
-            restDay: nil,
+            rehearsals: rehearsals,
+            restDay: knownRehearsals == nil ? nil : rehearsalRestDay,
             isProKnown: knownPro != nil)
-        let zone = TimeZone.current.identifier
         let osPermission = await permission()
         guard generation == startedIn else { return }
+        let prefs = prefsCache.load()
         let planned = NotificationPolicy.plan(NotificationPolicy.PlanInput(
-            now: now, timeZone: zone, prefs: prefsCache.load(), permission: osPermission, state: state))
+            now: now, timeZone: zone, prefs: prefs, permission: osPermission, state: state))
+        // Unknown rehearsals (nothing loaded, or the read failed): the reminders already waiting for their day stay, and no
+        // other kind takes their day. Only while the switch is on and the system allows notifications.
+        var heldForRehearsals: Set<String> = []
+        if knownRehearsals == nil && prefs.rehearsal && osPermission == .granted {
+            heldForRehearsals = await pendingRehearsalIDs()
+        }
 
         guard let copy = NotificationCopy.bundled else {
             await removePlanned(keeping: [])
             return
         }
         let language = NotificationCopy.language(preferred: Locale.preferredLanguages)
+        let rehearsalCopy = RehearsalReminderCopy.bundled
         var scheduled: [NotificationPolicy.PlannedNotification] = []
         for item in planned {
             guard generation == startedIn else { await removePlanned(keeping: []); return }
-            guard let title = copy.title(for: item, language: language),
-                  let body = copy.body(for: item, language: language),
-                  let components = Self.triggerComponents(item.fireAt) else { continue }
-            await add(item, title: title, body: body, components: components)
+            // A day that still holds a rehearsal reminder (rehearsals unknown) keeps it.
+            if heldForRehearsals.contains(item.id) { continue }
+            // A rehearsal reminder is worded from the reviewed per-kind table; everything else from the key table.
+            var words: (title: String, body: String)?
+            if let reviewed = rehearsalCopy?.text(for: item, language: language) {
+                words = reviewed
+            } else if let title = copy.title(for: item, language: language), let body = copy.body(for: item, language: language) {
+                words = (title, body)
+            }
+            guard let chosen = words, let components = Self.triggerComponents(item.fireAt) else { continue }
+            await add(item, title: chosen.title, body: chosen.body, components: components)
             scheduled.append(item)
         }
-        await removePlanned(keeping: Set(scheduled.map(\.id)))
+        await removePlanned(keeping: Set(scheduled.map(\.id)).union(heldForRehearsals))
         guard generation == startedIn else { await removePlanned(keeping: []); return }
         await report(scheduled, now: now, zone: zone, startedIn: startedIn)
     }
@@ -173,10 +219,25 @@ final class NotificationScheduler {
         content.body = body
         content.sound = .default
         // `type` rides in the payload like a server push's, so tap routing can use it later; nothing personal.
-        content.userInfo = ["type": item.type.rawValue, "deepLink": item.deepLink]
+        var info: [AnyHashable: Any] = ["type": item.type.rawValue, "deepLink": item.deepLink]
+        // A rehearsal reminder names its rehearsal (an id, never a word of the learner's) so a tap opens THAT plan.
+        if let rehearsalID = item.rehearsalID { info["id"] = rehearsalID }
+        content.userInfo = info
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
         // The same identifier replaces a pending request, so an unchanged plan is a no-op.
         try? await center.add(UNNotificationRequest(identifier: item.id, content: content, trigger: trigger))
+    }
+
+    /// The pending `np-` requests that are rehearsal reminders (their payload says so).
+    private func pendingRehearsalIDs() async -> Set<String> {
+        let pending = await center.pendingNotificationRequests()
+        var ids: Set<String> = []
+        for request in pending where request.identifier.hasPrefix(NotificationPolicy.idPrefix) {
+            if request.content.userInfo["type"] as? String == NotificationPolicy.PlannedType.rehearsal.rawValue {
+                ids.insert(request.identifier)
+            }
+        }
+        return ids
     }
 
     /// Cancels every pending `np-` request except the ones named.

@@ -108,6 +108,25 @@ public struct RehearsalReminderCopy: Sendable {
     }
 }
 
+extension NotificationPolicy.PlannedNotification {
+    /// The rehearsal a planned reminder is about (its deep link is `rehearsal:<id>`); nil for any other kind.
+    public var rehearsalID: String? {
+        guard type == .rehearsal, deepLink.hasPrefix("rehearsal:") else { return nil }
+        let id = String(deepLink.dropFirst("rehearsal:".count))
+        return id.isEmpty ? nil : id
+    }
+}
+
+public enum RehearsalReminderCard {
+    /// The moment the plan screen's reminder card belongs to: the rehearsal has an event date that is today or ahead. An
+    /// undated rehearsal never reminds, and one that is over has nothing to remind about. The Rehearse list never shows
+    /// the card, and nothing asks at launch.
+    public static func isDue(eventDate: String?, today: String) -> Bool {
+        guard let eventDate else { return false }
+        return eventDate >= today
+    }
+}
+
 /// Where a tap on a rehearsal reminder goes, once the rehearsal state is known.
 public enum RehearsalReminderTap: Equatable, Sendable {
     /// That rehearsal's plan: pinned by its id, so a list that reorders meanwhile never swaps it for another.
