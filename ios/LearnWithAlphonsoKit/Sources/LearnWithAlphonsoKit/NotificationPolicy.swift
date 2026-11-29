@@ -74,6 +74,9 @@ public enum NotificationPolicy {
         /// The instant the next heart arrives, or nil.
         public var heartsRefillAt: Date?
         public var isPro: Bool
+        /// False while the entitlement has not been read: a Pro learner has unlimited hearts, so no "a heart is back"
+        /// is planned until it is known.
+        public var isProKnown: Bool
         public var dueReviewCount: Int
         /// One open weakness category id from the fixed taxonomy, or nil.
         public var weakCategory: String?
@@ -83,7 +86,8 @@ public enum NotificationPolicy {
 
         public init(
             lastActiveDay: String?, streak: Int, freezes: Int, hearts: Int, heartsRefillAt: Date?, isPro: Bool,
-            dueReviewCount: Int, weakCategory: String?, rehearsals: [RehearsalState], restDay: Int?
+            dueReviewCount: Int, weakCategory: String?, rehearsals: [RehearsalState], restDay: Int?,
+            isProKnown: Bool = true
         ) {
             self.lastActiveDay = lastActiveDay
             self.streak = streak
@@ -91,6 +95,7 @@ public enum NotificationPolicy {
             self.hearts = hearts
             self.heartsRefillAt = heartsRefillAt
             self.isPro = isPro
+            self.isProKnown = isProKnown
             self.dueReviewCount = dueReviewCount
             self.weakCategory = weakCategory
             self.rehearsals = rehearsals
@@ -384,7 +389,7 @@ public enum NotificationPolicy {
         }
 
         // Hearts: one notification at the refill.
-        if prefs.hearts, state.hearts == 0, !state.isPro, let refill = state.heartsRefillAt, ms(refill) > nowMs {
+        if prefs.hearts, state.hearts == 0, state.isProKnown, !state.isPro, let refill = state.heartsRefillAt, ms(refill) > nowMs {
             // Round UP to the minute so the notification is never earlier than the heart.
             let rawMs = ms(refill)
             let refillMs = (rawMs + 59_999) / 60_000 * 60_000

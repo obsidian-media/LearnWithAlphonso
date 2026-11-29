@@ -61,7 +61,7 @@ struct ProfileHubView: View {
             case .league:
                 LeaderboardView(session: session)
             case .friends:
-                FriendsView(session: session)
+                FriendsView(session: session, notificationScheduler: notificationScheduler)
             case .invite:
                 ReferralInviteView(session: session)
             case .achievements:

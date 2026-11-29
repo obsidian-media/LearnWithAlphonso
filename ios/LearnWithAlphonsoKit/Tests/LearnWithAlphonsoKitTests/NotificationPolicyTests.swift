@@ -88,6 +88,22 @@ final class NotificationPolicyTests: XCTestCase {
         }
     }
 
+    func testNoHeartsNotificationWhileProIsUnknown() throws {
+        let (defaults, list) = try cases()
+        var plannedHeartsWhenKnown = false
+        for c in list {
+            let known = try input(defaults: defaults, override: c["override"] as? [String: Any] ?? [:])
+            var state = known.state
+            state.isProKnown = false
+            let unknown = NotificationPolicy.PlanInput(
+                now: known.now, timeZone: known.timeZone, prefs: known.prefs, permission: known.permission, state: state)
+            if NotificationPolicy.plan(known).contains(where: { $0.type.rawValue == "hearts" }) { plannedHeartsWhenKnown = true }
+            XCTAssertFalse(
+                NotificationPolicy.plan(unknown).contains(where: { $0.type.rawValue == "hearts" }), c["name"] as? String ?? "")
+        }
+        XCTAssertTrue(plannedHeartsWhenKnown, "the fixtures must contain a hearts case, or this proves nothing")
+    }
+
     func testPlanIsAFunctionOfItsInputsOnly() throws {
         let (defaults, list) = try cases()
         for c in list {

@@ -172,7 +172,7 @@ describe("Profile: hall scene, hero, glass menu cards", () => {
       'title: "Edit your answers"',
       "destination = target",
       "LeaderboardView(session: session)",
-      "FriendsView(session: session)",
+      "FriendsView(session: session, notificationScheduler: notificationScheduler)",
       "SettingsView(session: session", // the Pro row passes the entitlement store as a second argument
     ]) {
       expect(profile, keep).toContain(keep);
