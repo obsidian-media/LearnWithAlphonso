@@ -153,7 +153,7 @@ fun LessonScreen(container: AppContainer, course: Course, lessonId: String, onEx
         if (finished != null) {
             // Reschedule today's streak reminder. Never asks for permission here: a cold dialog over the first
             // celebration gets permanent refusals. The ask lives behind the reminder card's "Remind me".
-            container.reminders.onLessonFinished(finished.result.progress.lastActiveDate)
+            container.reminders.onLessonFinished(finished.result.progress)
         }
     }
     var showReminderCard by remember { mutableStateOf(false) }
@@ -271,7 +271,7 @@ fun LessonScreen(container: AppContainer, course: Course, lessonId: String, onEx
                                         showReminderCard = false
                                         scope.launch {
                                             if (container.notificationPermission.requestIfUndetermined()) {
-                                                container.reminders.onLessonFinished(phase.result.progress.lastActiveDate)
+                                                container.reminders.onLessonFinished(phase.result.progress)
                                                 container.pushRegistrar.registerIfAuthorized()
                                             }
                                         }

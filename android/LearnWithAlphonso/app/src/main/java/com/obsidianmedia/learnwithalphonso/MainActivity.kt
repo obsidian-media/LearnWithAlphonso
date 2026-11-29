@@ -159,6 +159,8 @@ class MainActivity : ComponentActivity() {
         if (FirstRunDevice.isBlocked) return
         lifecycleScope.launch { container.syncCoordinator.triggerSync() }
         lifecycleScope.launch { container.aiConsent.refresh() }
+        // The permission or the zone may have changed while the app was away.
+        container.reminders.onLaunch()
     }
 
     override fun onStop() {

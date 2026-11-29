@@ -276,7 +276,9 @@ private fun SignedInApp(
                     container.syncCoordinator.triggerSync()
                     runCatching { container.progressClient.fetchProfileTheme(id) }.getOrNull()?.let(container.themeManager::hydrateFromServer)
                     container.entitlements.login(container.subscriptionLoginId(id))
-                    container.reminders.onLaunch(container.syncStore.lastKnownProgress()?.lastActiveDate)
+                    // The learner's switches first (an owed write is sent, the account's row is read), then plan from them.
+                    container.notificationPrefs.refresh()
+                    container.reminders.onLaunch()
                     container.pushRegistrar.registerIfAuthorized()
                 }
             }

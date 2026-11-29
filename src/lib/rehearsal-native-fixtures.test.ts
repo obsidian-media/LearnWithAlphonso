@@ -22,3 +22,40 @@ describe.each(SHARED)("%s in the native tests", (name) => {
     expect(readFileSync(new URL(path, import.meta.url), "utf8")).toBe(source);
   });
 });
+
+/** Notifications N2 (Android): core's byte-for-byte copies of the notification contract. */
+const NOTIFICATION_ANDROID_TEST_DIR = "../../android/LearnWithAlphonso/core/src/test/resources/";
+const NOTIFICATION_ANDROID_FIXTURES = [
+  "notification-prefs.json",
+  "notification-policy-cases.json",
+  "notification-copy.json",
+  "notification-gate-cases.json",
+  "notification-tap-cases.json",
+];
+
+describe.each(NOTIFICATION_ANDROID_FIXTURES)("%s in the Android core tests", (name) => {
+  const source = readFileSync(new URL(`../../tests/fixtures/${name}`, import.meta.url), "utf8");
+  it("is a byte-for-byte copy", () => {
+    expect(
+      readFileSync(new URL(NOTIFICATION_ANDROID_TEST_DIR + name, import.meta.url), "utf8"),
+    ).toBe(source);
+  });
+});
+
+/** The copy the Android app resolves at run time ships in core's main resources: the same bytes as the fixture. */
+describe("notification-copy.json as the Android core resource", () => {
+  it("is a byte-for-byte copy", () => {
+    const source = readFileSync(
+      new URL("../../tests/fixtures/notification-copy.json", import.meta.url),
+      "utf8",
+    );
+    const shipped = readFileSync(
+      new URL(
+        "../../android/LearnWithAlphonso/core/src/main/resources/notification-copy.json",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    expect(shipped).toBe(source);
+  });
+});

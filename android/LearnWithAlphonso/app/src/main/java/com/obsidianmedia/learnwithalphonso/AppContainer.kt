@@ -38,6 +38,10 @@ import com.obsidianmedia.learnwithalphonso.core.net.ApiHttp
 import com.obsidianmedia.learnwithalphonso.core.net.LearningGoalClient
 import com.obsidianmedia.learnwithalphonso.core.net.PodcastClient
 import com.obsidianmedia.learnwithalphonso.core.net.ProgressSyncClient
+import com.obsidianmedia.learnwithalphonso.core.net.fetchNotificationPrefs
+import com.obsidianmedia.learnwithalphonso.core.net.reportLocalPlan
+import com.obsidianmedia.learnwithalphonso.core.net.saveNotificationPrefs
+import com.obsidianmedia.learnwithalphonso.core.net.setMyTimeZone
 import com.obsidianmedia.learnwithalphonso.core.net.SupabaseAuthClient
 import com.obsidianmedia.learnwithalphonso.core.net.SupabaseHttp
 import com.obsidianmedia.learnwithalphonso.core.net.TranslationGradingClient
@@ -57,7 +61,7 @@ import com.obsidianmedia.learnwithalphonso.data.WeeklyRecapCache
 import com.obsidianmedia.learnwithalphonso.net.ConnectivityMonitor
 import com.obsidianmedia.learnwithalphonso.notifications.NotificationPermission
 import com.obsidianmedia.learnwithalphonso.notifications.ReminderHooks
-import com.obsidianmedia.learnwithalphonso.notifications.WorkManagerReminderScheduler
+import com.obsidianmedia.learnwithalphonso.notifications.WorkManagerNotificationScheduler
 import com.obsidianmedia.learnwithalphonso.podcast.MediaControllerPort
 import com.obsidianmedia.learnwithalphonso.podcast.PodcastDownloadManager
 import com.obsidianmedia.learnwithalphonso.podcast.PodcastPlayer
@@ -260,6 +264,59 @@ class AppContainer(context: Context) {
         }
     }
 
+    // ---- Notifications (N2): one plan a day, decided by NotificationPolicy, from the learner's own switches ----
+
+    private val notificationKeyValue = object : com.obsidianmedia.learnwithalphonso.core.logic.NotificationKeyValue {
+        override fun get(key: String): String? = prefs.getString(key, null)
+        override fun put(key: String, value: String?) = prefs.edit().apply { if (value == null) remove(key) else putString(key, value) }.apply()
+    }
+    private val notificationPrefsCache = com.obsidianmedia.learnwithalphonso.core.logic.NotificationPrefsCache(notificationKeyValue)
+    private val notificationPracticeCache = com.obsidianmedia.learnwithalphonso.core.logic.NotificationPracticeCache(notificationKeyValue)
+
+    /** The switches and the study time: written on the phone first, then to the account; read by the planner and by Settings. */
+    val notificationPrefs: com.obsidianmedia.learnwithalphonso.core.logic.NotificationPrefsStore = com.obsidianmedia.learnwithalphonso.core.logic.NotificationPrefsStore(
+        notificationPrefsCache,
+        remote = {
+            if (FirstRunDevice.isBlocked || session.currentAccessToken() == null) null
+            else object : com.obsidianmedia.learnwithalphonso.core.logic.NotificationPrefsStore.Remote {
+                override suspend fun fetch() = progressClient.fetchNotificationPrefs()
+                override suspend fun save(patch: com.obsidianmedia.learnwithalphonso.core.logic.NotificationPrefsPatch) = progressClient.saveNotificationPrefs(patch)
+            }
+        },
+        onChange = { reminders.replan() },
+    )
+
+    /** The phone's local reminders: every trigger below calls replan, which makes the pending `np-` notifications match the plan. */
+    val reminders: ReminderHooks = ReminderHooks(
+        scheduler = WorkManagerNotificationScheduler(app, prefs),
+        prefsStore = notificationPrefs,
+        practice = notificationPracticeCache,
+        progress = { syncStore.lastKnownProgress() },
+        isPro = { entitlements.isPro },
+        permission = { notificationPermission.gate() },
+        report = { days ->
+            if (!FirstRunDevice.isBlocked && session.currentAccessToken() != null) {
+                try {
+                    // The server checks each day against the zone it has stored for the learner, so send the zone first.
+                    progressClient.setMyTimeZone(java.time.ZoneId.systemDefault().id)
+                    progressClient.reportLocalPlan(days)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // Best effort: a refusal (22023) or no network just means the server's count stays as it was.
+                }
+            }
+        },
+        scope = appScope,
+    )
+
+    /** A new time zone moves every wall-clock time: plan again. */
+    private val timeZoneReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: android.content.Intent?) = reminders.replan()
+    }.also {
+        androidx.core.content.ContextCompat.registerReceiver(app, it, android.content.IntentFilter(android.content.Intent.ACTION_TIMEZONE_CHANGED), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+    }
+
     /**
      * Cached progress belongs to the account that was signed in; its queued work is kept for its next sign-in here
      * (SyncCoordinator.endSession), and the store is logged out so its Pro does not carry to the next account.
@@ -269,6 +326,9 @@ class AppContainer(context: Context) {
         // delay the store's logout until after the next account has signed in. It skips itself once someone is.
         appScope.launch { entitlements.reset(isSignedOut = { session.userId == null }) }
         voicePrefs.clear()
+        // Their notification choices and reminders go too: the next account starts from the defaults.
+        notificationPrefs.clear()
+        reminders.onSignedOut()
         syncCoordinator.endSession(ended)
         // Sign-out or a deleted account: no first-run answers or "Not now for this launch" carry to the next account.
         // The under-13 block is never cleared.
@@ -287,7 +347,6 @@ class AppContainer(context: Context) {
         isOnline = { connectivity.isConnected.value },
         probe = PodcastProbe(okHttp)::invoke,
     )
-    val reminders = ReminderHooks(WorkManagerReminderScheduler(app))
     val pushRegistrar = PushRegistrar(
         tokenSource = { firebaseToken() },
         permissionGranted = { notificationPermission.isGranted() },

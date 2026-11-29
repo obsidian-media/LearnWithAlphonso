@@ -1,61 +1,245 @@
 package com.obsidianmedia.learnwithalphonso.notifications
 
-import com.obsidianmedia.learnwithalphonso.core.logic.ReminderKind
-import com.obsidianmedia.learnwithalphonso.core.logic.ReminderPlan
+import com.obsidianmedia.learnwithalphonso.core.logic.NotificationKeyValue
+import com.obsidianmedia.learnwithalphonso.core.logic.NotificationPolicy
+import com.obsidianmedia.learnwithalphonso.core.logic.NotificationPracticeCache
+import com.obsidianmedia.learnwithalphonso.core.logic.NotificationPrefs
+import com.obsidianmedia.learnwithalphonso.core.logic.NotificationPrefsCache
+import com.obsidianmedia.learnwithalphonso.core.logic.NotificationPrefsPatch
+import com.obsidianmedia.learnwithalphonso.core.logic.NotificationPrefsStore
+import com.obsidianmedia.learnwithalphonso.core.net.LessonCompletionProgress
 import com.obsidianmedia.learnwithalphonso.core.net.ReviewItem
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.ZoneId
 
+/** The scheduler's contract: it gathers the inputs, asks the policy, and hands the scheduler exactly the plan. */
 class ReminderHooksTest {
-    private class Recording : ReminderScheduler {
-        val events = ArrayList<String>()
-        override fun schedule(plan: ReminderPlan) { events.add("schedule:${plan.kind.id}@${Instant.ofEpochMilli(plan.fireAtMillis)}:${plan.body}") }
-        override fun cancel(kind: ReminderKind) { events.add("cancel:${kind.id}") }
+    private class FakeScheduler : NotificationScheduler {
+        var last: List<ScheduledNotification>? = null
+        var replaces = 0
+        var cancelAlls = 0
+        var legacyCalls = 0
+        override suspend fun replace(items: List<ScheduledNotification>) { last = items; replaces++ }
+        override suspend fun cancelAll() { cancelAlls++ }
+        override fun cancelLegacyOnce() { legacyCalls++ }
     }
 
-    private val utc: ZoneId = ZoneId.of("UTC")
-    private val now = Instant.parse("2026-09-23T12:00:00Z").toEpochMilli() // a Wednesday
-    private fun item(dueOn: String) = ReviewItem("k", "l", "A1", 2.3, 1, 1, dueOn)
+    private class MemoryKv : NotificationKeyValue {
+        val map = HashMap<String, String>()
+        override fun get(key: String) = map[key]
+        override fun put(key: String, value: String?) { if (value == null) map.remove(key) else map[key] = value }
+    }
 
-    @Test
-    fun `lesson finished today cancels the streak reminder, yesterday schedules 8pm`() {
-        val s = Recording()
-        val hooks = ReminderHooks(s, { utc }) { now }
-        hooks.onLessonFinished("2026-09-23")
-        hooks.onLessonFinished("2026-09-22")
-        assertEquals(
-            listOf("cancel:streak-reminder", "schedule:streak-reminder@2026-09-23T20:00:00Z:You haven't studied today yet -- a quick lesson keeps it going."),
-            s.events,
+    private val paris: ZoneId = ZoneId.of("Europe/Paris")
+    private val now = Instant.parse("2026-12-02T09:00:00Z").toEpochMilli() // Wednesday 10:00 in Paris
+
+    private fun learner(streak: Int = 5, lastActive: String? = "2026-12-01", hearts: Int = 5, refillAt: Double? = null, freezes: Int = 0) =
+        LessonCompletionProgress(xp = 100, streak = streak, longestStreak = streak, lastActiveDate = lastActive, hearts = hearts, heartsRefillAt = refillAt, streakFreezes = freezes, leagueTier = "bronze")
+
+    private class Rig(
+        val scheduler: FakeScheduler,
+        val kv: MemoryKv,
+        val store: NotificationPrefsStore,
+        val practice: NotificationPracticeCache,
+        val hooks: ReminderHooks,
+        val reports: MutableList<List<Pair<String, Int>>>,
+    )
+
+    private fun rig(
+        progress: () -> LessonCompletionProgress? = { learner() },
+        permission: NotificationPolicy.Permission = NotificationPolicy.Permission.GRANTED,
+        isPro: Boolean = false,
+        language: String = "en",
+        recap: Boolean = false,
+    ): Rig {
+        val scheduler = FakeScheduler()
+        val kv = MemoryKv()
+        // The recap is off here so each test sees only what it is about; its own test turns it on.
+        NotificationPrefsCache(kv).save(NotificationPrefs(recap = recap))
+        lateinit var hooks: ReminderHooks
+        val store = NotificationPrefsStore(NotificationPrefsCache(kv), { null }) { hooks.replan() }
+        val practice = NotificationPracticeCache(kv)
+        val reports = ArrayList<List<Pair<String, Int>>>()
+        hooks = ReminderHooks(
+            scheduler = scheduler, prefsStore = store, practice = practice,
+            progress = { progress() }, isPro = { isPro }, permission = { permission },
+            report = { reports += it }, scope = CoroutineScope(Dispatchers.Unconfined),
+            zone = { paris }, language = { language }, now = { now },
         )
+        return Rig(scheduler, kv, store, practice, hooks, reports)
     }
 
     @Test
-    fun `launch schedules the streak from cached progress and the weekly recap`() {
-        val s = Recording()
-        ReminderHooks(s, { utc }) { now }.onLaunch(null)
-        assertEquals(
-            listOf("schedule:streak-reminder@2026-09-23T20:00:00Z:You haven't studied today yet -- a quick lesson keeps it going.", "schedule:weekly-recap@2026-09-28T09:00:00Z:See how you did on the leaderboard last week."),
-            s.events,
-        )
+    fun `signed out plans nothing and clears whatever was waiting`() {
+        val r = rig(progress = { null })
+        r.hooks.onLaunch()
+        assertEquals(emptyList<ScheduledNotification>(), r.scheduler.last)
+        assertEquals(1, r.scheduler.replaces)
     }
 
     @Test
-    fun `queue with three due schedules the nudge three hours out, empty cancels`() {
-        val s = Recording()
-        val hooks = ReminderHooks(s, { utc }) { now }
-        hooks.onQueueLoaded(listOf(item("2026-09-20"), item("2026-09-23"), item("2026-09-23"), item("2026-09-30")))
-        hooks.onQueueLoaded(listOf(item("2026-09-30")))
-        assertEquals(listOf("schedule:due-review-nudge@2026-09-23T15:00:00Z:3 items are due for review.", "cancel:due-review-nudge"), s.events)
+    fun `an open streak plans one study notification at 6 pm local with the streak copy`() {
+        val r = rig()
+        r.hooks.onLaunch()
+        val items = r.scheduler.last!!
+        assertEquals(1, items.size)
+        assertEquals("np-study-2026-12-02", items[0].id)
+        assertEquals("streak", items[0].type)
+        assertEquals(Instant.parse("2026-12-02T17:00:00Z").toEpochMilli(), items[0].fireAtMillis)
+        assertEquals("Your 5-day streak", items[0].title)
+        assertEquals("It is still open today. A short lesson keeps it going.", items[0].body)
     }
 
     @Test
-    fun `an empty weakness trend cancels, an open category schedules 10am`() {
-        val s = Recording()
-        val hooks = ReminderHooks(s, { utc }) { now }
-        hooks.onWeaknessTrend(emptyList())
-        hooks.onWeaknessTrend(listOf("past-tense"))
-        assertEquals(listOf("cancel:weakness-practice-nudge", "schedule:weakness-practice-nudge@2026-09-24T10:00:00Z:You've got a past tense question waiting in your review queue."), s.events)
+    fun `the copy follows the device language`() {
+        val r = rig(language = "fr")
+        r.hooks.onLaunch()
+        assertEquals("Ta série de 5 jours", r.scheduler.last!![0].title)
+    }
+
+    @Test
+    fun `no permission plans nothing`() {
+        val r = rig(permission = NotificationPolicy.Permission.DENIED)
+        r.hooks.onLaunch()
+        assertEquals(emptyList<ScheduledNotification>(), r.scheduler.last)
+    }
+
+    @Test
+    fun `switching the streak off re-plans at once and removes it`() = runBlocking {
+        val r = rig()
+        r.hooks.onLaunch()
+        assertEquals(1, r.scheduler.last!!.size)
+        r.store.update(NotificationPrefsPatch(streak = false))
+        assertFalse(r.scheduler.last!!.any { it.type == "streak" })
+    }
+
+    @Test
+    fun `a custom study time moves the notification`() = runBlocking {
+        val r = rig()
+        r.store.update(NotificationPrefsPatch(studyMinute = 19 * 60 + 30))
+        r.hooks.onLaunch()
+        assertEquals(Instant.parse("2026-12-02T18:30:00Z").toEpochMilli(), r.scheduler.last!![0].fireAtMillis)
+    }
+
+    @Test
+    fun `a due review queue becomes one practice notification, the old two are gone`() {
+        val r = rig(progress = { learner(streak = 1, lastActive = "2026-12-01") })
+        r.hooks.onQueueLoaded(listOf(ReviewItem("k1", "l", "A1", 2.3, 1, 1, "2026-12-01"), ReviewItem("k2", "l", "A1", 2.3, 1, 1, "2026-12-02"), ReviewItem("k3", "l", "A1", 2.3, 1, 1, "2026-12-30")))
+        val items = r.scheduler.last!!
+        // Today and tomorrow, one practice notification each (the due items are counted once, not twice).
+        assertEquals(listOf("np-study-2026-12-02", "np-study-2026-12-03"), items.map { it.id })
+        assertTrue(items.all { it.type == "practice" })
+        assertEquals("2 reviews are ready. About 2 minutes.", items[0].body)
+        assertTrue(items.none { it.id in NotificationPolicy.LEGACY_IDS })
+    }
+
+    @Test
+    fun `an open weakness plans practice when nothing is due`() {
+        val r = rig(progress = { learner(streak = 1) })
+        r.hooks.onWeaknessTrend(listOf("articles", "plurals"))
+        assertEquals("practice", r.scheduler.last!![0].type)
+        assertEquals("A quick practice is ready on articles.", r.scheduler.last!![0].body)
+    }
+
+    @Test
+    fun `practice facts survive a restart through the cache`() {
+        val r = rig(progress = { learner(streak = 1) })
+        r.hooks.onWeaknessTrend(listOf("articles"))
+        // A fresh planner over the same storage plans the same practice reminder before any screen reloads.
+        val again = NotificationPracticeCache(r.kv).load()
+        assertEquals("articles", again.weakCategory)
+    }
+
+    @Test
+    fun `a lesson that just finished is the newest progress until the next launch`() {
+        var stored: LessonCompletionProgress? = learner(streak = 5, lastActive = "2026-12-01")
+        val r = rig(progress = { stored })
+        r.hooks.onLessonFinished(learner(streak = 6, lastActive = "2026-12-02"))
+        // Studied today: no streak today, one for tomorrow (6 pm Thursday).
+        assertEquals(listOf("np-study-2026-12-03"), r.scheduler.last!!.map { it.id })
+        stored = learner(streak = 6, lastActive = "2026-12-02")
+        r.hooks.onLaunch()
+        assertEquals(listOf("np-study-2026-12-03"), r.scheduler.last!!.map { it.id })
+    }
+
+    @Test
+    fun `hearts at zero for a free learner plan one at the refill, never for Pro`() = runBlocking {
+        val refill = Instant.parse("2026-12-02T14:00:00Z").toEpochMilli().toDouble()
+        val free = rig(progress = { learner(hearts = 0, refillAt = refill) })
+        free.store.update(NotificationPrefsPatch(hearts = true))
+        free.hooks.onLaunch()
+        assertTrue(free.scheduler.last!!.any { it.id == "np-hearts" && it.type == "hearts" })
+        val pro = rig(progress = { learner(hearts = 0, refillAt = refill) }, isPro = true)
+        pro.store.update(NotificationPrefsPatch(hearts = true))
+        pro.hooks.onLaunch()
+        assertTrue(pro.scheduler.last!!.none { it.id == "np-hearts" })
+    }
+
+    @Test
+    fun `sign-out cancels everything and forgets the practice facts`() {
+        val r = rig(progress = { learner(streak = 1) })
+        r.hooks.onWeaknessTrend(listOf("articles"))
+        r.hooks.onSignedOut()
+        assertEquals(1, r.scheduler.cancelAlls)
+        assertEquals(NotificationPracticeCache.Facts(), r.practice.load())
+    }
+
+    @Test
+    fun `the plan is reported once and again only when it changes`() = runBlocking {
+        val r = rig()
+        r.hooks.onLaunch()
+        r.hooks.onLaunch()
+        assertEquals(1, r.reports.size)
+        // Today at 6 pm is still ahead; the streak is not open tomorrow, so tomorrow reports none.
+        assertEquals(listOf("2026-12-02" to 1, "2026-12-03" to 0), r.reports[0])
+        r.store.update(NotificationPrefsPatch(streak = false))
+        assertEquals(2, r.reports.size)
+        assertEquals(listOf("2026-12-02" to 0, "2026-12-03" to 0), r.reports[1])
+    }
+
+    @Test
+    fun `the weekly recap is Monday 10 am local and counts in the plan`() {
+        val r = rig(recap = true)
+        r.hooks.onLaunch()
+        val recap = r.scheduler.last!!.single { it.type == "recap" }
+        assertEquals("np-recap-2026-12-07", recap.id)
+        assertEquals(Instant.parse("2026-12-07T09:00:00Z").toEpochMilli(), recap.fireAtMillis)
+        assertEquals("Your week", recap.title)
+    }
+
+    @Test
+    fun `the old fixed ids are cancelled on the way in and never planned`() {
+        val r = rig()
+        r.hooks.onLaunch()
+        assertTrue(r.scheduler.legacyCalls >= 1)
+        assertEquals(listOf("streak-reminder", "due-review-nudge", "weekly-recap", "weakness-practice-nudge"), NotificationPolicy.LEGACY_IDS)
+    }
+
+    @Test
+    fun `the five channels keep the old ids`() {
+        val ids = NotificationChannels.channels().map { it.id }
+        assertEquals(listOf("reminders", "hearts", "recap", "social", "support"), ids)
+        assertTrue(ids.containsAll(listOf("reminders", "social")))
+        assertEquals("Study reminders", NotificationChannels.channels().first { it.id == "reminders" }.label)
+        assertEquals("Friends", NotificationChannels.channels().first { it.id == "social" }.label)
+        assertEquals("hearts", NotificationChannels.forType("hearts"))
+        assertEquals("recap", NotificationChannels.forType("recap"))
+        assertEquals("reminders", NotificationChannels.forType("streak"))
+        assertEquals("reminders", NotificationChannels.forType("practice"))
+    }
+
+    @Test
+    fun `a planned id maps to a stable positive notification id`() {
+        val a = ReminderWorker.notificationId("np-study-2026-12-02")
+        assertEquals(a, ReminderWorker.notificationId("np-study-2026-12-02"))
+        assertTrue(a >= 0)
+        assertTrue(NotificationPrefs.DEFAULTS.streak)
     }
 }
