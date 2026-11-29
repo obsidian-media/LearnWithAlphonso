@@ -59,11 +59,12 @@ class ReminderHooksTest {
     private fun rig(
         progress: () -> LessonCompletionProgress? = { learner() },
         permission: NotificationPolicy.Permission = NotificationPolicy.Permission.GRANTED,
-        isPro: Boolean = false,
+        pro: com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState = com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState.FREE,
         language: String = "en",
         recap: Boolean = false,
         reportsLand: () -> Boolean = { true },
         progressGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null,
+        proNow: (() -> com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState)? = null,
     ): Rig {
         val scheduler = FakeScheduler()
         val kv = MemoryKv()
@@ -75,7 +76,7 @@ class ReminderHooksTest {
         val reports = ArrayList<List<Pair<String, Int>>>()
         hooks = ReminderHooks(
             scheduler = scheduler, prefsStore = store, practice = practice,
-            progress = { progressGate?.await(); progress() }, isPro = { isPro }, permission = { permission },
+            progress = { progressGate?.await(); progress() }, proState = { proNow?.invoke() ?: pro }, permission = { permission },
             report = { reports += it; reportsLand() }, scope = CoroutineScope(Dispatchers.Unconfined),
             zone = { paris }, language = { language }, now = { now },
         )
@@ -186,11 +187,27 @@ class ReminderHooksTest {
         free.store.update(NotificationPrefsPatch(hearts = true))
         assertTrue(free.scheduler.last!!.any { it.id == "np-hearts" && it.type == "hearts" })
         // The same learner, same switch, but Pro: nothing. Only the Pro flag differs.
-        val pro = rig(progress = { learner(hearts = 0, refillAt = refill) }, isPro = true)
+        val pro = rig(progress = { learner(hearts = 0, refillAt = refill) }, pro = com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState.PRO)
         pro.store.update(NotificationPrefsPatch(hearts = true))
         assertTrue(pro.store.prefs.value.hearts)
         pro.hooks.onLaunch()
         assertTrue(pro.scheduler.last!!.none { it.id == "np-hearts" })
+    }
+
+    @Test
+    fun `no heart notification while Pro is still unknown, one once the learner is known to be free`() = runBlocking {
+        val refill = Instant.parse("2026-12-02T14:00:00Z").toEpochMilli().toDouble()
+        var pro = com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState.UNKNOWN
+        val r = rig(progress = { learner(hearts = 0, refillAt = refill) }, proNow = { pro })
+        r.store.update(NotificationPrefsPatch(hearts = true))
+        r.hooks.onLaunch()
+        assertTrue("entitlements still loading or failed: nothing", r.scheduler.last!!.none { it.id == "np-hearts" })
+        pro = com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState.FREE
+        r.hooks.replan()
+        assertTrue(r.scheduler.last!!.any { it.id == "np-hearts" })
+        pro = com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState.UNKNOWN
+        r.hooks.replan()
+        assertTrue("a failed re-read takes it back out", r.scheduler.last!!.none { it.id == "np-hearts" })
     }
 
     @Test
@@ -307,7 +324,7 @@ class ReminderHooksTest {
         val store = NotificationPrefsStore(NotificationPrefsCache(kv).also { it.save(NotificationPrefs(recap = false)) }, { null }) { hooks.replan() }
         hooks = ReminderHooks(
             scheduler = scheduler, prefsStore = store, practice = NotificationPracticeCache(kv),
-            progress = { learner() }, isPro = { false }, permission = { NotificationPolicy.Permission.GRANTED },
+            progress = { learner() }, proState = { com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState.FREE }, permission = { NotificationPolicy.Permission.GRANTED },
             report = { gate.await(); true }, scope = CoroutineScope(Dispatchers.Unconfined),
             zone = { paris }, language = { "en" }, now = { now },
         )

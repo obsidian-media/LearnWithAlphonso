@@ -27,6 +27,7 @@ import com.obsidianmedia.learnwithalphonso.core.logic.dueReviewCount
 import com.obsidianmedia.learnwithalphonso.core.logic.localDateString
 import com.obsidianmedia.learnwithalphonso.core.logic.utcDateString
 import com.obsidianmedia.learnwithalphonso.core.net.LessonCompletionProgress
+import com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState
 import com.obsidianmedia.learnwithalphonso.core.net.ReviewItem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -75,7 +76,8 @@ class ReminderHooks(
     private val practice: NotificationPracticeCache,
     /** The last known progress of the signed-in account, or null when signed out (or nothing is known yet). */
     private val progress: suspend () -> LessonCompletionProgress?,
-    private val isPro: () -> Boolean,
+    /** Pro, free, or not known yet (entitlements still loading, or the read failed). Hearts are planned only for a learner known to be free. */
+    private val proState: () -> ProState,
     private val permission: () -> NotificationPolicy.Permission,
     /** Tells the server how many are planned for today and tomorrow. True only when it landed; a failure is retried at the next plan. */
     private val report: suspend (List<Pair<String, Int>>) -> Boolean,
@@ -182,7 +184,8 @@ class ReminderHooks(
             freezes = known.streakFreezes,
             hearts = known.hearts,
             heartsRefillAtMillis = known.heartsRefillAt?.toLong(),
-            isPro = isPro(),
+            // Unknown counts as Pro here: "a heart is back" must never reach someone who may have unlimited hearts.
+            isPro = proState() != ProState.FREE,
             dueReviewCount = facts.dueReviewCount,
             weakCategory = facts.weakCategory,
             rehearsals = emptyList(), // the rehearsal reminder is a later slice (N5)

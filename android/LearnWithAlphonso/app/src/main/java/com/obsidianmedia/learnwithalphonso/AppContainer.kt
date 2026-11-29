@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import com.obsidianmedia.learnwithalphonso.core.auth.AuthState
 import com.obsidianmedia.learnwithalphonso.sync.PassClients
@@ -303,7 +304,7 @@ class AppContainer(context: Context) {
         prefsStore = notificationPrefs,
         practice = notificationPracticeCache,
         progress = { syncStore.lastKnownProgress() },
-        isPro = { entitlements.isPro },
+        proState = { entitlements.state.value.let { com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState.of(it.known, it.isPro) } },
         permission = { notificationPermission.gate() },
         report = { days ->
             if (FirstRunDevice.isBlocked || session.currentAccessToken() == null) {
@@ -324,6 +325,11 @@ class AppContainer(context: Context) {
         },
         scope = appScope,
     )
+
+    /** Pro becoming known (or changing) moves the hearts notification: plan again. */
+    private val proStateReplan = appScope.launch {
+        entitlements.state.map { com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState.of(it.known, it.isPro) }.distinctUntilChanged().drop(1).collect { reminders.replan() }
+    }
 
     /** A new time zone moves every wall-clock time: plan again. */
     private val timeZoneReceiver = object : android.content.BroadcastReceiver() {
