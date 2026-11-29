@@ -224,6 +224,9 @@ public struct LearningPath: Decodable, Equatable, Sendable {
     public let fixOff: Bool?
     /// Rehearsal items for today, at most one. Missing from an older server (and with no active rehearsal it is empty).
     public let pinned: [PathPinned]?
+    /// How many OTHER rehearsals are going besides the one the pinned item belongs to. Absent when there are none (and
+    /// from an older server).
+    public let pinnedMore: Int?
     public let progress: PathProgress
     public let dailyMinutes: Int
     /// The rest day as planned: 0 (Sunday) to 6, or `PathRestDay.none` (-1) for seven study days. Missing from an
@@ -244,6 +247,9 @@ public struct LearningPath: Decodable, Equatable, Sendable {
 
     /// Today's pinned rehearsal item, if any.
     public var pinnedItem: PathPinned? { pinned?.first }
+
+    /// The other rehearsals going ("+N more"), never negative.
+    public var moreRehearsals: Int { max(0, pinnedMore ?? 0) }
 
     /// The pinned item that takes the Learn hero for the day (the event-day warm-up), if any.
     public var heroPinned: PathPinned? { pinned?.first(where: \.hero) }
