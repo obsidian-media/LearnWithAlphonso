@@ -4530,6 +4530,7 @@ export type Database = {
           _user: string;
         };
         Returns: {
+          cap_defer: boolean;
           decision: string;
           not_before: string;
           reason: string;
@@ -4539,6 +4540,23 @@ export type Database = {
       notification_log_sent: {
         Args: { _now?: string; _type: string; _user: string };
         Returns: undefined;
+      };
+      notification_release: { Args: { _log_id: number }; Returns: undefined };
+      notification_reserve: {
+        Args: {
+          _already_deferred?: boolean;
+          _now?: string;
+          _sender?: string;
+          _type: string;
+          _user: string;
+        };
+        Returns: {
+          cap_defer: boolean;
+          decision: string;
+          log_id: number;
+          not_before: string;
+          reason: string;
+        }[];
       };
       ops_events_summary: {
         Args: Record<PropertyKey, never>;
