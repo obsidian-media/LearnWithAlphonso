@@ -159,12 +159,58 @@ describe("NotificationsSetting", () => {
     render(<NotificationsSetting client={client} />);
     const streak = await sw("Streak reminder");
     await user.click(streak);
-    expect(streak).toBeDisabled();
+    expect(streak).toHaveAttribute("aria-disabled", "true");
     await user.click(streak);
     expect(pendingSets).toHaveLength(1);
     await act(async () => pendingSets[0].settle(false));
-    expect(streak).not.toBeDisabled();
+    expect(streak).not.toHaveAttribute("aria-disabled", "true");
     expect(streak).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("keeps keyboard focus on a switch while its save is pending and after it lands", async () => {
+    const { client, pendingSets } = deferredClient();
+    const user = userEvent.setup();
+    render(<NotificationsSetting client={client} />);
+    const streak = await sw("Streak reminder");
+    streak.focus();
+    await user.keyboard(" ");
+    expect(pendingSets).toHaveLength(1);
+    // A natively disabled button drops focus to <body>; the switch must stay focused so Tab order is not lost.
+    // jsdom does not blur a control that becomes disabled (browsers do), so pin the cause as well as the symptom.
+    expect(streak).not.toBeDisabled();
+    expect(streak).toHaveFocus();
+    await act(async () => pendingSets[0].settle(true));
+    expect(streak).toHaveFocus();
+    expect(streak).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("keeps focus on the study-time picker while its save is pending", async () => {
+    const { client, pendingSets } = deferredClient();
+    const user = userEvent.setup();
+    render(<NotificationsSetting client={client} />);
+    await sw("Streak reminder");
+    const picker = screen.getByLabelText("Study reminder time");
+    picker.focus();
+    await user.selectOptions(picker, "1080");
+    await user.selectOptions(picker, "540");
+    expect(pendingSets.length).toBeGreaterThan(0);
+    expect(picker).not.toBeDisabled();
+    expect(picker).toHaveFocus();
+  });
+
+  it("dims the study-time picker and ignores a change while its save is pending", async () => {
+    const { client, pendingSets } = deferredClient();
+    const user = userEvent.setup();
+    render(<NotificationsSetting client={client} />);
+    await sw("Streak reminder");
+    const picker = screen.getByLabelText("Study reminder time");
+    await user.selectOptions(picker, "540");
+    expect(pendingSets).toHaveLength(1);
+    expect(picker).toHaveAttribute("aria-disabled", "true");
+    expect(picker.className).toContain("aria-disabled:opacity-60");
+    await user.selectOptions(picker, "600");
+    expect(pendingSets).toHaveLength(1);
+    expect(picker).toHaveValue("540");
   });
 
   it("rolls both controls back when two saves fail, in either order", async () => {

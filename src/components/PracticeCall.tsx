@@ -385,7 +385,7 @@ export function PracticeCall(props: Props) {
       {handsFree && (
         <HandsFreeChip
           call={handsFree}
-          className="absolute left-[18px] top-[64px] z-[5]"
+          className={`absolute left-[18px] z-[5] ${rehearsal ? "top-[108px]" : "top-[64px]"}`}
           style={{
             background: handsFree.on ? tone("call-mint", 40) : GLASS,
             backdropFilter: "blur(10px)",

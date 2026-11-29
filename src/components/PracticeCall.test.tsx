@@ -277,6 +277,28 @@ describe("the rehearsal call header (event as the title, stage with a three-segm
     expect(at("hard_moments")).toEqual({ now: "3", max: "3", filled: 3 });
   });
 
+  it("puts the hands-free chip below the taller rehearsal header (title, stage line, bar), not over it", () => {
+    const handsFree = {
+      on: false,
+      onChange: () => {},
+      status: { kind: "off" as const },
+      onTogglePause: () => {},
+      partner: "Alphonso",
+    };
+    const chipClass = (props: { scenarioId: string | null; rehearsal?: typeof rehearsal }) => {
+      const { getByRole, unmount } = render(
+        <PracticeCall {...base} handsFree={handsFree} {...props} />,
+      );
+      const cls = getByRole("button", { name: /hands-free/i }).className;
+      unmount();
+      return cls;
+    };
+    const rehearsalChip = chipClass({ scenarioId: null, rehearsal });
+    const scenarioChip = chipClass({ scenarioId: "coffee" });
+    expect(rehearsalChip).toContain("top-[108px]");
+    expect(scenarioChip).toContain("top-[64px]");
+  });
+
   it("a scenario call keeps its own header: no bar, no AI label", () => {
     const { queryByRole, container, getByText } = render(
       <PracticeCall {...base} scenarioId="coffee" />,

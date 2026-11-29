@@ -201,9 +201,13 @@ export function DsSwitch({
       role="switch"
       aria-checked={on}
       aria-label={label}
-      disabled={disabled}
-      onClick={() => onChange(!on)}
-      className={`relative h-[30px] w-[50px] shrink-0 rounded-full border-2 before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] transition-colors duration-[var(--ds-duration-select)] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-choice ${
+      // aria-disabled, not `disabled`: a natively disabled button that holds focus drops it to <body>, so a save in
+      // flight would lose the keyboard user's place. The click is ignored instead.
+      aria-disabled={disabled || undefined}
+      onClick={() => {
+        if (!disabled) onChange(!on);
+      }}
+      className={`relative h-[30px] w-[50px] shrink-0 rounded-full border-2 before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] transition-colors duration-[var(--ds-duration-select)] aria-disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-choice ${
         on ? "border-ds-choice bg-ds-choice" : "border-ds-line bg-ds-sunk"
       }`}
     >

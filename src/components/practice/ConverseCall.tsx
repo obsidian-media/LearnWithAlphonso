@@ -54,6 +54,10 @@ function clarityLabel(confidence: number): { label: string; dotClassName: string
   return { label: "Unclear", dotClassName: "bg-rose-500" };
 }
 
+/** Statuses /api/chat returns before it records the learner's reply (see the chat route): that reply is not counted. */
+const isUnrecordedStatus = (status: number) =>
+  (status >= 400 && status < 500) || status === 502 || status === 503;
+
 type Msg = {
   role: "user" | "assistant";
   content: string;
@@ -241,6 +245,10 @@ export function ConverseChatPage({
       setMessages(next);
       setInput("");
       setSending(true);
+      // True only when the server certainly did NOT record this reply: it answered with an error it returns before
+      // recording (a 4xx, 502 or 503). A dropped connection or a timeout is ambiguous (the request may have been
+      // recorded), so that keeps the message and just shows the error.
+      let unrecorded = false;
       try {
         const resp = await postChat(
           chatRequestBody({
@@ -266,6 +274,7 @@ export function ConverseChatPage({
             return;
           }
           const t = await readApiError(resp);
+          unrecorded = isUnrecordedStatus(resp.status);
           throw new Error(
             resp.status === 429
               ? t || "Daily limit reached — try again tomorrow."
@@ -290,6 +299,14 @@ export function ConverseChatPage({
         setReplyVerdict((v) => ({ serial: v.serial + 1, verdict }));
         void speak(reply);
       } catch (e) {
+        // A reply the server refused was not recorded either, and the server counts replies, not this screen: keeping it
+        // in the transcript let the screen's count (and the debrief's "N turns") run ahead of the server's, so five typed
+        // replies could be told "too short to count" (the finish rule is 4 RECORDED replies). Take it back out and put
+        // the words in the box to send again, unless the learner has already typed something new.
+        if (unrecorded) {
+          setMessages((m) => m.slice(0, messages.length));
+          setInput((cur) => (cur === "" ? trimmed : cur));
+        }
         setError(e instanceof Error ? e.message : "Something went wrong.");
       } finally {
         setSending(false);
