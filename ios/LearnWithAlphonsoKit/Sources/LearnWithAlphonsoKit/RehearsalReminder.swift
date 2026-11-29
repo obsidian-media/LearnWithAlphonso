@@ -16,7 +16,9 @@ public enum RehearsalReminderFeed {
     /// (yyyy-MM-dd) at the moment of planning: "practised today" is any finished run whose LOCAL day is today. Only the
     /// course the state belongs to is ever fed (the caller loads one course at a time).
     public static func states(from state: RehearsalState, today: String, timeZone: TimeZone) -> [NotificationPolicy.RehearsalState] {
-        state.actives.map { entry in
+        state.history.map { h in
+            NotificationPolicy.RehearsalState(id: h.id, kind: h.kind?.rawValue ?? "other", eventDate: h.eventDate, allStagesDone: false, practisedToday: false)
+        } + state.actives.map { entry in
             NotificationPolicy.RehearsalState(
                 id: entry.id,
                 // An event kind this build does not know reads as the generic one: its copy exists in every language.
