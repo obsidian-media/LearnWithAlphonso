@@ -26,16 +26,18 @@ Sign in with Apple, Google or your email (you get a 6-digit code). AI features r
   privacyPolicyUrl: PRIVACY,
   // Remove the "Known in this build" paragraph once the Paid Apps Agreement is active and Pro can be
   // bought in TestFlight; this note is reused for every build until then.
-  whatToTest: `Thanks for testing build 77! About 15 minutes:
+  whatToTest: `Thanks for testing build 78! About 15 minutes:
 1. Sign up and take the level test, or tap "Find your level" on Learn.
 2. On Learn, open "Your path is ready", accept it, and do today's lesson.
 3. Get a few answers wrong on purpose, then look for "Fix before it sticks" on Learn.
 4. Have a practice call with Alphonso, hang up, then call again. He should use what you worked on.
-5. New: rehearse a real conversation. Allow AI features first (Settings). On Learn, tap the "Rehearse" card, pick what is coming up (a job interview, a doctor's appointment, an apartment viewing) and get a three-stage plan.
-6. Tap "Start with Alphonso" and do the warm-up stage. Afterwards, look for notes under "How you spoke".
-7. Back in the plan, open "Your phrases": tap a phrase to hear it, then tap the microphone next to it and say it back.
+5. New: you can now keep several rehearsals going at once. On Learn, tap the "Rehearse" card to start another for something else coming up.
+6. New: notifications. We ask in context, for example from a card about hearts, friends or a rehearsal, not at launch. Tap "Allow notifications" on one of those cards and say yes (or no, the app works either way).
+7. Open Settings > Notifications. Try the switches and your study time. You get one daily plan, nothing between 21:30 and 08:00, and at most 2 a day.
+8. Set a rehearsal for an upcoming event. You should get one daily reminder for the nearest event. Tell us if it arrives on time and says the right thing.
+9. When a notification arrives, tap it. It should open the right screen in the app.
 
-Known in this build: Alphonso Pro cannot be bought by testers yet, so Hector (the AI voice tutor, a Pro feature) is not available, and you get one free rehearsal. The level test is in English only for now, even for French and Spanish learners. Android is not out yet. Lessons, review, speaking practice and listening are free to use.
+Known in this build: Alphonso Pro cannot be bought by testers yet, so Hector (the AI voice tutor, a Pro feature) is not available, and you get one free rehearsal. Alphonso and Hector are AI tutors. Reminders are set on your phone; notifications sent from our server are switched off for now, apart from what already worked before. The level test is in English only for now, even for French and Spanish learners. Android is not out yet. Lessons, review, speaking practice and listening are free to use.
 
 Tell us what confused you or broke: send feedback with a screenshot from TestFlight, or write to support@learnwithalphonso.com.`,
 };
