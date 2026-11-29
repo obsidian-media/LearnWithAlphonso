@@ -5,6 +5,10 @@ import Foundation
 /// function here touches UNUserNotificationCenter; NotificationScheduler
 /// (app target) is the thin, untested-by-precedent wrapper that calls these
 /// and does the actual scheduling.
+///
+/// NOTE (notifications N2): the local reminders are now planned by `NotificationPolicy.plan`. `utcDateString`,
+/// `localDateString` and `dueReviewCount` are still used; `nextStreakReminderDate`, `weaknessPracticeNudgeCopy` and
+/// `nextWeaknessPracticeNudgeDate` (the old fixed 8 pm and 10 am slots) are no longer called by the app.
 
 private let isoDateFormatter: DateFormatter = {
     let formatter = DateFormatter()

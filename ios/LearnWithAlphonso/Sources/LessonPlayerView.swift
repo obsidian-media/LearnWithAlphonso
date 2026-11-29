@@ -768,6 +768,8 @@ struct LessonPlayerView: View {
                 heartsRefillAt: after.heartsRefillAt.map { $0.timeIntervalSince1970 * 1000 },
                 streakFreezes: cached.streakFreezes, leagueTier: cached.leagueTier
             ), synced: false)
+            // The last heart starts the refill timer: plan the "a heart is back" reminder now.
+            notificationScheduler.replan()
             heartLost = true
         }
         guard let accessToken = session.accessToken else { return heartLost }
@@ -839,6 +841,7 @@ struct LessonPlayerView: View {
     private func block(refillAt: Date?) {
         heartsGateState = .blocked
         outOfHearts = OutOfHeartsModel(refillAt: refillAt, hearts: syncQueueStore.lastKnownProgress()?.hearts ?? 0)
+        notificationScheduler.replan()
     }
 
     private func finish() async {
@@ -956,7 +959,7 @@ struct LessonPlayerView: View {
             // Publishes the widget too (updateLastKnownProgress). Not a sync, so "last synced" stays.
             syncQueueStore.updateLastKnownProgress(QueuedLessonPolicy.optimisticProgress(after: cached, now: now), synced: false)
         }
-        notificationScheduler.scheduleStreakReminder(lastActiveDate: localDateString(now))
+        notificationScheduler.replan()
         // Not on disk: never "Saved". The row still syncs on reconnect while the app stays open.
         queuedMessage = isDurable
             ? (message ?? QueuedLessonPolicy.finishMessage(reason: reason, isDurable: true))
@@ -994,7 +997,7 @@ struct LessonPlayerView: View {
     /// Never asks for permission: a cold system dialog over the first celebration gets permanent "Don't Allow"
     /// answers. The ask lives behind the in-app card ("Remind me"), see `acceptReminders`.
     private func scheduleStreakReminderAfterCompletion(lastActiveDate: String?) async {
-        notificationScheduler.scheduleStreakReminder(lastActiveDate: lastActiveDate)
+        notificationScheduler.replan()
     }
 
     /// Decides whether the finish screen offers the reminder card: from the 2nd completed lesson, only while
@@ -1030,7 +1033,7 @@ struct LessonPlayerView: View {
             // iOS has one permission for local and remote notifications; RootView's registerIfAuthorized()
             // covers later launches, this covers the session of the grant.
             UIApplication.shared.registerForRemoteNotifications()
-            notificationScheduler.scheduleStreakReminder(lastActiveDate: result?.progress.lastActiveDate)
+            notificationScheduler.replan()
         }
     }
 
