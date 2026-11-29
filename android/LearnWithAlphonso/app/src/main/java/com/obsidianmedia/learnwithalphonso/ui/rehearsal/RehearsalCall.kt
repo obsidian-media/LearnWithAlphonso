@@ -118,9 +118,13 @@ fun RehearsalCallScreen(
     val host: RehearsalViewModel = viewModel(key = "rehearsal-${course.code}") { RehearsalViewModel(container.rehearsalClient, course.code) }
     val c = host.controller
     val ui by c.ui.collectAsState()
+    // Pro as the store knows it: unknown never locks Hector (the run's start asks the server once).
+    val entitlement by container.entitlements.state.collectAsState()
+    val proNow = com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState.of(entitlement.known, entitlement.isPro)
     LaunchedEffect(Unit) { c.load() }
     val ds = LocalAlphonsoTokens.current
-    val state = ui.state
+    // The call is for ONE rehearsal: its progress, runs and next stage, whichever place it has in the list.
+    val state = ui.state?.focus(id)
     val rehearsal = state?.active?.takeIf { it.id == id }
     if (rehearsal == null) {
         Column(Modifier.fillMaxSize().background(ds.surface).padding(AlphonsoTokens.Space.gutter), verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3)) {
@@ -145,7 +149,7 @@ fun RehearsalCallScreen(
     // A 402 pro_required on the first turn (Pro lapsed, or unknown at the sheet): the existing Pro screen, once.
     LaunchedEffect(proRequired) { if (proRequired) { vm.proRequiredHandled(); onOpenPaywall() } }
     // Runs of this stage before this call (kept by the controller per call, so a rotation keeps it): a new one after it is what the debrief shows.
-    val runsBefore = c.runsBefore(vm.callId, stage)
+    val runsBefore = c.runsBefore(vm.callId, stage, id)
     val callState by vm.state.collectAsState()
     val scope = rememberCoroutineScope()
     val result by vm.result.collectAsState()
@@ -165,7 +169,7 @@ fun RehearsalCallScreen(
         )
         choosing?.let { next ->
             StagePartnerSheet(
-                next, state?.hectorAvailable, container.entitlements.isPro, onDismiss = { choosing = null },
+                next, state?.hectorAvailable, proNow.maybePro, onDismiss = { choosing = null },
                 onChoose = { choice ->
                     choosing = null
                     when (choice) {

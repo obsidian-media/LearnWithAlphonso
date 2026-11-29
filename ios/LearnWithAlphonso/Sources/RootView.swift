@@ -210,7 +210,7 @@ struct RootView: View {
                         await triggerSync()
                         await hydrateThemeFromServer()
                         await session.hydrateVoicePrefs()
-                        notificationScheduler.scheduleWeeklyRecap()
+                        await planNotifications()
                         await registerRemotePushIfNeeded()
                         // The same device token after a sign-out and sign-in never fires onChange, so the new
                         // account would never get a device_tokens row. Upload whatever is already known.
@@ -533,6 +533,27 @@ struct RootView: View {
             userID: syncingUserID,
             refreshAccessToken: session.refresher(for: syncingUserID),
             isCurrentAccount: { session.userID == syncingUserID })
+        // The sync may have brought a newer streak, hearts or last active day (another device, the web).
+        notificationScheduler.replan()
+    }
+
+    /// Hands the planner what it reads (the cached progress, Pro, the way to report the plan), reads the learner's
+    /// notification preferences, and plans. The four fixed reminders of earlier builds are cancelled once by the
+    /// scheduler itself.
+    private func planNotifications() async {
+        notificationScheduler.progressProvider = { [syncQueueStore] in syncQueueStore.lastKnownProgress() }
+        notificationScheduler.isProProvider = { [entitlementStore] in entitlementStore.isPro }
+        notificationScheduler.planReporter = { [session] days in
+            guard !FirstRunDevice.isBlocked, session.userID != nil, let token = await session.freshAccessToken() else { return false }
+            // The server checks each day against the zone it has stored for the learner, so send the zone first.
+            await TimeZoneSync.run(session: session)
+            // Best effort: a refusal (22023) or no network just means the server's count stays as it was.
+            return (try? await ProgressSyncClient(
+                supabaseURL: AppConfig.supabaseURL, anonKey: AppConfig.supabasePublishableKey, accessToken: token
+            ).reportLocalPlan(days)) != nil
+        }
+        await NotificationPrefsStore.shared.refresh(session: session)
+        notificationScheduler.replan()
     }
 
     /// Reads what onboarding still needs for this account and shows the first step. Best-effort: a failed read

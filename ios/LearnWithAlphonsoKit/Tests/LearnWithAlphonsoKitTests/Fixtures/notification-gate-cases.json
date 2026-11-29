@@ -1,0 +1,428 @@
+{
+  "version": 1,
+  "comment": "Contract for admit(), the server gate every push passes. Each case's input is `defaults` with `override` merged in (prefs replaces field by field). The TypeScript reference runs these, and the SQL function notification_admit (slice N4) must run the very same file. Written by hand. Owned by the server slice; iOS and Android do not use it.",
+  "defaults": {
+    "type": "nudge",
+    "now": "2026-12-02T13:00:00Z",
+    "timeZone": "Europe/Paris",
+    "prefs": {
+      "friends": true
+    },
+    "sentToday": 0,
+    "localPlanned": 0,
+    "sentTodayOfType": 0,
+    "weekOvertakes": 0,
+    "alreadyDeferred": false
+  },
+  "cases": [
+    {
+      "name": "product at midday is sent",
+      "override": {
+        "type": "product"
+      },
+      "expected": {
+        "decision": "send"
+      }
+    },
+    {
+      "name": "product at 22:00 local waits for 08:00",
+      "override": {
+        "type": "product",
+        "now": "2026-12-02T21:00:00Z"
+      },
+      "expected": {
+        "decision": "defer",
+        "notBefore": "2026-12-03T07:00:00Z"
+      }
+    },
+    {
+      "name": "product at 03:00 local waits for 08:00 the same morning",
+      "override": {
+        "type": "product",
+        "now": "2026-12-03T02:00:00Z"
+      },
+      "expected": {
+        "decision": "defer",
+        "notBefore": "2026-12-03T07:00:00Z"
+      }
+    },
+    {
+      "name": "product ignores the friends switch and the cap",
+      "override": {
+        "type": "product",
+        "prefs": {
+          "friends": false
+        },
+        "sentToday": 2,
+        "localPlanned": 2
+      },
+      "expected": {
+        "decision": "send"
+      }
+    },
+    {
+      "name": "product in a +09:00 zone at 23:00 local waits for 08:00 local",
+      "override": {
+        "type": "product",
+        "timeZone": "Asia/Tokyo",
+        "now": "2026-12-02T14:00:00Z"
+      },
+      "expected": {
+        "decision": "defer",
+        "notBefore": "2026-12-02T23:00:00Z"
+      }
+    },
+    {
+      "name": "nudge with the friends switch off is dropped",
+      "override": {
+        "prefs": {
+          "friends": false
+        }
+      },
+      "expected": {
+        "decision": "drop",
+        "reason": "toggle-off"
+      }
+    },
+    {
+      "name": "nudge at midday is sent",
+      "override": {},
+      "expected": {
+        "decision": "send"
+      }
+    },
+    {
+      "name": "nudge at 22:00 local is deferred to 08:00",
+      "override": {
+        "now": "2026-12-02T21:00:00Z"
+      },
+      "expected": {
+        "decision": "defer",
+        "notBefore": "2026-12-03T07:00:00Z"
+      }
+    },
+    {
+      "name": "nudge at 03:00 local is deferred to 08:00 the same morning",
+      "override": {
+        "now": "2026-12-03T02:00:00Z"
+      },
+      "expected": {
+        "decision": "defer",
+        "notBefore": "2026-12-03T07:00:00Z"
+      }
+    },
+    {
+      "name": "nudge at 21:30 local exactly is quiet",
+      "override": {
+        "now": "2026-12-02T20:30:00Z"
+      },
+      "expected": {
+        "decision": "defer",
+        "notBefore": "2026-12-03T07:00:00Z"
+      }
+    },
+    {
+      "name": "nudge at 21:29 local is sent",
+      "override": {
+        "now": "2026-12-02T20:29:00Z"
+      },
+      "expected": {
+        "decision": "send"
+      }
+    },
+    {
+      "name": "nudge at 08:00 local exactly is sent",
+      "override": {
+        "now": "2026-12-03T07:00:00Z"
+      },
+      "expected": {
+        "decision": "send"
+      }
+    },
+    {
+      "name": "nudge at 07:59 local is deferred",
+      "override": {
+        "now": "2026-12-03T06:59:00Z"
+      },
+      "expected": {
+        "decision": "defer",
+        "notBefore": "2026-12-03T07:00:00Z"
+      }
+    },
+    {
+      "name": "nudge with one sent and one planned is dropped by the cap",
+      "override": {
+        "sentToday": 1,
+        "localPlanned": 1,
+        "sentTodayOfType": 0
+      },
+      "expected": {
+        "decision": "drop",
+        "reason": "cap"
+      }
+    },
+    {
+      "name": "nudge with two already sent is dropped by the cap",
+      "override": {
+        "sentToday": 2
+      },
+      "expected": {
+        "decision": "drop",
+        "reason": "cap"
+      }
+    },
+    {
+      "name": "nudge with one sent and none planned is sent",
+      "override": {
+        "sentToday": 1
+      },
+      "expected": {
+        "decision": "send"
+      }
+    },
+    {
+      "name": "nudge with none sent and one planned is sent",
+      "override": {
+        "localPlanned": 1
+      },
+      "expected": {
+        "decision": "send"
+      }
+    },
+    {
+      "name": "a second nudge the same day is dropped",
+      "override": {
+        "sentToday": 1,
+        "sentTodayOfType": 1
+      },
+      "expected": {
+        "decision": "drop",
+        "reason": "type-limit"
+      }
+    },
+    {
+      "name": "gift at the cap is deferred to tomorrow 08:00",
+      "override": {
+        "type": "gift",
+        "sentToday": 1,
+        "localPlanned": 1
+      },
+      "expected": {
+        "decision": "defer",
+        "notBefore": "2026-12-03T07:00:00Z"
+      }
+    },
+    {
+      "name": "a gift that was already deferred once is dropped by the cap",
+      "override": {
+        "type": "gift",
+        "sentToday": 1,
+        "localPlanned": 1,
+        "alreadyDeferred": true
+      },
+      "expected": {
+        "decision": "drop",
+        "reason": "cap"
+      }
+    },
+    {
+      "name": "a third gift the same day is dropped",
+      "override": {
+        "type": "gift",
+        "sentToday": 2,
+        "sentTodayOfType": 2
+      },
+      "expected": {
+        "decision": "drop",
+        "reason": "type-limit"
+      }
+    },
+    {
+      "name": "a second gift the same day is sent",
+      "override": {
+        "type": "gift",
+        "sentToday": 1,
+        "sentTodayOfType": 1
+      },
+      "expected": {
+        "decision": "send"
+      }
+    },
+    {
+      "name": "gift at the cap in a +09:00 zone defers to tomorrow 08:00 local",
+      "override": {
+        "type": "gift",
+        "timeZone": "Asia/Tokyo",
+        "now": "2026-12-02T05:00:00Z",
+        "sentToday": 2
+      },
+      "expected": {
+        "decision": "defer",
+        "notBefore": "2026-12-02T23:00:00Z"
+      }
+    },
+    {
+      "name": "gift in quiet hours at the cap waits for this morning, not tomorrow",
+      "override": {
+        "type": "gift",
+        "now": "2026-12-03T02:00:00Z",
+        "sentToday": 2
+      },
+      "expected": {
+        "decision": "defer",
+        "notBefore": "2026-12-03T07:00:00Z"
+      }
+    },
+    {
+      "name": "duel at the cap is deferred to tomorrow 08:00",
+      "override": {
+        "type": "duel",
+        "sentToday": 2
+      },
+      "expected": {
+        "decision": "defer",
+        "notBefore": "2026-12-03T07:00:00Z"
+      }
+    },
+    {
+      "name": "a duel deferred once is dropped by the cap",
+      "override": {
+        "type": "duel",
+        "sentToday": 2,
+        "alreadyDeferred": true
+      },
+      "expected": {
+        "decision": "drop",
+        "reason": "cap"
+      }
+    },
+    {
+      "name": "duel in quiet hours is deferred",
+      "override": {
+        "type": "duel",
+        "now": "2026-12-02T21:00:00Z"
+      },
+      "expected": {
+        "decision": "defer",
+        "notBefore": "2026-12-03T07:00:00Z"
+      }
+    },
+    {
+      "name": "overtake with nothing sent or planned is sent",
+      "override": {
+        "type": "overtake"
+      },
+      "expected": {
+        "decision": "send"
+      }
+    },
+    {
+      "name": "overtake after one send today is dropped",
+      "override": {
+        "type": "overtake",
+        "sentToday": 1
+      },
+      "expected": {
+        "decision": "drop",
+        "reason": "cap"
+      }
+    },
+    {
+      "name": "overtake with one local planned today is dropped",
+      "override": {
+        "type": "overtake",
+        "localPlanned": 1
+      },
+      "expected": {
+        "decision": "drop",
+        "reason": "cap"
+      }
+    },
+    {
+      "name": "overtake after two this week is dropped",
+      "override": {
+        "type": "overtake",
+        "weekOvertakes": 2
+      },
+      "expected": {
+        "decision": "drop",
+        "reason": "weekly-cap"
+      }
+    },
+    {
+      "name": "overtake after one this week is sent",
+      "override": {
+        "type": "overtake",
+        "weekOvertakes": 1
+      },
+      "expected": {
+        "decision": "send"
+      }
+    },
+    {
+      "name": "overtake in quiet hours is dropped, never deferred",
+      "override": {
+        "type": "overtake",
+        "now": "2026-12-02T21:00:00Z"
+      },
+      "expected": {
+        "decision": "drop",
+        "reason": "quiet-hours"
+      }
+    },
+    {
+      "name": "overtake with the friends switch off is dropped",
+      "override": {
+        "type": "overtake",
+        "prefs": {
+          "friends": false
+        }
+      },
+      "expected": {
+        "decision": "drop",
+        "reason": "toggle-off"
+      }
+    },
+    {
+      "name": "overtake at 08:00 local exactly is sent",
+      "override": {
+        "type": "overtake",
+        "now": "2026-12-03T07:00:00Z"
+      },
+      "expected": {
+        "decision": "send"
+      }
+    },
+    {
+      "name": "nudge in a Los Angeles afternoon is sent",
+      "override": {
+        "now": "2026-12-02T21:00:00Z",
+        "timeZone": "America/Los_Angeles"
+      },
+      "expected": {
+        "decision": "send"
+      }
+    },
+    {
+      "name": "nudge at 06:00 in Tokyo is deferred to 08:00 Tokyo",
+      "override": {
+        "now": "2026-12-02T21:00:00Z",
+        "timeZone": "Asia/Tokyo"
+      },
+      "expected": {
+        "decision": "defer",
+        "notBefore": "2026-12-02T23:00:00Z"
+      }
+    },
+    {
+      "name": "nudge at 22:00 in Paris summer time is deferred to 08:00 CEST",
+      "override": {
+        "now": "2027-06-01T20:00:00Z"
+      },
+      "expected": {
+        "decision": "defer",
+        "notBefore": "2027-06-02T06:00:00Z"
+      }
+    }
+  ]
+}
