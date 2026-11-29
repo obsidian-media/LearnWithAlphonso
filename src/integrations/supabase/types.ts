@@ -1342,6 +1342,24 @@ export type Database = {
         };
         Relationships: [];
       };
+      notification_gate_settings: {
+        Row: {
+          enabled: boolean;
+          singleton: boolean;
+          updated_at: string;
+        };
+        Insert: {
+          enabled?: boolean;
+          singleton?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          enabled?: boolean;
+          singleton?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       notification_local_plan: {
         Row: {
           local_day: string;
@@ -1382,6 +1400,66 @@ export type Database = {
           id?: never;
           local_day?: string;
           sent_at?: string;
+          type?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      notification_outbox: {
+        Row: {
+          attempts: number;
+          body_key: string;
+          claimed_at: string | null;
+          created_at: string;
+          data: NonNullable<Json>;
+          deferred: boolean;
+          done_at: string | null;
+          dropped_reason: string | null;
+          expires_at: string;
+          id: number;
+          not_before: string;
+          params: NonNullable<Json>;
+          sender_id: string | null;
+          sent_at: string | null;
+          title_key: string;
+          type: string;
+          user_id: string;
+        };
+        Insert: {
+          attempts?: number;
+          body_key: string;
+          claimed_at?: string | null;
+          created_at?: string;
+          data?: NonNullable<Json>;
+          deferred?: boolean;
+          done_at?: string | null;
+          dropped_reason?: string | null;
+          expires_at: string;
+          id?: never;
+          not_before?: string;
+          params?: NonNullable<Json>;
+          sender_id?: string | null;
+          sent_at?: string | null;
+          title_key: string;
+          type: string;
+          user_id: string;
+        };
+        Update: {
+          attempts?: number;
+          body_key?: string;
+          claimed_at?: string | null;
+          created_at?: string;
+          data?: NonNullable<Json>;
+          deferred?: boolean;
+          done_at?: string | null;
+          dropped_reason?: string | null;
+          expires_at?: string;
+          id?: never;
+          not_before?: string;
+          params?: NonNullable<Json>;
+          sender_id?: string | null;
+          sent_at?: string | null;
+          title_key?: string;
           type?: string;
           user_id?: string;
         };
@@ -4061,11 +4139,16 @@ export type Database = {
       };
       delete_tutor_memory_line: { Args: { _id: string; _user_id: string }; Returns: Json };
       display_name_problem: { Args: { _name: string }; Returns: string };
+      drain_notification_outbox: { Args: { _limit?: number }; Returns: number };
       end_buddy: {
         Args: Record<PropertyKey, never>;
         Returns: {
           status: string;
         }[];
+      };
+      enqueue_friend_push: {
+        Args: { _data: Json; _sender: string; _type: string; _user: string };
+        Returns: undefined;
       };
       finalize_lesson_session_result: {
         Args: { _result: Json; _token_hash: string; _user_id: string };
@@ -4438,6 +4521,25 @@ export type Database = {
       name_policy_staff_terms: { Args: Record<PropertyKey, never>; Returns: string[] };
       name_policy_terms: { Args: Record<PropertyKey, never>; Returns: string[] };
       normalize_for_moderation: { Args: { input: string }; Returns: string };
+      notification_admit: {
+        Args: {
+          _already_deferred?: boolean;
+          _now?: string;
+          _sender?: string;
+          _type: string;
+          _user: string;
+        };
+        Returns: {
+          decision: string;
+          not_before: string;
+          reason: string;
+        }[];
+      };
+      notification_gate_enabled: { Args: Record<PropertyKey, never>; Returns: boolean };
+      notification_log_sent: {
+        Args: { _now?: string; _type: string; _user: string };
+        Returns: undefined;
+      };
       ops_events_summary: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -4593,6 +4695,7 @@ export type Database = {
         }[];
       };
       set_my_time_zone: { Args: { _time_zone: string }; Returns: string };
+      set_notification_gate_enabled: { Args: { _on: boolean }; Returns: boolean };
       set_rehearsals_off: {
         Args: { _actor?: string; _off: boolean; _reason: string; _user_id: string };
         Returns: boolean;
