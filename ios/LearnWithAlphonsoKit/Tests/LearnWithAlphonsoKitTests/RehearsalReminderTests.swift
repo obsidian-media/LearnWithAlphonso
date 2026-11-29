@@ -26,7 +26,7 @@ final class RehearsalReminderTests: XCTestCase {
     }
 
     /// A state as the server sends it, with these active rehearsals in this order.
-    private func makeState(_ specs: [Spec]) throws -> RehearsalState {
+    private func makeState(_ specs: [Spec], closed: [Spec] = []) throws -> RehearsalState {
         let stages = ["warmup", "conversation", "hard_moments"]
         func run(_ finishedAt: String) -> [String: Any] {
             var r: [String: Any] = ["stage": "warmup", "finishedAt": finishedAt]
@@ -57,7 +57,14 @@ final class RehearsalReminderTests: XCTestCase {
         }
         var root: [String: Any] = [:]
         if let first = specs.first { root["active"] = rehearsalJSON(first) } else { root["active"] = NSNull() }
-        root["history"] = [Any]()
+        // Closed rehearsals (cancelled or done) sit in the history, with their dates: they must never remind.
+        root["history"] = closed.map { spec -> [String: Any] in
+            var h: [String: Any] = ["id": spec.id, "course": "en", "eventKind": spec.kind, "status": "cancelled", "free": true]
+            h["createdAt"] = "2026-11-20T10:00:00Z"
+            h["closedAt"] = "2026-11-25T10:00:00Z"
+            if let date = spec.eventDate { h["eventDate"] = date }
+            return h
+        }
         root["freeAvailable"] = false
         root["actives"] = specs.map { activeJSON($0) }
         root["maxActivePro"] = 3
@@ -197,7 +204,10 @@ final class RehearsalReminderTests: XCTestCase {
         XCTAssertEqual(Set(withBoth.map(rehearsalId)), ["near"])
 
         // "near" is cancelled or done: the server no longer lists it as active.
-        let afterClose = try makeState([Spec(id: "far", kind: "meeting", eventDate: "2026-12-06")])
+        let afterClose = try makeState(
+            [Spec(id: "far", kind: "meeting", eventDate: "2026-12-06")],
+            closed: [Spec(id: "near", kind: "interview", eventDate: "2026-12-03")])
+        XCTAssertEqual(afterClose.history.map(\.id), ["near"], "the closed one is in the history, not in the actives")
         let planned = try plan(today: today, restDay: nil, rehearsals: RehearsalReminderFeed.states(from: afterClose, today: today, timeZone: zone))
         XCTAssertEqual(Set(planned.map(rehearsalId)), ["far"])
         XCTAssertFalse(planned.contains { rehearsalId($0) == "near" })
