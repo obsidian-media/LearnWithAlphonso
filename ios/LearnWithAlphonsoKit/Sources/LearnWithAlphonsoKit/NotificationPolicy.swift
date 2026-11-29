@@ -8,7 +8,7 @@ import Foundation
 /// The rules `plan` applies, in order: switched-off types and a missing OS permission drop everything; ONE study slot a
 /// local day (streak, rehearsal and practice compete by rank, the rest are dropped for that day); hearts at the refill
 /// instant; quiet hours 21:30-08:00 move anything but a study slot to 08:00; the weekly recap on Monday 10:00; at most
-/// 2 a local day; streak and practice only today and tomorrow, rehearsal up to 7 days.
+/// 2 a local day; streak and practice only today and tomorrow, rehearsal 7 days (today to today + 6), about the nearest event each day.
 public enum NotificationPolicy {
     /// Quiet hours start 21:30 local, in minutes after midnight.
     public static let quietStart = 21 * 60 + 30
@@ -23,7 +23,10 @@ public enum NotificationPolicy {
     public static let defaultStudyMinute = 18 * 60
     /// A streak reminder needs a streak of at least this many days.
     public static let streakMin = 3
+    /// Rehearsal reminders are planned for this many local days, today included (today to today + 6).
     public static let rehearsalWindowDays = 7
+    /// A reminder starts at most this many days before the event.
+    public static let rehearsalLeadDays = 7
     public static let secondsPerReview = 30
     public static let minPracticeMinutes = 2
     public static let recapWeekday = 1
@@ -315,19 +318,8 @@ public enum NotificationPolicy {
 
         var kept: [Kept] = []
 
-        // The nearest dated rehearsal (one rehearsal drives the reminder).
-        var nearest: RehearsalState?
-        for r in state.rehearsals {
-            guard let date = r.eventDate, date >= today else { continue }
-            if let current = nearest?.eventDate {
-                if date < current { nearest = r }
-            } else {
-                nearest = r
-            }
-        }
-
         // Study slot, one per day.
-        for offset in 0...rehearsalWindowDays {
+        for offset in 0..<rehearsalWindowDays {
             let day = addDays(today, offset)
             if wallToInstant(day, studyMinute, cal) <= nowMs { continue }
             var candidates: [Candidate] = []
@@ -357,18 +349,35 @@ public enum NotificationPolicy {
                 }
             }
 
-            if prefs.rehearsal, let r = nearest, let eventDate = r.eventDate {
-                let days = daysBetween(day, eventDate)
-                let resting = state.restDay != nil && weekday(of: day) == state.restDay
-                let stagesOk = !r.allStagesDone || days == 0
-                let practised = offset == 0 && r.practisedToday
-                if days >= 0 && days <= rehearsalWindowDays && !resting && stagesOk && !practised {
-                    let bodyKey = days == 0 ? "rehearsal.body.today" : (days == 1 ? "rehearsal.body.tomorrow" : "rehearsal.body.days")
-                    var params = ["kind": r.kind]
-                    if days >= 2 { params["days"] = String(days) }
-                    candidates.append(Candidate(
-                        rank: days <= 1 ? Rank.rehearsalNear : Rank.rehearsalFar,
-                        body: Body(type: .rehearsal, titleKey: "rehearsal.title", bodyKey: bodyKey, params: params, deepLink: "rehearsal:\(r.id)")))
+            if prefs.rehearsal {
+                // The nearest dated event as of THIS day (not as of today): once its day has passed the next event
+                // takes over. Chosen by date, the first in the list among equal dates, whatever the list's order.
+                // A finished event only qualifies on its own day (its warm-up); otherwise the next unfinished event takes
+                // the day. On the same date an unfinished event beats a finished one, then the first in the list.
+                var nearest: RehearsalState?
+                for a in state.rehearsals {
+                    guard let date = a.eventDate, date >= day else { continue }
+                    if a.allStagesDone && date != day { continue }
+                    if let current = nearest, let currentDate = current.eventDate {
+                        if date < currentDate || (date == currentDate && current.allStagesDone && !a.allStagesDone) { nearest = a }
+                    } else {
+                        nearest = a
+                    }
+                }
+                if let r = nearest, let eventDate = r.eventDate {
+                    let days = daysBetween(day, eventDate)
+                    let eventDay = days == 0
+                    // The rest day does not apply to the event day itself (the warm-up is not a study-day item).
+                    let resting = !eventDay && state.restDay != nil && weekday(of: day) == state.restDay
+                    let practised = offset == 0 && r.practisedToday
+                    if days <= rehearsalLeadDays && !resting && !practised {
+                        let bodyKey = days == 0 ? "rehearsal.body.today" : (days == 1 ? "rehearsal.body.tomorrow" : "rehearsal.body.days")
+                        var params = ["kind": r.kind]
+                        if days >= 2 { params["days"] = String(days) }
+                        candidates.append(Candidate(
+                            rank: days <= 1 ? Rank.rehearsalNear : Rank.rehearsalFar,
+                            body: Body(type: .rehearsal, titleKey: "rehearsal.title", bodyKey: bodyKey, params: params, deepLink: "rehearsal:\(r.id)")))
+                    }
                 }
             }
 

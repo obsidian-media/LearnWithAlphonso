@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "comment": "Every notification title and body, by key, in English, French and Spanish. English is the source text. A notification carries a KEY plus parameters, never a string; each phone resolves the key here, so all three platforms say the same words. Parameter slots are written {name}. FR and ES were drafted by the builder in the informal register and must be reviewed by a person before they ship on a device. Owned by the server slice; web, iOS and Android copy it byte-for-byte. A lint test reads `rules`.",
+  "comment": "Every notification title and body, by key, in English, French and Spanish. English is the source text. A notification carries a KEY plus parameters, never a string; each phone resolves the key here, so all three platforms say the same words. Parameter slots are written {name}. FR and ES were drafted by the builder in the informal register and must be reviewed by a person before they ship on a device. Owned by the server slice; web, iOS and Android copy it byte-for-byte. A lint test reads `rules`. The rehearsal reminder bodies are the reviewed table tests/fixtures/rehearsal-reminder-copy.json, word for word once {kind} is filled in (a test holds them equal). In French the {kind} phrase carries its own possessive and capital (\"Ta réunion\", \"Ton entretien\"), because the possessive depends on the noun's gender; {kind} is used only by the rehearsal bodies.",
   "languages": ["en", "fr", "es"],
   "rules": {
     "maxTitleLength": 40,
@@ -61,37 +61,37 @@
   "kinds": {
     "interview": {
       "en": "interview",
-      "fr": "entretien",
+      "fr": "Ton entretien",
       "es": "entrevista"
     },
     "meeting": {
       "en": "meeting",
-      "fr": "réunion",
+      "fr": "Ta réunion",
       "es": "reunión"
     },
     "presentation": {
       "en": "presentation",
-      "fr": "présentation",
+      "fr": "Ta présentation",
       "es": "presentación"
     },
     "appointment": {
       "en": "appointment",
-      "fr": "rendez-vous",
+      "fr": "Ton rendez-vous",
       "es": "cita"
     },
     "housing": {
       "en": "meeting with the landlord",
-      "fr": "rendez-vous avec le propriétaire",
-      "es": "reunión con el casero"
+      "fr": "Ton échange avec le propriétaire",
+      "es": "conversación con el casero"
     },
     "first_day": {
       "en": "first day",
-      "fr": "premier jour",
+      "fr": "Ton premier jour",
       "es": "primer día"
     },
     "other": {
       "en": "conversation",
-      "fr": "conversation",
+      "fr": "Ta conversation",
       "es": "conversación"
     }
   },
@@ -230,20 +230,20 @@
     "rehearsal.body.days": {
       "params": ["kind", "days"],
       "en": "Your {kind} is in {days} days. Want 5 minutes of practice?",
-      "fr": "Ton {kind} est dans {days} jours. Envie de 5 minutes d'entraînement ?",
+      "fr": "{kind} est dans {days} jours. Envie de 5 minutes d'entraînement ?",
       "es": "Tu {kind} es en {days} días. ¿Quieres practicar 5 minutos?"
     },
     "rehearsal.body.tomorrow": {
       "params": ["kind"],
       "en": "Your {kind} is tomorrow. A short practice if you like.",
-      "fr": "Ton {kind} est demain. Un court entraînement si tu veux.",
-      "es": "Tu {kind} es mañana. Una práctica corta si quieres."
+      "fr": "{kind} est demain. Un petit entraînement, si tu veux.",
+      "es": "Tu {kind} es mañana. Un rato corto de práctica, si te apetece."
     },
     "rehearsal.body.today": {
       "params": ["kind"],
       "en": "Your {kind} is today. Here is a 2-minute warm-up if you want one.",
-      "fr": "Ton {kind} est aujourd'hui. Voici un échauffement de 2 minutes si tu veux.",
-      "es": "Tu {kind} es hoy. Aquí tienes un calentamiento de 2 minutos si quieres."
+      "fr": "{kind} est aujourd'hui. Voici un échauffement de 2 minutes, si tu veux.",
+      "es": "Tu {kind} es hoy. Aquí tienes un calentamiento de 2 minutos, si quieres."
     },
     "hearts.title": {
       "params": [],
