@@ -4,6 +4,7 @@ import type { Course } from "@/data/course-meta";
 import { usePath } from "@/lib/learning-path-client";
 import type { PinnedItem } from "@/lib/path-plan";
 import { StagePartnerSheet } from "@/components/rehearsal/StagePartnerSheet";
+import { moreRehearsalsLink } from "@/lib/rehearsal-copy";
 import { EVENT_SHORT, type Stage } from "@/lib/rehearsal-rules";
 
 /** Where a pinned item opens: a stage (or the event-day warm-up) is that stage's call; "How did it go?" is the page. */
@@ -18,7 +19,7 @@ function Target({
 }) {
   if (item.stage === null)
     return (
-      <Link to="/rehearse" className={className}>
+      <Link to="/rehearse" search={{ id: item.rehearsalId }} className={className}>
         {children}
       </Link>
     );
@@ -67,7 +68,14 @@ function StageOpener({
  * The rehearsal's pinned items at the top of Today: at most one, highlighted so it is the first thing seen. They are
  * the server's words (path.pinned); nothing here is typed in. An older server sends none.
  */
-export function PinnedRows({ pinned }: { pinned: PinnedItem[] | undefined }) {
+export function PinnedRows({
+  pinned,
+  more = 0,
+}: {
+  pinned: PinnedItem[] | undefined;
+  /** How many OTHER rehearsals are going (the server's `pinnedMore`): a small link to the list under the item. */
+  more?: number;
+}) {
   if (!pinned || pinned.length === 0) return null;
   return (
     <>
@@ -87,7 +95,35 @@ export function PinnedRows({ pinned }: { pinned: PinnedItem[] | undefined }) {
           </Target>
         </li>
       ))}
+      {more > 0 && (
+        <li>
+          <MoreRehearsalsLink more={more} />
+        </li>
+      )}
     </>
+  );
+}
+
+/**
+ * "+1 more rehearsal": the quiet way to the Rehearse list when other events are going (3A: the nearest gets the one
+ * pinned item, the rest are one tap away). `standalone` is for a day when the nearest event has nothing pinned: the
+ * link then says "Your rehearsals (N)" with N counting every active one. At least 44px tall, and the count is in the name.
+ */
+export function MoreRehearsalsLink({
+  more,
+  standalone = false,
+}: {
+  more: number;
+  standalone?: boolean;
+}) {
+  if (more <= 0) return null;
+  return (
+    <Link
+      to="/rehearse"
+      className="inline-flex min-h-11 items-center px-1 ds-type-footnote font-semibold text-ds-brand underline"
+    >
+      {standalone ? `Your rehearsals (${more + 1})` : moreRehearsalsLink(more)}
+    </Link>
   );
 }
 

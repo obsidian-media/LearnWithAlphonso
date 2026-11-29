@@ -31,7 +31,7 @@ export function PresetPreview({
   onBack: () => void;
   /** `personalise` is true when the learner chose Personalise: the page then opens the four questions. */
   onCreated: (rehearsal: Rehearsal, personalise: boolean) => void;
-  onPaywall?: () => void;
+  onPaywall?: (error: RehearsalError) => void;
 }) {
   const [date, setDate] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
@@ -51,7 +51,12 @@ export function PresetPreview({
     setBusy(false);
     if (result.ok) return onCreated(result.value.rehearsal, personalise);
     setError(result.error);
-    if (result.error === "paywall") onPaywall?.();
+    if (
+      result.error === "paywall" ||
+      result.error === "pro_needed" ||
+      result.error === "limit_reached"
+    )
+      onPaywall?.(result.error);
   }
 
   return (
