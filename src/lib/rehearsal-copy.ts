@@ -45,9 +45,6 @@ export const goingChip = (activeCount: number) => `${activeCount} going`;
 export const PRO_LAPSE_BANNER =
   "Your Pro ended. Your rehearsals keep going. You can't add new ones.";
 
-/** Settings: where reminders arrive (the web never sends one). */
-export const REMINDERS_ON_PHONE_NOTE = "Reminders arrive on the iPhone and Android app.";
-
 /**
  * The gate sheets in front of "Add a rehearsal" (8.2). Free and Pro never share one: the numbers come from the
  * server's `maxActivePro` and the one free rehearsal, not from a string per case.
