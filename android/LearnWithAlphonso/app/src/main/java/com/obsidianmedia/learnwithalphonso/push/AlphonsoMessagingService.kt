@@ -30,7 +30,9 @@ class AlphonsoMessagingService : FirebaseMessagingService() {
         val title = message.notification?.title ?: message.data["title"] ?: return
         val body = message.notification?.body ?: message.data["body"] ?: ""
         val type = message.data[PushTap.EXTRA_TYPE]
-        val id = when (type) { "nudge" -> 201; "overtake" -> 202; "support" -> 203; else -> 200 }
-        NotificationChannels.post(this, NotificationChannels.SOCIAL, id, title, body, type)
+        val kind = message.data[PushTap.EXTRA_KIND]
+        val tapId = message.data[PushTap.EXTRA_ID]
+        // A gift and a duel get different ids, so one never replaces the other.
+        NotificationChannels.post(this, NotificationChannels.SOCIAL, PushTap.notificationId(type, kind), title, body, type, kind, tapId)
     }
 }

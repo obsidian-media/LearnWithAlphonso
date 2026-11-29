@@ -197,6 +197,7 @@ internal fun PracticeHubContent(
         }
     }
     target?.let { t ->
+        com.obsidianmedia.learnwithalphonso.ui.nav.PushTapModalGuard()
         ModalBottomSheet(onDismissRequest = { target = null }, containerColor = ds.surface, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             LazyColumn(Modifier.testTag("practice-pre-call"), contentPadding = PaddingValues(Space.gutter), verticalArrangement = Arrangement.spacedBy(Space.s3)) {
                 item { TextButton(onClick = { target = null }) { Text("Close") } }

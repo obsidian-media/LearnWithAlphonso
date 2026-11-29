@@ -305,6 +305,7 @@ internal fun DownloadButton(container: AppContainer, episode: PodcastEpisode) {
             is PodcastDownloadRefusal.BudgetExceeded -> PodcastDownloadFailure.BudgetExceeded(r.candidates, r.neededBytes)
             is PodcastDownloadRefusal.TransferFailed -> r.failure
         }
+        com.obsidianmedia.learnwithalphonso.ui.nav.PushTapModalGuard()
         AlertDialog(
             onDismissRequest = { refusal = null },
             title = { Text(PodcastDownloadCopy.title(failure)) },
@@ -400,6 +401,7 @@ fun PodcastMiniBar(container: AppContainer) {
     }
 
     if (expanded) {
+        com.obsidianmedia.learnwithalphonso.ui.nav.PushTapModalGuard()
         ModalBottomSheet(onDismissRequest = { expanded = false }, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = ds.hero) {
             FullPlayerContent(
                 title = episode.title, aiNarrated = episode.aiNarrated, elapsed = state.elapsedSeconds, duration = episode.durationSeconds,
@@ -426,6 +428,7 @@ fun PodcastMiniBar(container: AppContainer) {
     }
 
     if (showTranscript) {
+        com.obsidianmedia.learnwithalphonso.ui.nav.PushTapModalGuard()
         ModalBottomSheet(onDismissRequest = { showTranscript = false }, containerColor = ds.surface) {
           SaveWordHost(container) {
             Column(Modifier.fillMaxWidth().padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {

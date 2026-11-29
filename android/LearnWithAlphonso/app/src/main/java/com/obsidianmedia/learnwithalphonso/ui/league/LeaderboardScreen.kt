@@ -210,6 +210,7 @@ private fun WeeklyRecapDialog(vm: LeaderboardViewModel, onDismiss: () -> Unit) {
     val ds = LocalAlphonsoTokens.current
     val recap by vm.recap.collectAsState()
     val pose = rememberFirstRunAsset(if (RecapPresentation.isQuiet(recap.lastWeekXp)) "poses/alphonso-sleepy-night.webp" else "poses/alphonso-levelup-cheer.webp")
+    com.obsidianmedia.learnwithalphonso.ui.nav.PushTapModalGuard()
     androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismiss, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = ds.surface,
         shape = RoundedCornerShape(topStart = AlphonsoTokens.Radius.sheet, topEnd = AlphonsoTokens.Radius.sheet),

@@ -63,6 +63,7 @@ fun BadgeUnlockSheet(unlocked: List<Achievement>, onContinue: () -> Unit, onSeeA
     var index by remember { mutableIntStateOf(0) }
     val a = unlocked[index.coerceIn(0, unlocked.lastIndex)]
     val pose = rememberFirstRunAsset("poses/alphonso-surprised-impressed.webp")
+    com.obsidianmedia.learnwithalphonso.ui.nav.PushTapModalGuard()
     ModalBottomSheet(
         onDismissRequest = { if (index >= unlocked.lastIndex) onContinue() else index++ }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = ds.surface,
         shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = AlphonsoTokens.Radius.sheet, topEnd = AlphonsoTokens.Radius.sheet),
