@@ -19,6 +19,9 @@
  */
 import type { PhaseKind } from "./avatar/machine";
 
+/** How often the microphone level is read while a hands-free turn is recording (iOS: every 100 ms). */
+export const LEVEL_SAMPLE_MS = 100;
+
 export type HandsFreeTuning = {
   /** How far above the measured background level counts as speech (dB). */
   speechAboveFloor: number;
