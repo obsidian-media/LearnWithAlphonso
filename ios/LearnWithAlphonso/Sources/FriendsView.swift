@@ -15,6 +15,11 @@ import LearnWithAlphonsoKit
 /// FriendInviteAccept.swift's sheet, and a link that opened in the browser can be pasted below the share button.
 struct FriendsView: View {
     let session: Session
+    let notificationScheduler: NotificationScheduler
+
+    /// The in-context "let me know when friends reach out" card; it never shows before a friend exists.
+    @StateObject private var friendsCard = NotificationCardModel(kind: .friends)
+    @ObservedObject private var notificationStore = NotificationPrefsStore.shared
 
     @State private var friends: [FriendProgress] = []
     @State private var activityEvents: [FriendActivityEvent] = []
@@ -51,6 +56,15 @@ struct FriendsView: View {
 
                     BuddySection(session: session, friends: friends, onBuddyChange: { currentBuddyID = $0 })
                         .dsListRow()
+
+                    if !isLoading, errorMessage == nil, !friends.isEmpty {
+                        let cardDecision = friendsCard.decision(isPro: nil, store: notificationStore)
+                        if cardDecision != .hidden {
+                            NotificationAskCard(
+                                decision: cardDecision, model: friendsCard, session: session, scheduler: notificationScheduler)
+                                .dsListRow()
+                        }
+                    }
 
                     DSOverline(friendsCountTitle).dsListRow(bottom: AlphonsoDS.Space.s2)
                     if isLoading {
@@ -117,6 +131,7 @@ struct FriendsView: View {
         }
         .tint(ds.choice)
         .task { await loadAll() }
+        .task { await notificationStore.refreshAuthorization() }
         // The invite sheet closing (an accept) means the list may have a new friend.
         .onChange(of: pendingInvite.code) { old, new in
             if old != nil, new == nil { Task { await loadAll() } }

@@ -347,7 +347,9 @@ struct LessonPlayerView: View {
                 onPracticeInstead: {
                     heartsGateState = .reviewInstead
                     outOfHearts = nil
-                })
+                },
+                notificationScheduler: notificationScheduler,
+                entitlementStore: hectorAccess?.entitlementStore)
         }
         .sheet(isPresented: $showingReviewInstead, onDismiss: { dismiss() }) {
             ReviewQueueView(
@@ -1033,8 +1035,12 @@ struct LessonPlayerView: View {
             // iOS has one permission for local and remote notifications; RootView's registerIfAuthorized()
             // covers later launches, this covers the session of the grant.
             UIApplication.shared.registerForRemoteNotifications()
-            notificationScheduler.replan()
         }
+        // The card offered streak, practice and recap reminders: write those switches (the learner's wish, kept even
+        // if the system dialog was refused), then plan again either way.
+        await NotificationPrefsStore.shared.refreshAuthorization()
+        await NotificationPrefsStore.shared.update(NotificationCardPolicy.streakCardPatch, session: session)
+        notificationScheduler.replan()
     }
 
     private func declineReminders() {

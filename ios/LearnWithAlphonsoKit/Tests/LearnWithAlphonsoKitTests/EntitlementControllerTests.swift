@@ -333,6 +333,26 @@ final class EntitlementControllerTests: XCTestCase {
         XCTAssertEqual(seen.value.last?.isPro, true)
     }
 
+    // MARK: - Pro is "not known" until a read has answered
+
+    @MainActor
+    func testProIsUnknownUntilARead_thenKnown_andUnknownAgainWhenFailedClosed() async {
+        let mock = MockPurchases()
+        mock.logInResult = .success(free)
+        let controller = EntitlementController(provider: mock)
+        XCTAssertFalse(controller.state.isProKnown, "before any read, not-Pro means unknown")
+        await controller.login(userID: "user-a")
+        controller.startListening()
+        XCTAssertFalse(controller.state.isPro)
+        XCTAssertTrue(controller.state.isProKnown, "a successful read of a free account is a real answer")
+
+        // RevenueCat still holds user-a; asking as user-b fails and fails closed: unknown again, not "free".
+        mock.logInResult = .failure(MockPurchasesError())
+        await controller.login(userID: "user-b")
+        XCTAssertFalse(controller.state.isPro)
+        XCTAssertFalse(controller.state.isProKnown)
+    }
+
     // MARK: - Identity (login catch, fail closed)
 
     @MainActor
