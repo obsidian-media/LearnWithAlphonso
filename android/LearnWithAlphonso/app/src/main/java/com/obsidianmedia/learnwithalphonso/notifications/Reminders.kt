@@ -19,15 +19,21 @@ import androidx.work.WorkerParameters
 import com.obsidianmedia.learnwithalphonso.MainActivity
 import com.obsidianmedia.learnwithalphonso.R
 import com.obsidianmedia.learnwithalphonso.core.logic.NotificationCopy
+import com.obsidianmedia.learnwithalphonso.core.logic.NotificationKeyValue
 import com.obsidianmedia.learnwithalphonso.core.logic.NotificationPolicy
 import com.obsidianmedia.learnwithalphonso.core.logic.NotificationPracticeCache
 import com.obsidianmedia.learnwithalphonso.core.logic.NotificationPrefsStore
 import com.obsidianmedia.learnwithalphonso.core.logic.PushTap
+import com.obsidianmedia.learnwithalphonso.core.logic.RehearsalReminderCopy
+import com.obsidianmedia.learnwithalphonso.core.logic.RehearsalReminderFeed
+import com.obsidianmedia.learnwithalphonso.core.logic.RehearsalReminderHold
+import com.obsidianmedia.learnwithalphonso.core.logic.rehearsalId
 import com.obsidianmedia.learnwithalphonso.core.logic.dueReviewCount
 import com.obsidianmedia.learnwithalphonso.core.logic.localDateString
 import com.obsidianmedia.learnwithalphonso.core.logic.utcDateString
 import com.obsidianmedia.learnwithalphonso.core.net.LessonCompletionProgress
 import com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState
+import com.obsidianmedia.learnwithalphonso.core.rehearsal.RehearsalState
 import com.obsidianmedia.learnwithalphonso.core.net.ReviewItem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -41,12 +47,26 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /** One notification the plan wants on the phone, with its words already resolved. */
-data class ScheduledNotification(val id: String, val type: String, val fireAtMillis: Long, val title: String, val body: String)
+data class ScheduledNotification(
+    val id: String,
+    val type: String,
+    val fireAtMillis: Long,
+    val title: String,
+    val body: String,
+    /** The rehearsal a rehearsal reminder is about (an id, never a word of the learner's), so a tap opens THAT plan; null for every other kind. */
+    val rehearsalId: String? = null,
+)
 
 /** The scheduler's only job: make the pending `np-` notifications match a list exactly. */
 interface NotificationScheduler {
     /** Cancels every pending `np-` notification not in [items], and schedules the ones that are (the same id replaces). */
     suspend fun replace(items: List<ScheduledNotification>)
+
+    /** Like [replace], but the pending notifications named in [keep] are left alone as well (rehearsals not known: their reminders stay). */
+    suspend fun replace(items: List<ScheduledNotification>, keep: Set<String>) = replace(items)
+
+    /** The ids of the pending rehearsal reminders. */
+    suspend fun pendingRehearsalIds(): Set<String> = emptySet()
 
     /** Cancels everything of ours (sign-out, account deletion). */
     suspend fun cancelAll()
@@ -86,6 +106,14 @@ class ReminderHooks(
     private val language: () -> String = { NotificationCopy.language(Locale.getDefault().language) },
     private val now: () -> Long = System::currentTimeMillis,
     private val copy: () -> NotificationCopy? = { NotificationCopy.bundled },
+    /** The reviewed per-kind rehearsal reminder words; a rehearsal reminder is worded from this, not from [copy]. */
+    private val rehearsalCopy: () -> RehearsalReminderCopy? = { RehearsalReminderCopy.bundled },
+    /** Where the last moment the rehearsals were known is kept across launches (the hold is bounded, see [RehearsalReminderHold]). */
+    private val kv: NotificationKeyValue = object : NotificationKeyValue {
+        private val map = HashMap<String, String>()
+        override fun get(key: String) = map[key]
+        override fun put(key: String, value: String?) { if (value == null) map.remove(key) else map[key] = value }
+    },
 ) {
     private var running = false
     private var queued = false
@@ -98,6 +126,90 @@ class ReminderHooks(
 
     /** Progress handed over by a lesson that just finished: newer than the stored copy until the store catches up. */
     private var fresher: LessonCompletionProgress? = null
+
+    /**
+     * What the screens last told the planner about rehearsals, as one immutable snapshot (so a plan reads a consistent set).
+     * A null state is UNKNOWN, never "none": while it is null the rehearsal reminders already pending are left alone.
+     */
+    data class RehearsalInputs(
+        /** Whether Rehearsals are on: null until the app config has answered (a failed ask is null too). OFF is an answer. */
+        val featureOn: Boolean? = null,
+        /** The course [state] belongs to. */
+        val course: String? = null,
+        val state: RehearsalState? = null,
+        /** The course whose path (and so rest day) has loaded; [restDay] is that path's, null for no rest day. */
+        val pathCourse: String? = null,
+        val restDay: Int? = null,
+    ) {
+        /** Both the rehearsals and this course's path have loaded: the one condition for planning rehearsals. */
+        val known: Boolean get() = state != null && course != null && course == pathCourse
+    }
+
+    @Volatile private var rehearsalInputs = RehearsalInputs()
+
+    /** The app config answered: Rehearsals are on or off. Off is known-empty (the pending rehearsal reminders go); on with nothing loaded is still unknown. */
+    fun onRehearsalsFeature(on: Boolean) {
+        val before = rehearsalInputs
+        if (before.featureOn == on) return
+        rehearsalInputs = if (on) before.copy(featureOn = true) else RehearsalInputs(featureOn = false)
+        if (!on) markRehearsalsKnown(now())
+        replan()
+    }
+
+    /** The learner is on another course: what was known of the old one stops counting, and the reminders already pending stay until this course has loaded. */
+    fun onRehearsalCourse(course: String) {
+        val before = rehearsalInputs
+        if ((before.course != null && before.course != course) || (before.pathCourse != null && before.pathCourse != course)) {
+            rehearsalInputs = before.copy(course = null, state = null, pathCourse = null, restDay = null)
+        }
+    }
+
+    /**
+     * The current course's rehearsals loaded or changed (a create, a close, a moved date, a finished run, a delete): plan again
+     * from them. Only the course on screen is ever fed; a read that failed is NOT this call (it feeds nothing).
+     */
+    fun onRehearsalsLoaded(course: String, state: RehearsalState) {
+        val before = rehearsalInputs
+        val sameCourse = before.pathCourse == course
+        val next = before.copy(
+            featureOn = true, course = course, state = state,
+            // Another course's path says nothing about this one's rest day.
+            pathCourse = before.pathCourse.takeIf { sameCourse }, restDay = before.restDay.takeIf { sameCourse },
+        )
+        if (next == before) return
+        rehearsalInputs = next
+        replan()
+    }
+
+    /**
+     * This course's path loaded (or it has none): [restDay] is 0 (Sunday) to 6, or null for no rest day. Not called while the path
+     * is loading or failed, so a reminder never lands on a rest day because the path had not loaded.
+     */
+    fun onRehearsalPathLoaded(course: String, restDay: Int?) {
+        val before = rehearsalInputs
+        val sameCourse = before.course == course
+        val next = before.copy(
+            pathCourse = course, restDay = RehearsalReminderFeed.restDay(restDay),
+            // The rehearsals of another course are not this course's.
+            course = before.course.takeIf { sameCourse }, state = before.state.takeIf { sameCourse },
+        )
+        if (next == before) return
+        rehearsalInputs = next
+        replan()
+    }
+
+    private fun markRehearsalsKnown(nowMs: Long) = kv.put(REHEARSAL_KNOWN_KEY, nowMs.toString())
+
+    /** The last moment the rehearsals were known; now when none was ever recorded, so a first run holds from now. */
+    private fun rehearsalsLastKnown(nowMs: Long): Long {
+        kv.get(REHEARSAL_KNOWN_KEY)?.toLongOrNull()?.let { return it }
+        markRehearsalsKnown(nowMs)
+        return nowMs
+    }
+
+    companion object {
+        const val REHEARSAL_KNOWN_KEY = "np.rehearsalLastKnown.v1"
+    }
 
     /** Every launch (and resume): plan from the stored progress. */
     fun onLaunch() {
@@ -136,6 +248,8 @@ class ReminderHooks(
         lastReported = emptyList()
         reporting = null
         practice.clear()
+        rehearsalInputs = RehearsalInputs()
+        kv.put(REHEARSAL_KNOWN_KEY, null)
         // Under the same lock as a plan: a plan already inside the scheduler finishes first, then this cancels it.
         scope.launch { lock.withLock { scheduler.cancelAll() } }
     }
@@ -178,6 +292,15 @@ class ReminderHooks(
         val facts = practice.load()
         val nowMs = now()
         val tz = zone()
+        // The rehearsals as the planner reads them: only when they are KNOWN. Unknown plans nothing for rehearsals and leaves
+        // the pending reminders alone (below).
+        val inputs = rehearsalInputs
+        val hold = RehearsalReminderHold.decide(inputs.featureOn, inputs.known, rehearsalsLastKnown(nowMs), nowMs)
+        val loaded = inputs.state
+        val rehearsals = if (hold == RehearsalReminderHold.Decision.PLAN && loaded != null) {
+            markRehearsalsKnown(nowMs)
+            RehearsalReminderFeed.states(loaded, localDateString(nowMs, tz), tz)
+        } else emptyList()
         val state = NotificationPolicy.PlanState(
             lastActiveDay = known.lastActiveDate?.takeIf { it.isNotEmpty() },
             streak = known.streak,
@@ -188,26 +311,36 @@ class ReminderHooks(
             isPro = proState() != ProState.FREE,
             dueReviewCount = facts.dueReviewCount,
             weakCategory = facts.weakCategory,
-            rehearsals = emptyList(), // the rehearsal reminder is a later slice (N5)
-            restDay = null,
+            rehearsals = rehearsals,
+            restDay = if (hold == RehearsalReminderHold.Decision.PLAN) inputs.restDay else null,
         )
-        val planned = NotificationPolicy.plan(
-            NotificationPolicy.PlanInput(nowMs, tz.id, prefsStore.prefs.value, permission(), state),
-        )
+        val prefs = prefsStore.prefs.value
+        val osPermission = permission()
+        val planned = NotificationPolicy.plan(NotificationPolicy.PlanInput(nowMs, tz.id, prefs, osPermission, state))
+        // Unknown rehearsals (nothing loaded, or the read failed): the reminders already waiting for their day stay, and no
+        // other kind takes their day. Only while the switch is on and the system allows notifications.
+        val held = if (hold == RehearsalReminderHold.Decision.HOLD && prefs.rehearsal && osPermission == NotificationPolicy.Permission.GRANTED) {
+            scheduler.pendingRehearsalIds()
+        } else emptySet()
         val table = copy()
         if (table == null) {
             scheduler.replace(emptyList())
             return@withLock
         }
         val lang = language()
-        val items = planned.mapNotNull { p ->
-            val title = table.title(p, lang) ?: return@mapNotNull null
-            val body = table.body(p, lang) ?: return@mapNotNull null
-            ScheduledNotification(p.id, p.type.wire, p.fireAtMillis(tz), title, body)
+        val rehearsalWords = rehearsalCopy()
+        val items = planned.filter { it.id !in held }.mapNotNull { p ->
+            // A rehearsal reminder is worded from the reviewed per-kind table; everything else from the key table.
+            val words = rehearsalWords?.text(p, lang)
+                ?: table.title(p, lang)?.let { t -> table.body(p, lang)?.let { b -> t to b } }
+                ?: return@mapNotNull null
+            ScheduledNotification(p.id, p.type.wire, p.fireAtMillis(tz), words.first, words.second, p.rehearsalId)
         }
         if (mine != epoch) return@withLock
-        scheduler.replace(items)
-        reportPlan(planned.filter { p -> items.any { it.id == p.id } }, nowMs, tz, mine)
+        scheduler.replace(items, held)
+        // A held reminder still takes its day's slot, so the server's daily cap counts it.
+        val scheduledDays = planned.filter { p -> items.any { it.id == p.id } }.map { it.fireAt.substring(0, 10) } + held.map { it.removePrefix("np-study-") }
+        reportPlan(scheduledDays, nowMs, tz, mine)
     }
 
     /**
@@ -215,10 +348,10 @@ class ReminderHooks(
      * when the numbers changed, and never inside the plan loop (the network must not delay the next re-plan). The numbers
      * count as reported only once the server took them.
      */
-    private fun reportPlan(scheduled: List<NotificationPolicy.PlannedNotification>, nowMs: Long, tz: ZoneId, mine: Int) {
+    private fun reportPlan(scheduledDays: List<String>, nowMs: Long, tz: ZoneId, mine: Int) {
         val today = localDateString(nowMs, tz)
         val tomorrow = localDateString(nowMs + 86_400_000L, tz)
-        val days = listOf(today, tomorrow).map { day -> day to minOf(NotificationPolicy.DAILY_CAP, scheduled.count { it.fireAt.startsWith(day) }) }
+        val days = listOf(today, tomorrow).map { day -> day to minOf(NotificationPolicy.DAILY_CAP, scheduledDays.count { it == day }) }
         val stamp = days.map { "${it.first}:${it.second}" }
         if (stamp == lastReported || stamp == reporting) return
         reporting = stamp
@@ -233,6 +366,7 @@ class ReminderHooks(
 }
 
 object NotificationChannels {
+    const val REHEARSALS = "rehearsals"
     const val REMINDERS = "reminders"
     const val SOCIAL = "social"
     const val HEARTS = "hearts"
@@ -240,8 +374,8 @@ object NotificationChannels {
     const val SUPPORT = "support"
 
     /**
-     * The five channels. Ids that existed before (reminders, social) are kept so a learner's own mute survives; creating a
-     * channel again with a new name only updates its label. The rehearsal channel arrives with the rehearsal reminder.
+     * The six channels. Ids that existed before (reminders, social) are kept so a learner's own mute survives; creating a
+     * channel again with a new name only updates its label.
      */
     fun ensure(context: Context) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -258,6 +392,7 @@ object NotificationChannels {
         Spec(REMINDERS, "Study reminders", "Your streak and practice reminders"),
         Spec(HEARTS, "Hearts", "When a heart is back and you can play again"),
         Spec(RECAP, "Weekly recap", "Your week, once a week"),
+        Spec(REHEARSALS, "Rehearsal reminders", "A reminder about your nearest event, one a day at most"),
         Spec(SOCIAL, "Friends", "Gifts, duels, nudges and leaderboard updates"),
         Spec(SUPPORT, "Support replies", "Replies from support"),
     )
@@ -266,6 +401,7 @@ object NotificationChannels {
     fun forType(type: String): String = when (type) {
         NotificationPolicy.Type.HEARTS.wire -> HEARTS
         NotificationPolicy.Type.RECAP.wire -> RECAP
+        NotificationPolicy.Type.REHEARSAL.wire -> REHEARSALS
         else -> REMINDERS
     }
 
@@ -298,6 +434,9 @@ interface WorkPort {
     /** Every tag carried by a job of ours that has not run yet. */
     suspend fun pendingTags(): Set<String>
 
+    /** The ids of the pending jobs that are rehearsal reminders. */
+    suspend fun pendingRehearsalIds(): Set<String> = emptySet()
+
     fun enqueue(item: ScheduledNotification, delayMs: Long)
 
     fun cancelUnique(id: String)
@@ -316,13 +455,17 @@ class PortNotificationScheduler(
     private val markLegacyDone: () -> Unit,
     private val now: () -> Long = System::currentTimeMillis,
 ) : NotificationScheduler {
-    override suspend fun replace(items: List<ScheduledNotification>) {
-        val keep = items.map { it.id }.toSet()
+    override suspend fun replace(items: List<ScheduledNotification>) = replace(items, emptySet())
+
+    override suspend fun replace(items: List<ScheduledNotification>, keep: Set<String>) {
+        val wanted = items.map { it.id }.toSet() + keep
         for (tag in port.pendingTags()) {
-            if (tag.startsWith(NotificationPolicy.ID_PREFIX) && tag !in keep) port.cancelUnique(tag)
+            if (tag.startsWith(NotificationPolicy.ID_PREFIX) && tag !in wanted) port.cancelUnique(tag)
         }
         for (item in items) port.enqueue(item, (item.fireAtMillis - now()).coerceAtLeast(0L))
     }
+
+    override suspend fun pendingRehearsalIds(): Set<String> = port.pendingRehearsalIds()
 
     override suspend fun cancelAll() = port.cancelAllOurs()
 
@@ -334,6 +477,9 @@ class PortNotificationScheduler(
 
     companion object {
         const val TAG = "np"
+
+        /** Carried by the pending jobs that are rehearsal reminders, so they can be found while the rehearsals are unknown. */
+        const val TYPE_REHEARSAL_TAG = "type:rehearsal"
         const val LEGACY_CANCELLED_KEY = "np.legacyIdentifiersCancelled.v1"
     }
 }
@@ -348,11 +494,20 @@ class WorkManagerPort(private val context: Context) : WorkPort {
             .toSet()
     }
 
+    override suspend fun pendingRehearsalIds(): Set<String> = withContext(Dispatchers.IO) {
+        work.getWorkInfosByTag(PortNotificationScheduler.TYPE_REHEARSAL_TAG).get()
+            .filter { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.BLOCKED }
+            .flatMap { it.tags }
+            .filter { it.startsWith(NotificationPolicy.ID_PREFIX) }
+            .toSet()
+    }
+
     override fun enqueue(item: ScheduledNotification, delayMs: Long) {
         val request = OneTimeWorkRequestBuilder<ReminderWorker>()
             .setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
             .addTag(PortNotificationScheduler.TAG)
             .addTag(item.id)
+            .apply { if (item.type == NotificationPolicy.Type.REHEARSAL.wire) addTag(PortNotificationScheduler.TYPE_REHEARSAL_TAG) }
             .setInputData(
                 Data.Builder()
                     .putString(ReminderWorker.ID, item.id)
@@ -360,6 +515,7 @@ class WorkManagerPort(private val context: Context) : WorkPort {
                     .putString(ReminderWorker.TITLE, item.title)
                     .putString(ReminderWorker.BODY, item.body)
                     .putLong(ReminderWorker.FIRE_AT, item.fireAtMillis)
+                    .apply { item.rehearsalId?.let { putString(ReminderWorker.REHEARSAL_ID, it) } }
                     .build(),
             )
             .build()
@@ -412,6 +568,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         const val TITLE = "title"
         const val BODY = "body"
         const val FIRE_AT = "fireAt"
+        const val REHEARSAL_ID = "rehearsalId"
 
         /** A stable notification id per planned id (so a repeat replaces, not stacks). */
         fun notificationId(plannedId: String): Int = plannedId.hashCode() and 0x7fffffff

@@ -50,6 +50,8 @@ class NotificationCards(
     fun isInContext(card: NotificationCard): Boolean = when (card) {
         NotificationCard.HEARTS -> true
         NotificationCard.FRIENDS -> store(card)?.isInContext() == true
+        // The rehearsal card's moment belongs to the plan screen on show (a dated event ahead); nothing is remembered.
+        NotificationCard.REHEARSAL -> false
     }
 
     /** The learner's first friend action (an accepted invite, a nudge or a gift) makes the friends card due. */

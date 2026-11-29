@@ -235,7 +235,16 @@ fun LearnScreen(
     // A failed re-read keeps the card that was showing; only the server's "off" (or another course) takes it away.
     var rehearsalState by remember(state.course) { mutableStateOf<com.obsidianmedia.learnwithalphonso.core.rehearsal.RehearsalState?>(null) }
     LaunchedEffect(state.course, rehearsalAttempt) {
-        rehearsalState = com.obsidianmedia.learnwithalphonso.core.rehearsal.RehearsalEntryLoader.merge(rehearsalState, rehearsalLoader.load(state.course.code))
+        // Another course is not "no rehearsals": what the reminder planner knew of the old one stops counting, and its pending reminders stay until this course loads.
+        container.reminders.onRehearsalCourse(state.course.code)
+        val loaded = rehearsalLoader.load(state.course.code)
+        // Off is an answer (the pending rehearsal reminders go); a failed read tells the planner nothing.
+        when (loaded) {
+            is com.obsidianmedia.learnwithalphonso.core.rehearsal.EntryLoad.Loaded -> container.reminders.onRehearsalsLoaded(state.course.code, loaded.state)
+            com.obsidianmedia.learnwithalphonso.core.rehearsal.EntryLoad.Off -> container.reminders.onRehearsalsFeature(false)
+            com.obsidianmedia.learnwithalphonso.core.rehearsal.EntryLoad.Failed -> Unit
+        }
+        rehearsalState = com.obsidianmedia.learnwithalphonso.core.rehearsal.RehearsalEntryLoader.merge(rehearsalState, loaded)
     }
     val entitlement by container.entitlements.state.collectAsState()
     val pro = com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState.of(entitlement.known, entitlement.isPro)

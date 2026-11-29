@@ -324,6 +324,8 @@ class AppContainer(context: Context) {
             }
         },
         scope = appScope,
+        // Where the last moment the rehearsals were known is kept (the unknown-rehearsals hold is bounded to 24 h).
+        kv = notificationKeyValue,
     )
 
     /** Pro becoming known (or changing) moves the hearts notification: plan again. */

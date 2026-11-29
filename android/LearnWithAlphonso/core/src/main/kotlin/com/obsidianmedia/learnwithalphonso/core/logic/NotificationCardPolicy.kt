@@ -6,7 +6,13 @@ import com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState
  * The in-context cards that ask a learner to turn a kind of notification on (mirrors iOS NotificationCardPolicy). The
  * lesson-complete streak card has its own, older policy ([ReminderPromptPolicy]) and only shares the accept flow.
  */
-enum class NotificationCard(val wire: String) { HEARTS("hearts"), FRIENDS("friends") }
+enum class NotificationCard(val wire: String) {
+    HEARTS("hearts"),
+    FRIENDS("friends"),
+
+    /** On a rehearsal's plan screen, once the rehearsal has an event date still ahead ([RehearsalReminderCard.isDue]). */
+    REHEARSAL("rehearsal"),
+}
 
 /** What a card should do right now. */
 enum class NotificationCardDecision {
@@ -29,6 +35,14 @@ object NotificationCardCopy {
     const val FRIENDS_BODY = "Want to know when a friend sends you something or cheers you on?"
     const val FRIENDS_ACCEPT = "Let me know when friends reach out"
 
+    const val REHEARSAL_TITLE = "A reminder before your event"
+    const val REHEARSAL_BODY = "Want a reminder about your event? One a day at most, until it is over. Your tutor is an AI."
+    const val REHEARSAL_ACCEPT = "Remind me"
+
+    /** The rehearsal card's words with the event's short noun in them ("your interview"): one of the seven fixed kind words, never the learner's own text. */
+    fun rehearsalBody(event: String?): String =
+        if (event.isNullOrEmpty()) REHEARSAL_BODY else "Want a reminder about your $event? One a day at most, until it is over. Your tutor is an AI."
+
     const val DECLINE = "Not now"
     const val DENIED_BODY = "Notifications are off for this app. You can turn them on in Settings."
     const val OPEN_SETTINGS = "Open Settings"
@@ -36,18 +50,21 @@ object NotificationCardCopy {
     fun title(card: NotificationCard) = when (card) {
         NotificationCard.HEARTS -> HEARTS_TITLE
         NotificationCard.FRIENDS -> FRIENDS_TITLE
+        NotificationCard.REHEARSAL -> REHEARSAL_TITLE
     }
 
     fun body(card: NotificationCard, decision: NotificationCardDecision) =
         if (decision == NotificationCardDecision.OPEN_SETTINGS) DENIED_BODY else when (card) {
             NotificationCard.HEARTS -> HEARTS_BODY
             NotificationCard.FRIENDS -> FRIENDS_BODY
+            NotificationCard.REHEARSAL -> REHEARSAL_BODY
         }
 
     fun accept(card: NotificationCard, decision: NotificationCardDecision) =
         if (decision == NotificationCardDecision.OPEN_SETTINGS) OPEN_SETTINGS else when (card) {
             NotificationCard.HEARTS -> HEARTS_ACCEPT
             NotificationCard.FRIENDS -> FRIENDS_ACCEPT
+            NotificationCard.REHEARSAL -> REHEARSAL_ACCEPT
         }
 }
 
@@ -67,7 +84,8 @@ object NotificationCardPolicy {
      *   unlimited hearts, so they never see the hearts card.
      * @param state this card's own "Not now" history (per account).
      * @param inContext the moment the card belongs to has happened (hearts: always, the card lives in the out-of-hearts
-     *   screen; friends: after the learner's first friend action).
+     *   screen; friends: after the learner's first friend action; rehearsal: the plan on screen has a dated event still ahead, see
+     *   [RehearsalReminderCard.isDue]).
      *
      * A switch that is already on hides the card only while the permission is granted: with the permission still
      * undetermined the card is the way to ask for it (a default-on learner has never been asked), and with it denied the
@@ -89,6 +107,7 @@ object NotificationCardPolicy {
                 prefs.hearts
             }
             NotificationCard.FRIENDS -> prefs.friends
+            NotificationCard.REHEARSAL -> prefs.rehearsal
         }
         if (switchIsOn && permission == ReminderPermission.GRANTED) return NotificationCardDecision.HIDDEN
         if (state.dismissals >= MAX_DISMISSALS) return NotificationCardDecision.HIDDEN
@@ -101,6 +120,7 @@ object NotificationCardPolicy {
     fun patch(card: NotificationCard): NotificationPrefsPatch = when (card) {
         NotificationCard.HEARTS -> NotificationPrefsPatch(hearts = true)
         NotificationCard.FRIENDS -> NotificationPrefsPatch(friends = true)
+        NotificationCard.REHEARSAL -> NotificationPrefsPatch(rehearsal = true)
     }
 
     /** What the lesson-complete streak card turns on when accepted: the three kinds it offers. */

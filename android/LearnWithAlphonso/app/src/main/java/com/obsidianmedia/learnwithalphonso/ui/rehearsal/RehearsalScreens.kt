@@ -145,6 +145,8 @@ fun RehearsalScreen(
         val loaded = ui.state ?: return@LaunchedEffect
         // Every active rehearsal keeps its own phrases on the phone; closed or deleted ones lose theirs.
         phraseStore.replaceAll(course.code, Phrasebook.snapshots(loaded))
+        // Every create, close, moved date, finished run and delete re-reads the state: the reminder is planned again from it.
+        container.reminders.onRehearsalsLoaded(course.code, loaded)
     }
     // Pro as the store knows it. Unknown (the store has not answered yet) never blocks, labels or hides anything.
     val entitlement by container.entitlements.state.collectAsState()
@@ -217,6 +219,14 @@ fun RehearsalScreen(
                     onOpenPhrases = { screen = "phrases" }, refocusPhrases = returnedFromPhrases, onRefocused = { returnedFromPhrases = false },
                     onOpenList = { backToList = true; showList() },
                     onDeleted = { selectedId = ""; if (c.ui.value.state?.actives.orEmpty().isNotEmpty()) { backToList = true; screen = "list" } },
+                    reminderCard = {
+                        val rehearsal = state.active!!
+                        com.obsidianmedia.learnwithalphonso.ui.notifications.NotificationAskSlot(
+                            container, com.obsidianmedia.learnwithalphonso.core.logic.NotificationCard.REHEARSAL,
+                            inContextNow = com.obsidianmedia.learnwithalphonso.core.logic.RehearsalReminderCard.isDue(rehearsal.eventDate, LocalDate.now().toString()),
+                            event = rehearsal.kind.short,
+                        )
+                    }
                 )
                 // The free rehearsal is used and the learner is not Pro: the Pro sheet is the screen, the picker stays hidden.
                 !adding && entryOpensPaywall(state, pro) -> DsBackBar("Learn", onBack)
@@ -344,6 +354,8 @@ fun RehearsalPlan(
     onOpenList: () -> Unit = {},
     /** The rehearsal was deleted from this plan. */
     onDeleted: () -> Unit = {},
+    /** "Remind me" about the event, offered here in context and nowhere else (never the list, never launch). */
+    reminderCard: @Composable () -> Unit = {},
 ) {
     val r = state.active ?: return
     val phraseCount = Phrasebook.entries(r.brief).size
@@ -366,6 +378,8 @@ fun RehearsalPlan(
                 Text(RehearsalCopy.whenLine(r.eventDate, LocalDate.now()), style = FootnoteType, color = ds.onHeroSoft)
                 Text(RehearsalCopy.withLine(r), style = FootnoteType, color = ds.onHeroSoft)
             }
+            // Unknown permission or switch hides the card; granted-and-on hides it too; denied offers the system settings.
+            reminderCard()
             Stage.entries.forEach { stage ->
                 val done = state.isDone(stage)
                 Row(

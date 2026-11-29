@@ -49,8 +49,7 @@ import java.time.format.FormatStyle
  * Settings > Notifications: one switch per kind of reminder, the time of the daily study reminder, and the quiet hours
  * (a fixed rule, shown). The switches are the learner's wish; the operating system's permission is the gate, so with it
  * off every row is disabled and a button opens the system settings. This screen never asks for permission: that only
- * happens from an in-app card the learner accepted. Same rows and wording as the iPhone and the web, minus the
- * rehearsal row (it arrives with the rehearsal reminder).
+ * happens from an in-app card the learner accepted. Same rows and wording as the iPhone and the web.
  */
 @Composable
 internal fun NotificationsSection(container: AppContainer) {
@@ -97,6 +96,7 @@ internal fun NotificationsSection(container: AppContainer) {
 
         SwitchRow(Copy.STREAK, Copy.STREAK_NOTE, prefs.streak, !denied) { change(NotificationPrefsPatch(streak = it)) }
         SwitchRow(Copy.PRACTICE, Copy.PRACTICE_NOTE, prefs.practice, !denied) { change(NotificationPrefsPatch(practice = it)) }
+        SwitchRow(Copy.REHEARSAL, Copy.REHEARSAL_NOTE, prefs.rehearsal, !denied) { change(NotificationPrefsPatch(rehearsal = it)) }
         SwitchRow(Copy.HEARTS, Copy.HEARTS_NOTE, prefs.hearts, !denied) { change(NotificationPrefsPatch(hearts = it)) }
         SwitchRow(Copy.RECAP, Copy.RECAP_NOTE, prefs.recap, !denied) { change(NotificationPrefsPatch(recap = it)) }
         SwitchRow(Copy.FRIENDS, Copy.FRIENDS_NOTE, prefs.friends, !denied) { change(NotificationPrefsPatch(friends = it)) }
