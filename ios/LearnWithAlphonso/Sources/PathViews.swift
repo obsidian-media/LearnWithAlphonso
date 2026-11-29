@@ -21,7 +21,7 @@ final class PathModel {
     var actionError: String?
 
     private let session: Session
-    private let courseCode: String
+    let courseCode: String
     /// Bumped by every request; an older answer (or one for a course the learner left) is dropped.
     private var generation = 0
 

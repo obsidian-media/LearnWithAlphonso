@@ -4,6 +4,8 @@ import Foundation
 /// own, older policy: `ReminderPromptPolicy`.)
 public enum NotificationCardKind: String, CaseIterable, Sendable {
     case hearts, friends
+    /// On a rehearsal's plan screen, once the rehearsal has an event date still ahead.
+    case rehearsal
 }
 
 /// What a card should do right now.
@@ -26,6 +28,17 @@ public enum NotificationCardCopy {
     public static let friendsBody = "Want to know when a friend sends you something or cheers you on?"
     public static let friendsAccept = "Let me know when friends reach out"
 
+    public static let rehearsalTitle = "A reminder before your event"
+    public static let rehearsalBody = "Want a reminder about your event? One a day at most, until it is over. Your tutor is an AI."
+    public static let rehearsalAccept = "Remind me"
+
+    /// The rehearsal card's words with the event's short noun in them ("your interview"). The noun is one of the seven
+    /// fixed kind words, never the learner's own text.
+    public static func rehearsalBody(event: String?) -> String {
+        guard let event, !event.isEmpty else { return rehearsalBody }
+        return "Want a reminder about your \(event)? One a day at most, until it is over. Your tutor is an AI."
+    }
+
     public static let decline = "Not now"
     public static let deniedBody = "Notifications are off for this app. You can turn them on in Settings."
     public static let openSettings = "Open Settings"
@@ -34,6 +47,7 @@ public enum NotificationCardCopy {
         switch kind {
         case .hearts: return heartsTitle
         case .friends: return friendsTitle
+        case .rehearsal: return rehearsalTitle
         }
     }
 
@@ -41,6 +55,7 @@ public enum NotificationCardCopy {
         switch kind {
         case .hearts: return heartsBody
         case .friends: return friendsBody
+        case .rehearsal: return rehearsalBody
         }
     }
 
@@ -48,6 +63,7 @@ public enum NotificationCardCopy {
         switch kind {
         case .hearts: return heartsAccept
         case .friends: return friendsAccept
+        case .rehearsal: return rehearsalAccept
         }
     }
 }
@@ -65,7 +81,8 @@ public enum NotificationCardPolicy {
     ///     hearts card.
     ///   - state: this card's own "Not now" history.
     ///   - inContext: the moment the card belongs to has happened (hearts: always, the card lives in the out-of-hearts
-    ///     sheet; friends: after the learner's first friend action).
+    ///     sheet; friends: after the learner's first friend action; rehearsal: the plan on screen has a dated event
+    ///     still ahead, see `RehearsalReminderCard.isDue`).
     ///
     /// A switch that is already on hides the card only while the system permission is granted: with the permission
     /// still undetermined the card is the way to ask for it (a default-on learner has never been asked), and with it
@@ -82,6 +99,8 @@ public enum NotificationCardPolicy {
             switchIsOn = prefs.hearts
         case .friends:
             switchIsOn = prefs.friends
+        case .rehearsal:
+            switchIsOn = prefs.rehearsal
         }
         if switchIsOn && permission == .granted { return .hidden }
         guard state.dismissals < maxDismissals else { return .hidden }
@@ -102,6 +121,7 @@ public enum NotificationCardPolicy {
         switch kind {
         case .hearts: return NotificationPrefsPatch(hearts: true)
         case .friends: return NotificationPrefsPatch(friends: true)
+        case .rehearsal: return NotificationPrefsPatch(rehearsal: true)
         }
     }
 
