@@ -184,7 +184,7 @@ struct RootView: View {
                     // After the covers: an invite waits until none is on screen, then appears over the tabs.
                     .friendInviteSheet(pending: pendingInvite, session: session, isReady: onboardingChecked && firstRunCover == nil && onboarding == nil)
                     .supportPushSheet(tap: supportPushTap, session: session, isReady: onboardingChecked && firstRunCover == nil && onboarding == nil)
-                    .pushTapRoutes(router: pushTapRouter, session: session, isReady: onboardingChecked && firstRunCover == nil && onboarding == nil, selectedTab: $selectedTab)
+                    .pushTapRoutes(router: pushTapRouter, session: session, notificationScheduler: notificationScheduler, isReady: onboardingChecked && firstRunCover == nil && onboarding == nil, selectedTab: $selectedTab)
                     .task {
                         // The player builds a client per call rather than
                         // holding one, because PodcastClient cannot refresh the
@@ -548,7 +548,7 @@ struct RootView: View {
     /// scheduler itself.
     private func planNotifications() async {
         notificationScheduler.progressProvider = { [syncQueueStore] in syncQueueStore.lastKnownProgress() }
-        notificationScheduler.isProProvider = { [entitlementStore] in entitlementStore.isPro }
+        notificationScheduler.isProProvider = { [entitlementStore] in entitlementStore.isProIfKnown }
         notificationScheduler.planReporter = { [session] days in
             guard !FirstRunDevice.isBlocked, session.userID != nil, let token = await session.freshAccessToken() else { return false }
             // The server checks each day against the zone it has stored for the learner, so send the zone first.

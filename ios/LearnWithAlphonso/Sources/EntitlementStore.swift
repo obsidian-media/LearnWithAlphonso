@@ -11,6 +11,8 @@ final class EntitlementStore: EntitlementResetting {
     private(set) var state = EntitlementState()
 
     var isPro: Bool { state.isPro }
+    /// Pro, or nil while the entitlement has not been read yet (never "free" for a read that has not answered).
+    var isProIfKnown: Bool? { state.isProKnown ? state.isPro : nil }
     /// Where a website subscriber manages Pro; nil for App Store subscribers (they use Apple's sheet).
     var webManagementURL: URL? { state.webManagementURL }
     var presentation: PaywallPresentation { state.presentation }
