@@ -50,13 +50,15 @@ final class PushTapRouteTests: XCTestCase {
             switch destination {
             case "help": XCTAssertEqual(route, .help, name)
             case "today": XCTAssertEqual(route, .today, name)
+            case "practice": XCTAssertEqual(route, .practice, name)
+            case "learn": XCTAssertEqual(route, .learn, name)
             case "leaderboard": XCTAssertEqual(route, .leaderboard, name)
             case "friends": XCTAssertEqual(route, .friends, name)
             default:
                 if let d = destination, d.hasPrefix("duel:") {
                     XCTAssertEqual(route, .duels(id: String(d.dropFirst(5))), name)
                 } else {
-                    // null, or practice / learn / rehearsals: not routed from a push yet
+                    // null, or rehearsal(s): not routed from a push yet
                     XCTAssertNil(route, name)
                 }
             }
@@ -76,6 +78,16 @@ final class PushTapRouteTests: XCTestCase {
         XCTAssertEqual(pushTapRoute(userInfo: ["type": "friends", "kind": "duel", "id": "d9"]), .duels(id: "d9"))
         XCTAssertEqual(pushTapRoute(userInfo: ["type": "friends", "kind": "nudge"]), .today)
         XCTAssertEqual(pushTapRoute(userInfo: ["type": "friends", "kind": "overtake"]), .leaderboard)
+    }
+
+    func testPracticeAndHeartsOpenTheirTabs() {
+        XCTAssertEqual(pushTapRoute(userInfo: ["type": "practice"]), .practice)
+        XCTAssertEqual(pushTapRoute(userInfo: ["type": "hearts"]), .learn)
+    }
+
+    func testRehearsalIsNotRoutedYet() {
+        XCTAssertNil(pushTapRoute(userInfo: ["type": "rehearsal", "id": "r1"]))
+        XCTAssertNil(pushTapRoute(userInfo: ["type": "rehearsal"]))
     }
 
     func testANumericDuelIdIsRead() {

@@ -14,7 +14,23 @@ final class PushTapRouter {
     static let shared = PushTapRouter()
 
     /// The screen a tap asked for, from the tap until it is shown, closed, or the learner signs out.
-    var pending: PushTapRoute?
+    var pending: PushTapRoute? {
+        didSet { pendingSince = pending == nil ? nil : Date() }
+    }
+    private(set) var pendingSince: Date?
+
+    /// A tap nobody could show (another sheet was up the whole time) must not surprise the learner much later.
+    static let lifetime: TimeInterval = 60
+
+    var pendingIfFresh: PushTapRoute? {
+        guard let pending, let since = pendingSince, Date().timeIntervalSince(since) < Self.lifetime else { return nil }
+        return pending
+    }
+
+    /// Drops a stale tap. Called when the app comes back to the foreground.
+    func expireStale() {
+        if pending != nil, pendingIfFresh == nil { pending = nil }
+    }
 }
 
 private struct PushTapRoutes: ViewModifier {
@@ -22,35 +38,46 @@ private struct PushTapRoutes: ViewModifier {
     let session: Session
     let isReady: Bool
     @Binding var selectedTab: RootTab
+    @Environment(\.scenePhase) private var scenePhase
+    /// The route whose sheet is on screen. A dismissal clears `pending` only if it still holds this route, so a newer tap
+    /// that arrived while the sheet was closing is never wiped.
+    @State private var shown: PushTapRoute?
 
     func body(content: Content) -> some View {
         content
             .sheet(item: Binding<PushTapRoute?>(
-                get: { isReady ? Self.sheetRoute(router.pending) : nil },
-                set: { if $0 == nil, Self.sheetRoute(router.pending) != nil { router.pending = nil } }
+                get: { isReady ? Self.sheetRoute(router.pendingIfFresh) : nil },
+                set: { newValue in
+                    guard newValue == nil else { return }
+                    if router.pending == shown { router.pending = nil }
+                    shown = nil
+                }
             )) { route in
-                sheetContent(route)
+                sheetContent(route).onAppear { shown = route }
             }
             .onAppear { settleToday() }
             .onChange(of: router.pending) { _, _ in settleToday() }
             .onChange(of: isReady) { _, _ in settleToday() }
-            // Signing out drops a tap that was never shown: it was for the previous account.
-            .onChange(of: session.userID) { old, new in
-                if old != nil, new == nil { router.pending = nil }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { router.expireStale() }
             }
     }
 
-    /// The routes that open as a sheet. Today is a tab switch, help has its own sheet.
+    /// The routes that open as a sheet. Today, practice and learn are tab switches, help has its own sheet.
     private static func sheetRoute(_ route: PushTapRoute?) -> PushTapRoute? {
         switch route {
         case .leaderboard, .friends, .duels: return route
-        case .help, .today, .none: return nil
+        case .help, .today, .practice, .learn, .none: return nil
         }
     }
 
     private func settleToday() {
-        guard isReady, router.pending == .today else { return }
-        selectedTab = .learn
+        guard isReady, let route = router.pendingIfFresh else { return }
+        switch route {
+        case .today, .learn: selectedTab = .learn
+        case .practice: selectedTab = .practice
+        case .help, .leaderboard, .friends, .duels: return
+        }
         router.pending = nil
     }
 
@@ -71,7 +98,7 @@ private struct PushTapRoutes: ViewModifier {
                         }
                     }
             }
-        case .help, .today:
+        case .help, .today, .practice, .learn:
             EmptyView()
         }
     }
