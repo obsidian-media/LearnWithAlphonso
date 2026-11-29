@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { MIC_MESSAGES } from "@/lib/mic-errors";
 import { __resetVoicePlaybackForTests } from "@/lib/voice-playback";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearOpenerSpeechCache } from "@/lib/opener-speech-cache";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -10,7 +10,9 @@ import {
   installFakeAudioContext,
   room,
   QUIET,
+  SAMPLE_MS,
   SPEECH,
+  restoreSampleClock,
 } from "@/lib/__testutils__/fake-audio-context";
 
 const navigate = vi.hoisted(() => vi.fn());
@@ -82,10 +84,13 @@ class FakeMediaRecorder {
   }
   stop() {
     this.state = "inactive";
+    stoppedAtRead.push(room.reads);
     this.onstop?.();
   }
 }
 
+/** The level-sample count (`room.reads`) at each recorder stop. */
+const stoppedAtRead: number[] = [];
 let lastRecorder: FakeMediaRecorder | null = null;
 const RecorderSpy = vi.fn(function (this: unknown, ...args: [MediaStream, { mimeType?: string }?]) {
   const rec = new FakeMediaRecorder(...args);
@@ -909,6 +914,7 @@ describe("Hands-free on a Practice call", () => {
     localStorage.removeItem("handsFree.safetyNoteSeen.v2");
     installFakeAudioContext();
   });
+  afterEach(restoreSampleClock);
 
   async function renderCall() {
     const Page = Route.options.component!;
@@ -1011,21 +1017,31 @@ describe("Hands-free on a Practice call", () => {
   });
 
   it("Practice waits 2.5 s of quiet after the last word before it sends the turn", async () => {
+    // Timed by level samples, not by the wall clock: see installFakeAudioContext.
+    installFakeAudioContext({ sampleClock: true });
+    stoppedAtRead.length = 0;
     const user = userEvent.setup();
     await renderCall();
     await turnOn(user);
     await openerEnds();
     await waitFor(() => expect(lastRecorder?.state).toBe("recording"));
-    await wait(500);
+    // Quiet through the 0.3 s calibration, then speech until the call hears it.
+    const calibrated = room.reads + 5;
+    await waitFor(() => expect(room.reads).toBeGreaterThanOrEqual(calibrated), { timeout: 10_000 });
     room.rms = SPEECH;
-    await wait(700);
-    expect(screen.getByTestId("hands-free-status")).toHaveTextContent("Hearing you...");
+    await waitFor(
+      () => expect(screen.getByTestId("hands-free-status")).toHaveTextContent("Hearing you..."),
+      { timeout: 10_000 },
+    );
     room.rms = QUIET;
-    // Hector's 1.2 s would have ended it by now; Practice is still listening.
-    await wait(1700);
-    expect(lastRecorder?.state).toBe("recording");
-    await waitFor(() => expect(lastRecorder?.state).toBe("inactive"), { timeout: 2500 });
-  }, 15_000);
+    await waitFor(() => expect(lastRecorder?.state).toBe("inactive"), { timeout: 15_000 });
+    // 2.5 s after the last loud sample: 25 samples, or 26 when the sum of the 0.1 s steps lands a hair short.
+    // Hector's 1.2 s would have ended it in 12.
+    const quiet = (stoppedAtRead[0]! - room.lastLoudRead) * SAMPLE_MS;
+    expect(quiet).toBeGreaterThanOrEqual(2500);
+    expect(quiet).toBeLessThanOrEqual(2600);
+    expect(stoppedAtRead).toHaveLength(1);
+  }, 30_000);
 
   it("nobody speaking for 8 s pauses with a plain line, and Resume opens a new turn", async () => {
     const user = userEvent.setup();
