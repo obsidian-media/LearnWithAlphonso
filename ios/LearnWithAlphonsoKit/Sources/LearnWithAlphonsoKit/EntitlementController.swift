@@ -60,6 +60,9 @@ public struct EntitlementState: Sendable, Equatable {
     }
 
     public var isPro = false
+    /// False until a read of this account's entitlement has succeeded. `isPro == false` while this is false means
+    /// "not known yet", not "free": a screen that must never treat a Pro learner as free (the hearts card) waits.
+    public var isProKnown = false
     /// The web billing portal for a website subscription; nil otherwise (see `EntitlementSnapshot`).
     public var webManagementURL: URL?
     /// True when the active Pro is a gift (promotional entitlement); see `EntitlementSnapshot.isGift`.
@@ -140,12 +143,14 @@ public final class EntitlementController: EntitlementResetting {
         state.isPro = snapshot.isProActive
         state.webManagementURL = snapshot.webManagementURL
         state.isGift = snapshot.isGift
+        state.isProKnown = true
         if snapshot.isProActive { state.notice = nil }
     }
 
     public func refresh() async {
         guard let provider else {
             state.isPro = false
+            state.isProKnown = false
             state.webManagementURL = nil
             state.isGift = false
             return
@@ -157,6 +162,7 @@ public final class EntitlementController: EntitlementResetting {
             state.isPro = snapshot.isProActive
             state.webManagementURL = snapshot.webManagementURL
             state.isGift = snapshot.isGift
+            state.isProKnown = true
         } catch {
             guard started == generation else { return }
             // A failed read is not an answer. Offline, or during a RevenueCat outage, a paying learner kept losing
@@ -164,6 +170,7 @@ public final class EntitlementController: EntitlementResetting {
             // account it was read for; any other identity (or none) fails closed. Sign-out clears it in reset().
             if let expected = expectedUserID, provider.currentAppUserID() == expected { return }
             state.isPro = false
+            state.isProKnown = false
             state.webManagementURL = nil
             state.isGift = false
         }
@@ -186,12 +193,14 @@ public final class EntitlementController: EntitlementResetting {
             state.isPro = snapshot.isProActive
             state.webManagementURL = snapshot.webManagementURL
             state.isGift = snapshot.isGift
+            state.isProKnown = true
         } catch {
             guard started == generation else { return }
             if provider.currentAppUserID() == userID {
                 await refresh()
             } else {
                 state.isPro = false
+                state.isProKnown = false
                 state.webManagementURL = nil
                 state.isGift = false
             }
@@ -256,6 +265,7 @@ public final class EntitlementController: EntitlementResetting {
                 state.isPro = snapshot.isProActive
                 state.webManagementURL = snapshot.webManagementURL
                 state.isGift = snapshot.isGift
+                state.isProKnown = true
                 if !snapshot.isProActive { state.notice = .error(PaywallCopy.purchasedNotActive) }
             case .cancelled:
                 break
@@ -280,6 +290,7 @@ public final class EntitlementController: EntitlementResetting {
             state.isPro = snapshot.isProActive
             state.webManagementURL = snapshot.webManagementURL
             state.isGift = snapshot.isGift
+            state.isProKnown = true
             if !snapshot.isProActive { state.notice = .info(PaywallCopy.restoreEmpty) }
         } catch {
             guard started == generation else { return }

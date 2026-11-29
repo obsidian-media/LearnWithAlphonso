@@ -36,6 +36,7 @@ final class PushTapRouter {
 private struct PushTapRoutes: ViewModifier {
     let router: PushTapRouter
     let session: Session
+    let notificationScheduler: NotificationScheduler
     let isReady: Bool
     @Binding var selectedTab: RootTab
     @Environment(\.scenePhase) private var scenePhase
@@ -87,7 +88,7 @@ private struct PushTapRoutes: ViewModifier {
         case .leaderboard:
             LeaderboardView(session: session)
         case .friends:
-            FriendsView(session: session)
+            FriendsView(session: session, notificationScheduler: notificationScheduler)
         case .duels:
             // The duel list is the learner's own duels; one that no longer exists is simply not in it.
             NavigationStack {
@@ -106,7 +107,7 @@ private struct PushTapRoutes: ViewModifier {
 
 extension View {
     /// Opens the screen a tapped server push asked for while `isReady` (signed in, no cover on screen).
-    func pushTapRoutes(router: PushTapRouter, session: Session, isReady: Bool, selectedTab: Binding<RootTab>) -> some View {
-        modifier(PushTapRoutes(router: router, session: session, isReady: isReady, selectedTab: selectedTab))
+    func pushTapRoutes(router: PushTapRouter, session: Session, notificationScheduler: NotificationScheduler, isReady: Bool, selectedTab: Binding<RootTab>) -> some View {
+        modifier(PushTapRoutes(router: router, session: session, notificationScheduler: notificationScheduler, isReady: isReady, selectedTab: selectedTab))
     }
 }
