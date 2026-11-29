@@ -31,3 +31,72 @@ final class NotificationTapTests: XCTestCase {
         XCTAssertNil(notificationTapDestination(userInfo: userInfo))
     }
 }
+
+final class PushTapRouteTests: XCTestCase {
+    private func fixtureCases() throws -> [[String: Any]] {
+        let url = try XCTUnwrap(Bundle.module.url(forResource: "notification-tap-cases", withExtension: "json", subdirectory: "Fixtures"))
+        let doc = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        return try XCTUnwrap(doc["cases"] as? [[String: Any]])
+    }
+
+    /// Every "new build" fixture case: the route is the reference's destination, or nil where the app does not route it.
+    func testEveryNewBuildFixtureCaseRoutesAsTheReferenceSays() throws {
+        var checked = 0
+        for c in try fixtureCases() where c["build"] as? String == "new" {
+            let name = c["name"] as? String ?? ""
+            let data = c["data"] as? [String: Any] ?? [:]
+            let route = pushTapRoute(userInfo: data)
+            let destination = c["destination"] as? String
+            switch destination {
+            case "help": XCTAssertEqual(route, .help, name)
+            case "today": XCTAssertEqual(route, .today, name)
+            case "leaderboard": XCTAssertEqual(route, .leaderboard, name)
+            case "friends": XCTAssertEqual(route, .friends, name)
+            default:
+                if let d = destination, d.hasPrefix("duel:") {
+                    XCTAssertEqual(route, .duels(id: String(d.dropFirst(5))), name)
+                } else {
+                    // null, or practice / learn / rehearsals: not routed from a push yet
+                    XCTAssertNil(route, name)
+                }
+            }
+            checked += 1
+        }
+        XCTAssertGreaterThanOrEqual(checked, 15)
+    }
+
+    func testTheShippedWordsStillRoute() {
+        XCTAssertEqual(pushTapRoute(userInfo: ["type": "nudge"]), .today)
+        XCTAssertEqual(pushTapRoute(userInfo: ["type": "overtake"]), .leaderboard)
+        XCTAssertEqual(pushTapRoute(userInfo: ["type": "support"]), .help)
+    }
+
+    func testAGiftDuelNudgeAndOvertakePush() {
+        XCTAssertEqual(pushTapRoute(userInfo: ["aps": ["alert": "x"], "type": "friends", "kind": "gift"]), .friends)
+        XCTAssertEqual(pushTapRoute(userInfo: ["type": "friends", "kind": "duel", "id": "d9"]), .duels(id: "d9"))
+        XCTAssertEqual(pushTapRoute(userInfo: ["type": "friends", "kind": "nudge"]), .today)
+        XCTAssertEqual(pushTapRoute(userInfo: ["type": "friends", "kind": "overtake"]), .leaderboard)
+    }
+
+    func testANumericDuelIdIsRead() {
+        XCTAssertEqual(pushTapRoute(userInfo: ["type": "friends", "kind": "duel", "id": 42]), .duels(id: "42"))
+    }
+
+    func testADuelWithoutAnIdOrAnEmptyIdOpensFriends() {
+        XCTAssertEqual(pushTapRoute(userInfo: ["type": "friends", "kind": "duel"]), .friends)
+        XCTAssertEqual(pushTapRoute(userInfo: ["type": "friends", "kind": "duel", "id": ""]), .friends)
+    }
+
+    func testUnknownOrMalformedPushesOnlyOpenTheApp() {
+        XCTAssertNil(pushTapRoute(userInfo: [:]))
+        XCTAssertNil(pushTapRoute(userInfo: ["type": 5]))
+        XCTAssertNil(pushTapRoute(userInfo: ["type": "friends", "kind": 7]))
+        XCTAssertNil(pushTapRoute(userInfo: ["type": "friends", "kind": "confetti"]))
+        XCTAssertNil(pushTapRoute(userInfo: ["type": "something-new"]))
+        XCTAssertNil(pushTapRoute(userInfo: ["type": "Support"]))
+    }
+
+    func testTheLockScreenWordsNeverDecideTheRoute() {
+        XCTAssertNil(pushTapRoute(userInfo: ["aps": ["alert": ["title": "duel", "body": "friends"]], "type": "x"]))
+    }
+}
