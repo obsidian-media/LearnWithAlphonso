@@ -580,7 +580,7 @@ jobs:
         working-directory: supabase/functions/send-push
         run: |
           deno check index.ts
-          deno test auth.test.ts deliver.test.ts
+          deno test auth.test.ts deliver.test.ts gate.test.ts
 
       - name: Test get-season-status (settling a cohort, the division a learner starts in)
         working-directory: supabase/functions/get-season-status

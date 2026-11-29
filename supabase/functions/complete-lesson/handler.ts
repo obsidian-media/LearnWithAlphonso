@@ -48,6 +48,7 @@ import { settleReferralReward } from "../_shared/referral.ts";
 import { localDay, streakBridge } from "../_shared/local-day.ts";
 import { createHash } from "node:crypto";
 import { sendPushToUser } from "../_shared/apns.ts";
+import { overtakePush } from "../_shared/notification-push.ts";
 // §0.1-d #6: re-grades each submitted answer against the real question
 // instead of trusting a client-claimed missedQuestionIds list. The same
 // function grade-review already used to re-derive review-item correctness.
@@ -893,15 +894,13 @@ async function handleRequest(req: Request, deps: CompleteLessonDeps): Promise<Re
           .lte("xp", xp);
         await Promise.all(
           (overtaken ?? []).map((row) =>
-            deps
-              .sendPush(
-                admin,
-                row.user_id as string,
-                "Leaderboard update",
-                "Someone passed you on the leaderboard!",
-                { type: "overtake" },
-              )
-              .catch(() => undefined),
+            // One gated push per overtaken friend (_shared/notification-push.ts): the old call, unchanged, while the
+            // notification gate's database switch is off; with it on, the friend's own switch, quiet hours and daily cap.
+            overtakePush(
+              admin,
+              (userId, title, body, data) => deps.sendPush(admin, userId, title, body, data),
+              row.user_id as string,
+            ).catch(() => undefined),
           ),
         );
       }

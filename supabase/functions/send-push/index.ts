@@ -1,9 +1,9 @@
 // Supabase Edge Function: send-push
 //
-// Thin HTTP wrapper around ../_shared/apns.ts, invoked only by the
-// nudges_push_after_insert database trigger
+// Thin HTTP wrapper around ../_shared/apns.ts, invoked by the nudge database trigger
 // (supabase/migrations/20260921030000_remote_push_notifications.sql) via
-// pg_net -- not intended to be called from any client directly (no
+// pg_net, the support notifier and the outbox drain
+// (supabase/migrations/20261204120000_notification_gate.sql) -- not intended to be called from any client directly (no
 // user-facing use case needs to send an arbitrary push to an arbitrary
 // user). See
 // docs/archive/2026-09/2026-09-21-remote-push-notifications-design.md.
@@ -15,6 +15,7 @@ import { createClient } from "@supabase/supabase-js";
 import { sendPushToUser } from "../_shared/apns.ts";
 import { isAuthorizedPushCaller } from "./auth.ts";
 import { deliverPush } from "./deliver.ts";
+import { makeDeps, processPush, type PushRequest } from "../_shared/notification-push.ts";
 
 function jsonResponse(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), {
@@ -38,25 +39,29 @@ export async function handleRequest(req: Request): Promise<Response> {
     return jsonResponse({ error: "Unauthorized" }, 401);
   }
 
-  let body: { userId?: string; title?: string; body?: string; data?: Record<string, unknown> };
+  let body: PushRequest;
   try {
     body = await req.json();
   } catch {
     return jsonResponse({ error: "Invalid request body" }, 400);
   }
-  const { userId, title, body: message, data } = body;
-  if (!userId || !title || !message) {
-    return jsonResponse({ error: "userId, title, and body are required" }, 400);
+  if (typeof body !== "object" || body === null) {
+    return jsonResponse({ error: "Invalid request body" }, 400);
   }
 
-  const admin = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    serviceRoleKey,
-    { auth: { persistSession: false } },
-  );
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, serviceRoleKey, {
+    auth: { persistSession: false },
+  });
 
-  const result = await deliverPush(sendPushToUser, admin, userId, title, message, data ?? {});
-  return jsonResponse(result, 200);
+  // The gate (../_shared/notification-push.ts) is off until the database switch is turned on; off, this is the same
+  // send as before. deliverPush records a failed send as an ops event, as it always did.
+  const outcome = await processPush(
+    makeDeps(admin, (userId, title, message, data) =>
+      deliverPush(sendPushToUser, admin, userId, title, message, data),
+    ),
+    body,
+  );
+  return jsonResponse(outcome.body, outcome.status);
 }
 
 Deno.serve(handleRequest);
