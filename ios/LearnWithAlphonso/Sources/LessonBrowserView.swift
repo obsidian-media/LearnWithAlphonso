@@ -426,6 +426,9 @@ struct LessonBrowserView: View {
         featureRetry.record(result, now: Date())
         // A failure to ask never turns an answered "on" back off.
         if result == .on { rehearsalsOn = true } else if result == .off { rehearsalsOn = false }
+        // Off is an answer (the pending rehearsal reminders go); a failed ask tells the planner nothing.
+        if result == .on { notificationScheduler.setRehearsalsFeature(on: true) }
+        if result == .off { notificationScheduler.setRehearsalsFeature(on: false) }
     }
 
     /// Reads the state first, so the Pro sheet is decided on what the server says now: a learner who is not Pro with the
@@ -446,6 +449,43 @@ struct LessonBrowserView: View {
         case .paywall: showRehearsalPaywall = true
         case .intake, .plan: rehearsalLaunch = RehearsalLaunch(start: start)
         }
+    }
+
+    /// Hands the loaded rehearsals and the path's rest day to the reminder planner, once BOTH are known for the course on
+    /// screen. Nothing before that: the planner then keeps the reminders that are pending (bounded, see
+    /// RehearsalReminderHold) instead of reading "none", so a reminder never lands on a rest day because the path had not
+    /// loaded, and never uses the previous course's rest day after a course switch.
+    private func feedRehearsalReminders() {
+        guard rehearsalsOn, let model = rehearsalModel, model.courseCode == course.wireCode, let state = model.state,
+              let path = railPath, path.courseCode == course.translationCourseCode else { return }
+        let restDay: Int?
+        switch path.phase {
+        case .ready(let loaded): restDay = RehearsalReminderFeed.restDay(fromPath: loaded.restDayValue)
+        case .none: restDay = nil  // loaded, and the learner has no plan: no rest day
+        case .loading, .failed: return
+        }
+        notificationScheduler.updateRehearsals(state, restDay: restDay)
+    }
+
+    /// Changes whenever a pending rehearsal tap, the feature answer or the model's existence changes.
+    private var rehearsalTapKey: String {
+        "\(PushTapRouter.shared.pendingIfFresh?.id ?? "")-\(rehearsalsOn)-\(rehearsalModel != nil)"
+    }
+
+    /// A tapped reminder: that rehearsal's plan, or the list for a plain tap. Waits (the tap stays pending, and expires on
+    /// its own) while Rehearsals are not known to be on; the flow resolves the id against the loaded state, so a
+    /// rehearsal that is no longer active opens the list, never another plan.
+    private func consumeRehearsalTap() async {
+        let router = PushTapRouter.shared
+        let start: RehearsalStart
+        switch router.pendingIfFresh {
+        case .rehearsal(let id)?: start = .plan(id: id)
+        case .rehearsals?: start = .list
+        default: return
+        }
+        guard rehearsalsOn, rehearsalModel != nil else { return }
+        router.pending = nil
+        await openRehearsal(start)
     }
 
     /// A pinned item opens its stage's call, or "How did it go?" for the follow-up.
@@ -714,11 +754,23 @@ struct LessonBrowserView: View {
                 if phase == .active { Task { await checkRehearsalFeature() } }
             }
             .task(id: "\(course.wireCode)-\(rehearsalsOn)") {
+                // Another course (or the feature off) is NOT "no rehearsals": what the planner last knew of the old one
+                // stops counting, and the reminders already pending stay until this course's state has loaded.
+                notificationScheduler.forgetRehearsals()
                 guard rehearsalsOn else { rehearsalModel = nil; return }
                 let made = RehearsalModel(session: session, courseCode: course.wireCode)
                 rehearsalModel = made
                 await made.refresh()
+                feedRehearsalReminders()
             }
+            // Every change to the rehearsals (a create, a close, a moved date, a finished run) and the path's rest day
+            // re-plan the reminder. A state that has not loaded feeds nothing.
+            .onChange(of: rehearsalModel?.state) { _, _ in feedRehearsalReminders() }
+            .onChange(of: railPath?.path?.restDay) { _, _ in feedRehearsalReminders() }
+            .onChange(of: railPath?.hasNoPath) { _, _ in feedRehearsalReminders() }
+            .onChange(of: railPath?.courseCode) { _, _ in feedRehearsalReminders() }
+            // A tapped rehearsal reminder (PushTapRouter) opens its plan once the feature check and the state can answer.
+            .task(id: rehearsalTapKey) { await consumeRehearsalTap() }
             .task(id: "\(course.code)-\(onboardingSettled)") { await checkPlacement() }
             .task(id: course.code) {
                 offerDismissed = PlacementOfferLoader.isDismissed(courseCode: course.code)
@@ -785,7 +837,8 @@ struct LessonBrowserView: View {
                 if let model = rehearsalModel {
                     RehearsalFlowView(
                         model: model, course: course, session: session,
-                        entitlementStore: hectorAccess?.entitlementStore, start: launch.start,
+                        entitlementStore: hectorAccess?.entitlementStore, notificationScheduler: notificationScheduler,
+                        start: launch.start,
                         onClose: { rehearsalLaunch = nil })
                 }
             }

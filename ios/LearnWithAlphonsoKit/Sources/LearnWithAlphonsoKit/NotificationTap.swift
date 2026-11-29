@@ -18,8 +18,8 @@ public func notificationTapDestination(userInfo: [AnyHashable: Any]) -> Notifica
 
 /// Where a tapped server push goes, as far as this build's screens go. The words come from
 /// `NotificationPolicy.tapDestination` (the fixture-pinned reference); this only turns its destination name into a case
-/// the app can act on. Destinations the app does not route from a remote push yet (rehearsals) return nil,
-/// so the tap just opens the app as before.
+/// the app can act on. A destination this build has no screen for returns nil, so the tap just opens the app as before.
+/// A rehearsal reminder (a LOCAL notification that carries the same `type` and `id` as a push would) routes here too.
 public enum PushTapRoute: Equatable, Hashable, Sendable, Identifiable {
     case help
     /// Today is the Learn tab.
@@ -32,6 +32,11 @@ public enum PushTapRoute: Equatable, Hashable, Sendable, Identifiable {
     /// The Duels screen. The id is the duel the push was about; the screen lists the learner's duels, so a duel that no
     /// longer exists lands on a list that simply does not contain it.
     case duels(id: String)
+    /// That rehearsal's plan. The id is pinned: if it is no longer active the Rehearse list opens instead, never another
+    /// rehearsal's plan (`RehearsalReminderTap`).
+    case rehearsal(id: String)
+    /// The Rehearse list.
+    case rehearsals
 
     public var id: String {
         switch self {
@@ -42,6 +47,8 @@ public enum PushTapRoute: Equatable, Hashable, Sendable, Identifiable {
         case .leaderboard: return "leaderboard"
         case .friends: return "friends"
         case .duels(let id): return "duel:\(id)"
+        case .rehearsal(let id): return "rehearsal:\(id)"
+        case .rehearsals: return "rehearsals"
         }
     }
 }
@@ -62,8 +69,10 @@ public func pushTapRoute(userInfo: [AnyHashable: Any]) -> PushTapRoute? {
     case "learn": return .learn
     case "leaderboard": return .leaderboard
     case "friends": return .friends
+    case "rehearsals": return .rehearsals
     default:
         if destination.hasPrefix("duel:") { return .duels(id: String(destination.dropFirst(5))) }
+        if destination.hasPrefix("rehearsal:") { return .rehearsal(id: String(destination.dropFirst(10))) }
         return nil
     }
 }
