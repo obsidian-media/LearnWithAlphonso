@@ -34,6 +34,17 @@ const callsIn = (files: string[], re: RegExp) =>
     .map((f) => f.replace(/^.*\//, ""))
     .sort();
 
+// The number of calling lines in one file (not just whether it calls): a second call in the same file is a second ask.
+const callCount = (file: string, re: RegExp) =>
+  read(file)
+    .split("\n")
+    .filter(
+      (l) =>
+        re.test(l) &&
+        !/\b(fun|func) (requestAuthorization|requestIfUndetermined)\b/.test(l) &&
+        !/^\s*(\/\/|\*|\/\*)/.test(l),
+    ).length;
+
 const ios = read("ios/LearnWithAlphonso/Sources/LessonPlayerView.swift");
 /** The lesson-complete parts (round 6), where the reminder card itself is drawn. */
 const iosStage = read("ios/LearnWithAlphonso/Sources/LessonStageViews.swift");
@@ -68,7 +79,9 @@ describe("Android: no cold notification prompt after a lesson", () => {
     const effect = between(android, "LaunchedEffect(finished?.result", "SaveWordHost(container)");
     expect(effect).not.toContain("requestIfUndetermined");
     expect(effect).toContain("onLessonFinished(");
-    expect(android.match(/requestIfUndetermined\(/g)?.length).toBe(1);
+    // The ask moved out of the screen into the one shared card flow (N3): the card only calls it.
+    expect(android.match(/requestIfUndetermined\(/g)).toBeNull();
+    expect(android.match(/notificationCards\.acceptLessonCard\(/g)?.length).toBe(1);
     expect(android).toContain("ReminderPromptPolicy.shouldShowCard(");
     expect(android).toContain("recordNotNow(");
   });
@@ -80,7 +93,8 @@ describe("Android: no cold notification prompt after a lesson", () => {
       "NotificationScheduler.swift",
     ]);
     const androidFiles = walk("android/LearnWithAlphonso").filter((f) => f.includes("src/main"));
-    expect(callsIn(androidFiles, /requestIfUndetermined\(/)).toEqual(["LessonScreen.kt"]);
+    // One shared flow behind all three cards (lesson complete, hearts, friends): NotificationCards.accept.
+    expect(callsIn(androidFiles, /requestIfUndetermined\(/)).toEqual(["NotificationCards.kt"]);
     expect(callsIn(androidFiles, /launch\(Manifest\.permission\.POST_NOTIFICATIONS\)/)).toEqual([
       "NotificationPermission.kt",
     ]);
@@ -114,7 +128,11 @@ describe("the reminder card does not delay or leak across lessons", () => {
     expect(card).toContain("Announcement(");
   });
   it("Android: a grant registers for push, and the card buttons can grow", () => {
-    expect(android).toContain("pushRegistrar.registerIfAuthorized()");
+    // The grant registers for push inside the shared card flow, right after the ask.
+    const cards = read(
+      "android/LearnWithAlphonso/app/src/main/java/com/obsidianmedia/learnwithalphonso/notifications/NotificationCards.kt",
+    );
+    expect(cards).toContain("pushRegistrar.registerIfAuthorized()");
     // Round 6: the card is drawn by LessonStage.kt's LessonReminderCard; its buttons are full width and grow.
     expect(between(android, "if (showReminderCard) {", "GeneratedPracticeSection(")).toContain(
       "LessonReminderCard(",
@@ -131,5 +149,39 @@ describe("the reminder card does not delay or leak across lessons", () => {
     expect(read("android/LearnWithAlphonso/app/src/main/AndroidManifest.xml")).not.toContain(
       "asked at the first lesson completion",
     );
+  });
+});
+
+describe("Android: the in-context cards (hearts, friends) only ask through the shared flow", () => {
+  const base = "android/LearnWithAlphonso/app/src/main/java/com/obsidianmedia/learnwithalphonso";
+  const slot = read(`${base}/ui/notifications/NotificationAskCard.kt`);
+  const friends = read(`${base}/ui/friends/FriendsScreen.kt`);
+  const lesson = android;
+
+  it("the card draws and delegates: accept goes to NotificationCards, never to the permission class", () => {
+    expect(slot).toContain("cards.accept(card)");
+    expect(slot).not.toMatch(/notificationPermission|POST_NOTIFICATIONS|requestIfUndetermined/);
+  });
+  it("exactly one requestIfUndetermined call, in NotificationCards.kt, and the card actions are called from two places only", () => {
+    const appFiles = walk("android/LearnWithAlphonso").filter((f) => f.includes("src/main"));
+    expect(callCount(`${base}/notifications/NotificationCards.kt`, /requestIfUndetermined\(/)).toBe(
+      1,
+    );
+    expect(appFiles.reduce((n, f) => n + callCount(f, /requestIfUndetermined\(/), 0)).toBe(1);
+    // Who may accept a card: the shared card (hearts, friends) and the lesson-complete card, once each.
+    const accepts = /[cC]ards\.accept\(|\.acceptLessonCard\(/;
+    expect(callsIn(appFiles, accepts)).toEqual(["LessonScreen.kt", "NotificationAskCard.kt"]);
+    expect(appFiles.reduce((n, f) => n + callCount(f, accepts), 0)).toBe(2);
+  });
+  it("the hearts card lives in the out-of-hearts screen and the friends card on Friends, nowhere cold", () => {
+    expect(between(lesson, "internal fun OutOfHeartsContent(", "\n}\n")).toContain(
+      "notificationCard()",
+    );
+    expect(lesson).toContain("NotificationCard.HEARTS");
+    expect(friends).toContain("NotificationAskSlot(container, NotificationCard.FRIENDS)");
+    const appFiles = walk("android/LearnWithAlphonso").filter((f) => f.includes("src/main"));
+    expect(
+      callsIn(appFiles, /NotificationAskSlot\(/).filter((f) => f !== "NotificationAskCard.kt"),
+    ).toEqual(["FriendsScreen.kt", "LessonScreen.kt"]);
   });
 });

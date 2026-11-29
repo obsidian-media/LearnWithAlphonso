@@ -389,6 +389,16 @@ class AppContainer(context: Context) {
         },
     )
 
+    /** The in-context cards that ask for notifications (hearts, friends, lesson complete): the one place the system permission is requested. */
+    val notificationCards = com.obsidianmedia.learnwithalphonso.notifications.NotificationCards(
+        permission = notificationPermission,
+        prefsStore = notificationPrefs,
+        pushRegistrar = pushRegistrar,
+        kv = notificationKeyValue,
+        userId = { session.userId },
+        replan = { reminders.replan() },
+    )
+
     /** The "Please update" gate (AppUpdateGate). Release builds only: a local debug build's versionCode is 1. */
     suspend fun checkAppUpdate(): AppUpdateGate.Requirement? =
         if (BuildConfig.DEBUG || FirstRunDevice.isBlocked) null else AppUpdateGate.check(BuildConfig.API_BASE_URL, BuildConfig.VERSION_CODE, engine)
