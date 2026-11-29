@@ -342,8 +342,9 @@ public struct RehearsalState: Decodable, Equatable, Sendable {
         hectorAvailable = (try? c.decodeIfPresent(Bool.self, forKey: .hectorAvailable)) ?? nil
         let hard = ((try? c.decodeIfPresent(Bool.self, forKey: .hardModeDone)) ?? nil) ?? false
         hardModeDone = hard
-        if let list = try? c.decode([LossyBox<RehearsalActive>].self, forKey: .actives) {
-            actives = list.compactMap(\.value)
+        let listed = (try? c.decode([LossyBox<RehearsalActive>].self, forKey: .actives))?.compactMap(\.value)
+        if let listed, !listed.isEmpty || activeValue == nil {
+            actives = listed
         } else if let only = activeValue {
             // A server from before several rehearsals: the one active is the whole list.
             actives = [RehearsalActive(
@@ -969,6 +970,36 @@ public enum RehearsalProStatus: Equatable, Sendable {
     case pro, free, unknown
 }
 
+public extension RehearsalProStatus {
+    /// The learner's Pro state for the Rehearsals screens. The server's own answer (`hectorAvailable`, from the same
+    /// check that guards the create) wins; without it, the app's entitlement store counts only when it says Pro. A store
+    /// that says "not Pro" is NOT trusted on its own: it also says that while it is still loading or after a failed read,
+    /// and a Pro learner must never meet "Your Pro ended" or a blocked Add because of that.
+    static func resolve(hectorAvailable: Bool?, storeIsPro: Bool?) -> RehearsalProStatus {
+        if let hectorAvailable { return hectorAvailable ? .pro : .free }
+        return storeIsPro == true ? .pro : .unknown
+    }
+}
+
+/// Which rehearsal a screen is about. Decided on every (re)load so the plan, a call and "How did it go?" stay on the
+/// rehearsal the learner opened even when a change (moving its date past another's) reorders the list.
+public enum RehearsalSelection {
+    public enum Result: Equatable, Sendable {
+        /// Nothing active.
+        case picker
+        /// The rehearsal that was on screen is no longer active: back to the list, never another rehearsal's plan.
+        case list
+        /// Pin this one.
+        case select(String)
+    }
+
+    public static func resolve(selected: String?, state: RehearsalState) -> Result {
+        guard let nearest = state.nearest else { return .picker }
+        guard let selected else { return .select(nearest.id) }
+        return state.entry(id: selected) != nil ? .select(selected) : .list
+    }
+}
+
 public enum RehearsalEntry: Equatable, Sendable {
     /// No rehearsal going and one may be made: the intake.
     case intake
@@ -1085,6 +1116,9 @@ public struct RehearsalListRow: Equatable, Sendable, Identifiable {
     public let isOverdue: Bool
     /// What VoiceOver says for the whole card.
     public let spoken: String
+
+    /// The label of this card's "How did it go?" button: it names the rehearsal, since several cards can have one.
+    public var howDidItGoLabel: String { "\(RehearsalList.howDidItGo) \(title)" }
 }
 
 /// One closed rehearsal under "Past".
@@ -1111,7 +1145,9 @@ public enum RehearsalList {
             let date = RehearsalDates.line(eventDate: r.eventDate, today: today)
             let done = entry.progress?.doneCount ?? 0
             let overdue = r.eventDate.flatMap { RehearsalDates.daysToGo(eventDate: $0, today: today) }.map { $0 < 0 } ?? false
-            let spoken = "\(r.eventLabel), \(date), \(done) of \(RehearsalStage.allCases.count) stages done"
+            var spoken = "\(r.eventLabel), \(date), \(done) of \(RehearsalStage.allCases.count) stages done"
+            if let next = entry.nextStage { spoken += ", next: \(next.label)" }
+            if overdue { spoken += ", the event has passed" }
             return RehearsalListRow(
                 id: entry.id, title: r.eventLabel, dateLine: date, stagesDone: done,
                 nextStageLabel: entry.nextStage?.label, isOverdue: overdue, spoken: spoken)
@@ -1154,8 +1190,10 @@ public enum RehearsalAddGate {
     public enum Decision: Equatable, Sendable {
         /// Open the quick-start picker.
         case allow
-        /// Free (or Pro ended): the limit sheet.
+        /// Free (or Pro ended) with a rehearsal going: the limit sheet ("your free rehearsal is in use").
         case freeLimit
+        /// Free, nothing going and the free one already finished: the history-aware "you used your free rehearsal" sheet.
+        case freeUsed
         /// Pro at the cap: the cap sheet, with the number.
         case proCap(limit: Int)
         /// The Pro state is not known and the free rehearsal is gone: neither sheet is safe, say so.
@@ -1169,13 +1207,19 @@ public enum RehearsalAddGate {
             return going >= state.maxActivePro ? .proCap(limit: state.maxActivePro) : .allow
         case .free:
             if going >= RehearsalLimits.free { return .freeLimit }
-            return state.freeAvailable ? .allow : .freeLimit
+            return state.freeAvailable ? .allow : .freeUsed
         case .unknown:
             // Never guess a sheet: with nothing going and no free one left the answer is "try again"; otherwise the
             // server decides when the create is sent.
             if going == 0 && !state.freeAvailable { return .unavailable }
             return .allow
         }
+    }
+
+    /// A refused free create with nothing going means the free rehearsal is finished: the history-aware sheet, not the
+    /// "in use" one.
+    public static func usesHistorySheet(for error: RehearsalError, hasActive: Bool) -> Bool {
+        error == .paywall && !hasActive
     }
 
     /// The sheet a refused create or add should show, or nil for an error that is not a limit.
@@ -1390,7 +1434,8 @@ public enum RehearsalRequests {
 public enum RehearsalFeature {
     /// What one look at the app config found. `unknown` is a failure to ask (offline, a timeout, a bad answer): it is NOT
     /// the server saying "off", so it must not be treated as final.
-    public enum Probe: Equatable, Sendable { case on, off, unknown }
+    /// `cancelled` is the look being cut short (the screen went away): not a failure, and it must not slow the next ask.
+    public enum Probe: Equatable, Sendable { case on, off, unknown, cancelled }
 
     public static func probe(
         baseURL: URL,
@@ -1399,8 +1444,8 @@ public enum RehearsalFeature {
     ) async -> Probe {
         var request = URLRequest(url: baseURL.appendingPathComponent("api/app-config"))
         request.timeoutInterval = timeout
-        guard let (data, response) = try? await requester(request),
-              (response as? HTTPURLResponse)?.statusCode == 200,
+        guard let (data, response) = try? await requester(request) else { return Task.isCancelled ? .cancelled : .unknown }
+        guard (response as? HTTPURLResponse)?.statusCode == 200,
               (try? JSONSerialization.jsonObject(with: data)) is [String: Any] else { return .unknown }
         return RehearsalDecoding.rehearsalsEnabled(inAppConfig: data) ? .on : .off
     }
@@ -1428,6 +1473,7 @@ public struct RehearsalFeatureRetry: Equatable, Sendable {
     private(set) var settledOn = false
     private(set) var lastWasOff = false
     private(set) var inFlight = false
+    private var attemptBeforeBegin: Date?
 
     public init() {}
 
@@ -1444,8 +1490,18 @@ public struct RehearsalFeatureRetry: Equatable, Sendable {
         return now.timeIntervalSince(lastAttempt) >= wait
     }
 
+    /// Seconds until a look is due, for a loop that keeps asking while the learner stays on Learn; nil when none will ever
+    /// be due (a definite "on").
+    public func secondsUntilNextCheck(now: Date) -> TimeInterval? {
+        if settledOn { return nil }
+        if inFlight { return Self.firstRetry }
+        guard let lastAttempt else { return 0 }
+        return max(0, wait - now.timeIntervalSince(lastAttempt))
+    }
+
     /// Mark a look as started, so two triggers at once (appearing and foregrounding) send one request.
     public mutating func begin(now: Date) {
+        attemptBeforeBegin = lastAttempt
         lastAttempt = now
         inFlight = true
     }
@@ -1454,6 +1510,9 @@ public struct RehearsalFeatureRetry: Equatable, Sendable {
         lastAttempt = now
         inFlight = false
         switch probe {
+        case .cancelled:
+            // Cut short, not failed: the attempt does not count, so the next appearance asks again.
+            lastAttempt = attemptBeforeBegin
         case .on: settledOn = true; failures = 0; lastWasOff = false
         case .off: lastWasOff = true; failures = 0
         case .unknown: lastWasOff = false; failures += 1

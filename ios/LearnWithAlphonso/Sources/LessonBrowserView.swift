@@ -439,12 +439,8 @@ struct LessonBrowserView: View {
             return
         }
         // Pro comes from the app's one entitlement store (the one Hector and the paywall read). With none, it is unknown.
-        let pro: RehearsalProStatus
-        if let access = hectorAccess {
-            pro = access.entitlementStore.isPro ? .pro : .free
-        } else {
-            pro = .unknown
-        }
+        let pro = RehearsalProStatus.resolve(
+            hectorAvailable: state.hectorAvailable, storeIsPro: hectorAccess?.entitlementStore.isPro)
         switch RehearsalEntry.decide(state: state, pro: pro) {
         case .unavailable: rehearsalNotice = RehearsalError.retry.userMessage
         case .paywall: showRehearsalPaywall = true
@@ -705,6 +701,15 @@ struct LessonBrowserView: View {
             // Asked on every appearance and on returning to the foreground, but the retry policy (Kit) spaces the asks: a
             // failure no longer hides the card until relaunch, and a down server is not hammered.
             .task { await checkRehearsalFeature() }
+            // And while the learner stays on Learn: the same backoff, so a card that failed to appear shows up by itself.
+            .task(id: rehearsalsOn) {
+                while !rehearsalsOn {
+                    guard let wait = featureRetry.secondsUntilNextCheck(now: Date()) else { return }
+                    try? await Task.sleep(for: .seconds(max(1, wait)))
+                    if Task.isCancelled { return }
+                    await checkRehearsalFeature()
+                }
+            }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { Task { await checkRehearsalFeature() } }
             }
@@ -785,8 +790,9 @@ struct LessonBrowserView: View {
                 }
             }
             .sheet(isPresented: $showRehearsalPaywall) {
-                RehearsalLimitSheet(
-                    copy: RehearsalLimitSheetCopy.make(.freeLimit),
+                // Reached only with the free rehearsal finished and nothing going: say what the learner already did.
+                RehearsalPaywallSheet(
+                    copy: RehearsalPaywallCopy.make(history: rehearsalModel?.state?.history ?? []),
                     entitlementStore: hectorAccess?.entitlementStore,
                     onClose: { showRehearsalPaywall = false })
             }

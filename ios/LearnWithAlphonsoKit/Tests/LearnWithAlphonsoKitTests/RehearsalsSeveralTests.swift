@@ -173,7 +173,7 @@ final class RehearsalsSeveralTests: XCTestCase {
         var json = try XCTUnwrap(try api("stateEmpty") as? [String: Any])
         json["freeAvailable"] = false
         let s = try XCTUnwrap(RehearsalDecoding.state(from: try JSONSerialization.data(withJSONObject: json)))
-        XCTAssertEqual(RehearsalAddGate.decide(state: s, pro: .free), .freeLimit)
+        XCTAssertEqual(RehearsalAddGate.decide(state: s, pro: .free), .freeUsed, "finished, not 'in use': the history-aware sheet")
         XCTAssertEqual(RehearsalAddGate.decide(state: s, pro: .pro), .allow)
         XCTAssertEqual(RehearsalAddGate.decide(state: s, pro: .unknown), .unavailable)
     }
@@ -218,14 +218,17 @@ final class RehearsalsSeveralTests: XCTestCase {
         XCTAssertEqual(rows[1].nextStageLabel, "The real conversation")
         XCTAssertTrue(rows[1].dateLine.contains("3 days to go"), rows[1].dateLine)
         XCTAssertEqual(rows[2].dateLine, "Date not set yet")
-        XCTAssertEqual(rows[1].spoken, "Job interview, \(rows[1].dateLine), 1 of 3 stages done")
+        XCTAssertEqual(rows[1].spoken, "Job interview, \(rows[1].dateLine), 1 of 3 stages done, next: The real conversation")
         XCTAssertFalse(rows.contains { $0.isOverdue })
     }
 
     func testAnEventThatHasPassedOffersHowDidItGo() throws {
         let rows = RehearsalList.rows(state: try state("state"), today: "2026-12-03")
         XCTAssertTrue(rows[0].isOverdue)
+        XCTAssertTrue(rows[0].spoken.hasSuffix(", the event has passed"), rows[0].spoken)
+        XCTAssertEqual(rows[0].howDidItGoLabel, "How did it go? Job interview")
         XCTAssertFalse(rows[1].isOverdue, "an undated one is never overdue")
+        XCTAssertFalse(rows[1].spoken.contains("passed"))
         let today = RehearsalList.rows(state: try state("state"), today: "2026-12-01")
         XCTAssertFalse(today[0].isOverdue, "the event day is not overdue")
     }
@@ -411,6 +414,97 @@ final class RehearsalsSeveralTests: XCTestCase {
         retry.begin(now: t0.addingTimeInterval(600))
         retry.record(.unknown, now: t0.addingTimeInterval(600))
         XCTAssertEqual(retry.wait, 30, "a definite answer in between starts the backoff again")
+    }
+
+    // MARK: Review fixes: selection, Pro state, phrases, retry
+
+    func testTheRehearsalOnScreenStaysPinnedWhenAnAdjustReordersTheList() throws {
+        // Moving A's date past B's: the server now sends [B, A]. A learner who opened A stays on A.
+        var json = try XCTUnwrap(try api("state") as? [String: Any])
+        let list = try XCTUnwrap(json["actives"] as? [[String: Any]])
+        json["actives"] = [list[1], list[0]]
+        let reordered = try XCTUnwrap(RehearsalDecoding.state(from: try JSONSerialization.data(withJSONObject: json)))
+        XCTAssertEqual(reordered.nearest?.id, b)
+        XCTAssertEqual(RehearsalSelection.resolve(selected: a, state: reordered), .select(a))
+        XCTAssertEqual(RehearsalSelection.resolve(selected: nil, state: reordered), .select(b), "nothing opened yet: the nearest")
+    }
+
+    func testAnOpenedRehearsalThatIsNoLongerActiveGoesBackToTheList() throws {
+        let s = try state("state")
+        XCTAssertEqual(RehearsalSelection.resolve(selected: "22222222-2222-4222-8222-222222222222", state: s), .list)
+        XCTAssertEqual(RehearsalSelection.resolve(selected: a, state: try state("stateEmpty")), .picker)
+    }
+
+    func testProIsNeverReadAsFreeWhileTheStoreIsStillLoading() {
+        XCTAssertEqual(RehearsalProStatus.resolve(hectorAvailable: nil, storeIsPro: false), .unknown, "store 'no' is not trusted alone")
+        XCTAssertEqual(RehearsalProStatus.resolve(hectorAvailable: nil, storeIsPro: nil), .unknown)
+        XCTAssertEqual(RehearsalProStatus.resolve(hectorAvailable: nil, storeIsPro: true), .pro)
+        XCTAssertEqual(RehearsalProStatus.resolve(hectorAvailable: true, storeIsPro: false), .pro, "the server's answer wins")
+        XCTAssertEqual(RehearsalProStatus.resolve(hectorAvailable: false, storeIsPro: nil), .free)
+        // An unknown state shows neither the lapse banner nor a blocked Add.
+        XCTAssertFalse(RehearsalList.showsLapseBanner(state: try! state("stateAtCap"), pro: .unknown))
+    }
+
+    func testARefusedFreeCreateWithNothingGoingUsesTheHistorySheet() {
+        XCTAssertTrue(RehearsalAddGate.usesHistorySheet(for: .paywall, hasActive: false))
+        XCTAssertFalse(RehearsalAddGate.usesHistorySheet(for: .paywall, hasActive: true))
+        XCTAssertFalse(RehearsalAddGate.usesHistorySheet(for: .proNeeded, hasActive: false))
+    }
+
+    func testAnEmptyActivesListWithAnActiveSetFallsBackToTheActive() throws {
+        var json = try XCTUnwrap(try api("state") as? [String: Any])
+        json["actives"] = [Any]()
+        let s = try XCTUnwrap(RehearsalDecoding.state(from: try JSONSerialization.data(withJSONObject: json)))
+        XCTAssertEqual(s.actives.map(\.id), [a])
+        json["active"] = NSNull()
+        let none = try XCTUnwrap(RehearsalDecoding.state(from: try JSONSerialization.data(withJSONObject: json)))
+        XCTAssertEqual(none.actives, [])
+    }
+
+    func testThePhraseStoreKeepsEachRehearsalsPhrasesAndNeverLendsAnothers() throws {
+        let suite = "rehearsal-several-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = RehearsalPhraseStore(defaults: defaults)
+        let s = try state("stateAtCap")
+        store.save(actives: s.actives)
+        XCTAssertEqual(store.load(course: "en", rehearsalId: a)?.rehearsalId, a)
+        XCTAssertEqual(store.load(course: "en", rehearsalId: c)?.rehearsalId, c)
+        XCTAssertNil(store.load(course: "en", rehearsalId: "22222222-2222-4222-8222-222222222222"))
+        XCTAssertEqual(store.load(course: "en")?.rehearsalId, c, "no id: the first (nearest) one")
+        XCTAssertNil(store.load(course: "fr", rehearsalId: a))
+        store.save(actives: [])
+        XCTAssertNil(store.load(course: "en"))
+    }
+
+    func testACancelledLookIsNotAFailureAndTheNextAppearanceAsksAgain() {
+        let t0 = Date(timeIntervalSince1970: 6_000_000)
+        var retry = RehearsalFeatureRetry()
+        retry.begin(now: t0)
+        retry.record(.cancelled, now: t0.addingTimeInterval(1))
+        XCTAssertTrue(retry.shouldCheck(now: t0.addingTimeInterval(2)), "cancelled: due again at once")
+        XCTAssertEqual(retry.wait, RehearsalFeatureRetry.firstRetry, "and no failure was counted")
+    }
+
+    func testAThrowingRequestInACancelledTaskIsCancelledNotUnknown() async {
+        let base = URL(string: "https://example.test")!
+        let result = await Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return await RehearsalFeature.probe(baseURL: base) { _ in throw URLError(.cancelled) }
+        }.value
+        XCTAssertEqual(result, .cancelled)
+    }
+
+    func testTheLoopWhileOnLearnKnowsWhenTheNextLookIsDue() {
+        let t0 = Date(timeIntervalSince1970: 7_000_000)
+        var retry = RehearsalFeatureRetry()
+        XCTAssertEqual(retry.secondsUntilNextCheck(now: t0), 0)
+        retry.begin(now: t0)
+        retry.record(.unknown, now: t0)
+        XCTAssertEqual(retry.secondsUntilNextCheck(now: t0.addingTimeInterval(10)), 20)
+        retry.begin(now: t0.addingTimeInterval(30))
+        retry.record(.on, now: t0.addingTimeInterval(30))
+        XCTAssertNil(retry.secondsUntilNextCheck(now: t0.addingTimeInterval(31)), "an answered on: no loop")
     }
 }
 

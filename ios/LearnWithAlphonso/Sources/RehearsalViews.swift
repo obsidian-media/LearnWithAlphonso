@@ -38,7 +38,7 @@ final class RehearsalModel {
         case .success(let value):
             state = value; error = nil
             // Kept so the phrasebook still opens with no connection.
-            RehearsalPhraseStore().save(active: value.active, progress: value.progress)
+            RehearsalPhraseStore().save(actives: value.actives)
         case .failure(let e): error = e
         }
     }
@@ -349,10 +349,10 @@ struct RehearsalFlowView: View {
         return selectedId == nil ? state.nearest : state.entry(id: selectedId)
     }
 
-    /// Pro comes from the app's one entitlement store; with none it is unknown, never "free".
+    /// The server's answer wins; the entitlement store counts only when it says Pro. Unknown while loading or after a
+    /// failed read, so a Pro learner never meets "Your Pro ended" or a blocked Add.
     private var pro: RehearsalProStatus {
-        guard let entitlementStore else { return .unknown }
-        return entitlementStore.isPro ? .pro : .free
+        RehearsalProStatus.resolve(hectorAvailable: model.state?.hectorAvailable, storeIsPro: entitlementStore?.isPro)
     }
 
     /// "Add a rehearsal": the phone checks what it knows (the server still decides at create).
@@ -362,6 +362,7 @@ struct RehearsalFlowView: View {
         switch RehearsalAddGate.decide(state: state, pro: pro) {
         case .allow: screen = .picker
         case .freeLimit: limitSheet = RehearsalLimitSheetItem(kind: .freeLimit)
+        case .freeUsed: showPaywall = true
         case .proCap(let limit): limitSheet = RehearsalLimitSheetItem(kind: .proCap(limit: limit))
         case .unavailable: addNotice = RehearsalError.retry.userMessage
         }
@@ -371,6 +372,10 @@ struct RehearsalFlowView: View {
     /// screen already prints it).
     private func handleRefusal(_ failure: RehearsalError) {
         let cap = model.state?.maxActivePro ?? RehearsalLimits.defaultMaxActivePro
+        if RehearsalAddGate.usesHistorySheet(for: failure, hasActive: !(model.state?.actives.isEmpty ?? true)) {
+            showPaywall = true
+            return
+        }
         if let kind = RehearsalAddGate.sheet(for: failure, maxActive: cap) { limitSheet = RehearsalLimitSheetItem(kind: kind) }
     }
 
@@ -384,7 +389,7 @@ struct RehearsalFlowView: View {
     /// The phrasebook's phrases: live from the loaded state, else the copy kept on the device (offline).
     private var phrasesSnapshot: RehearsalPhraseSnapshot? {
         let live = currentEntry.flatMap { RehearsalPhraseSnapshot(rehearsal: $0.rehearsal, progress: $0.progress) }
-        return live ?? RehearsalPhraseStore().load(course: course.wireCode)
+        return live ?? RehearsalPhraseStore().load(course: course.wireCode, rehearsalId: selectedId)
     }
 
     /// Reads the state and picks the screen: what the launcher asked for when it can be done, else the plan of the nearest
@@ -392,21 +397,29 @@ struct RehearsalFlowView: View {
     private func open() async {
         await model.refresh()
         guard let state = model.state else { screen = .loading; return }
-        guard !state.actives.isEmpty else { selectedId = nil; screen = .picker; return }
         let firstOpen = screen == .loading
-        switch (firstOpen ? start : .auto) {
-        case .run(let stage):
-            screen = .plan
-            choosing = RehearsalStageChoice(stage: stage)
-        case .outcome: screen = .outcome
-        case .list: screen = .list
-        case .auto:
-            if firstOpen || selectedId == nil || state.entry(id: selectedId) != nil {
+        // Always pin the rehearsal on screen: a later change (moving its date past another's) reorders the list, and the
+        // plan or a call in progress must not switch to a different rehearsal.
+        switch RehearsalSelection.resolve(selected: selectedId, state: state) {
+        case .picker:
+            selectedId = nil
+            screen = .picker
+        case .list:
+            // The one that was on screen is gone: the list, never another rehearsal's plan.
+            selectedId = nil
+            screen = .list
+        case .select(let id):
+            selectedId = id
+            switch (firstOpen ? start : .auto) {
+            case .run(let stage):
                 screen = .plan
-            } else {
-                // The one that was on screen is gone: the list, never another rehearsal's plan.
+                choosing = RehearsalStageChoice(stage: stage)
+            case .outcome: screen = .outcome
+            case .list:
                 selectedId = nil
                 screen = .list
+            case .auto:
+                if screen == .list { selectedId = nil } else { screen = .plan }
             }
         }
     }
@@ -1400,6 +1413,7 @@ struct RehearsalListView: View {
             .accessibilityAddTraits(.isButton)
             if row.isOverdue {
                 Button(RehearsalList.howDidItGo) { onOutcome(row.id) }.buttonStyle(.alphonsoSecondary)
+                    .accessibilityLabel(row.howDidItGoLabel)
             }
         }
     }
