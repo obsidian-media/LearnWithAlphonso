@@ -352,11 +352,14 @@ public enum NotificationPolicy {
             if prefs.rehearsal {
                 // The nearest dated event as of THIS day (not as of today): once its day has passed the next event
                 // takes over. Chosen by date, the first in the list among equal dates, whatever the list's order.
+                // A finished event only qualifies on its own day (its warm-up); otherwise the next unfinished event takes
+                // the day. On the same date an unfinished event beats a finished one, then the first in the list.
                 var nearest: RehearsalState?
                 for a in state.rehearsals {
                     guard let date = a.eventDate, date >= day else { continue }
-                    if let current = nearest?.eventDate {
-                        if date < current { nearest = a }
+                    if a.allStagesDone && date != day { continue }
+                    if let current = nearest, let currentDate = current.eventDate {
+                        if date < currentDate || (date == currentDate && current.allStagesDone && !a.allStagesDone) { nearest = a }
                     } else {
                         nearest = a
                     }
@@ -366,9 +369,8 @@ public enum NotificationPolicy {
                     let eventDay = days == 0
                     // The rest day does not apply to the event day itself (the warm-up is not a study-day item).
                     let resting = !eventDay && state.restDay != nil && weekday(of: day) == state.restDay
-                    let stagesOk = !r.allStagesDone || eventDay
                     let practised = offset == 0 && r.practisedToday
-                    if days <= rehearsalLeadDays && !resting && stagesOk && !practised {
+                    if days <= rehearsalLeadDays && !resting && !practised {
                         let bodyKey = days == 0 ? "rehearsal.body.today" : (days == 1 ? "rehearsal.body.tomorrow" : "rehearsal.body.days")
                         var params = ["kind": r.kind]
                         if days >= 2 { params["days"] = String(days) }

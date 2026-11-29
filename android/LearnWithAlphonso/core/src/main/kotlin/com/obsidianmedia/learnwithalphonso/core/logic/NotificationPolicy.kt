@@ -243,11 +243,16 @@ object NotificationPolicy {
                 // The nearest dated event as of THIS day (not as of today): once its day has passed the next event
                 // takes over. Chosen by date, the first in the list among equal dates, whatever the list's order.
                 var rehearsal: RehearsalState? = null
+                // A finished event only qualifies on its own day (its warm-up); otherwise the next unfinished event takes
+                // the day. On the same date an unfinished event beats a finished one, then the first in the list.
                 for (a in state.rehearsals) {
                     val date = a.eventDate ?: continue
                     if (date < day) continue
+                    if (a.allStagesDone && date != day) continue
                     val current = rehearsal
-                    if (current == null || date < current.eventDate!!) rehearsal = a
+                    if (current == null || date < current.eventDate!! ||
+                        (date == current.eventDate && current.allStagesDone && !a.allStagesDone)
+                    ) rehearsal = a
                 }
                 if (rehearsal != null) {
                     val r = rehearsal
@@ -255,9 +260,8 @@ object NotificationPolicy {
                     val eventDay = days == 0
                     // The rest day does not apply to the event day itself (the warm-up is not a study-day item).
                     val resting = !eventDay && state.restDay != null && weekdayOf(day) == state.restDay
-                    val stagesOk = !r.allStagesDone || eventDay
                     val practised = offset == 0 && r.practisedToday
-                    if (days <= REHEARSAL_LEAD_DAYS && !resting && stagesOk && !practised) {
+                    if (days <= REHEARSAL_LEAD_DAYS && !resting && !practised) {
                         candidates += Candidate(if (days <= 1) RANK_REHEARSAL_NEAR else RANK_REHEARSAL_FAR) {
                             Partial(
                                 Type.REHEARSAL,

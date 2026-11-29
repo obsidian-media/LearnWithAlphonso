@@ -12,9 +12,10 @@ import type { EventKind } from "./rehearsal-rules";
  *
  * Rules:
  *  - Only a DATED rehearsal that is not over qualifies. The reminder is about the NEAREST qualifying event on each
- *    day: the earliest date (the first in the given order among equal dates). It never falls through to a second event
- *    when the nearest has nothing to say that day (as the pinned item on Today does not), and it hands over to the
- *    next event the day after the first one's day.
+ *    day that still has something to remind about: the earliest date (an unfinished event beats a finished one on the
+ *    same date, then the first in the given order). An event with every stage done is skipped in favour of the next
+ *    unfinished one, and only wins on its own event day (its warm-up). The next event takes over the day after the
+ *    first one's day.
  *  - From 7 days before the event through the event day, one reminder a day, in a window of at most 7 days from today.
  *  - Not on the learner's rest day, except the event day itself (the same as the pinned item on Today: the 2-minute
  *    warm-up on the event day is not a study-day item).
@@ -77,19 +78,26 @@ export function planRehearsalReminders(input: ReminderInput): PlannedReminder[] 
   const out: PlannedReminder[] = [];
   for (let i = 0; i < REMINDER_WINDOW_DAYS; i++) {
     const day = addDays(input.today, i);
-    // The nearest qualifying event as of that day: dated, and not already over on it. Chosen by DATE (the first in the
-    // given order among equal dates), so the list's order never decides which event drives the reminder.
+    // The nearest event as of that day that still has something to remind about: dated, not already over on it, and
+    // not finished (a finished event only qualifies on its own day, for its warm-up). Chosen by DATE, so the list's
+    // order never decides; on the same date an unfinished event beats a finished one, then the first in the list.
     let r: ReminderRehearsal | null = null;
     for (const a of input.actives) {
       if (a.eventDate === null || a.eventDate < day) continue;
-      if (r === null || a.eventDate < (r.eventDate as string)) r = a;
+      if (a.allDone && a.eventDate !== day) continue;
+      const rDate = r === null ? null : (r.eventDate as string);
+      if (
+        r === null ||
+        a.eventDate < (rDate as string) ||
+        (a.eventDate === rDate && r.allDone && !a.allDone)
+      )
+        r = a;
     }
     if (r === null || r.eventDate === null) continue;
     const days = dayNum(r.eventDate) - dayNum(day);
     if (days > REMINDER_LEAD_DAYS) continue;
     const eventDay = days === 0;
     if (!eventDay && input.restDay !== null && weekdayOf(day) === input.restDay) continue;
-    if (!eventDay && r.allDone) continue;
     if (day === input.today && r.lastRunDay === input.today) continue;
     const moment: ReminderMoment = days === 0 ? "today" : days === 1 ? "tomorrow" : "days";
     out.push({

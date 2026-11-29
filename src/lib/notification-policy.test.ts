@@ -12,7 +12,11 @@ import {
   type PlanInput,
   type PlannedNotification,
 } from "./notification-policy";
-import { REMINDER_WINDOW_DAYS, type ReminderInput } from "./rehearsal-reminder-plan";
+import {
+  planRehearsalReminders,
+  REMINDER_WINDOW_DAYS,
+  type ReminderInput,
+} from "./rehearsal-reminder-plan";
 
 const fixture = <T>(name: string): T =>
   JSON.parse(readFileSync(new URL(`../../tests/fixtures/${name}`, import.meta.url), "utf8")) as T;
@@ -325,7 +329,9 @@ describe("the rehearsal reminder: the policy and the reference planner are one r
       "seven days out fills the whole window",
       "the event day on a rest day still gets its warm-up",
       "two events: the nearest changes when the nearer one has passed",
-      "the nearest done does not hand over to the next",
+      "the nearest done hands over to the next unfinished one, and wins only on its own day",
+      "a finished event 6 days out does not block an unfinished one 7 days out",
+      "two events on the same date: the unfinished one beats the finished one",
       "the list's order never decides which event is the nearest",
     ])
       expect(
@@ -367,10 +373,47 @@ describe("the rehearsal reminder: the policy and the reference planner are one r
     for (const c of reminderCases) expect(policyFor(c).length).toBeLessThanOrEqual(7);
   });
 
-  it("the policy's rehearsal reminders come from the planner (not a second copy of its rules)", () => {
-    const src = readFileSync(new URL("./notification-policy.ts", import.meta.url), "utf8");
-    expect(src).toContain('from "./rehearsal-reminder-plan"');
-    expect(src).toContain("planRehearsalReminders(");
+  it("agrees with the planner on every pair of events (dates, finished or not, either order, any rest day)", () => {
+    const offsets = [0, 1, 3, 6, 7, 8];
+    const day = (n: number) => new Date(Date.UTC(2026, 11, 1 + n)).toISOString().slice(0, 10);
+    let compared = 0;
+    for (const da of offsets)
+      for (const db of offsets)
+        for (const doneA of [false, true])
+          for (const doneB of [false, true])
+            for (const swap of [false, true])
+              for (const restDay of [null, 0, 3]) {
+                const a = {
+                  id: "a",
+                  eventKind: "interview" as const,
+                  eventDate: day(da),
+                  allDone: doneA,
+                  lastRunDay: null,
+                };
+                const b = {
+                  id: "b",
+                  eventKind: "meeting" as const,
+                  eventDate: day(db),
+                  allDone: doneB,
+                  lastRunDay: null,
+                };
+                const input: ReminderInput = {
+                  today: day(0),
+                  restDay,
+                  actives: swap ? [b, a] : [a, b],
+                  enabled: true,
+                  permission: "granted",
+                };
+                const want = planRehearsalReminders(input).map(
+                  (p) => `${p.day} ${p.rehearsalId} ${p.moment}`,
+                );
+                const got = policyFor({ name: "", input, expected: [] }).map(
+                  (p) => `${p.fireAt.slice(0, 10)} ${p.deepLink.slice(10)} ${p.bodyKey.slice(15)}`,
+                );
+                expect(got, JSON.stringify(input)).toEqual(want);
+                compared++;
+              }
+    expect(compared).toBe(6 * 6 * 2 * 2 * 2 * 3);
   });
 
   it("the rehearsal bodies in the copy file are the reviewed table, word for word, in every language", () => {
