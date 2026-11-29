@@ -191,6 +191,17 @@ fun rememberPathViewModel(container: AppContainer, course: Course): PathViewMode
     val vm: PathViewModel = viewModel(key = "path-" + course.code) { PathViewModel(course.code, container.pathClient) }
     // This view-model outlives the screen, so reload on every entry: after a lesson the numbers must be fresh.
     LaunchedEffect(vm) { vm.reload(quiet = true) }
+    // The rehearsal reminder skips the rest day, so the planner is told this course's rest day once the path has loaded (and again when it changes).
+    // Loading and failed tell it nothing: a reminder must never land on a rest day because the path had not loaded.
+    LaunchedEffect(vm) {
+        vm.ui.collect { ui ->
+            when (ui) {
+                is PathUi.Ready -> container.reminders.onRehearsalPathLoaded(course.code, ui.path.restDay.takeIf { it != PathRestDay.NONE })
+                PathUi.None -> container.reminders.onRehearsalPathLoaded(course.code, null)
+                PathUi.Loading, is PathUi.Failed -> Unit
+            }
+        }
+    }
     return vm
 }
 

@@ -36,6 +36,14 @@ class NotificationSchedulerTest {
     }
 
     @Test
+    fun `the notifications named to keep are left pending, the rest of the unplanned are cancelled`() = runBlocking {
+        val work = FakeWork(pending = setOf("np", "np-study-2026-12-01", "np-study-2026-12-02", "np-study-2026-12-03"))
+        scheduler(work).replace(listOf(item("np-study-2026-12-03", now + 5_000)), keep = setOf("np-study-2026-12-02"))
+        assertEquals(listOf("np-study-2026-12-01"), work.cancelled)
+        assertEquals(listOf("np-study-2026-12-03" to 5_000L), work.enqueued)
+    }
+
+    @Test
     fun `the tag filter leaves tags that are not ours alone`() = runBlocking {
         // "np" is the common tag; the others are WorkManager's own class tag and a foreign job.
         val work = FakeWork(pending = setOf("np", "com.obsidianmedia.learnwithalphonso.notifications.ReminderWorker", "sync-wakeup", "xnp-study-2026-12-01"))

@@ -75,6 +75,24 @@ describe.each(NOTIFICATION_FIXTURES)("%s in the Android core tests", (name) => {
   });
 });
 
+/** The reviewed rehearsal reminder words ship in core's main resources too: the same bytes as the fixture. */
+describe("rehearsal-reminder-copy.json as the Android core resource", () => {
+  it("is a byte-for-byte copy", () => {
+    const source = readFileSync(
+      new URL("../../tests/fixtures/rehearsal-reminder-copy.json", import.meta.url),
+      "utf8",
+    );
+    const shipped = readFileSync(
+      new URL(
+        "../../android/LearnWithAlphonso/core/src/main/resources/rehearsal-reminder-copy.json",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    expect(shipped).toBe(source);
+  });
+});
+
 /** The copy the Android app resolves at run time ships in core's main resources: the same bytes as the fixture. */
 describe("notification-copy.json as the Android core resource", () => {
   it("is a byte-for-byte copy", () => {

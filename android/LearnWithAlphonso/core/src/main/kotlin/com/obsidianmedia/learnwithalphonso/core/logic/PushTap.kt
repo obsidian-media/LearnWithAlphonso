@@ -20,6 +20,15 @@ sealed interface PushTapRoute {
 
     /** The Duels screen; the id is the duel the push was about (the screen lists the learner's own duels, so one that is gone is simply not there). */
     data class Duels(val id: String) : PushTapRoute
+
+    /**
+     * That rehearsal's plan (a rehearsal reminder). The id is pinned: if it is no longer active the Rehearse list opens
+     * instead, never another rehearsal's plan ([RehearsalReminderTap]).
+     */
+    data class Rehearsal(val id: String) : PushTapRoute
+
+    /** The Rehearse list. */
+    data object Rehearsals : PushTapRoute
 }
 
 /**
@@ -27,8 +36,8 @@ sealed interface PushTapRoute {
  * for friends a `kind` and sometimes an `id`): FCM puts that data in the launch intent's extras when the app is closed or in
  * the background, and the foreground handler and the local reminders copy it onto the notification they post, so all paths
  * reach [route]. The destination words come from [NotificationPolicy.tapDestination] (pinned to
- * notification-tap-cases.json); this only turns them into a route the app can act on. Rehearsal destinations stay unrouted
- * until the rehearsal reminder slice (N5): the tap just opens the app. The words on the lock screen never decide where a
+ * notification-tap-cases.json); this only turns them into a route the app can act on. A rehearsal reminder (a LOCAL
+ * notification that carries the same `type` and `id` a push would) routes here too. The words on the lock screen never decide where a
  * tap goes.
  */
 object PushTap {
@@ -57,7 +66,12 @@ object PushTap {
             "learn" -> PushTapRoute.Learn
             "leaderboard" -> PushTapRoute.Leaderboard
             "friends" -> PushTapRoute.Friends
-            else -> if (destination.startsWith("duel:")) PushTapRoute.Duels(destination.removePrefix("duel:")) else null
+            "rehearsals" -> PushTapRoute.Rehearsals
+            else -> when {
+                destination.startsWith("duel:") -> PushTapRoute.Duels(destination.removePrefix("duel:"))
+                destination.startsWith("rehearsal:") -> destination.removePrefix("rehearsal:").takeIf { it.isNotEmpty() }?.let { PushTapRoute.Rehearsal(it) }
+                else -> null
+            }
         }
     }
 

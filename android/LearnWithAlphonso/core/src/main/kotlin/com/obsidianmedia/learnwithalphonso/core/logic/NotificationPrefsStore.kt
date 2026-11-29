@@ -10,6 +10,8 @@ object NotificationSettingsCopy {
     const val STREAK_NOTE = "A note on a day your streak is still open, at your study time."
     const val PRACTICE = "Practice ready"
     const val PRACTICE_NOTE = "Reviews or a quick practice are waiting, at your study time."
+    const val REHEARSAL = "Rehearsal reminders"
+    const val REHEARSAL_NOTE = "One a day at most, about your nearest event, until it is over. Your tutor is an AI."
     const val HEARTS = "Hearts are back"
     const val HEARTS_NOTE = "When a heart comes back and you can play again."
     const val RECAP = "Weekly recap"

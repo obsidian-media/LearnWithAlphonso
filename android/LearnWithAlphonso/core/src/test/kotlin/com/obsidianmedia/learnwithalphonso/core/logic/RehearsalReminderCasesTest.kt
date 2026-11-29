@@ -79,6 +79,7 @@ class RehearsalReminderCasesTest {
     fun `every reminder case comes out of plan the same`() {
         val cases = fixture("rehearsal-reminder-cases")["cases"]!!.jsonArray
         assertTrue(cases.size >= 26, "the fixture has ${cases.size} cases")
+        val copy = checkNotNull(RehearsalReminderCopy.bundled) { "the reviewed copy did not load" }
         var withReminders = 0
         for (c in cases) {
             val o = c.jsonObject
@@ -98,6 +99,19 @@ class RehearsalReminderCasesTest {
                 assertEquals(if (days >= 2) days.toString() else null, got.params["days"], name)
                 // One a day, in the shared study slot, never inside quiet hours.
                 assertEquals("18:00", got.fireAt.substring(11), name)
+                // Every field of the planned notification, not only the ones the fixture names.
+                assertEquals(NotificationPolicy.Type.REHEARSAL, got.type, name)
+                assertEquals("np-study-${want["day"]!!.jsonPrimitive.content}", got.id, name)
+                assertEquals("rehearsal.title", got.titleKey, name)
+                assertEquals(want["rehearsalId"]!!.jsonPrimitive.content, got.rehearsalId, name)
+                assertEquals(setOf("kind") + (if (days >= 2) setOf("days") else emptySet()), got.params.keys, name)
+                // And the reviewed words for it exist in every language: no empty, no leftover slot, the tutor labelled as an AI.
+                for (language in listOf("en", "fr", "es")) {
+                    val words = checkNotNull(copy.text(got, language)) { "$name: no words in $language" }
+                    assertTrue(words.second.isNotBlank() && !words.second.contains("{") && !words.second.contains("!"), "$name/$language: ${words.second}")
+                    if (days >= 2) assertTrue(words.second.contains(days.toString()), "$name/$language: ${words.second}")
+                    assertTrue(words.first.contains("IA") || words.first.contains("AI") || words.first.contains("de IA"), "$name/$language: ${words.first}")
+                }
             }
         }
         assertTrue(withReminders >= 18, "only $withReminders cases plan anything")

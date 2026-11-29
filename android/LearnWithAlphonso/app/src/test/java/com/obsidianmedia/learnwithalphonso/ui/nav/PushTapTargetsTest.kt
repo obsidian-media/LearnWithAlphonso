@@ -19,6 +19,12 @@ class PushTapTargetsTest {
     }
 
     @Test
+    fun `a rehearsal reminder opens that rehearsal's plan pinned by id, or the list`() {
+        assertEquals(PushTapTargets.Target("rehearsal?mode=:r-1", false), PushTapTargets.target(PushTapRoute.Rehearsal("r-1")))
+        assertEquals(PushTapTargets.Target("rehearsal?mode=list", false), PushTapTargets.target(PushTapRoute.Rehearsals))
+    }
+
+    @Test
     fun `a support reply is not routed here`() {
         assertNull(PushTapTargets.target(PushTapRoute.Help))
     }

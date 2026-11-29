@@ -47,7 +47,13 @@ import kotlinx.coroutines.launch
  * has not answered (a Pro learner has unlimited hearts and must never be told about them).
  */
 @Composable
-fun NotificationAskSlot(container: AppContainer, card: NotificationCard, modifier: Modifier = Modifier) {
+fun NotificationAskSlot(
+    container: AppContainer, card: NotificationCard, modifier: Modifier = Modifier,
+    /** The moment this card belongs to, when the screen it lives on decides it (the rehearsal card: a dated event ahead). Null: the card's own remembered moment. */
+    inContextNow: Boolean? = null,
+    /** The event's short noun for the rehearsal card ("interview"): one of the seven fixed kind words, never the learner's text. */
+    event: String? = null,
+) {
     val cards = container.notificationCards
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -72,7 +78,7 @@ fun NotificationAskSlot(container: AppContainer, card: NotificationCard, modifie
         onDispose { lifecycle.removeObserver(observer) }
     }
 
-    val inContext = remember(moment, userId) { cards.isInContext(card) }
+    val inContext = inContextNow ?: remember(moment, userId) { cards.isInContext(card) }
     val decision = history?.let {
         NotificationCardPolicy.decide(
             card, permission, prefs.takeIf { prefsKnown }, ProState.of(entitlement.known, entitlement.isPro), it, System.currentTimeMillis(), inContext,
@@ -83,7 +89,8 @@ fun NotificationAskSlot(container: AppContainer, card: NotificationCard, modifie
     val ds = LocalAlphonsoTokens.current
     DsCard(modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
         Text(NotificationCardCopy.title(card), style = HeadlineType, color = ds.brand, modifier = Modifier.semantics { heading() })
-        Text(NotificationCardCopy.body(card, decision), style = FootnoteType, color = ds.inkSoft)
+        val body = if (card == NotificationCard.REHEARSAL && decision == NotificationCardDecision.TURN_ON) NotificationCardCopy.rehearsalBody(event) else NotificationCardCopy.body(card, decision)
+        Text(body, style = FootnoteType, color = ds.inkSoft)
         LessonEdgeButton(
             NotificationCardCopy.accept(card, decision), EdgeVariant.PRIMARY,
             onClick = {

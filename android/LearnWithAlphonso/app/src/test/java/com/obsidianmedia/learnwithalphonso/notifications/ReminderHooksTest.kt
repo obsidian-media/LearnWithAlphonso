@@ -30,6 +30,11 @@ class ReminderHooksTest {
         /** When set, [replace] waits here (a plan that is mid-flight). */
         var replaceGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
         override suspend fun replace(items: List<ScheduledNotification>) { events += "replace"; replaceGate?.await(); last = items; replaces++ }
+        /** The pending rehearsal reminders the scheduler would report, and what the last plan asked to keep. */
+        var pendingRehearsal: Set<String> = emptySet()
+        var lastKeep: Set<String> = emptySet()
+        override suspend fun replace(items: List<ScheduledNotification>, keep: Set<String>) { lastKeep = keep; replace(items) }
+        override suspend fun pendingRehearsalIds(): Set<String> = pendingRehearsal
         override suspend fun cancelAll() { events += "cancelAll"; last = emptyList(); cancelAlls++ }
         override fun cancelLegacyOnce() { events += "legacy"; legacyCalls++ }
     }
@@ -65,11 +70,13 @@ class ReminderHooksTest {
         reportsLand: () -> Boolean = { true },
         progressGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null,
         proNow: (() -> com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState)? = null,
+        rehearsal: Boolean = false,
+        clock: () -> Long = { now },
     ): Rig {
         val scheduler = FakeScheduler()
         val kv = MemoryKv()
         // The recap is off here so each test sees only what it is about; its own test turns it on.
-        NotificationPrefsCache(kv).save(NotificationPrefs(recap = recap))
+        NotificationPrefsCache(kv).save(NotificationPrefs(recap = recap, rehearsal = rehearsal))
         lateinit var hooks: ReminderHooks
         val store = NotificationPrefsStore(NotificationPrefsCache(kv), { null }) { hooks.replan() }
         val practice = NotificationPracticeCache(kv)
@@ -78,7 +85,7 @@ class ReminderHooksTest {
             scheduler = scheduler, prefsStore = store, practice = practice,
             progress = { progressGate?.await(); progress() }, proState = { proNow?.invoke() ?: pro }, permission = { permission },
             report = { reports += it; reportsLand() }, scope = CoroutineScope(Dispatchers.Unconfined),
-            zone = { paris }, language = { language }, now = { now },
+            zone = { paris }, language = { language }, now = clock, kv = kv,
         )
         return Rig(scheduler, kv, store, practice, hooks, reports, reportsLand)
     }
@@ -337,9 +344,9 @@ class ReminderHooksTest {
     }
 
     @Test
-    fun `the five channels keep the old ids`() {
+    fun `the six channels keep the old ids`() {
         val ids = NotificationChannels.channels().map { it.id }
-        assertEquals(listOf("reminders", "hearts", "recap", "social", "support"), ids)
+        assertEquals(listOf("reminders", "hearts", "recap", "rehearsals", "social", "support"), ids)
         assertTrue(ids.containsAll(listOf("reminders", "social")))
         assertEquals("Study reminders", NotificationChannels.channels().first { it.id == "reminders" }.label)
         assertEquals("Friends", NotificationChannels.channels().first { it.id == "social" }.label)
@@ -354,5 +361,212 @@ class ReminderHooksTest {
         val a = ReminderWorker.notificationId("np-study-2026-12-02")
         assertEquals(a, ReminderWorker.notificationId("np-study-2026-12-02"))
         assertTrue(a >= 0)
+    }
+
+    // ---- the rehearsal reminder (N5) ----
+
+    private fun entry(id: String, date: String?, kind: String = "interview", runs: List<String> = emptyList(), done: Int = 0) =
+        com.obsidianmedia.learnwithalphonso.core.rehearsal.ActiveRehearsal(
+            rehearsal = com.obsidianmedia.learnwithalphonso.core.rehearsal.Rehearsal(
+                id = id, course = "en", eventKind = kind, eventDate = date, counterpart = "a hiring manager", status = "active", createdAt = "2026-11-20T10:00:00Z",
+            ),
+            progress = com.obsidianmedia.learnwithalphonso.core.rehearsal.Stage.entries.mapIndexed { i, s -> s.wire to if (i < done) "done" else "todo" }.toMap(),
+            runs = runs.map { com.obsidianmedia.learnwithalphonso.core.rehearsal.RunMemory(stage = "warmup", finishedAt = it) },
+        )
+
+    private fun rehearsals(vararg entries: com.obsidianmedia.learnwithalphonso.core.rehearsal.ActiveRehearsal) =
+        com.obsidianmedia.learnwithalphonso.core.rehearsal.RehearsalState(actives = entries.toList(), active = entries.firstOrNull()?.rehearsal)
+
+    /** A learner whose streak is already done today, so the only thing that can take the study slot is the rehearsal. */
+    private fun quietLearner() = learner(streak = 5, lastActive = "2026-12-02")
+
+    private fun rehearsalItems(r: Rig) = r.scheduler.last!!.filter { it.type == "rehearsal" }
+
+    @Test
+    fun `a known rehearsal plans its reminder with the reviewed words and its id`() {
+        val r = rig(progress = { quietLearner() }, rehearsal = true)
+        r.hooks.onRehearsalsFeature(true)
+        r.hooks.onRehearsalPathLoaded("en", null)
+        r.hooks.onRehearsalsLoaded("en", rehearsals(entry("near", "2026-12-06")))
+        val today = rehearsalItems(r).first { it.id == "np-study-2026-12-02" }
+        assertEquals("near", today.rehearsalId)
+        assertEquals("Alphonso (AI tutor)", today.title)
+        assertEquals("Your interview is in 4 days. Want 5 minutes of practice?", today.body)
+        assertEquals(Instant.parse("2026-12-02T17:00:00Z").toEpochMilli(), today.fireAtMillis)
+        assertEquals(emptySet<String>(), r.scheduler.lastKeep)
+    }
+
+    @Test
+    fun `the words follow the device language`() {
+        val r = rig(progress = { quietLearner() }, rehearsal = true, language = "fr")
+        r.hooks.onRehearsalPathLoaded("en", null)
+        r.hooks.onRehearsalsLoaded("en", rehearsals(entry("near", "2026-12-06")))
+        assertEquals("Alphonso (tuteur IA)", rehearsalItems(r).first().title)
+    }
+
+    @Test
+    fun `the nearest dated event is the one reminded, not the first the server lists`() {
+        val r = rig(progress = { quietLearner() }, rehearsal = true)
+        r.hooks.onRehearsalPathLoaded("en", null)
+        r.hooks.onRehearsalsLoaded("en", rehearsals(entry("undated", null), entry("far", "2026-12-08"), entry("near", "2026-12-04")))
+        assertEquals("near", rehearsalItems(r).first { it.id == "np-study-2026-12-02" }.rehearsalId)
+        // And at most one a day.
+        assertEquals(rehearsalItems(r).map { it.id }.distinct(), rehearsalItems(r).map { it.id })
+    }
+
+    @Test
+    fun `nothing is planned until this course's path has loaded, and the reminders already waiting stay`() {
+        val r = rig(progress = { quietLearner() }, rehearsal = true)
+        r.scheduler.pendingRehearsal = setOf("np-study-2026-12-02")
+        r.hooks.onRehearsalsFeature(true)
+        r.hooks.onRehearsalsLoaded("en", rehearsals(entry("near", "2026-12-06")))
+        assertEquals(emptyList<ScheduledNotification>(), rehearsalItems(r))
+        assertEquals(setOf("np-study-2026-12-02"), r.scheduler.lastKeep)
+        // The path arrives: now it plans.
+        r.hooks.onRehearsalPathLoaded("en", null)
+        assertEquals("near", rehearsalItems(r).first().rehearsalId)
+        assertEquals(emptySet<String>(), r.scheduler.lastKeep)
+    }
+
+    @Test
+    fun `another course's path is not this course's rest day`() {
+        val r = rig(progress = { quietLearner() }, rehearsal = true)
+        r.hooks.onRehearsalPathLoaded("fr", null)
+        r.hooks.onRehearsalsLoaded("en", rehearsals(entry("near", "2026-12-06")))
+        assertEquals(emptyList<ScheduledNotification>(), rehearsalItems(r))
+    }
+
+    @Test
+    fun `unknown holds the pending reminders and no other kind takes their day`() {
+        // The streak is open today, so it would take today's slot if the held reminder did not.
+        val r = rig(progress = { learner() }, rehearsal = true)
+        r.scheduler.pendingRehearsal = setOf("np-study-2026-12-02")
+        r.hooks.onLaunch()
+        assertEquals(setOf("np-study-2026-12-02"), r.scheduler.lastKeep)
+        assertTrue(r.scheduler.last!!.none { it.id == "np-study-2026-12-02" })
+    }
+
+    @Test
+    fun `the hold is only while the switch is on and the system allows notifications`() {
+        val switchedOff = rig(progress = { learner() }, rehearsal = false)
+        switchedOff.scheduler.pendingRehearsal = setOf("np-study-2026-12-02")
+        switchedOff.hooks.onLaunch()
+        assertEquals(emptySet<String>(), switchedOff.scheduler.lastKeep)
+        val denied = rig(progress = { learner() }, rehearsal = true, permission = NotificationPolicy.Permission.DENIED)
+        denied.scheduler.pendingRehearsal = setOf("np-study-2026-12-02")
+        denied.hooks.onLaunch()
+        assertEquals(emptySet<String>(), denied.scheduler.lastKeep)
+    }
+
+    @Test
+    fun `the feature off is an answer so the pending rehearsal reminders go`() {
+        val r = rig(progress = { learner() }, rehearsal = true)
+        r.scheduler.pendingRehearsal = setOf("np-study-2026-12-02")
+        r.hooks.onRehearsalPathLoaded("en", null)
+        r.hooks.onRehearsalsLoaded("en", rehearsals(entry("near", "2026-12-06")))
+        r.hooks.onRehearsalsFeature(false)
+        assertEquals(emptySet<String>(), r.scheduler.lastKeep)
+        assertEquals(emptyList<ScheduledNotification>(), rehearsalItems(r))
+    }
+
+    @Test
+    fun `unknown for 24 hours cancels what was held`() {
+        var clock = now
+        val r = rig(progress = { learner() }, rehearsal = true, clock = { clock })
+        r.scheduler.pendingRehearsal = setOf("np-study-2026-12-02")
+        r.hooks.onLaunch() // records "last known" as now and holds
+        assertEquals(setOf("np-study-2026-12-02"), r.scheduler.lastKeep)
+        clock = now + 23 * 3_600_000L
+        r.hooks.replan()
+        assertEquals(setOf("np-study-2026-12-02"), r.scheduler.lastKeep)
+        clock = now + 24 * 3_600_000L
+        r.hooks.replan()
+        assertEquals(emptySet<String>(), r.scheduler.lastKeep)
+    }
+
+    @Test
+    fun `a closed or deleted rehearsal plans nothing and does not hold`() {
+        val r = rig(progress = { quietLearner() }, rehearsal = true)
+        r.scheduler.pendingRehearsal = setOf("np-study-2026-12-02")
+        r.hooks.onRehearsalPathLoaded("en", null)
+        r.hooks.onRehearsalsLoaded("en", rehearsals())
+        assertEquals(emptyList<ScheduledNotification>(), rehearsalItems(r))
+        assertEquals(emptySet<String>(), r.scheduler.lastKeep)
+    }
+
+    @Test
+    fun `moving the date re-plans from the new date`() {
+        val r = rig(progress = { quietLearner() }, rehearsal = true)
+        r.hooks.onRehearsalPathLoaded("en", null)
+        r.hooks.onRehearsalsLoaded("en", rehearsals(entry("a", "2026-12-04")))
+        assertTrue(rehearsalItems(r).any { it.id == "np-study-2026-12-03" })
+        r.hooks.onRehearsalsLoaded("en", rehearsals(entry("a", "2026-12-03")))
+        assertTrue(rehearsalItems(r).none { it.id == "np-study-2026-12-04" })
+        assertEquals("Your interview is tomorrow. A short practice if you like.", rehearsalItems(r).first { it.id == "np-study-2026-12-02" }.body)
+    }
+
+    @Test
+    fun `the rest day is skipped but not the event day`() {
+        // 2026-12-03 is a Thursday (4).
+        val r = rig(progress = { quietLearner() }, rehearsal = true)
+        r.hooks.onRehearsalPathLoaded("en", 4)
+        r.hooks.onRehearsalsLoaded("en", rehearsals(entry("a", "2026-12-06")))
+        assertTrue(rehearsalItems(r).none { it.id == "np-study-2026-12-03" })
+        assertTrue(rehearsalItems(r).any { it.id == "np-study-2026-12-04" })
+        // 2026-12-06 is a Sunday (0): the event day still reminds.
+        r.hooks.onRehearsalPathLoaded("en", 0)
+        assertTrue(rehearsalItems(r).any { it.id == "np-study-2026-12-06" })
+    }
+
+    @Test
+    fun `a run finished today means no reminder today`() {
+        val r = rig(progress = { quietLearner() }, rehearsal = true)
+        r.hooks.onRehearsalPathLoaded("en", null)
+        r.hooks.onRehearsalsLoaded("en", rehearsals(entry("a", "2026-12-03", runs = listOf("2026-12-02T07:30:00Z"))))
+        assertTrue(rehearsalItems(r).none { it.id == "np-study-2026-12-02" })
+        assertTrue(rehearsalItems(r).any { it.id == "np-study-2026-12-03" })
+    }
+
+    @Test
+    fun `another course stops counting what was known of the old one`() {
+        val r = rig(progress = { learner() }, rehearsal = true)
+        r.hooks.onRehearsalPathLoaded("en", null)
+        r.hooks.onRehearsalsLoaded("en", rehearsals(entry("a", "2026-12-06")))
+        r.scheduler.pendingRehearsal = setOf("np-study-2026-12-02")
+        r.hooks.onRehearsalCourse("fr")
+        r.hooks.replan()
+        // Unknown now, not "none": the pending reminder stays.
+        assertEquals(emptyList<ScheduledNotification>(), rehearsalItems(r))
+        assertEquals(setOf("np-study-2026-12-02"), r.scheduler.lastKeep)
+    }
+
+    @Test
+    fun `signing out forgets the rehearsals and when they were last known`() {
+        val r = rig(progress = { quietLearner() }, rehearsal = true)
+        r.hooks.onRehearsalPathLoaded("en", null)
+        r.hooks.onRehearsalsLoaded("en", rehearsals(entry("a", "2026-12-06")))
+        assertTrue(r.kv.map.containsKey(ReminderHooks.REHEARSAL_KNOWN_KEY))
+        r.hooks.onSignedOut()
+        assertFalse(r.kv.map.containsKey(ReminderHooks.REHEARSAL_KNOWN_KEY))
+        // The next account starts unknown.
+        r.hooks.replan()
+        assertEquals(emptyList<ScheduledNotification>(), rehearsalItems(r))
+    }
+
+    @Test
+    fun `the feature flipping off and back on plans again without the path being re-sent`() {
+        val r = rig(progress = { quietLearner() }, rehearsal = true)
+        r.hooks.onRehearsalPathLoaded("en", null)
+        r.hooks.onRehearsalsLoaded("en", rehearsals(entry("a", "2026-12-06")))
+        r.hooks.onRehearsalsFeature(false)
+        assertEquals(emptyList<ScheduledNotification>(), rehearsalItems(r))
+        r.hooks.onRehearsalsFeature(true)
+        r.hooks.onRehearsalsLoaded("en", rehearsals(entry("a", "2026-12-06")))
+        assertEquals("a", rehearsalItems(r).first().rehearsalId)
+    }
+
+    @Test
+    fun `the rehearsal reminder has its own channel`() {
+        assertEquals("rehearsals", NotificationChannels.forType("rehearsal"))
     }
 }
