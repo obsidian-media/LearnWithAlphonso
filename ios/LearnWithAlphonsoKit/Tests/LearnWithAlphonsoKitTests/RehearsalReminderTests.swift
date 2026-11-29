@@ -144,6 +144,17 @@ final class RehearsalReminderTests: XCTestCase {
 
     // MARK: - One a day, the nearest event, closed rehearsals (the rules the mutation checks break)
 
+    /// Day -> rehearsal id. Fails if two reminders land on one day, so every use also pins "one a day".
+    private func idByDay(_ planned: [NotificationPolicy.PlannedNotification], _ label: String = "") -> [String: String] {
+        var result: [String: String] = [:]
+        for item in planned {
+            let day = String(item.fireAt.prefix(10))
+            XCTAssertNil(result[day], "two reminders on \(day) \(label)")
+            result[day] = rehearsalId(item)
+        }
+        return result
+    }
+
     func testOneReminderADayEvenWithSeveralEventsComingUp() throws {
         let rehearsals = [
             NotificationPolicy.RehearsalState(id: "a", kind: "interview", eventDate: "2026-12-04", allStagesDone: false, practisedToday: false),
@@ -151,9 +162,12 @@ final class RehearsalReminderTests: XCTestCase {
             NotificationPolicy.RehearsalState(id: "c", kind: "presentation", eventDate: "2026-12-04", allStagesDone: false, practisedToday: false),
         ]
         let planned = try plan(today: "2026-12-01", restDay: nil, rehearsals: rehearsals)
-        let days = planned.map { String($0.fireAt.prefix(10)) }
-        XCTAssertEqual(days.count, Set(days).count, "two reminders on one day")
-        XCTAssertEqual(Set(planned.map(rehearsalId)), ["a"], "the nearest event (the first of two on the same day) alone drives it")
+        XCTAssertEqual(planned.count, Set(planned.map { String($0.fireAt.prefix(10)) }).count, "two reminders on one day")
+        // Each day is about the nearest event: "a" (first of the two on Dec 4) up to and including its day, then "b" on
+        // Dec 5. "c" shares a's day and never gets one of its own.
+        XCTAssertEqual(idByDay(planned), [
+            "2026-12-01": "a", "2026-12-02": "a", "2026-12-03": "a", "2026-12-04": "a", "2026-12-05": "b",
+        ])
     }
 
     func testTheNearestEventDrivesItWhateverTheOrderOfTheList() throws {
@@ -163,8 +177,11 @@ final class RehearsalReminderTests: XCTestCase {
         let undated = NotificationPolicy.RehearsalState(id: "undated", kind: "other", eventDate: nil, allStagesDone: false, practisedToday: false)
         for order in [[later, nearer, undated], [undated, later, nearer], [nearer, undated, later]] {
             let planned = try plan(today: "2026-12-01", restDay: nil, rehearsals: order)
-            XCTAssertFalse(planned.isEmpty)
-            XCTAssertEqual(Set(planned.map(rehearsalId)), ["nearer"], "order \(order.map(\.id))")
+            // Up to and including the nearer event's day (Dec 3) it drives each day; after it the later one (Dec 6) does.
+            XCTAssertEqual(idByDay(planned, "order \(order.map(\.id))"), [
+                "2026-12-01": "nearer", "2026-12-02": "nearer", "2026-12-03": "nearer",
+                "2026-12-04": "later", "2026-12-05": "later", "2026-12-06": "later",
+            ], "order \(order.map(\.id))")
         }
     }
 
@@ -176,7 +193,10 @@ final class RehearsalReminderTests: XCTestCase {
         let today = "2026-12-01"
         let zone = try XCTUnwrap(TimeZone(identifier: "UTC"))
         let withBoth = try plan(today: today, restDay: nil, rehearsals: RehearsalReminderFeed.states(from: both, today: today, timeZone: zone))
-        XCTAssertEqual(Set(withBoth.map(rehearsalId)), ["near"])
+        XCTAssertEqual(idByDay(withBoth), [
+            "2026-12-01": "near", "2026-12-02": "near", "2026-12-03": "near",
+            "2026-12-04": "far", "2026-12-05": "far", "2026-12-06": "far",
+        ])
 
         // "near" is cancelled or done: the server no longer lists it as active.
         let afterClose = try makeState(
@@ -184,7 +204,10 @@ final class RehearsalReminderTests: XCTestCase {
             closed: [Spec(id: "near", kind: "interview", eventDate: "2026-12-03")])
         XCTAssertEqual(afterClose.history.map(\.id), ["near"], "the closed one is in the history, not in the actives")
         let planned = try plan(today: today, restDay: nil, rehearsals: RehearsalReminderFeed.states(from: afterClose, today: today, timeZone: zone))
-        XCTAssertEqual(Set(planned.map(rehearsalId)), ["far"])
+        XCTAssertEqual(idByDay(planned), [
+            "2026-12-01": "far", "2026-12-02": "far", "2026-12-03": "far",
+            "2026-12-04": "far", "2026-12-05": "far", "2026-12-06": "far",
+        ])
         XCTAssertFalse(planned.contains { rehearsalId($0) == "near" })
 
         let none = try makeState([])
