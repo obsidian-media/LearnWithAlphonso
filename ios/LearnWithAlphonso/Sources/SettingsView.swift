@@ -116,6 +116,9 @@ struct SettingsView: View {
                 DSOverline("Voices").dsListRow(bottom: AlphonsoDS.Space.s2)
                 VoicesSettingsSection(session: session).dsListRow()
 
+                DSOverline("Notifications").dsListRow(bottom: AlphonsoDS.Space.s2)
+                NotificationSettingsSection(session: session).dsListRow()
+
                 if Analytics.isAvailable {
                     DSOverline("Analytics").dsListRow(bottom: AlphonsoDS.Space.s2)
                     AnalyticsSettingsSection().dsListRow()

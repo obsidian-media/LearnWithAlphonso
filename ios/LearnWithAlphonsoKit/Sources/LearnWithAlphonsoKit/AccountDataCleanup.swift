@@ -38,7 +38,11 @@ public enum AccountCacheKeys {
     public static let timeZoneSent = "lastSentTimeZone"
     /// The last rehearsal's key phrases, kept for the offline phrasebook (RehearsalPhraseStore).
     public static let rehearsalPhrases = RehearsalPhraseStore.key
-    public static let all = [leaderboardSnapshot, recapLeagueTier, leagueTier, nudgeCooldowns, deadLetterDismissals, voicePrefs, streakDayBasis, timeZoneSent, rehearsalPhrases]
+    /// The notification preferences and the changes still owed to the server (NotificationPrefsCache).
+    public static let notificationPrefs = NotificationPrefsCache.key
+    public static let notificationPrefsPending = NotificationPrefsCache.pendingKey
+    public static let notificationPractice = NotificationPracticeCache.key
+    public static let all = [leaderboardSnapshot, recapLeagueTier, leagueTier, nudgeCooldowns, deadLetterDismissals, voicePrefs, streakDayBasis, timeZoneSent, rehearsalPhrases, notificationPrefs, notificationPrefsPending, notificationPractice]
 }
 
 public struct AccountLocalCaches {

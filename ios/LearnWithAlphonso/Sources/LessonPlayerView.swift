@@ -956,7 +956,7 @@ struct LessonPlayerView: View {
             // Publishes the widget too (updateLastKnownProgress). Not a sync, so "last synced" stays.
             syncQueueStore.updateLastKnownProgress(QueuedLessonPolicy.optimisticProgress(after: cached, now: now), synced: false)
         }
-        notificationScheduler.scheduleStreakReminder(lastActiveDate: localDateString(now))
+        notificationScheduler.replan()
         // Not on disk: never "Saved". The row still syncs on reconnect while the app stays open.
         queuedMessage = isDurable
             ? (message ?? QueuedLessonPolicy.finishMessage(reason: reason, isDurable: true))
@@ -994,7 +994,7 @@ struct LessonPlayerView: View {
     /// Never asks for permission: a cold system dialog over the first celebration gets permanent "Don't Allow"
     /// answers. The ask lives behind the in-app card ("Remind me"), see `acceptReminders`.
     private func scheduleStreakReminderAfterCompletion(lastActiveDate: String?) async {
-        notificationScheduler.scheduleStreakReminder(lastActiveDate: lastActiveDate)
+        notificationScheduler.replan()
     }
 
     /// Decides whether the finish screen offers the reminder card: from the 2nd completed lesson, only while
@@ -1030,7 +1030,7 @@ struct LessonPlayerView: View {
             // iOS has one permission for local and remote notifications; RootView's registerIfAuthorized()
             // covers later launches, this covers the session of the grant.
             UIApplication.shared.registerForRemoteNotifications()
-            notificationScheduler.scheduleStreakReminder(lastActiveDate: result?.progress.lastActiveDate)
+            notificationScheduler.replan()
         }
     }
 

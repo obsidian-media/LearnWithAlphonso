@@ -122,6 +122,8 @@ struct LearnWithAlphonsoApp: App {
         )
         _session = State(initialValue: session)
         _notificationScheduler = State(initialValue: scheduler)
+        // A changed preference re-plans at once (the phone keeps its own copy, so this works offline).
+        NotificationPrefsStore.shared.onChange = { [scheduler] in scheduler.replan() }
         _remotePushRegistrar = State(initialValue: pushRegistrar)
         _aiConsentStore = StateObject(wrappedValue: AIConsentStore(backend: SessionAIConsentBackend(session: session)))
         _entitlementStore = State(initialValue: entitlements)
@@ -165,7 +167,14 @@ struct LearnWithAlphonsoApp: App {
                     await TimeZoneSync.run(session: session)
                 }
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { Task { await aiConsentStore.refresh(); await TimeZoneSync.run(session: session) } }
+                    if phase == .active {
+                        Task {
+                            await aiConsentStore.refresh()
+                            await TimeZoneSync.run(session: session)
+                            // The permission or the zone may have changed while the app was away.
+                            notificationScheduler.replan()
+                        }
+                    }
                 }
             } else {
                 DSEmptyState(
