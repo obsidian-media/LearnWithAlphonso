@@ -6,13 +6,25 @@
 // as given, and returns the send result. Only with the switch on does it check the type, ask notification_admit, build the
 // words from copy keys in the learner's language, record what it sent and queue what must wait. Nothing here reads a
 // secret; the sender and the database client are passed in.
-import { copyFor, copyLanguage, friendKeys, type CopyLanguage } from "./notification-copy.ts";
+import {
+  copyFor,
+  copyLanguage,
+  friendKeys,
+  productKeys,
+  type CopyLanguage,
+} from "./notification-copy.ts";
 
 export const PUSH_TYPES = ["gift", "duel", "nudge", "overtake", "product"] as const;
 export type PushType = (typeof PUSH_TYPES)[number];
 const FRIEND_TYPES: readonly string[] = ["gift", "duel", "nudge", "overtake"];
 /** How long a queued push may wait before it is not worth sending (hours). Overtake is never queued. */
-const EXPIRY_HOURS: Record<string, number> = { gift: 36, duel: 24, nudge: 12 };
+const EXPIRY_HOURS: Record<string, number> = {
+  gift: 36,
+  duel: 24,
+  nudge: 12,
+  // A support reply that arrives in quiet hours waits for 08:00; a day is more than long enough.
+  product: 24,
+};
 
 /**
  * A caller from before the type check (the shipped nudge trigger before this migration, the support notifier before it was
@@ -55,6 +67,10 @@ export type Admission = {
   decision: "send" | "defer" | "drop";
   notBefore: string | null;
   reason: string | null;
+  /** The defer was caused by the daily cap (a gift or duel gets that allowance once), not by quiet hours. */
+  capDefer?: boolean;
+  /** The log row reserved for a 'send' (released when no device received the push). */
+  logId?: number | null;
 };
 
 export type QueuedPush = {
@@ -66,7 +82,7 @@ export type QueuedPush = {
   sender_id: string | null;
   not_before: string;
   expires_at: string;
-  deferred: true;
+  deferred: boolean;
 };
 
 export type OutboxPatch = {
@@ -97,7 +113,8 @@ export type PushDeps = {
     body: string,
     data: Record<string, unknown>,
   ) => Promise<SendResult>;
-  logSent: (userId: string, type: string, nowIso: string) => Promise<void>;
+  /** Gives back the log row reserved by admit when the push reached no device (it must not use up the day's cap). */
+  release: (logId: number) => Promise<void>;
   loadOutbox: (id: number) => Promise<OutboxRow | null>;
   enqueue: (row: QueuedPush) => Promise<void>;
   updateOutbox: (id: number, patch: OutboxPatch) => Promise<void>;
@@ -190,6 +207,7 @@ export async function processPush(deps: PushDeps, req: PushRequest): Promise<Out
 
   if (
     type === "product" &&
+    !row &&
     (typeof req.title !== "string" || !req.title || typeof req.body !== "string" || !req.body)
   ) {
     return bad("userId, title, and body are required");
@@ -208,12 +226,6 @@ export async function processPush(deps: PushDeps, req: PushRequest): Promise<Out
     admission = { decision: "send", notBefore: null, reason: null };
   }
 
-  // A support reply is not queued in this slice: its words are not copy keys, and the outbox holds keys only. It goes out as
-  // it always has (a quiet-hours defer for product waits for product copy keys).
-  if (type === "product" && admission.decision === "defer") {
-    admission = { decision: "send", notBefore: null, reason: null };
-  }
-
   if (admission.decision === "drop") {
     if (row)
       await deps.updateOutbox(row.id, {
@@ -223,7 +235,11 @@ export async function processPush(deps: PushDeps, req: PushRequest): Promise<Out
     return ok({ decision: "drop", reason: admission.reason });
   }
 
-  const keys = row ? { titleKey: row.title_key, bodyKey: row.body_key } : friendKeys(type);
+  const keys = row
+    ? { titleKey: row.title_key, bodyKey: row.body_key }
+    : type === "product"
+      ? productKeys()
+      : friendKeys(type);
 
   if (admission.decision === "defer") {
     const notBefore = admission.notBefore;
@@ -231,7 +247,8 @@ export async function processPush(deps: PushDeps, req: PushRequest): Promise<Out
     if (row) {
       await deps.updateOutbox(row.id, {
         not_before: notBefore,
-        deferred: true,
+        // Only a cap-defer spends the gift/duel "defer once" allowance; a quiet-hours defer does not.
+        deferred: alreadyDeferred || admission.capDefer === true,
         claimed_at: null,
         attempts: 0,
       });
@@ -241,11 +258,12 @@ export async function processPush(deps: PushDeps, req: PushRequest): Promise<Out
         type,
         title_key: keys.titleKey,
         body_key: keys.bodyKey,
-        data: deviceData(type, rawData),
+        // A support reply keeps only its tap type: keys, never the words it arrived with.
+        data: type === "product" ? { type: "support" } : deviceData(type, rawData),
         sender_id: senderId,
         not_before: notBefore,
         expires_at: new Date(now.getTime() + EXPIRY_HOURS[type] * 3_600_000).toISOString(),
-        deferred: true,
+        deferred: admission.capDefer === true,
       });
     } else {
       return ok({ decision: "drop", reason: "not-queueable" });
@@ -257,10 +275,22 @@ export async function processPush(deps: PushDeps, req: PushRequest): Promise<Out
   let title: string;
   let message: string;
   let data: Record<string, unknown>;
-  if (type === "product") {
+  if (type === "product" && !row) {
     title = String(req.title);
     message = String(req.body);
     data = rawData;
+  } else if (type === "product") {
+    // A queued support reply: fixed, name-free copy from keys, and the tap type the phone already routes.
+    const language = copyLanguage(await deps.language(userId).catch(() => "en"));
+    const t = copyFor(keys.titleKey, language);
+    const b = copyFor(keys.bodyKey, language);
+    if (t === null || b === null) {
+      await deps.updateOutbox(row!.id, { dropped_reason: "no-copy", done_at: nowIso });
+      return ok({ decision: "drop", reason: "no-copy" });
+    }
+    title = t;
+    message = b;
+    data = { type: "support" };
   } else {
     // Friends pushes are built ONLY from keys: whatever title or body the caller sent is ignored, so a name can never reach a
     // lock screen through this path.
@@ -276,9 +306,18 @@ export async function processPush(deps: PushDeps, req: PushRequest): Promise<Out
     data = deviceData(type, rawData);
   }
 
-  const result = await deps.deliver(userId, title, message, data);
+  let result: SendResult;
+  try {
+    result = await deps.deliver(userId, title, message, data);
+  } catch (e) {
+    if (admission.logId) await deps.release(admission.logId).catch(() => undefined);
+    throw e;
+  }
+  if (result.sent <= 0 && admission.logId) {
+    // Nothing reached a device: the log row reserved at admission must not use up the day's cap.
+    await deps.release(admission.logId).catch(() => undefined);
+  }
   if (result.sent > 0) {
-    await deps.logSent(userId, type, nowIso).catch(() => undefined);
     if (row) await deps.updateOutbox(row.id, { sent_at: nowIso, done_at: nowIso });
   } else if (row && (result.failed ?? 0) === 0) {
     // Nowhere to send (no device, or push not configured): finished, not retried.
@@ -313,21 +352,24 @@ export function makeDeps(admin: AdminLike, deliver: PushDeps["deliver"]): PushDe
       return data?.enabled === true;
     },
     admit: async (a) => {
-      const { data, error } = await admin.rpc("notification_admit", {
+      // notification_reserve = admit + log under a per-learner lock, so two simultaneous pushes cannot both pass the cap.
+      const { data, error } = await admin.rpc("notification_reserve", {
         _user: a.userId,
         _type: a.type,
         _now: a.nowIso,
         _already_deferred: a.alreadyDeferred,
         _sender: a.senderId,
       });
-      fail("notification_admit", error);
+      fail("notification_reserve", error);
       const first = Array.isArray(data) ? data[0] : data;
       if (!first || !["send", "defer", "drop"].includes(first.decision))
-        throw new Error("notification_admit: no decision");
+        throw new Error("notification_reserve: no decision");
       return {
         decision: first.decision,
         notBefore: first.not_before ?? null,
         reason: first.reason ?? null,
+        capDefer: first.cap_defer === true,
+        logId: first.log_id === null || first.log_id === undefined ? null : Number(first.log_id),
       };
     },
     language: async (userId) => {
@@ -340,13 +382,9 @@ export function makeDeps(admin: AdminLike, deliver: PushDeps["deliver"]): PushDe
       }
     },
     deliver,
-    logSent: async (userId, type, nowIso) => {
-      const { error } = await admin.rpc("notification_log_sent", {
-        _user: userId,
-        _type: type,
-        _now: nowIso,
-      });
-      fail("notification_log_sent", error);
+    release: async (logId) => {
+      const { error } = await admin.rpc("notification_release", { _log_id: logId });
+      fail("notification_release", error);
     },
     loadOutbox: async (id) => {
       const { data, error } = await admin

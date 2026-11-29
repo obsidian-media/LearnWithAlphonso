@@ -11,6 +11,8 @@
 --                                tests/fixtures/notification-gate-cases.json, so they cannot drift.
 --   notification_outbox          pushes that wait: a gift or duel enqueued by the triggers below, a nudge deferred out of
 --                                quiet hours. Keys and small ids only: NO title, NO body, NO name, NO learner text.
+--   notification_reserve(...)    what send-push calls: admit + log in one locked transaction (notification_release undoes the log
+--                                when no device got the push)
 --   notification_log_sent(...)   records one sent push for the learner's local day (the server half of the 2 a day cap).
 --   drain_notification_outbox()  every 5 minutes: hands due rows to send-push (which gates them again at send time).
 --   triggers                     a streak-freeze gift and a new duel challenge enqueue ONE friends push each, best effort:
@@ -29,7 +31,8 @@
 --   DROP TRIGGER streak_freeze_gifts_push_after_insert ON public.streak_freeze_gifts;
 --   DROP TRIGGER duels_push_after_insert ON public.duels;
 --   DROP FUNCTION public.streak_freeze_gifts_push(), public.duels_push(), public.enqueue_friend_push(uuid, text, uuid, jsonb),
---     public.drain_notification_outbox(integer), public.notification_log_sent(uuid, text, timestamptz),
+--     public.drain_notification_outbox(integer), public.notification_log_sent(uuid, text, timestamptz), public.notification_reserve(uuid, text, timestamptz, boolean, uuid),
+--     public.notification_release(bigint),
 --     public.notification_admit(uuid, text, timestamptz, boolean, uuid), public.set_notification_gate_enabled(boolean),
 --     public.notification_gate_enabled();
 --   DROP TABLE public.notification_outbox, public.notification_gate_settings;
@@ -79,9 +82,9 @@ GRANT EXECUTE ON FUNCTION public.set_notification_gate_enabled(boolean) TO servi
 CREATE TABLE public.notification_outbox (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  -- Only the kinds that may wait. Overtake is never queued (a stale "someone passed you" is worse than none) and a
-  -- support reply (product) is sent straight through.
-  type text NOT NULL CONSTRAINT notification_outbox_type_ok CHECK (type IN ('gift', 'duel', 'nudge')),
+  -- Only the kinds that may wait. Overtake is never queued (a stale "someone passed you" is worse than none). A support
+  -- reply (product) waits out quiet hours under FIXED name-free server copy keys (product.support.*): no free text.
+  type text NOT NULL CONSTRAINT notification_outbox_type_ok CHECK (type IN ('gift', 'duel', 'nudge', 'product')),
   -- Copy KEYS (tests/fixtures/notification-copy.json), resolved to words in the learner's language at send time.
   title_key text NOT NULL CONSTRAINT notification_outbox_title_key_ok CHECK (title_key ~ '^[a-z]+(\.[A-Za-z]+)+$'),
   body_key text NOT NULL CONSTRAINT notification_outbox_body_key_ok CHECK (body_key ~ '^[a-z]+(\.[A-Za-z]+)+$'),
@@ -133,7 +136,7 @@ CREATE FUNCTION public.notification_admit(
   _already_deferred boolean DEFAULT false,
   _sender uuid DEFAULT NULL
 )
-RETURNS TABLE (decision text, not_before timestamptz, reason text)
+RETURNS TABLE (decision text, not_before timestamptz, reason text, cap_defer boolean)
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
@@ -174,26 +177,26 @@ BEGIN
 
   IF _type = 'product' THEN
     IF quiet THEN
-      RETURN QUERY SELECT 'defer'::text, quiet_end, NULL::text;
+      RETURN QUERY SELECT 'defer'::text, quiet_end, NULL::text, false;
     ELSE
-      RETURN QUERY SELECT 'send'::text, NULL::timestamptz, NULL::text;
+      RETURN QUERY SELECT 'send'::text, NULL::timestamptz, NULL::text, false;
     END IF;
     RETURN;
   END IF;
   IF _type IS NULL OR _type NOT IN ('gift', 'duel', 'nudge', 'overtake') THEN
-    RETURN QUERY SELECT 'drop'::text, NULL::timestamptz, 'unknown-type'::text;
+    RETURN QUERY SELECT 'drop'::text, NULL::timestamptz, 'unknown-type'::text, false;
     RETURN;
   END IF;
 
   SELECT p.friends INTO friends_on FROM public.notification_prefs AS p WHERE p.user_id = _user;
   IF NOT coalesce(friends_on, true) THEN
-    RETURN QUERY SELECT 'drop'::text, NULL::timestamptz, 'toggle-off'::text;
+    RETURN QUERY SELECT 'drop'::text, NULL::timestamptz, 'toggle-off'::text, false;
     RETURN;
   END IF;
 
   -- A learner under a block or ban receives no friends push, and neither does anyone from a restricted or blocked sender.
   IF public.is_social_restricted(_user) THEN
-    RETURN QUERY SELECT 'drop'::text, NULL::timestamptz, 'restricted'::text;
+    RETURN QUERY SELECT 'drop'::text, NULL::timestamptz, 'restricted'::text, false;
     RETURN;
   END IF;
   IF _sender IS NOT NULL AND (
@@ -203,54 +206,55 @@ BEGIN
           WHERE (b.blocker = _user AND b.blocked = _sender) OR (b.blocker = _sender AND b.blocked = _user)
        )
      ) THEN
-    RETURN QUERY SELECT 'drop'::text, NULL::timestamptz, 'blocked'::text;
+    RETURN QUERY SELECT 'drop'::text, NULL::timestamptz, 'blocked'::text, false;
     RETURN;
   END IF;
 
   SELECT count(*)::integer, (count(*) FILTER (WHERE l.type = _type))::integer
     INTO sent_today, sent_of_type
-    FROM public.notification_log AS l WHERE l.user_id = _user AND l.local_day = today;
+    FROM public.notification_log AS l
+   WHERE l.user_id = _user AND l.local_day = today AND l.type <> 'product';
   SELECT coalesce((SELECT lp.planned FROM public.notification_local_plan AS lp
                     WHERE lp.user_id = _user AND lp.local_day = today), 0)::integer INTO planned;
 
   IF _type = 'overtake' THEN
     IF quiet THEN
-      RETURN QUERY SELECT 'drop'::text, NULL::timestamptz, 'quiet-hours'::text;
+      RETURN QUERY SELECT 'drop'::text, NULL::timestamptz, 'quiet-hours'::text, false;
       RETURN;
     END IF;
     IF sent_today + planned > 0 THEN
-      RETURN QUERY SELECT 'drop'::text, NULL::timestamptz, 'cap'::text;
+      RETURN QUERY SELECT 'drop'::text, NULL::timestamptz, 'cap'::text, false;
       RETURN;
     END IF;
     SELECT count(*)::integer INTO week_overtakes FROM public.notification_log AS l
      WHERE l.user_id = _user AND l.type = 'overtake' AND l.sent_at > _now - interval '7 days' AND l.sent_at <= _now;
     IF week_overtakes >= 2 THEN
-      RETURN QUERY SELECT 'drop'::text, NULL::timestamptz, 'weekly-cap'::text;
+      RETURN QUERY SELECT 'drop'::text, NULL::timestamptz, 'weekly-cap'::text, false;
       RETURN;
     END IF;
-    RETURN QUERY SELECT 'send'::text, NULL::timestamptz, NULL::text;
+    RETURN QUERY SELECT 'send'::text, NULL::timestamptz, NULL::text, false;
     RETURN;
   END IF;
 
   IF quiet THEN
-    RETURN QUERY SELECT 'defer'::text, quiet_end, NULL::text;
+    RETURN QUERY SELECT 'defer'::text, quiet_end, NULL::text, false;
     RETURN;
   END IF;
   type_limit := CASE _type WHEN 'gift' THEN 2 WHEN 'nudge' THEN 1 ELSE NULL END;
   IF type_limit IS NOT NULL AND sent_of_type >= type_limit THEN
-    RETURN QUERY SELECT 'drop'::text, NULL::timestamptz, 'type-limit'::text;
+    RETURN QUERY SELECT 'drop'::text, NULL::timestamptz, 'type-limit'::text, false;
     RETURN;
   END IF;
   IF sent_today + planned >= 2 THEN
     -- A gift or a duel waits for tomorrow, once; a nudge is not worth a second chance.
     IF _type IN ('gift', 'duel') AND NOT coalesce(_already_deferred, false) THEN
-      RETURN QUERY SELECT 'defer'::text, ((today + 1) + time '08:00') AT TIME ZONE zone, NULL::text;
+      RETURN QUERY SELECT 'defer'::text, ((today + 1) + time '08:00') AT TIME ZONE zone, NULL::text, true;
     ELSE
-      RETURN QUERY SELECT 'drop'::text, NULL::timestamptz, 'cap'::text;
+      RETURN QUERY SELECT 'drop'::text, NULL::timestamptz, 'cap'::text, false;
     END IF;
     RETURN;
   END IF;
-  RETURN QUERY SELECT 'send'::text, NULL::timestamptz, NULL::text;
+  RETURN QUERY SELECT 'send'::text, NULL::timestamptz, NULL::text, false;
 END;
 $$;
 REVOKE ALL ON FUNCTION public.notification_admit(uuid, text, timestamptz, boolean, uuid) FROM PUBLIC, anon, authenticated;
@@ -280,6 +284,51 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.notification_log_sent(uuid, text, timestamptz) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.notification_log_sent(uuid, text, timestamptz) TO service_role;
+
+-- ---- admit + reserve, atomically per learner ----
+-- send-push asks THIS, not notification_admit directly. It takes a per-learner advisory lock (its own namespace, the same
+-- pattern as the rehearsals lock), runs the gate and, when the answer is 'send', writes the log row in the SAME transaction,
+-- so two simultaneous nudges cannot both read "nothing sent yet". The lock is held to the end of the transaction, i.e. until
+-- the row is written. send-push then delivers; if no device received it, it calls notification_release so the day's cap is
+-- not spent on a push that went nowhere. A support reply (product) is never logged: it does not count toward the cap.
+CREATE FUNCTION public.notification_reserve(
+  _user uuid,
+  _type text,
+  _now timestamptz DEFAULT now(),
+  _already_deferred boolean DEFAULT false,
+  _sender uuid DEFAULT NULL
+)
+RETURNS TABLE (decision text, not_before timestamptz, reason text, cap_defer boolean, log_id bigint)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+#variable_conflict use_column
+DECLARE
+  a record;
+  new_id bigint := NULL;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('notification-gate:' || _user::text, 0));
+  SELECT * INTO a FROM public.notification_admit(_user, _type, _now, _already_deferred, _sender);
+  IF a.decision = 'send' AND _type <> 'product' THEN
+    PERFORM public.notification_log_sent(_user, _type, _now);
+    SELECT max(l.id) INTO new_id FROM public.notification_log AS l WHERE l.user_id = _user AND l.type = _type;
+  END IF;
+  RETURN QUERY SELECT a.decision, a.not_before, a.reason, a.cap_defer, new_id;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.notification_reserve(uuid, text, timestamptz, boolean, uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.notification_reserve(uuid, text, timestamptz, boolean, uuid) TO service_role;
+
+CREATE FUNCTION public.notification_release(_log_id bigint) RETURNS void
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  DELETE FROM public.notification_log WHERE id = _log_id;
+$$;
+REVOKE ALL ON FUNCTION public.notification_release(bigint) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.notification_release(bigint) TO service_role;
 
 -- ---- enqueueing a friends push (gift, duel) ----
 -- Called only by the two triggers below. Does nothing while the switch is off. A duel push is limited to one per sender and
@@ -376,15 +425,16 @@ DECLARE
   due record;
   handed integer := 0;
 BEGIN
-  IF NOT public.notification_gate_enabled() THEN
-    RETURN 0;
-  END IF;
-
+  -- Housekeeping runs whatever the switch says, so rows left behind by a switched-off gate still expire and go.
   UPDATE public.notification_outbox SET dropped_reason = 'expired', done_at = now()
    WHERE done_at IS NULL AND expires_at <= now();
   UPDATE public.notification_outbox SET dropped_reason = 'attempts', done_at = now()
    WHERE done_at IS NULL AND attempts >= 3 AND (claimed_at IS NULL OR claimed_at < now() - interval '10 minutes');
   DELETE FROM public.notification_outbox WHERE done_at IS NOT NULL AND done_at < now() - interval '14 days';
+
+  IF NOT public.notification_gate_enabled() THEN
+    RETURN 0;
+  END IF;
 
   SELECT decrypted_secret INTO push_secret FROM vault.decrypted_secrets WHERE name = 'send_push_secret';
   IF push_secret IS NOT NULL THEN

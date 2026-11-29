@@ -48,6 +48,29 @@ export const FRIEND_COPY: Record<string, Record<CopyLanguage, string>> = {
   },
 };
 
+/**
+ * SERVER-ONLY keys: not in tests/fixtures/notification-copy.json (the shared contract is not edited here), no parameters,
+ * no name. The support-reply push, so it can wait out quiet hours in the outbox as keys. The English is what the support
+ * notifier already sends; FR and ES are drafts for a person to review. The copy test pins that these stay out of the
+ * fixture's namespace and carry no placeholder. The tap type stays `support`, which every shipped build routes.
+ */
+export const SERVER_ONLY_COPY: Record<string, Record<CopyLanguage, string>> = {
+  "product.support.title": {
+    en: "Support team",
+    fr: "Équipe d'assistance",
+    es: "Equipo de soporte",
+  },
+  "product.support.body": {
+    en: "You have a reply in Help",
+    fr: "Tu as une réponse dans l'aide",
+    es: "Tienes una respuesta en Ayuda",
+  },
+};
+
+export function productKeys(): { titleKey: string; bodyKey: string } {
+  return { titleKey: "product.support.title", bodyKey: "product.support.body" };
+}
+
 /** The copy languages; anything else (or nothing) falls back to English. */
 export function copyLanguage(value: unknown): CopyLanguage {
   return value === "fr" || value === "es" ? value : "en";
@@ -55,7 +78,7 @@ export function copyLanguage(value: unknown): CopyLanguage {
 
 /** The text for a key in a language, falling back to English; null for a key this table does not hold. */
 export function copyFor(key: string, language: CopyLanguage): string | null {
-  const entry = FRIEND_COPY[key];
+  const entry = FRIEND_COPY[key] ?? SERVER_ONLY_COPY[key];
   return entry ? (entry[language] ?? entry.en) : null;
 }
 

@@ -98,6 +98,29 @@ async function admitSql(
   ).rows[0]!;
 }
 
+type Reserved = Decision & { cap_defer: boolean; log_id: number | null };
+const reserve = async (user: string, type: string, now: string): Promise<Reserved> =>
+  (
+    await asServer(() =>
+      db.query<Reserved>(
+        "SELECT decision, not_before, reason, cap_defer, log_id FROM public.notification_reserve($1,$2,$3::timestamptz)",
+        [user, type, now],
+      ),
+    )
+  ).rows[0]!;
+const logRows = async (user: string) =>
+  (await db.query("SELECT * FROM public.notification_log WHERE user_id = $1", [user])).rows;
+async function admitFull(user: string, type: string, now: string, deferred = false) {
+  return (
+    await asServer(() =>
+      db.query<Decision & { cap_defer: boolean }>(
+        "SELECT decision, reason, cap_defer FROM public.notification_admit($1,$2,$3::timestamptz,$4)",
+        [user, type, now, deferred],
+      ),
+    )
+  ).rows[0]!;
+}
+
 /** Seeds one learner so the gate sees exactly the fixture's inputs, then asks the SQL gate. */
 async function admitFixtureCase(input: AdmitInput): Promise<Decision> {
   const u = await newUser();
@@ -423,6 +446,168 @@ describe("the switch is dark by default", () => {
   });
 });
 
+describe("the drain's housekeeping does not depend on the switch", () => {
+  it("with the switch OFF it still closes expired rows and removes old finished rows, and posts nothing", async () => {
+    await setSwitch(false);
+    await db.exec(
+      "DELETE FROM vault.decrypted_secrets; INSERT INTO vault.decrypted_secrets VALUES ('send_push_secret','s3cret')",
+    );
+    await db.query("DELETE FROM net.calls");
+    const u = await newUser();
+    const mk = async (cols: string, vals: string) =>
+      (
+        await db.query<{ id: number }>(
+          `INSERT INTO public.notification_outbox (user_id, type, title_key, body_key, ${cols}) VALUES ($1,'gift','friends.gift.title','friends.gift.body', ${vals}) RETURNING id`,
+          [u],
+        )
+      ).rows[0]!.id;
+    const expired = await mk(
+      "not_before, expires_at",
+      "now() - interval '2 days', now() - interval '1 minute'",
+    );
+    const old = await mk(
+      "expires_at, sent_at, done_at",
+      "now() + interval '1 day', now() - interval '15 days', now() - interval '15 days'",
+    );
+    const due = await mk(
+      "not_before, expires_at",
+      "now() - interval '1 minute', now() + interval '1 day'",
+    );
+    const n = await asServer(() =>
+      db.query<{ n: number }>("SELECT public.drain_notification_outbox() AS n"),
+    );
+    expect(n.rows[0]!.n).toBe(0);
+    const rows = await outbox(u);
+    expect(rows.find((r) => r.id === expired)).toMatchObject({ dropped_reason: "expired" });
+    expect(rows.find((r) => r.id === old)).toBeUndefined();
+    expect(rows.find((r) => r.id === due)).toMatchObject({ done_at: null, attempts: 0 });
+    expect((await db.query("SELECT 1 FROM net.calls")).rows).toHaveLength(0);
+  });
+});
+
+describe("product (support replies): quiet hours yes, cap no", () => {
+  const NOON = "2026-12-02T13:00:00Z";
+  it("product rows in today's log do not count toward the cap, however many", async () => {
+    const u = await newUser();
+    await db.query(
+      "INSERT INTO public.notification_log (user_id, type, local_day, sent_at) VALUES ($1,'product','2026-12-02',$2),($1,'product','2026-12-02',$2),($1,'product','2026-12-02',$2)",
+      [u, NOON],
+    );
+    expect(await admitSql(u, "nudge", NOON)).toMatchObject({ decision: "send" });
+    expect(await admitSql(u, "gift", NOON)).toMatchObject({ decision: "send" });
+    expect(await admitSql(u, "overtake", NOON)).toMatchObject({ decision: "send" });
+  });
+
+  it("a product push is sent at the cap, and waits for 08:00 in quiet hours", async () => {
+    const u = await newUser();
+    await db.query(
+      "INSERT INTO public.notification_log (user_id, type, local_day, sent_at) VALUES ($1,'gift','2026-12-02',$2),($1,'duel','2026-12-02',$2)",
+      [u, NOON],
+    );
+    expect(await admitSql(u, "product", NOON)).toMatchObject({ decision: "send" });
+    expect(await admitSql(u, "product", "2026-12-02T22:30:00Z")).toMatchObject({
+      decision: "defer",
+      not_before: "2026-12-03T08:00:00Z",
+    });
+  });
+
+  it("reserving a product push writes no log row (it does not use up the day)", async () => {
+    const u = await newUser();
+    const r = await reserve(u, "product", NOON);
+    expect(r).toMatchObject({ decision: "send", log_id: null });
+    expect(await logRows(u)).toHaveLength(0);
+  });
+});
+
+describe("cap_defer: only a cap-defer is the gift's one allowance", () => {
+  it("a gift deferred by the CAP says cap_defer; a gift deferred by quiet hours does not", async () => {
+    const u = await newUser();
+    await db.query(
+      "INSERT INTO public.notification_log (user_id, type, local_day, sent_at) VALUES ($1,'duel','2026-12-02','2026-12-02T10:00:00Z'),($1,'nudge','2026-12-02','2026-12-02T10:00:00Z')",
+      [u],
+    );
+    const cap = await admitFull(u, "gift", "2026-12-02T13:00:00Z");
+    expect(cap).toMatchObject({ decision: "defer", cap_defer: true });
+    // 22:00 UTC (no stored zone) is quiet: deferred for the hour, not for the cap
+    const quiet = await admitFull(u, "gift", "2026-12-02T22:00:00Z");
+    expect(quiet).toMatchObject({ decision: "defer", cap_defer: false });
+    expect((await admitFull(u, "nudge", "2026-12-02T22:00:00Z")).cap_defer).toBe(false);
+    expect((await admitFull(u, "gift", "2026-12-02T13:00:00Z", true)).decision).toBe("drop");
+  });
+});
+
+describe("notification_reserve: admit and log are one locked step", () => {
+  const NOON = "2026-12-02T13:00:00Z";
+  it("a send reserves exactly one log row and a SECOND nudge the same day is then refused (no third push)", async () => {
+    const u = await newUser();
+    const first = await reserve(u, "nudge", NOON);
+    expect(first.decision).toBe("send");
+    expect(first.log_id).not.toBeNull();
+    expect(await logRows(u)).toHaveLength(1);
+    const second = await reserve(u, "nudge", NOON);
+    expect(second).toMatchObject({ decision: "drop", reason: "type-limit", log_id: null });
+    expect(await logRows(u)).toHaveLength(1);
+  });
+
+  it("two gifts and a duel reserved back to back: the cap stops the third at 2", async () => {
+    const u = await newUser();
+    const results = [
+      await reserve(u, "gift", NOON),
+      await reserve(u, "duel", NOON),
+      await reserve(u, "gift", NOON),
+    ];
+    expect(results.map((r) => r.decision)).toEqual(["send", "send", "defer"]);
+    expect(await logRows(u)).toHaveLength(2);
+  });
+
+  it("a drop or a defer reserves nothing", async () => {
+    const u = await newUser();
+    await db.query("INSERT INTO public.notification_prefs (user_id, friends) VALUES ($1,false)", [
+      u,
+    ]);
+    expect((await reserve(u, "nudge", NOON)).log_id).toBeNull();
+    const v = await newUser();
+    expect((await reserve(v, "nudge", "2026-12-02T22:30:00Z")).decision).toBe("defer");
+    expect(await logRows(v)).toHaveLength(0);
+  });
+
+  it("release gives the row back, so a push that reached no device does not spend the cap", async () => {
+    const u = await newUser();
+    const r = await reserve(u, "nudge", NOON);
+    await asServer(() => db.query("SELECT public.notification_release($1)", [r.log_id]));
+    expect(await logRows(u)).toHaveLength(0);
+    expect((await reserve(u, "nudge", NOON)).decision).toBe("send");
+  });
+
+  it("takes this learner's advisory lock for the whole transaction (and no one else's), then lets go", async () => {
+    const u = await newUser();
+    const other = await newUser();
+    const lockCount = async (who: string) =>
+      (
+        await db.query<{ n: number }>(
+          `SELECT count(*)::int AS n FROM pg_locks
+            WHERE locktype = 'advisory' AND pid = pg_backend_pid()
+              AND ((classid::bigint << 32) | objid::bigint) = hashtextextended('notification-gate:' || $1::text, 0)`,
+          [who],
+        )
+      ).rows[0]!.n;
+    await db.exec("BEGIN");
+    try {
+      await asServer(() =>
+        db.query("SELECT * FROM public.notification_reserve($1,'nudge',$2::timestamptz)", [
+          u,
+          NOON,
+        ]),
+      );
+      expect(await lockCount(u)).toBe(1);
+      expect(await lockCount(other)).toBe(0);
+    } finally {
+      await db.exec("ROLLBACK");
+    }
+    expect(await lockCount(u)).toBe(0);
+  });
+});
+
 describe("gift trigger (switch on)", () => {
   beforeAll(async () => {
     await setSwitch(true);
@@ -673,12 +858,18 @@ describe("the outbox table", () => {
     );
   };
 
-  it("holds only gift, duel and nudge: overtake and product are refused by the table itself", async () => {
+  it("holds only gift, duel, nudge and product: overtake is refused by the table itself", async () => {
     const { user } = await base();
-    for (const type of ["overtake", "product", "streak"]) {
+    for (const type of ["overtake", "streak", "promo"]) {
       await expect(insert(user, { type })).rejects.toMatchObject({ code: "23514" });
     }
     for (const type of ["gift", "duel", "nudge"]) await insert(user, { type });
+    await insert(user, {
+      type: "product",
+      title_key: "product.support.title",
+      body_key: "product.support.body",
+      data: JSON.stringify({ type: "support" }),
+    });
   });
 
   it("holds keys, not words: a title with spaces or capitals, or a long params or data blob, is refused", async () => {
@@ -860,6 +1051,8 @@ describe("grants: service role only", () => {
   const FUNCTIONS = [
     "public.notification_admit($1::uuid,'nudge')",
     "public.notification_log_sent($1::uuid,'nudge')",
+    "public.notification_reserve($1::uuid,'nudge')",
+    "public.notification_release(1)",
     "public.notification_gate_enabled()",
     "public.set_notification_gate_enabled(false)",
     "public.drain_notification_outbox()",
@@ -907,6 +1100,8 @@ describe("grants: service role only", () => {
       [
         [
           "notification_admit",
+          "notification_reserve",
+          "notification_release",
           "notification_log_sent",
           "notification_gate_enabled",
           "set_notification_gate_enabled",
@@ -917,7 +1112,7 @@ describe("grants: service role only", () => {
         ],
       ],
     );
-    expect(r.rows).toHaveLength(8);
+    expect(r.rows).toHaveLength(10);
     for (const f of r.rows) {
       expect(f.prosecdef, f.proname).toBe(true);
       expect(f.cfg, f.proname).toContain('search_path=""');

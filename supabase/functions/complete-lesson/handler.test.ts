@@ -1078,7 +1078,7 @@ async function overtakeWithGate(
   const asked: Record<string, unknown>[] = [];
   const realRpc = db.rpc.bind(db);
   db.rpc = (name: string, args: Record<string, unknown>) => {
-    if (name !== "notification_admit") return realRpc(name, args);
+    if (name !== "notification_reserve") return realRpc(name, args);
     asked.push(args);
     if (decision === "throws") return Promise.resolve({ data: null, error: { message: "boom" } });
     return Promise.resolve({

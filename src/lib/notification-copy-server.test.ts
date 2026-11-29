@@ -5,6 +5,8 @@ import {
   copyFor,
   copyLanguage,
   FRIEND_COPY,
+  productKeys,
+  SERVER_ONLY_COPY,
   friendKeys,
 } from "../../supabase/functions/_shared/notification-copy";
 
@@ -66,5 +68,19 @@ describe("server copy for the friends pushes", () => {
       expect(FRIEND_COPY[`friends.${type}.title`]).toBeDefined();
       expect(FRIEND_COPY[`friends.${type}.body`]).toBeDefined();
     }
+  });
+
+  it("the support-reply keys are server-only: not in the shared fixture, no placeholder, no exclamation mark, all three languages", () => {
+    const k = productKeys();
+    for (const key of [k.titleKey, k.bodyKey]) {
+      expect(fixture.keys[key], key).toBeUndefined();
+      for (const lang of ["en", "fr", "es"] as const) {
+        const text = SERVER_ONLY_COPY[key]![lang];
+        expect(text.length, `${key} ${lang}`).toBeGreaterThan(0);
+        expect(text).not.toMatch(/[{}!]/);
+        expect(copyFor(key, lang)).toBe(text);
+      }
+    }
+    expect(Object.keys(SERVER_ONLY_COPY).sort()).toEqual([k.bodyKey, k.titleKey].sort());
   });
 });

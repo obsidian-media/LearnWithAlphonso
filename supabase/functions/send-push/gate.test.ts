@@ -20,7 +20,7 @@ const SENDER = "00000000-0000-4000-8000-000000000002";
 type Calls = {
   sends: { userId: string; title: string; body: string; data: Record<string, unknown> }[];
   admits: { type: string; alreadyDeferred: boolean; senderId: string | null }[];
-  logged: { userId: string; type: string }[];
+  released: number[];
   queued: QueuedPush[];
   patches: { id: number; patch: OutboxPatch }[];
   ops: { event: string; detail: Record<string, unknown> }[];
@@ -35,7 +35,7 @@ function setup(
     sendResult?: { sent: number; failed?: number; skipped?: string | null };
   } = {},
 ) {
-  const calls: Calls = { sends: [], admits: [], logged: [], queued: [], patches: [], ops: [] };
+  const calls: Calls = { sends: [], admits: [], released: [], queued: [], patches: [], ops: [] };
   const deps: PushDeps = {
     gateEnabled: () =>
       opts.gate === "throws"
@@ -44,15 +44,17 @@ function setup(
     admit: (a) => {
       calls.admits.push({ type: a.type, alreadyDeferred: a.alreadyDeferred, senderId: a.senderId });
       if (opts.admission === "throws") return Promise.reject(new Error("rpc failed"));
-      return Promise.resolve(opts.admission ?? { decision: "send", notBefore: null, reason: null });
+      return Promise.resolve(
+        opts.admission ?? { decision: "send", notBefore: null, reason: null, logId: 42 },
+      );
     },
     language: () => Promise.resolve(opts.language ?? "en"),
     deliver: (userId, title, body, data) => {
       calls.sends.push({ userId, title, body, data });
       return Promise.resolve(opts.sendResult ?? { sent: 1, failed: 0, skipped: null });
     },
-    logSent: (userId, type) => {
-      calls.logged.push({ userId, type });
+    release: (logId) => {
+      calls.released.push(logId);
       return Promise.resolve();
     },
     loadOutbox: () => Promise.resolve(opts.row ?? null),
@@ -112,7 +114,7 @@ Deno.test(
       },
     ]);
     assertEquals(calls.admits.length, 0);
-    assertEquals(calls.logged.length, 0);
+    assertEquals(calls.released.length, 0);
     assertEquals(calls.queued.length, 0);
   },
 );
@@ -297,7 +299,7 @@ Deno.test(
 // ---- the decisions ----
 
 Deno.test(
-  "send: the push is delivered, and ONE log row is written per push (not per device)",
+  "send: a delivered push keeps its reserved log row (one per push, not per device)",
   async () => {
     const { deps, calls } = setup({
       gate: true,
@@ -305,12 +307,12 @@ Deno.test(
     });
     const out = await processPush(deps, { ...nudge, type: "nudge" });
     assertEquals(out.body.decision, "send");
-    assertEquals(calls.logged, [{ userId: USER, type: "nudge" }]);
+    assertEquals(calls.released, []);
   },
 );
 
 Deno.test(
-  "send: a push that reached no device is NOT logged (it must not use up the day's cap)",
+  "send: a push that reached no device gives its log row back (it must not use up the day's cap)",
   async () => {
     for (const sendResult of [
       { sent: 0, failed: 0, skipped: null },
@@ -319,7 +321,7 @@ Deno.test(
     ]) {
       const { deps, calls } = setup({ gate: true, sendResult });
       await processPush(deps, { ...nudge, type: "nudge" });
-      assertEquals(calls.logged.length, 0);
+      assertEquals(calls.released, [42]);
     }
   },
 );
@@ -333,7 +335,7 @@ Deno.test("drop: nothing is sent, nothing is logged, and the reason is returned"
   assertEquals(out.status, 200);
   assertEquals(out.body, { decision: "drop", reason: "toggle-off" });
   assertEquals(calls.sends.length, 0);
-  assertEquals(calls.logged.length, 0);
+  assertEquals(calls.released.length, 0);
   assertEquals(calls.queued.length, 0);
 });
 
@@ -354,7 +356,7 @@ Deno.test(
     assertEquals(q.body_key, "friends.nudge.body");
     assertEquals(q.not_before, "2026-12-03T07:00:00Z");
     assertEquals(q.expires_at, new Date(NOW.getTime() + 12 * 3_600_000).toISOString());
-    assertEquals(q.deferred, true);
+    assertEquals(q.deferred, false);
     // keys and routing words only: no title, no body, no sender id in the payload
     assertEquals(q.data, { type: "nudge", kind: "nudge" });
     assertFalse("title" in q || "body" in q);
@@ -382,7 +384,7 @@ Deno.test(
 );
 
 Deno.test(
-  "product: a quiet-hours defer is not queued (no copy keys exist for it): the reply is sent as it always was",
+  "product: a quiet-hours defer is QUEUED under fixed name-free keys: no title, no body, only the support tap type",
   async () => {
     const { deps, calls } = setup({
       gate: true,
@@ -393,20 +395,120 @@ Deno.test(
       type: "product",
       title: "Support team",
       body: "You have a reply in Help",
-      data: { type: "support" },
+      data: { type: "support", note: "a name could be here" },
     });
-    assertEquals(out.body.decision, "send");
-    assertEquals(calls.sends, [
-      {
-        userId: USER,
-        title: "Support team",
-        body: "You have a reply in Help",
-        data: { type: "support" },
-      },
-    ]);
-    assertEquals(calls.queued.length, 0);
+    assertEquals(out.body, { decision: "defer", notBefore: "2026-12-03T07:00:00Z" });
+    assertEquals(calls.sends.length, 0);
+    assertEquals(calls.queued.length, 1);
+    const q = calls.queued[0];
+    assertEquals(q.type, "product");
+    assertEquals(q.title_key, "product.support.title");
+    assertEquals(q.body_key, "product.support.body");
+    assertEquals(q.data, { type: "support" });
+    assertEquals(q.deferred, false);
+    assertEquals(q.expires_at, new Date(NOW.getTime() + 24 * 3_600_000).toISOString());
+    assertFalse("title" in q || "body" in q);
+    assertFalse(JSON.stringify(q).includes("Support team"));
   },
 );
+
+Deno.test(
+  "product: a queued support reply is sent from its keys, in the learner's language, with the support tap type",
+  async () => {
+    const { deps, calls } = setup({
+      gate: true,
+      language: "fr",
+      row: outboxRow({
+        type: "product",
+        title_key: "product.support.title",
+        body_key: "product.support.body",
+        data: { type: "support" },
+        sender_id: null,
+      }),
+    });
+    const out = await processPush(deps, { outboxId: 7 });
+    assertEquals(out.body.decision, "send");
+    assertEquals(calls.sends[0].title, "Équipe d'assistance");
+    assertEquals(calls.sends[0].data, { type: "support" });
+    assertEquals(calls.patches[0].patch.sent_at, NOW.toISOString());
+  },
+);
+
+Deno.test(
+  "product: sent in the daytime it is not queued and keeps the caller's own words",
+  async () => {
+    const { deps, calls } = setup({ gate: true });
+    await processPush(deps, {
+      userId: USER,
+      type: "product",
+      title: "Support team",
+      body: "You have a reply in Help",
+      data: { type: "support" },
+    });
+    assertEquals(calls.queued.length, 0);
+    assertEquals(calls.sends[0].title, "Support team");
+  },
+);
+
+Deno.test(
+  "defer flag: a CAP defer spends the gift's one deferral; a quiet-hours defer does not",
+  async () => {
+    const cap = setup({
+      gate: true,
+      admission: {
+        decision: "defer",
+        notBefore: "2026-12-03T07:00:00Z",
+        reason: null,
+        capDefer: true,
+      },
+    });
+    await processPush(cap.deps, { userId: USER, type: "gift", title: "t", body: "b" });
+    assertEquals(cap.calls.queued[0].deferred, true);
+
+    const quiet = setup({
+      gate: true,
+      admission: {
+        decision: "defer",
+        notBefore: "2026-12-03T07:00:00Z",
+        reason: null,
+        capDefer: false,
+      },
+    });
+    await processPush(quiet.deps, { userId: USER, type: "gift", title: "t", body: "b" });
+    assertEquals(quiet.calls.queued[0].deferred, false);
+  },
+);
+
+Deno.test(
+  "defer flag on an outbox row: cap defer sets it, quiet defer leaves it, and an earlier cap defer is never cleared",
+  async () => {
+    const run = async (deferred: boolean, capDefer: boolean) => {
+      const { deps, calls } = setup({
+        gate: true,
+        row: outboxRow({ deferred }),
+        admission: { decision: "defer", notBefore: "2026-12-03T07:00:00Z", reason: null, capDefer },
+      });
+      await processPush(deps, { outboxId: 7 });
+      return calls.patches[0].patch.deferred;
+    };
+    assertEquals(await run(false, true), true);
+    assertEquals(await run(false, false), false);
+    assertEquals(await run(true, false), true);
+  },
+);
+
+Deno.test("a send that throws gives the reserved log row back and still throws", async () => {
+  const { deps, calls } = setup({ gate: true });
+  deps.deliver = () => Promise.reject(new Error("apns down"));
+  let threw = false;
+  try {
+    await processPush(deps, { ...nudge, type: "nudge" });
+  } catch {
+    threw = true;
+  }
+  assert(threw);
+  assertEquals(calls.released, [42]);
+});
 
 Deno.test("product: its own title and body are sent as given", async () => {
   const { deps, calls } = setup({ gate: true });
@@ -462,7 +564,7 @@ Deno.test(
     assertEquals(calls.patches[0].id, 7);
     assertEquals(calls.patches[0].patch.sent_at, NOW.toISOString());
     assertEquals(calls.patches[0].patch.done_at, NOW.toISOString());
-    assertEquals(calls.logged, [{ userId: USER, type: "gift" }]);
+    assertEquals(calls.released, []);
   },
 );
 
@@ -518,7 +620,7 @@ Deno.test(
 );
 
 Deno.test(
-  "outbox: a defer at send time moves the row (not_before, deferred=true, attempts reset) instead of adding a second row",
+  "outbox: a quiet-hours defer at send time moves the row (deferred stays false, attempts reset) instead of adding a second row",
   async () => {
     const { deps, calls } = setup({
       gate: true,
@@ -536,7 +638,7 @@ Deno.test(
         id: 7,
         patch: {
           not_before: "2026-12-03T07:00:00Z",
-          deferred: true,
+          deferred: false,
           claimed_at: null,
           attempts: 0,
         },
