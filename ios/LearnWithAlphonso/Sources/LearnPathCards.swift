@@ -16,6 +16,8 @@ struct LearnPathCards: View {
     /// Rehearsals: the pinned item shows first in Today only while the feature is on.
     var pinnedEnabled = false
     var onOpenPinned: (PathPinned) -> Void = { _ in }
+    /// Rehearsals: "+N more" opens the Rehearse list.
+    var onOpenRehearsalList: () -> Void = {}
 
     @State private var saving = false
     @State private var saveFailed = false
@@ -26,6 +28,7 @@ struct LearnPathCards: View {
             VStack(alignment: .leading, spacing: AlphonsoDS.Space.s3) {
                 if path.goalIsSuggested { ready(path) }
                 if !path.today.items.isEmpty || pinned(path) != nil { today(path) }
+                if let more = moreLink(path) { moreButton(more) }
                 if let fix = path.fix, !fix.items.isEmpty { fixCard(fix) }
             }
             .padding(.horizontal, AlphonsoDS.Space.gutter)
@@ -65,6 +68,25 @@ struct LearnPathCards: View {
     private func pinned(_ path: LearningPath) -> PathPinned? {
         guard pinnedEnabled, let item = path.pinnedItem, !item.hero else { return nil }
         return item
+    }
+
+    /// "+1 more rehearsal" under the pinned item; "Your rehearsals (2)" when nothing is pinned. The other rehearsals are
+    /// reached here and in the list, never as more pinned items.
+    private func moreLink(_ path: LearningPath) -> String? {
+        guard pinnedEnabled else { return nil }
+        return path.pinnedItem != nil
+            ? RehearsalLearnEntry.moreLink(count: path.moreRehearsals)
+            : RehearsalLearnEntry.standaloneLink(count: path.moreRehearsals)
+    }
+
+    private func moreButton(_ text: String) -> some View {
+        Button { onOpenRehearsalList() } label: {
+            Text(text).dsText(.footnote).foregroundStyle(ds.actionText)
+                .frame(maxWidth: .infinity, minHeight: AlphonsoDS.Space.minTouch, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(text)
     }
 
     private func today(_ path: LearningPath) -> some View {

@@ -7,6 +7,7 @@ import { DsButton, DsCard, DsField, DsLinkButton, DsRow, Icon, Overline } from "
 import { SegmentedControl } from "../SegmentedControl";
 import { AiFeaturesSetting } from "../AiFeaturesSetting";
 import { AiUsageSetting } from "../AiUsageSetting";
+import { NotificationsSetting } from "../NotificationsSetting";
 import { HelpEntry } from "../help/HelpEntry";
 import { TopicNotesSetting } from "../memory/TopicNotesSetting";
 import { AnalyticsSetting } from "../AnalyticsSetting";
@@ -127,6 +128,8 @@ export function ProfileSettings({ headingRef }: { headingRef: Ref<HTMLHeadingEle
       <SoundEffectsSetting />
       <VoicesSetting />
       <ExplainSetting />
+
+      <NotificationsSetting />
 
       <Overline>Privacy and AI</Overline>
       <AiFeaturesSetting />
