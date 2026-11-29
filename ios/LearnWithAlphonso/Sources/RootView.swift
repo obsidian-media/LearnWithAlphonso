@@ -184,7 +184,7 @@ struct RootView: View {
                     // After the covers: an invite waits until none is on screen, then appears over the tabs.
                     .friendInviteSheet(pending: pendingInvite, session: session, isReady: onboardingChecked && firstRunCover == nil && onboarding == nil)
                     .supportPushSheet(tap: supportPushTap, session: session, isReady: onboardingChecked && firstRunCover == nil && onboarding == nil)
-                    .pushTapRoutes(router: pushTapRouter, session: session, isReady: onboardingChecked && firstRunCover == nil && onboarding == nil, selectedTab: $selectedTab)
+                    .pushTapRoutes(router: pushTapRouter, session: session, notificationScheduler: notificationScheduler, isReady: onboardingChecked && firstRunCover == nil && onboarding == nil, selectedTab: $selectedTab)
                     .task {
                         // The player builds a client per call rather than
                         // holding one, because PodcastClient cannot refresh the
