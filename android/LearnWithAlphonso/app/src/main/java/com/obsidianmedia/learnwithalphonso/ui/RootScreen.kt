@@ -244,9 +244,10 @@ private fun SignedInApp(
         val tap = container.pushTaps.fresh(System.currentTimeMillis()) ?: return@LaunchedEffect
         if (!tapReady) return@LaunchedEffect
         val target = PushTapTargets.target(tap.route)
-        // A rehearsal reminder opens only while Rehearsals are on (unreadable counts as off): otherwise the tap just opens the app.
+        // A rehearsal reminder is dropped (the app just opens) only when Rehearsals are definitely off. An unreadable switch is not
+        // "off": the tap still goes, and the Rehearsals screen shows its own retry state.
         val isRehearsalTap = tap.route is PushTapRoute.Rehearsal || tap.route == PushTapRoute.Rehearsals
-        val rehearsalsOn = !isRehearsalTap || container.rehearsalsEnabled()
+        val rehearsalsOn = !isRehearsalTap || container.rehearsalsEnabledOrNull() != false
         container.pushTaps.consume(tap.seq)
         if (!rehearsalsOn) return@LaunchedEffect
         if (target == null) return@LaunchedEffect

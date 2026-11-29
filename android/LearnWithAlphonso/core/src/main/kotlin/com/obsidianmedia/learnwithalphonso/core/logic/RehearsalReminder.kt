@@ -179,5 +179,23 @@ sealed interface RehearsalReminderTap {
         /** [id] is the rehearsal the reminder was about, null for a plain `rehearsals` tap; [state] is the loaded state. */
         fun resolve(id: String?, state: RehearsalState): RehearsalReminderTap =
             if (id.isNullOrEmpty() || state.actives.none { it.rehearsal.id == id }) ToList else ToPlan(id)
+
+        /** The screen's `mode` argument of a tapped reminder: ":<id>" (a plan, pinned by id). Other modes ("", "list", "outcome:<id>") are not taps. */
+        fun isTapMode(mode: String): Boolean = mode.startsWith(":")
+
+        /** The rehearsal id of a tap mode (":<id>"), or "" for any other mode. */
+        fun idOfMode(mode: String): String = if (isTapMode(mode)) mode.substringAfter(':', "") else ""
+
+        /**
+         * What the Rehearsals screen shows for a tapped reminder once the state is loaded: that plan, pinned, when the id is
+         * still active; otherwise the list (never another plan, whatever the server's order).
+         */
+        fun launch(mode: String, state: RehearsalState): Launch = when (val t = resolve(idOfMode(mode), state)) {
+            is ToPlan -> Launch(screen = "", selectedId = t.id, backToList = false)
+            ToList -> Launch(screen = if (state.actives.isNotEmpty()) "list" else "", selectedId = "", backToList = true)
+        }
     }
 }
+
+/** The Rehearsals screen's starting point for a tapped reminder: the screen key, the pinned rehearsal id ("" for none) and whether Back returns to the list. */
+data class Launch(val screen: String, val selectedId: String, val backToList: Boolean)

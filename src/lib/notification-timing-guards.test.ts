@@ -188,6 +188,10 @@ describe("Android: the in-context cards (hearts, friends) only ask through the s
       "android/LearnWithAlphonso/app/src/main/java/com/obsidianmedia/learnwithalphonso/ui/rehearsal/RehearsalScreens.kt",
     );
     expect(rehearsalScreens).toContain("NotificationCard.REHEARSAL");
-    expect(rehearsalScreens).toContain("RehearsalReminderCard.isDue(");
+    // Exactly one card, and its moment is the dated-event rule (not a constant, not a remembered flag).
+    expect(rehearsalScreens.match(/NotificationAskSlot\(/g)).toHaveLength(1);
+    expect(rehearsalScreens).toMatch(
+      /inContextNow\s*=\s*[\w.]*RehearsalReminderCard\.isDue\(\s*rehearsal\.eventDate,/,
+    );
   });
 });

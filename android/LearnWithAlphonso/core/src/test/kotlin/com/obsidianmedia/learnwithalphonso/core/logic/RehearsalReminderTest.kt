@@ -226,6 +226,23 @@ class RehearsalReminderTest {
         assertEquals(RehearsalReminderTap.ToList, RehearsalReminderTap.resolve("a", state()))
     }
 
+    @Test
+    fun `the screen's tap mode is parsed and resolved against the loaded state`() {
+        val s = state(active("a", "2026-12-04"), active("b", "2026-12-09"))
+        assertTrue(RehearsalReminderTap.isTapMode(":b"))
+        assertFalse(RehearsalReminderTap.isTapMode("outcome:b"))
+        assertFalse(RehearsalReminderTap.isTapMode("list"))
+        assertEquals("b", RehearsalReminderTap.idOfMode(":b"))
+        assertEquals("", RehearsalReminderTap.idOfMode("outcome:b"))
+        // Active id: that plan, pinned, even though it is not the server's first.
+        assertEquals(Launch("", "b", false), RehearsalReminderTap.launch(":b", s))
+        // Unknown or closed id: the list, never another rehearsal's plan (not the nearest, not the first).
+        assertEquals(Launch("list", "", true), RehearsalReminderTap.launch(":gone", s))
+        assertEquals(Launch("list", "", true), RehearsalReminderTap.launch(":", s))
+        // Nothing active at all: no list to show, but still no plan.
+        assertEquals(Launch("", "", true), RehearsalReminderTap.launch(":a", state()))
+    }
+
     // ---- the card, through the policy ----
 
     @Test

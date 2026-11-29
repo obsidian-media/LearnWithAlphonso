@@ -151,7 +151,8 @@ class ReminderHooks(
     fun onRehearsalsFeature(on: Boolean) {
         val before = rehearsalInputs
         if (before.featureOn == on) return
-        rehearsalInputs = if (on) before.copy(featureOn = true) else RehearsalInputs(featureOn = false)
+        // Off forgets the rehearsals but keeps the path: a later flip back on plans as soon as the rehearsals load, with no path re-emit.
+        rehearsalInputs = if (on) before.copy(featureOn = true) else before.copy(featureOn = false, course = null, state = null)
         if (!on) markRehearsalsKnown(now())
         replan()
     }
@@ -201,11 +202,7 @@ class ReminderHooks(
     private fun markRehearsalsKnown(nowMs: Long) = kv.put(REHEARSAL_KNOWN_KEY, nowMs.toString())
 
     /** The last moment the rehearsals were known; now when none was ever recorded, so a first run holds from now. */
-    private fun rehearsalsLastKnown(nowMs: Long): Long {
-        kv.get(REHEARSAL_KNOWN_KEY)?.toLongOrNull()?.let { return it }
-        markRehearsalsKnown(nowMs)
-        return nowMs
-    }
+    private fun rehearsalsLastKnown(nowMs: Long): Long = kv.get(REHEARSAL_KNOWN_KEY)?.toLongOrNull() ?: nowMs
 
     companion object {
         const val REHEARSAL_KNOWN_KEY = "np.rehearsalLastKnown.v1"
@@ -296,9 +293,10 @@ class ReminderHooks(
         // the pending reminders alone (below).
         val inputs = rehearsalInputs
         val hold = RehearsalReminderHold.decide(inputs.featureOn, inputs.known, rehearsalsLastKnown(nowMs), nowMs)
+        // The last-known stamp is written only once this plan is still current (below): a plan that sign-out overtook writes nothing.
+        val stamp = hold == RehearsalReminderHold.Decision.PLAN || kv.get(REHEARSAL_KNOWN_KEY) == null
         val loaded = inputs.state
         val rehearsals = if (hold == RehearsalReminderHold.Decision.PLAN && loaded != null) {
-            markRehearsalsKnown(nowMs)
             RehearsalReminderFeed.states(loaded, localDateString(nowMs, tz), tz)
         } else emptyList()
         val state = NotificationPolicy.PlanState(
@@ -337,8 +335,10 @@ class ReminderHooks(
             ScheduledNotification(p.id, p.type.wire, p.fireAtMillis(tz), words.first, words.second, p.rehearsalId)
         }
         if (mine != epoch) return@withLock
+        if (stamp) markRehearsalsKnown(nowMs)
         scheduler.replace(items, held)
-        // A held reminder still takes its day's slot, so the server's daily cap counts it.
+        // A held reminder still takes its day's slot, so the server's daily cap counts it. The policy itself never saw it, so
+        // (as on the iPhone) it does not count against the policy's own cap of 2 a day; the report to the server does.
         val scheduledDays = planned.filter { p -> items.any { it.id == p.id } }.map { it.fireAt.substring(0, 10) } + held.map { it.removePrefix("np-study-") }
         reportPlan(scheduledDays, nowMs, tz, mine)
     }

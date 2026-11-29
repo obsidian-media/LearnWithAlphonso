@@ -554,6 +554,18 @@ class ReminderHooksTest {
     }
 
     @Test
+    fun `the feature flipping off and back on plans again without the path being re-sent`() {
+        val r = rig(progress = { quietLearner() }, rehearsal = true)
+        r.hooks.onRehearsalPathLoaded("en", null)
+        r.hooks.onRehearsalsLoaded("en", rehearsals(entry("a", "2026-12-06")))
+        r.hooks.onRehearsalsFeature(false)
+        assertEquals(emptyList<ScheduledNotification>(), rehearsalItems(r))
+        r.hooks.onRehearsalsFeature(true)
+        r.hooks.onRehearsalsLoaded("en", rehearsals(entry("a", "2026-12-06")))
+        assertEquals("a", rehearsalItems(r).first().rehearsalId)
+    }
+
+    @Test
     fun `the rehearsal reminder has its own channel`() {
         assertEquals("rehearsals", NotificationChannels.forType("rehearsal"))
     }
