@@ -80,9 +80,13 @@ SELECT public.set_rehearsals_off('<user uuid>', false, 'why', '<your staff user 
 
 It returns `true` when something changed. Find the id with the console's learner search. A rehearsal ends by itself with outcome `none` 7 days after its event date, or 30 days after its last activity when it has no date: when the learner's rehearsals are read or created, and once a day for everyone (`rehearsals-close-stale`). The counts of rehearsals started, stages finished, outcomes tapped and paywalls shown are on the System health page (no account, no text).
 
+### Notifications: the push gate
+
+Server pushes pass one gate (`supabase/functions/_shared/notification-push.ts`). It ships OFF: the database row `notification_gate_settings.enabled` is `false`, and while it is, `send-push` sends as it did before and no gift or duel push is queued. Turn it on or off (service role): `SELECT public.set_notification_gate_enabled(true);` / `(false);`. Do not turn it on before a push has been seen arriving on a real phone and most learners have a stored time zone (`learner_time_zones`; a learner without one is treated as UTC for quiet hours and the daily cap). A gate error drops the push (`gate-error`, with an ops event `notification_gate_error`), except a support reply, which is sent.
+
 ## Scheduled maintenance
 
-`pg_cron` job `maintenance-sweep` (`*/15 * * * *`, active; 96 runs, all `succeeded`, in the 24 hours before 2026-11-22) runs `public.run_maintenance_sweep()` every 15 minutes. It is the only `pg_cron` job. It:
+`pg_cron` job `maintenance-sweep` (`*/15 * * * *`, active; 96 runs, all `succeeded`, in the 24 hours before 2026-11-22) runs `public.run_maintenance_sweep()` every 15 minutes. It was the only `pg_cron` job until the rehearsal and notification work; the others are `rehearsals-close-stale` (daily 03:17), `notification-log-prune` (daily 03:41) and `notification-outbox-drain` (every 5 minutes, a no-op while the notification gate is off). The sweep:
 
 1. Records two health probes (`ops_health_checks`: a timed read of an application table and of `auth.users`; the admin Health screen draws its 90-day bars from them), each in its own block so a failure is recorded as `ok = false` and never stops the rest.
 2. Prunes: `review_grade_attempts` older than 30 days, `ai_usage` 90 days, `nudges` 90 days, `friend_activity_events` 180 days (league promotions kept), `podcast_play_events` 400 days, `content_reports` 90 days after the account's deletion, `lesson_session_redemptions` 7 days, `ops_events` 90 days, `ops_health_checks` 120 days, `hector_turn_token_uses` rows past their expiry (migration `20261128100000`, #717); and calls `support_purge_old()` (solved support chats, 12 months).
