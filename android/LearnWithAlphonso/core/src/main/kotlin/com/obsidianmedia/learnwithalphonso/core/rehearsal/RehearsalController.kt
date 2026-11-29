@@ -81,10 +81,13 @@ class RehearsalController(private val api: RehearsalApi, private val course: Str
     }
 
     /** A tap on the Learn entry (or the Today row): what opens, and the Pro sheet when it is the paywall. */
-    fun entryTapped(isPro: Boolean): RehearsalEntry {
+    fun entryTapped(isPro: Boolean): RehearsalEntry = entryTapped(ProState.of(known = true, isPro = isPro))
+
+    /** An unknown Pro state never opens the Pro sheet: the intake opens and the server's 402 decides. */
+    fun entryTapped(pro: ProState): RehearsalEntry {
         val state = _ui.value.state ?: return RehearsalEntry.INTAKE
-        val entry = RehearsalEntry.decide(state, isPro)
-        if (entry == RehearsalEntry.PAYWALL) _ui.update { it.copy(paywall = true) }
+        val entry = RehearsalEntry.decide(state, pro)
+        if (entry == RehearsalEntry.PAYWALL) _ui.update { it.copy(paywall = true, paywallReason = PaywallReason.FREE_USED) }
         return entry
     }
 
@@ -92,9 +95,11 @@ class RehearsalController(private val api: RehearsalApi, private val course: Str
      * A tap on "Add a rehearsal": the gate the phone can decide (the server's answer to a create stays the authority). Opens the limit
      * sheet (free) or the cap sheet (Pro at the cap) and returns what happened; [AddGate.ALLOWED] opens nothing.
      */
-    fun addTapped(isPro: Boolean): AddGate {
+    fun addTapped(isPro: Boolean): AddGate = addTapped(ProState.of(known = true, isPro = isPro))
+
+    fun addTapped(pro: ProState): AddGate {
         val state = _ui.value.state ?: return AddGate.ALLOWED
-        val gate = AddGate.decide(state, isPro)
+        val gate = AddGate.decide(state, pro)
         when (gate) {
             AddGate.FREE_USED -> _ui.update { it.copy(paywall = true, paywallReason = PaywallReason.FREE_USED) }
             AddGate.PRO_NEEDED -> _ui.update { it.copy(paywall = true, paywallReason = PaywallReason.PRO_NEEDED) }
@@ -117,7 +122,7 @@ class RehearsalController(private val api: RehearsalApi, private val course: Str
     /** Forgets the last refusal, so a stale one never shows under another preset or after going back. */
     fun clearError() = _ui.update { it.copy(error = null) }
 
-    fun dismissPaywall() = _ui.update { it.copy(paywall = false) }
+    fun dismissPaywall() = _ui.update { it.copy(paywall = false, paywallReason = PaywallReason.FREE_USED) }
 
     fun dismissCapSheet() = _ui.update { it.copy(capSheet = false) }
 

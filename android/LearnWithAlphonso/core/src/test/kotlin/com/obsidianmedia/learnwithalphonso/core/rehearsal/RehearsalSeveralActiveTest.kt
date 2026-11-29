@@ -71,8 +71,11 @@ class RehearsalSeveralActiveTest {
         assertEquals(second.runs, f.runs)
         // The other entries and the cap stay readable from a focused view.
         assertEquals(s.actives, f.actives)
-        // A stale or unknown id leaves the state as it is (the first one).
-        assertEquals(s, s.focus("not-an-id"))
+        // A stale or unknown id focuses NOTHING: it never becomes another rehearsal. No id is the state as the server sent it.
+        val gone = s.focus("not-an-id")
+        assertNull(gone.active)
+        assertNull(gone.nextStage)
+        assertTrue(gone.runs.isEmpty())
         assertEquals(s, s.focus(null))
     }
 
@@ -342,16 +345,141 @@ class RehearsalSeveralActiveTest {
 
     // ---------------------------------------------------------------- the switch
 
-    @Test fun `the switch tells off from could-not-tell`() = runTest {
+    @Test fun `the switch tells off from could-not-tell, and caches only a real answer for the ttl`() = runTest {
+        var clock = 0L
         var answer: Boolean? = null
-        val flag = RehearsalsFlag({ answer }, { 0L })
+        var reads = 0
+        val flag = RehearsalsFlag({ reads++; answer }, { clock }, ttlMs = 1_000)
+        // Could not read: null (not false), nothing cached, asked again at once.
         assertNull(flag.enabledOrNull())
+        assertNull(flag.enabledOrNull())
+        assertEquals(2, reads)
         assertFalse(flag.enabled())
+        // A real "off" is an answer: cached inside the window, re-read after it.
         answer = false
         assertEquals(false, flag.enabledOrNull())
+        val afterOff = reads
         answer = true
-        // The false is cached for the ttl window only when it was a real answer; asked again after the clock moves.
-        val later = RehearsalsFlag({ answer }, { 10_000_000L }, ttlMs = 1)
-        assertEquals(true, later.enabledOrNull())
+        clock = 999
+        assertEquals(false, flag.enabledOrNull())
+        assertEquals(afterOff, reads)
+        clock = 1_000
+        assertEquals(true, flag.enabledOrNull())
+        assertEquals(afterOff + 1, reads)
+        // A failed read inside a later window forgets the old answer: null, never the old yes.
+        answer = null
+        clock = 5_000
+        assertNull(flag.enabledOrNull())
+    }
+
+    // ---------------------------------------------------------------- the selection is decided once
+
+    private fun reordered(base: RehearsalState, moveId: String, newDate: String): RehearsalState {
+        val moved = base.actives.map { if (it.rehearsal.id == moveId) it.copy(rehearsal = it.rehearsal.copy(eventDate = newDate)) else it }
+        return base.copy(actives = moved.sortedBy { it.rehearsal.eventDate ?: "9999" })
+    }
+
+    @Test fun `an Adjust that reorders the list keeps the plan on the rehearsal that was open`() {
+        val before = state("state")
+        val firstId = before.actives[0].rehearsal.id
+        val secondId = before.actives[1].rehearsal.id
+        // Open with no id: the nearest right now, resolved ONCE.
+        val opened = RehearsalSelection.resolve(before, "")
+        assertEquals(firstId, opened)
+        // The learner adds an earlier date to the OTHER rehearsal (its Adjust): the server's order flips.
+        val after = reordered(before, secondId, "2026-11-30")
+        assertEquals(secondId, after.actives.first().rehearsal.id)
+        // The bug: resolving "nothing" again lands on the other rehearsal. The fix: the stored id still resolves to itself.
+        assertEquals(secondId, RehearsalSelection.resolve(after, ""))
+        assertEquals(firstId, RehearsalSelection.resolve(after, opened))
+        assertEquals(firstId, after.focus(opened).active!!.id)
+    }
+
+    @Test fun `a closed or unknown id resolves to nothing, never to another rehearsal`() {
+        val s = state("state")
+        assertNull(RehearsalSelection.resolve(s, "no-such-id"))
+        val closed = s.copy(actives = s.actives.drop(1))
+        assertNull(RehearsalSelection.resolve(closed, s.actives[0].rehearsal.id))
+        assertNull(RehearsalSelection.resolve(null, ""))
+        assertNull(RehearsalSelection.resolve(state("stateEmpty"), ""))
+        assertEquals(s.actives[0].rehearsal.id, RehearsalSelection.resolve(s, null))
+    }
+
+    // ---------------------------------------------------------------- Pro that is not known yet
+
+    @Test fun `an unknown Pro state never blocks, labels or hides, and a known one does`() {
+        assertEquals(ProState.UNKNOWN, ProState.of(known = false, isPro = false))
+        assertEquals(ProState.UNKNOWN, ProState.of(known = false, isPro = true))
+        assertEquals(ProState.FREE, ProState.of(known = true, isPro = false))
+        assertEquals(ProState.PRO, ProState.of(known = true, isPro = true))
+        assertTrue(ProState.UNKNOWN.maybePro)
+        assertFalse(ProState.FREE.maybePro)
+
+        val prepared = state("stateAtCap").let { s -> s.copy(freeAvailable = false, actives = s.actives.map { it.copy(rehearsal = it.rehearsal.copy(free = false)) }) }
+        // Known free: the lapse banner and the limit sheet. Unknown: neither, the server decides.
+        assertTrue(prepared.proLapsed(ProState.FREE))
+        assertFalse(prepared.proLapsed(ProState.UNKNOWN))
+        assertFalse(prepared.proLapsed(ProState.PRO))
+        assertEquals(AddGate.FREE_USED, AddGate.decide(prepared, ProState.FREE))
+        assertEquals(AddGate.ALLOWED, AddGate.decide(prepared, ProState.UNKNOWN))
+        // Entry: unknown opens the intake, not the paywall.
+        val none = state("stateEmpty").copy(freeAvailable = false)
+        assertEquals(RehearsalEntry.PAYWALL, RehearsalEntry.decide(none, ProState.FREE))
+        assertEquals(RehearsalEntry.INTAKE, RehearsalEntry.decide(none, ProState.UNKNOWN))
+    }
+
+    @Test fun `the controller opens no sheet for an unknown Pro state`() = runTest {
+        val none = state("stateEmpty").copy(freeAvailable = false)
+        val unknown = RehearsalController(Fake(none, RehearsalResult.Ok(made)), "en").also { it.load() }
+        assertEquals(RehearsalEntry.INTAKE, unknown.entryTapped(ProState.UNKNOWN))
+        assertFalse(unknown.ui.value.paywall)
+        val atCap = RehearsalController(Fake(state("stateAtCap").copy(freeAvailable = false), RehearsalResult.Ok(made)), "en").also { it.load() }
+        assertEquals(AddGate.ALLOWED, atCap.addTapped(ProState.UNKNOWN))
+        assertFalse(atCap.ui.value.paywall || atCap.ui.value.capSheet)
+    }
+
+    @Test fun `the sheet's reason does not outlive the sheet`() = runTest {
+        val c = RehearsalController(Fake(state("stateAtCap").copy(freeAvailable = true), RehearsalResult.Ok(made)), "en").also { it.load() }
+        c.addTapped(ProState.FREE)
+        assertEquals(PaywallReason.PRO_NEEDED, c.ui.value.paywallReason)
+        c.dismissPaywall()
+        assertEquals(PaywallReason.FREE_USED, c.ui.value.paywallReason)
+        // The entry's own sheet is the free-used one, whatever the last reason was.
+        val e = RehearsalController(Fake(state("stateEmpty").copy(freeAvailable = false), RehearsalResult.Ok(made)), "en").also { it.load() }
+        e.addTapped(ProState.FREE)
+        e.entryTapped(ProState.FREE)
+        assertEquals(PaywallReason.FREE_USED, e.ui.value.paywallReason)
+    }
+
+    // ---------------------------------------------------------------- Learn's rail, the phrasebook, TalkBack
+
+    @Test fun `a failed re-read keeps the card that was showing, off removes it`() {
+        val s = state("state")
+        assertEquals(s, RehearsalEntryLoader.merge(s, EntryLoad.Failed))
+        assertNull(RehearsalEntryLoader.merge(null, EntryLoad.Failed))
+        assertNull(RehearsalEntryLoader.merge(s, EntryLoad.Off))
+        assertEquals(state("stateAtCap"), RehearsalEntryLoader.merge(s, EntryLoad.Loaded(state("stateAtCap"))))
+    }
+
+    @Test fun `every rehearsal with phrases gets its own offline snapshot`() {
+        val s = state("stateAtCap")
+        val shots = Phrasebook.snapshots(s)
+        val expected = s.actives.filter { it.isDone(Stage.WARMUP) && it.rehearsal.brief?.keyPhrases?.any { p -> p.isNotBlank() } == true }
+        assertEquals(expected.map { it.rehearsal.id }, shots.map { it.rehearsalId })
+        for (shot in shots) {
+            val entry = s.actives.first { it.rehearsal.id == shot.rehearsalId }
+            assertEquals(Phrasebook.entries(entry.rehearsal.brief), shot.entries)
+        }
+        // The phrases of a later entry are its own, not the first one's.
+        val later = s.copy(actives = s.actives.mapIndexed { i, a -> if (i == 1) a.copy(progress = mapOf("warmup" to "done"), rehearsal = a.rehearsal.copy(brief = RehearsalBrief(keyPhrases = listOf("Only mine")))) else a })
+        assertEquals(listOf("Only mine"), Phrasebook.snapshots(later).first { it.rehearsalId == later.actives[1].rehearsal.id }.entries.map { it.text })
+    }
+
+    @Test fun `an overdue card's button names the rehearsal for a screen reader`() {
+        val entry = state("state").actives.first()
+        val label = RehearsalCopy.followUpLabel(entry, LocalDate.of(2026, 12, 3))
+        assertTrue(label.startsWith("How did it go?"))
+        assertTrue(label.contains("Job interview"))
+        assertTrue(label.contains("Tue 1 Dec"))
     }
 }

@@ -38,6 +38,15 @@ class RehearsalEntryLoader(
         }
     }
 
+    companion object {
+        /** What Learn shows after a read: the new state, nothing after the server's "off", and what was showing after a failed read. */
+        fun merge(previous: RehearsalState?, result: EntryLoad): RehearsalState? = when (result) {
+            is EntryLoad.Loaded -> result.state
+            EntryLoad.Off -> null
+            EntryLoad.Failed -> previous
+        }
+    }
+
     /** Call on every resume: true means "read again now" (and counts one of the [maxRetries]). */
     fun shouldRetryOnResume(): Boolean {
         if (!needsRetry || retries >= maxRetries) return false

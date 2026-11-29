@@ -182,15 +182,48 @@ data class RehearsalState(
 
     /**
      * The state as the plan, call and phrasebook of ONE rehearsal read it: [active], progress, next stage, runs and hard mode
-     * are that entry's. An id that is not (or no longer) in [actives] leaves the state as it is (the first one).
+     * are that entry's. A null id means "as the server sent it" (the first). An id that is not (or no longer) in [actives] focuses
+     * NOTHING (no active rehearsal): a plan or call never silently becomes another rehearsal.
      */
     fun focus(id: String?): RehearsalState {
-        val entry = actives.firstOrNull { it.rehearsal.id == id } ?: return this
+        if (id == null) return this
+        val entry = actives.firstOrNull { it.rehearsal.id == id }
+            ?: return copy(active = null, progress = null, nextStage = null, runs = emptyList(), hardModeDone = false)
         return copy(active = entry.rehearsal, progress = entry.progress, nextStage = entry.nextStage, runs = entry.runs, hardModeDone = entry.hardModeDone)
     }
 
-    /** The learner's Pro ended while rehearsals they prepared are still going (4A): they keep working, none can be added. */
-    fun proLapsed(isPro: Boolean): Boolean = !isPro && actives.any { !it.rehearsal.free }
+    /** The learner's Pro ended while rehearsals they prepared are still going (4A): they keep working, none can be added. Only a KNOWN free account lapses. */
+    fun proLapsed(pro: ProState): Boolean = pro == ProState.FREE && actives.any { !it.rehearsal.free }
+
+    fun proLapsed(isPro: Boolean): Boolean = proLapsed(ProState.of(known = true, isPro = isPro))
+}
+
+/**
+ * What the phone knows about the learner's Pro. The store answers a moment after launch (and after a purchase), and "not Pro yet"
+ * is not "free": only [FREE] may block, hide or label anything. [UNKNOWN] lets the server's 402 decide.
+ */
+enum class ProState {
+    PRO, FREE, UNKNOWN;
+
+    /** Might be Pro: show what Pro would show, and never lock Hector on a guess. */
+    val maybePro: Boolean get() = this != FREE
+
+    companion object {
+        fun of(known: Boolean, isPro: Boolean): ProState = if (!known) UNKNOWN else if (isPro) PRO else FREE
+    }
+}
+
+/** Which rehearsal a plan or "How did it go?" is about. Decided ONCE when it opens and kept, so a reorder (an Adjust that changes a date) never moves the learner to another rehearsal. */
+object RehearsalSelection {
+    /**
+     * The id to open: [requested] when it is an active rehearsal; the nearest (the first of the server's order) when nothing was
+     * requested; null when [requested] is not active (closed, deleted, stale): the caller goes back to the list, never to another one.
+     */
+    fun resolve(state: RehearsalState?, requested: String?): String? {
+        val actives = state?.actives ?: return null
+        if (requested.isNullOrEmpty()) return actives.firstOrNull()?.rehearsal?.id
+        return requested.takeIf { id -> actives.any { it.rehearsal.id == id } }
+    }
 }
 
 /** Whether the learner may start another rehearsal now, and if not, which sheet says why. The server stays the authority. */
@@ -204,12 +237,18 @@ enum class AddGate {
     CAP;
 
     companion object {
-        fun decide(state: RehearsalState, isPro: Boolean): AddGate = when {
-            isPro -> if (state.actives.size >= state.maxActivePro) CAP else ALLOWED
-            !state.freeAvailable -> FREE_USED
-            state.actives.isNotEmpty() -> PRO_NEEDED
-            else -> ALLOWED
+        /** [ProState.UNKNOWN] never blocks here: the server's answer to a create (402 or 409) decides. */
+        fun decide(state: RehearsalState, pro: ProState): AddGate = when (pro) {
+            ProState.UNKNOWN -> ALLOWED
+            ProState.PRO -> if (state.actives.size >= state.maxActivePro) CAP else ALLOWED
+            ProState.FREE -> when {
+                !state.freeAvailable -> FREE_USED
+                state.actives.isNotEmpty() -> PRO_NEEDED
+                else -> ALLOWED
+            }
         }
+
+        fun decide(state: RehearsalState, isPro: Boolean): AddGate = decide(state, ProState.of(known = true, isPro = isPro))
     }
 }
 
@@ -567,9 +606,12 @@ enum class RehearsalEntry {
     PAYWALL;
 
     companion object {
-        fun decide(state: RehearsalState, isPro: Boolean): RehearsalEntry = when {
+        fun decide(state: RehearsalState, isPro: Boolean): RehearsalEntry = decide(state, ProState.of(known = true, isPro = isPro))
+
+        /** The paywall only for a learner KNOWN to be free; an unknown one gets the intake and the server decides. */
+        fun decide(state: RehearsalState, pro: ProState): RehearsalEntry = when {
             state.active != null -> PLAN
-            isPro || state.freeAvailable -> INTAKE
+            pro.maybePro || state.freeAvailable -> INTAKE
             else -> PAYWALL
         }
     }
@@ -758,6 +800,10 @@ object RehearsalCopy {
     /** Who plays the partner on a card: the one of the latest run (Hector rehearsals), else Alphonso. Always labelled AI. */
     fun partnerLine(entry: ActiveRehearsal): String =
         "${RehearsalPartner.fromWire(entry.runs.lastOrNull()?.persona).displayName} ($AI_LABEL)"
+
+    /** What a screen reader says for a card's "How did it go?" button: which rehearsal it closes. */
+    fun followUpLabel(entry: ActiveRehearsal, today: LocalDate): String =
+        "$FOLLOW_UP_TITLE ${entry.rehearsal.kind.label}, ${cardWhen(entry.rehearsal.eventDate, today)}"
 
     /** An active rehearsal whose event day has passed: the card offers "How did it go?". */
     fun isOverdue(eventDate: String?, today: LocalDate): Boolean = (RehearsalRules.daysToGo(eventDate, today) ?: 0) < 0

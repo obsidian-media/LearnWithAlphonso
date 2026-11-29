@@ -232,9 +232,13 @@ fun LearnScreen(
         if (rehearsalLoader.shouldRetryOnResume()) rehearsalAttempt++
         onPauseOrDispose { }
     }
-    val rehearsalState by produceState<com.obsidianmedia.learnwithalphonso.core.rehearsal.RehearsalState?>(null, state.course, rehearsalAttempt) {
-        value = (rehearsalLoader.load(state.course.code) as? com.obsidianmedia.learnwithalphonso.core.rehearsal.EntryLoad.Loaded)?.state
+    // A failed re-read keeps the card that was showing; only the server's "off" (or another course) takes it away.
+    var rehearsalState by remember(state.course) { mutableStateOf<com.obsidianmedia.learnwithalphonso.core.rehearsal.RehearsalState?>(null) }
+    LaunchedEffect(state.course, rehearsalAttempt) {
+        rehearsalState = com.obsidianmedia.learnwithalphonso.core.rehearsal.RehearsalEntryLoader.merge(rehearsalState, rehearsalLoader.load(state.course.code))
     }
+    val entitlement by container.entitlements.state.collectAsState()
+    val pro = com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState.of(entitlement.known, entitlement.isPro)
     var rehearsalSheet by rememberSaveable { mutableStateOf(false) }
     fun toggleForYou(which: String) { forYouOpen = if (forYouOpen == which) "" else which }
     // Items before the unit rows: status, rail, units header, jump button, plus the ones that come and go (the climbing map is one).
@@ -292,7 +296,7 @@ fun LearnScreen(
             if (com.obsidianmedia.learnwithalphonso.ui.path.learnPathCardCount((pathUi as? PathUi.Ready)?.path) > 0) {
                 item(key = "path-cards") {
                     com.obsidianmedia.learnwithalphonso.ui.path.LearnPathCards(pathVm, container, state.course, onBuild = onBuildPath, onOpenRef = onOpenPathRef, onOpenReview = { onOpenReview(state.course) },
-                        onOpenPinned = { p -> if (p.isFollowUp) onOpenRehearsal("outcome") else p.stageOrNull?.let { onOpenRehearsalStage(p.rehearsalId, it) } },
+                        onOpenPinned = { p -> if (p.isFollowUp) onOpenRehearsal("outcome:${p.rehearsalId}") else p.stageOrNull?.let { onOpenRehearsalStage(p.rehearsalId, it) } },
                         onOpenRehearsalList = { onOpenRehearsal("list") })
                 }
             }
@@ -323,7 +327,7 @@ fun LearnScreen(
                     // "2 going" when more than one is active; a tap still opens the nearest plan (the list is the "+N more" link).
                     val chip = com.obsidianmedia.learnwithalphonso.core.rehearsal.RehearsalCopy.goingChip(rs.actives.size)
                     RailItem("rehearsal", R.drawable.ds_mic, title, value, "$title, $value${chip?.let { ", $it" } ?: ""}", expanded = null, chip = chip) {
-                        if (com.obsidianmedia.learnwithalphonso.ui.rehearsal.entryOpensPaywall(rs, container.entitlements.isPro)) rehearsalSheet = true else onOpenRehearsal("")
+                        if (com.obsidianmedia.learnwithalphonso.ui.rehearsal.entryOpensPaywall(rs, pro)) rehearsalSheet = true else onOpenRehearsal("")
                     }
                 }
                 ForYouRail(listOfNotNull(rehearsalItem) + cards)

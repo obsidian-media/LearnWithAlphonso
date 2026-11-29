@@ -118,6 +118,9 @@ fun RehearsalCallScreen(
     val host: RehearsalViewModel = viewModel(key = "rehearsal-${course.code}") { RehearsalViewModel(container.rehearsalClient, course.code) }
     val c = host.controller
     val ui by c.ui.collectAsState()
+    // Pro as the store knows it: unknown never locks Hector (the run's start asks the server once).
+    val entitlement by container.entitlements.state.collectAsState()
+    val proNow = com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState.of(entitlement.known, entitlement.isPro)
     LaunchedEffect(Unit) { c.load() }
     val ds = LocalAlphonsoTokens.current
     // The call is for ONE rehearsal: its progress, runs and next stage, whichever place it has in the list.
@@ -166,7 +169,7 @@ fun RehearsalCallScreen(
         )
         choosing?.let { next ->
             StagePartnerSheet(
-                next, state?.hectorAvailable, container.entitlements.isPro, onDismiss = { choosing = null },
+                next, state?.hectorAvailable, proNow.maybePro, onDismiss = { choosing = null },
                 onChoose = { choice ->
                     choosing = null
                     when (choice) {

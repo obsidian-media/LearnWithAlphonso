@@ -54,6 +54,8 @@ import com.obsidianmedia.learnwithalphonso.core.rehearsal.AddGate
 import com.obsidianmedia.learnwithalphonso.core.rehearsal.EventKind
 import com.obsidianmedia.learnwithalphonso.core.rehearsal.MAX_ACTIVE_PRO_DEFAULT
 import com.obsidianmedia.learnwithalphonso.core.rehearsal.PaywallReason
+import com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState
+import com.obsidianmedia.learnwithalphonso.core.rehearsal.RehearsalSelection
 import com.obsidianmedia.learnwithalphonso.core.rehearsal.INTAKE_TEXT_MAX
 import com.obsidianmedia.learnwithalphonso.core.rehearsal.IntakeCheck
 import com.obsidianmedia.learnwithalphonso.core.rehearsal.OutcomeChoice
@@ -126,10 +128,12 @@ fun RehearsalScreen(
     val vm: RehearsalViewModel = viewModel(key = "rehearsal-${course.code}") { RehearsalViewModel(container.rehearsalClient, course.code) }
     val c = vm.controller
     val ui by c.ui.collectAsState()
-    var screen by rememberSaveable { mutableStateOf(mode) }
-    // Several rehearsals: the one whose plan is open ("" = the first), whether a plan was opened from the list (Back returns to it),
-    // and whether the add flow (picker, intake, preview) is running while others are already going.
-    var selectedId by rememberSaveable { mutableStateOf("") }
+    // mode is "", "list", "outcome" or "outcome:<rehearsal id>" (the Today row names the rehearsal it is about).
+    var screen by rememberSaveable { mutableStateOf(mode.substringBefore(':')) }
+    // Several rehearsals: the one whose plan is open, whether a plan was opened from the list (Back returns to it),
+    // and whether the add flow (picker, intake, preview) is running while others are already going. "" only until the
+    // state arrives: it is then resolved ONCE to a real id (see below) and kept, so a reorder never moves the learner.
+    var selectedId by rememberSaveable { mutableStateOf(mode.substringAfter(':', "")) }
     var backToList by rememberSaveable { mutableStateOf(mode == "list") }
     var adding by rememberSaveable { mutableStateOf(false) }
     val hostScope = rememberCoroutineScope()
@@ -139,13 +143,28 @@ fun RehearsalScreen(
     var returnedFromPhrases by remember { mutableStateOf(false) }
     LaunchedEffect(ui.state) {
         val loaded = ui.state ?: return@LaunchedEffect
-        val keep = Phrasebook.snapshot(loaded)
-        if (keep != null) phraseStore.save(course.code, keep) else phraseStore.clear(course.code)
+        // Every active rehearsal keeps its own phrases on the phone; closed or deleted ones lose theirs.
+        phraseStore.replaceAll(course.code, Phrasebook.snapshots(loaded))
     }
-    // The Personalise step of a new rehearsal edits the one just made; every other screen reads the selected one (the first when none).
+    // Pro as the store knows it. Unknown (the store has not answered yet) never blocks, labels or hides anything.
+    val entitlement by container.entitlements.state.collectAsState()
+    val pro = ProState.of(entitlement.known, entitlement.isPro)
+    // The selection is decided ONCE: a plan or "How did it go?" opened with no id means "the nearest right now", and that id is
+    // then stored. An id that is no longer active (closed, deleted) goes back to the list, never to another rehearsal.
+    val opensOne = screen == "outcome" || screen == "adjust" || screen == "phrases" || (screen == "" && !adding && (backToList || ui.state?.actives.orEmpty().isNotEmpty()))
+    LaunchedEffect(ui.state, screen, selectedId) {
+        val loaded = ui.state ?: return@LaunchedEffect
+        if (adding || !opensOne) return@LaunchedEffect
+        val resolved = RehearsalSelection.resolve(loaded, selectedId)
+        when {
+            resolved != null -> if (selectedId.isEmpty()) selectedId = resolved
+            selectedId.isNotEmpty() -> { selectedId = ""; screen = if (loaded.actives.isNotEmpty()) "list" else "" }
+        }
+    }
+    // The Personalise step of a new rehearsal edits the one just made; every other screen reads the selected one (the nearest until it is stored).
     val focusId = if (adding && screen == "adjust") ui.lastCreatedId ?: selectedId else selectedId
     val focused = ui.state?.focus(focusId.ifEmpty { null })
-    val isPro = container.entitlements.isPro
+    val isPro = pro.maybePro
     fun showList() { selectedId = ""; screen = "list" }
     /** The add flow ends (made, or backed out of) and the plan of the rehearsal in hand shows. */
     fun settleOn(id: String) { adding = false; selectedId = id; screen = "" }
@@ -158,7 +177,7 @@ fun RehearsalScreen(
     // System Back from a plan opened from the list returns to the list.
     BackHandler(enabled = backToList && !adding && screen == "" && focused?.active != null) { showList() }
     // A learner who may not rehearse (free one used, not Pro) with nothing active meets the Pro sheet at once.
-    LaunchedEffect(ui.state) { ui.state?.let { if (it.active == null) c.entryTapped(container.entitlements.isPro) } }
+    LaunchedEffect(ui.state, pro) { ui.state?.let { if (it.active == null) c.entryTapped(pro) } }
     val ds = LocalAlphonsoTokens.current
     AiConsentGate(container, onDecline = onBack) {
         Column(Modifier.fillMaxSize().background(ds.surface)) {
@@ -166,27 +185,29 @@ fun RehearsalScreen(
             when {
                 state == null && ui.loading -> Text("Loading…", style = BodyType, color = ds.inkSoft, modifier = Modifier.padding(AlphonsoTokens.Space.gutter))
                 screen == "phrases" && !adding && (state == null || state.active != null) -> {
-                    val snap = state?.let { Phrasebook.snapshot(it) } ?: phraseStore.load(course.code)
+                    val snap = state?.let { Phrasebook.snapshot(it) } ?: phraseStore.load(course.code, selectedId)
                     if (snap == null) { LaunchedEffect(Unit) { screen = "" } } else RehearsalPhrasebookScreen(container, snap, onBack = { returnedFromPhrases = true; screen = "" })
                 }
                 state == null -> {
                     DsBackBar("Learn", onBack)
                     // Offline: the saved phrases still open.
-                    phraseStore.load(course.code)?.let { saved ->
+                    phraseStore.load(course.code, selectedId)?.let { saved ->
                         PhrasebookEntryCard(saved.entries.size, remember { FocusRequester() }) { screen = "phrases" }
                     }
                     Text(RehearsalCopy.errorText(ui.error ?: com.obsidianmedia.learnwithalphonso.core.rehearsal.RehearsalError.FAILED), style = BodyType, color = ds.wrongInk, modifier = Modifier.padding(AlphonsoTokens.Space.gutter))
                     AlphonsoPrimaryButton("Try again", { hostScope.launch { c.load() } }, Modifier.padding(AlphonsoTokens.Space.gutter))
                 }
+                // A stored id that is no longer active: the effect above is sending the learner back to the list; show nothing meanwhile.
+                !adding && selectedId.isNotEmpty() && state.active == null && state.actives.isNotEmpty() && (screen == "" || screen == "outcome" || screen == "adjust") -> Unit
                 !adding && state.active != null && screen == "outcome" -> HowDidItGo(
                     state.active!!, ui.busy, ui.error, c, onBack = { screen = "" },
                     onDone = { selectedId = ""; if (c.ui.value.state?.actives.orEmpty().isNotEmpty()) screen = "list" else onBack() }, onMoved = { screen = "" },
                 )
                 state.active != null && screen == "adjust" -> RehearsalIntakeScreen(course.code, state.active, ui.busy, ui.error, c, onBack = { settleOn(focusId) }, onSaved = { settleOn(focusId) })
                 !adding && state.active != null && screen == "list" -> RehearsalList(
-                    state, isPro, onBack = onBack,
+                    state, pro, onBack = onBack,
                     onOpen = { id -> selectedId = id; backToList = true; screen = "" },
-                    onAdd = { if (c.addTapped(isPro) == AddGate.ALLOWED) { c.clearError(); adding = true; screen = "" } },
+                    onAdd = { if (c.addTapped(pro) == AddGate.ALLOWED) { c.clearError(); adding = true; screen = "" } },
                     onHowDidItGo = { id -> selectedId = id; backToList = true; screen = "outcome" },
                     onOpenPaywall = onOpenPaywall,
                 )
@@ -198,7 +219,7 @@ fun RehearsalScreen(
                     onDeleted = { selectedId = ""; if (c.ui.value.state?.actives.orEmpty().isNotEmpty()) { backToList = true; screen = "list" } },
                 )
                 // The free rehearsal is used and the learner is not Pro: the Pro sheet is the screen, the picker stays hidden.
-                !adding && entryOpensPaywall(state, isPro) -> DsBackBar("Learn", onBack)
+                !adding && entryOpensPaywall(state, pro) -> DsBackBar("Learn", onBack)
                 screen == "intake" -> RehearsalIntakeScreen(course.code, null, ui.busy, ui.error, c, onBack = { c.clearError(); screen = "" }, onSaved = { settleOn(c.ui.value.lastCreatedId ?: "") })
                 screen.startsWith(PRESET_PREFIX) && ui.presets?.any { it.id == screen.removePrefix(PRESET_PREFIX) } == true -> {
                     val preset = ui.presets!!.first { it.id == screen.removePrefix(PRESET_PREFIX) }
@@ -484,12 +505,12 @@ fun RehearsalPaywallSheet(latest: RehearsalSummary?, onSeePro: () -> Unit, onNot
  */
 @Composable
 fun RehearsalList(
-    state: RehearsalState, isPro: Boolean, onBack: () -> Unit, onOpen: (String) -> Unit, onAdd: () -> Unit,
+    state: RehearsalState, pro: ProState, onBack: () -> Unit, onOpen: (String) -> Unit, onAdd: () -> Unit,
     onHowDidItGo: (String) -> Unit, onOpenPaywall: () -> Unit,
 ) {
     val ds = LocalAlphonsoTokens.current
     val today = remember { LocalDate.now() }
-    val lapsed = state.proLapsed(isPro)
+    val lapsed = state.proLapsed(pro)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         DsBackBar("Learn", onBack)
         Column(Modifier.padding(horizontal = AlphonsoTokens.Space.gutter), verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3)) {
@@ -498,14 +519,14 @@ fun RehearsalList(
                 DsPill(RehearsalCopy.AI_LABEL, DsPillTone.INFO)
             }
             // A Pro learner sees how many of the cap are going; a free learner has no counter.
-            if (isPro) Text(RehearsalCopy.counterLine(state.actives.size, state.maxActivePro), style = FootnoteType, color = ds.inkSoft)
+            if (pro == ProState.PRO) Text(RehearsalCopy.counterLine(state.actives.size, state.maxActivePro), style = FootnoteType, color = ds.inkSoft)
             if (lapsed) DsCard(padding = AlphonsoTokens.Space.s3, spacing = AlphonsoTokens.Space.s2) {
                 Text(RehearsalCopy.LAPSE_BANNER, style = FootnoteType, color = ds.ink)
                 AlphonsoSecondaryButton(RehearsalCopy.LAPSE_BUTTON, onOpenPaywall, fullWidth = false)
             }
             // Stable keys are the rehearsal ids, so a card keeps its place as the list changes.
             state.actives.forEach { entry -> androidx.compose.runtime.key(entry.rehearsal.id) { RehearsalCard(entry, today, lapsed, onOpen, onHowDidItGo) } }
-            val atCap = isPro && state.actives.size >= state.maxActivePro
+            val atCap = pro == ProState.PRO && state.actives.size >= state.maxActivePro
             Row(
                 Modifier.fillMaxWidth().heightIn(min = AlphonsoTokens.Space.minTouch).clip(RoundedCornerShape(AlphonsoTokens.Radius.control))
                     .border(2.dp, ds.line, RoundedCornerShape(AlphonsoTokens.Radius.control)).clickable(role = Role.Button, onClick = onAdd).padding(AlphonsoTokens.Space.s3),
@@ -562,7 +583,7 @@ private fun RehearsalCard(entry: ActiveRehearsal, today: LocalDate, lapsed: Bool
         }
         if (RehearsalCopy.isOverdue(r.eventDate, today)) {
             Box(Modifier.padding(start = AlphonsoTokens.Space.s3, end = AlphonsoTokens.Space.s3, bottom = AlphonsoTokens.Space.s3)) {
-                com.obsidianmedia.learnwithalphonso.ui.components.DsCompactButton(RehearsalCopy.FOLLOW_UP_TITLE, { onHowDidItGo(r.id) }, primary = true)
+                com.obsidianmedia.learnwithalphonso.ui.components.DsCompactButton(RehearsalCopy.FOLLOW_UP_TITLE, { onHowDidItGo(r.id) }, primary = true, description = RehearsalCopy.followUpLabel(entry, today))
             }
         }
     }
@@ -613,7 +634,7 @@ fun RehearsalCapSheet(max: Int, onDismiss: () -> Unit) {
 }
 
 /** Whether a tap on the Learn entry opens the Pro sheet (the one place the rule lives for the screens). */
-fun entryOpensPaywall(state: RehearsalState?, isPro: Boolean): Boolean = state != null && RehearsalEntry.decide(state, isPro) == RehearsalEntry.PAYWALL
+fun entryOpensPaywall(state: RehearsalState?, pro: ProState): Boolean = state != null && RehearsalEntry.decide(state, pro) == RehearsalEntry.PAYWALL
 
 /** The event day: the 2-minute warm-up takes Learn's hero for that day only. */
 @Composable
