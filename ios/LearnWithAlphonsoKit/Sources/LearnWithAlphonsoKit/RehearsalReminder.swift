@@ -54,6 +54,38 @@ public enum RehearsalReminderFeed {
     }
 }
 
+/// What the planner does with the rehearsal reminders already waiting, given what is known right now. Pure, so the three
+/// states that used to blur together are tested apart:
+/// - OFF is an answer: Rehearsals are switched off (kill switch or app config), so there are no rehearsals and the pending
+///   reminders are cancelled.
+/// - UNKNOWN is not an answer: the feature check has not come back, or the course's rehearsals / path have not loaded, or a
+///   read failed. The pending reminders stay (a failed read must never cancel a valid reminder) ...
+/// - ... but only for a bounded time since the last time everything WAS known, so a read that keeps failing cannot keep a
+///   reminder for an event that was closed from another device forever.
+public enum RehearsalReminderHold {
+    /// How long the reminders already pending are kept while the rehearsals stay unknown.
+    public static let maxHold: TimeInterval = 24 * 60 * 60
+
+    public enum Decision: Equatable, Sendable {
+        /// Everything is known and the feature is on: plan from the loaded rehearsals.
+        case plan
+        /// Unknown: plan nothing for rehearsals, keep the pending reminders, let no other kind take their day.
+        case hold
+        /// Known-empty (the feature is off) or unknown for too long: plan no rehearsals and drop the pending reminders.
+        case cancel
+    }
+
+    /// - Parameters:
+    ///   - featureOn: the app config's answer, nil until it has answered. A failed ask is nil too, never "off".
+    ///   - known: this course's rehearsals AND its rest day are both loaded.
+    ///   - lastKnown: the last moment the feature was answered off or the rehearsals were known.
+    public static func decide(featureOn: Bool?, known: Bool, lastKnown: Date, now: Date) -> Decision {
+        if featureOn == false { return .cancel }
+        if featureOn == true, known { return .plan }
+        return now.timeIntervalSince(lastKnown) < maxHold ? .hold : .cancel
+    }
+}
+
 /// The reviewed reminder words (Resources/rehearsal-reminder-copy.json, a byte-for-byte copy of
 /// tests/fixtures/rehearsal-reminder-copy.json): one title and a body per event kind and moment, per language, written
 /// by hand so the gender and the grammar are right in French and Spanish. A rehearsal reminder is worded from this table

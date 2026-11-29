@@ -426,6 +426,9 @@ struct LessonBrowserView: View {
         featureRetry.record(result, now: Date())
         // A failure to ask never turns an answered "on" back off.
         if result == .on { rehearsalsOn = true } else if result == .off { rehearsalsOn = false }
+        // Off is an answer (the pending rehearsal reminders go); a failed ask tells the planner nothing.
+        if result == .on { notificationScheduler.setRehearsalsFeature(on: true) }
+        if result == .off { notificationScheduler.setRehearsalsFeature(on: false) }
     }
 
     /// Reads the state first, so the Pro sheet is decided on what the server says now: a learner who is not Pro with the
@@ -448,11 +451,19 @@ struct LessonBrowserView: View {
         }
     }
 
-    /// Hands the loaded rehearsals (and the path's rest day) to the reminder planner. Nothing when the state has not
-    /// loaded: the planner then keeps the reminders that are pending instead of reading "none".
+    /// Hands the loaded rehearsals and the path's rest day to the reminder planner, once BOTH are known for the course on
+    /// screen. Nothing before that: the planner then keeps the reminders that are pending (bounded, see
+    /// RehearsalReminderHold) instead of reading "none", so a reminder never lands on a rest day because the path had not
+    /// loaded, and never uses the previous course's rest day after a course switch.
     private func feedRehearsalReminders() {
-        guard let state = rehearsalModel?.state else { return }
-        let restDay = RehearsalReminderFeed.restDay(fromPath: railPath?.path?.restDayValue)
+        guard rehearsalsOn, let model = rehearsalModel, model.courseCode == course.wireCode, let state = model.state,
+              let path = railPath, path.courseCode == course.translationCourseCode else { return }
+        let restDay: Int?
+        switch path.phase {
+        case .ready(let loaded): restDay = RehearsalReminderFeed.restDay(fromPath: loaded.restDayValue)
+        case .none: restDay = nil  // loaded, and the learner has no plan: no rest day
+        case .loading, .failed: return
+        }
         notificationScheduler.updateRehearsals(state, restDay: restDay)
     }
 
@@ -756,6 +767,8 @@ struct LessonBrowserView: View {
             // re-plan the reminder. A state that has not loaded feeds nothing.
             .onChange(of: rehearsalModel?.state) { _, _ in feedRehearsalReminders() }
             .onChange(of: railPath?.path?.restDay) { _, _ in feedRehearsalReminders() }
+            .onChange(of: railPath?.hasNoPath) { _, _ in feedRehearsalReminders() }
+            .onChange(of: railPath?.courseCode) { _, _ in feedRehearsalReminders() }
             // A tapped rehearsal reminder (PushTapRouter) opens its plan once the feature check and the state can answer.
             .task(id: rehearsalTapKey) { await consumeRehearsalTap() }
             .task(id: "\(course.code)-\(onboardingSettled)") { await checkPlacement() }

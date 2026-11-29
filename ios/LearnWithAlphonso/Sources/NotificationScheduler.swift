@@ -39,6 +39,10 @@ final class NotificationScheduler {
     /// pending are left alone (see `applyPlan`), so one failed read cannot cancel a valid reminder.
     @ObservationIgnored private var rehearsalState: RehearsalState?
     @ObservationIgnored private var rehearsalRestDay: Int?
+    /// Whether Rehearsals are on: nil until the app config has answered (a failed ask is nil too). OFF is an answer and
+    /// cancels the pending rehearsal reminders; nil is unknown and holds them (see RehearsalReminderHold).
+    @ObservationIgnored private var rehearsalsFeatureOn: Bool?
+    private static let rehearsalKnownKey = "np.rehearsalLastKnown.v1"
 
     private static let legacyIdentifiers = ["streak-reminder", "due-review-nudge", "weekly-recap", "weakness-practice-nudge"]
     private static let legacyCancelledKey = "np.legacyIdentifiersCancelled.v1"
@@ -71,6 +75,8 @@ final class NotificationScheduler {
         generation += 1
         rehearsalState = nil
         rehearsalRestDay = nil
+        rehearsalsFeatureOn = nil
+        UserDefaults.standard.removeObject(forKey: Self.rehearsalKnownKey)
     }
 
     // MARK: - What the screens tell the planner
@@ -83,11 +89,41 @@ final class NotificationScheduler {
 
     /// The current course's rehearsals loaded or changed (a create, a close, a moved date, a finished run): plan again from
     /// them. `restDay` is the path's rest day, 0 (Sunday) to 6, or nil for none. Only the course on screen is ever fed.
+    /// Call it only when BOTH the rehearsals and this course's path (its rest day) have loaded.
     func updateRehearsals(_ state: RehearsalState, restDay: Int?) {
-        guard rehearsalState != state || rehearsalRestDay != restDay else { return }
+        markRehearsalsKnown()
+        guard rehearsalState != state || rehearsalRestDay != restDay || rehearsalsFeatureOn != true else { return }
         rehearsalState = state
         rehearsalRestDay = restDay
+        rehearsalsFeatureOn = true
         replan()
+    }
+
+    /// The app config answered: Rehearsals are on or off. Off is known-empty (the pending rehearsal reminders go); on with
+    /// nothing loaded yet is still unknown.
+    func setRehearsalsFeature(on: Bool) {
+        guard rehearsalsFeatureOn != on else { return }
+        rehearsalsFeatureOn = on
+        if !on {
+            rehearsalState = nil
+            rehearsalRestDay = nil
+            markRehearsalsKnown()
+        }
+        replan()
+    }
+
+    private func markRehearsalsKnown(now: Date = Date()) {
+        UserDefaults.standard.set(now.timeIntervalSince1970, forKey: Self.rehearsalKnownKey)
+    }
+
+    /// The last moment the rehearsals were known; today when none was ever recorded, so a first run holds from now.
+    private func rehearsalsLastKnown(now: Date) -> Date {
+        let defaults = UserDefaults.standard
+        if let stored = defaults.object(forKey: Self.rehearsalKnownKey) as? Double {
+            return Date(timeIntervalSince1970: stored)
+        }
+        defaults.set(now.timeIntervalSince1970, forKey: Self.rehearsalKnownKey)
+        return now
     }
 
     /// The rehearsals are not known (another course is loading, or Rehearsals are being checked): what is pending stays.
@@ -147,10 +183,12 @@ final class NotificationScheduler {
         let timeZone = TimeZone(identifier: zone) ?? .current
         // The rehearsals as the planner reads them: only when they are KNOWN. Unknown plans nothing for rehearsals and
         // leaves the pending reminders alone (below).
-        let knownRehearsals = rehearsalState
+        let hold = RehearsalReminderHold.decide(
+            featureOn: rehearsalsFeatureOn, known: rehearsalState != nil,
+            lastKnown: rehearsalsLastKnown(now: now), now: now)
         let today = RehearsalReminderFeed.localDay(of: now, timeZone: timeZone)
         var rehearsals: [NotificationPolicy.RehearsalState] = []
-        if let known = knownRehearsals {
+        if hold == .plan, let known = rehearsalState {
             rehearsals = RehearsalReminderFeed.states(from: known, today: today, timeZone: timeZone)
         }
         // nil while the entitlement is loading: hearts are then not planned (a Pro learner has unlimited hearts).
@@ -165,7 +203,7 @@ final class NotificationScheduler {
             dueReviewCount: facts.dueReviewCount,
             weakCategory: facts.weakCategory,
             rehearsals: rehearsals,
-            restDay: knownRehearsals == nil ? nil : rehearsalRestDay,
+            restDay: hold == .plan ? rehearsalRestDay : nil,
             isProKnown: knownPro != nil)
         let osPermission = await permission()
         guard generation == startedIn else { return }
@@ -175,7 +213,7 @@ final class NotificationScheduler {
         // Unknown rehearsals (nothing loaded, or the read failed): the reminders already waiting for their day stay, and no
         // other kind takes their day. Only while the switch is on and the system allows notifications.
         var heldForRehearsals: Set<String> = []
-        if knownRehearsals == nil && prefs.rehearsal && osPermission == .granted {
+        if hold == .hold && prefs.rehearsal && osPermission == .granted {
             heldForRehearsals = await pendingRehearsalIDs()
         }
 

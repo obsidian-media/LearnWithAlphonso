@@ -422,4 +422,38 @@ final class RehearsalReminderTests: XCTestCase {
         let none = try makeState([])
         XCTAssertEqual(RehearsalReminderTap.resolve(id: "a", state: none), .list)
     }
+
+    // MARK: - Hold decision
+
+    private let anchor = Date(timeIntervalSince1970: 1_800_000_000)
+
+    func testUnknownHoldsThePendingReminders() {
+        // The feature check has not answered, or the rehearsals / the path have not loaded, or a read failed.
+        XCTAssertEqual(RehearsalReminderHold.decide(featureOn: nil, known: false, lastKnown: anchor, now: anchor), .hold)
+        XCTAssertEqual(RehearsalReminderHold.decide(featureOn: nil, known: true, lastKnown: anchor, now: anchor), .hold)
+        XCTAssertEqual(RehearsalReminderHold.decide(featureOn: true, known: false, lastKnown: anchor, now: anchor), .hold)
+    }
+
+    func testOffIsKnownEmptyAndCancels() {
+        XCTAssertEqual(RehearsalReminderHold.decide(featureOn: false, known: false, lastKnown: anchor, now: anchor), .cancel)
+        XCTAssertEqual(RehearsalReminderHold.decide(featureOn: false, known: true, lastKnown: anchor, now: anchor), .cancel)
+        // Off cancels at once, however fresh the last known moment.
+    }
+
+    func testAFailedReadNeverCancelsAValidReminderInsideTheBound() {
+        let justBefore = anchor.addingTimeInterval(RehearsalReminderHold.maxHold - 1)
+        XCTAssertEqual(RehearsalReminderHold.decide(featureOn: true, known: false, lastKnown: anchor, now: justBefore), .hold)
+        XCTAssertEqual(RehearsalReminderHold.decide(featureOn: nil, known: false, lastKnown: anchor, now: justBefore), .hold)
+    }
+
+    func testTheHoldIsBounded() {
+        let atBound = anchor.addingTimeInterval(RehearsalReminderHold.maxHold)
+        XCTAssertEqual(RehearsalReminderHold.decide(featureOn: true, known: false, lastKnown: anchor, now: atBound), .cancel)
+        XCTAssertEqual(RehearsalReminderHold.decide(featureOn: nil, known: false, lastKnown: anchor, now: atBound), .cancel)
+    }
+
+    func testKnownAndOnPlansEvenAfterALongGap() {
+        let later = anchor.addingTimeInterval(RehearsalReminderHold.maxHold * 10)
+        XCTAssertEqual(RehearsalReminderHold.decide(featureOn: true, known: true, lastKnown: anchor, now: later), .plan)
+    }
 }
