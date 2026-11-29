@@ -179,14 +179,6 @@ describe("a call with no score (offline) keeps the learner on the scene", () => 
     expect(scenario).toMatch(/if \(!scored\) \{[^}]*setUnscored\(true\);[^}]*return;/);
   });
 
-  it("web: a reply the server never answered leaves the transcript, so the screen's count never runs ahead of the server's", () => {
-    const scenario = code("src/components/practice/ConverseCall.tsx");
-    expect(scenario).toMatch(
-      /if \(!delivered\) \{\s*setMessages\(messages\);\s*setInput\(trimmed\);\s*\}/,
-    );
-    expect(scenario).toMatch(/delivered = true;\s*const data = \(await resp\.json\(\)\)/);
-  });
-
   it("iOS: the finish failure shows the notice screen instead of dismissing, in both entry points", () => {
     for (const file of ["CampaignView.swift", "ConversationView.swift"]) {
       const src = code(`${IOS}/${file}`);

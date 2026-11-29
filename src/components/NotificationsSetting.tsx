@@ -159,8 +159,12 @@ export function NotificationsSetting({ client }: { client?: PrefsRpcClient } = {
                 id="notif-study-time"
                 value={shown.study_minute}
                 aria-disabled={pending.has("study_minute") || undefined}
-                onChange={(e) => void change({ study_minute: Number(e.target.value) })}
-                className="min-h-11 rounded-[var(--ds-radius-key)] border-2 border-ds-line bg-ds-surface px-3 ds-type-body text-ds-ink"
+                onChange={(e) => {
+                  // Dimmed (aria-disabled) and ignored while the last change is saving, never a silent snap back.
+                  if (pending.has("study_minute")) return;
+                  void change({ study_minute: Number(e.target.value) });
+                }}
+                className="min-h-11 rounded-[var(--ds-radius-key)] border-2 border-ds-line bg-ds-surface px-3 ds-type-body text-ds-ink aria-disabled:opacity-60"
               >
                 {studyMinuteOptions().map((m) => (
                   <option key={m} value={m}>

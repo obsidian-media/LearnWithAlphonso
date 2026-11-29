@@ -198,6 +198,21 @@ describe("NotificationsSetting", () => {
     expect(picker).toHaveFocus();
   });
 
+  it("dims the study-time picker and ignores a change while its save is pending", async () => {
+    const { client, pendingSets } = deferredClient();
+    const user = userEvent.setup();
+    render(<NotificationsSetting client={client} />);
+    await sw("Streak reminder");
+    const picker = screen.getByLabelText("Study reminder time");
+    await user.selectOptions(picker, "540");
+    expect(pendingSets).toHaveLength(1);
+    expect(picker).toHaveAttribute("aria-disabled", "true");
+    expect(picker.className).toContain("aria-disabled:opacity-60");
+    await user.selectOptions(picker, "600");
+    expect(pendingSets).toHaveLength(1);
+    expect(picker).toHaveValue("540");
+  });
+
   it("rolls both controls back when two saves fail, in either order", async () => {
     const { client, pendingSets } = deferredClient();
     const user = userEvent.setup();

@@ -207,7 +207,7 @@ export function DsSwitch({
       onClick={() => {
         if (!disabled) onChange(!on);
       }}
-      className={`relative h-[30px] w-[50px] shrink-0 rounded-full border-2 before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] transition-colors duration-[var(--ds-duration-select)] aria-disabled:opacity-60focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-choice ${
+      className={`relative h-[30px] w-[50px] shrink-0 rounded-full border-2 before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] transition-colors duration-[var(--ds-duration-select)] aria-disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-choice ${
         on ? "border-ds-choice bg-ds-choice" : "border-ds-line bg-ds-sunk"
       }`}
     >
