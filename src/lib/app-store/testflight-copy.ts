@@ -31,8 +31,8 @@ Sign in with Apple, Google or your email (you get a 6-digit code). AI features r
 2. On Learn, open "Your path is ready", accept it, and do today's lesson.
 3. Get a few answers wrong on purpose, then look for "Fix before it sticks" on Learn.
 4. Have a practice call with Alphonso, hang up, then call again. He should use what you worked on.
-5. New: you can now keep several rehearsals going at once. On Learn, tap the "Rehearse" card to start another for something else coming up.
-6. New: notifications. We ask in context, for example from a card about hearts, friends or a rehearsal, not at launch. Tap "Allow notifications" on one of those cards and say yes (or no, the app works either way).
+5. New: start your one free rehearsal from the "Rehearse" card on Learn and try its plan. Keeping several rehearsals going at once needs Pro, which is coming later.
+6. New: notifications. We ask in context, not at launch. When a card offers a note, such as "Tell me when a heart is back", "Let me know when friends reach out" or "Remind me" (on a rehearsal), tap it and say yes in the system prompt. "Not now" is fine too; the app works either way.
 7. Open Settings > Notifications. Try the switches and your study time. You get one daily plan, nothing between 21:30 and 08:00, and at most 2 a day.
 8. Set a rehearsal for an upcoming event. You should get one daily reminder for the nearest event. Tell us if it arrives on time and says the right thing.
 9. When a notification arrives, tap it. It should open the right screen in the app.
