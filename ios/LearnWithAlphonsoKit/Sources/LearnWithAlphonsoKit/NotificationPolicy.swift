@@ -11,11 +11,11 @@ import Foundation
 /// 2 a local day; streak and practice only today and tomorrow, rehearsal up to 7 days.
 public enum NotificationPolicy {
     /// Quiet hours start 21:30 local, in minutes after midnight.
-    public static let quietStart = 21 * 60 + 30
+    public static let quietStart = 22 * 60
     /// Quiet hours end 08:00 local.
     public static let quietEnd = 8 * 60
     /// At most this many notifications a learner-local day.
-    public static let dailyCap = 2
+    public static let dailyCap = 3
     /// The study picker's range (08:00 to 21:00) and its default (18:00).
     public static let studyMin = 8 * 60
     public static let studyMax = 21 * 60
@@ -32,9 +32,9 @@ public enum NotificationPolicy {
     /// Study-slot ranks: lower wins the day's one slot.
     enum Rank {
         static let rehearsalNear = 1
-        static let streak = 2
+        static let streak = 4
         static let rehearsalFar = 3
-        static let practice = 4
+        static let practice = 2
     }
 
     // MARK: - Types
