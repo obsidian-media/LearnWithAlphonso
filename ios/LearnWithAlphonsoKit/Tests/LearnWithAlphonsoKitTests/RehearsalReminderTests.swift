@@ -98,27 +98,7 @@ final class RehearsalReminderTests: XCTestCase {
 
     // MARK: - The reference planner's cases, through the Swift policy
 
-    /// Where the policy and the reference reminder planner (src/lib/rehearsal-reminder-plan.ts) differ today. The
-    /// policy (src/lib/notification-policy.ts) is the contract the phone follows, so these are pinned as they are, with
-    /// the days the policy plans. They are REPORTED differences, not wanted behaviour:
-    ///  - the policy looks 8 days ahead (today to today + 7), the reference planner 7 (today to today + 6);
-    ///  - the policy applies the rest day to the event day too, the reference planner does not;
-    ///  - the policy picks the nearest event once, as of today, and does not hand over to the next event after the first
-    ///    event's day; the reference planner picks the nearest again for every day.
-    /// When the contract changes, these entries go and the cases below must then match exactly.
-    private let knownDifferences: [String: [String]] = [
-        "ten days out": ["2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08"],
-        "seven days out fills the whole window": [
-            "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08"],
-        "eight days out starts tomorrow": [
-            "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08"],
-        "the event day on a rest day still gets its warm-up": [
-            "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05"],
-        "two events: the nearest changes when the nearer one has passed": ["2026-12-01", "2026-12-02", "2026-12-03"],
-        "the nearest done does not hand over to the next": ["2026-12-03"],
-    ]
-
-    func testEveryReminderCaseMatchesThePolicyExceptTheReportedDifferences() throws {
+    func testEveryReminderCaseMatchesThePolicyExactly() throws {
         let doc = try fixture("rehearsal-reminder-cases")
         let cases = try XCTUnwrap(doc["cases"] as? [[String: Any]])
         XCTAssertGreaterThanOrEqual(cases.count, 25)
@@ -144,10 +124,6 @@ final class RehearsalReminderTests: XCTestCase {
                 enabled: input["enabled"] as? Bool ?? false, permission: permission)
             let expected = try XCTUnwrap(c["expected"] as? [[String: Any]])
 
-            if let days = knownDifferences[name] {
-                XCTAssertEqual(planned.map { String($0.fireAt.prefix(10)) }, days, name)
-                continue
-            }
             exact += 1
             XCTAssertEqual(planned.count, expected.count, name)
             for (got, want) in zip(planned, expected) {
@@ -163,8 +139,7 @@ final class RehearsalReminderTests: XCTestCase {
                 XCTAssertEqual(String(got.fireAt.suffix(5)), "18:00", name)
             }
         }
-        XCTAssertGreaterThanOrEqual(exact, 19)
-        XCTAssertEqual(knownDifferences.count, 6)
+        XCTAssertEqual(exact, cases.count)
     }
 
     // MARK: - One a day, the nearest event, closed rehearsals (the rules the mutation checks break)
