@@ -33,7 +33,15 @@ final class NotificationCardModel: ObservableObject {
         let store = NotificationCardStore(kind: kind, userID: userID)
         cards = store
         history = store.load()
-        inContext = kind == .hearts || store.isInContext()
+        // Hearts: always. Friends: after the first friend action. Rehearsal: set by the plan screen (`setInContext`).
+        inContext = kind == .hearts || (kind == .friends && store.isInContext())
+    }
+
+    /// The rehearsal card's moment, decided by the screen it lives on (the plan of a rehearsal with a date still ahead).
+    /// Not kept: it is true only while that screen says so.
+    func setInContext(_ value: Bool) {
+        guard kind == .rehearsal else { return }
+        if inContext != value { inContext = value }
     }
 
     /// The learner's first friend action (add, nudge or gift) makes the friends card due.
@@ -92,6 +100,8 @@ final class NotificationCardModel: ObservableObject {
 /// empty row behind.
 struct NotificationAskCard: View {
     let decision: NotificationCardDecision
+    /// Replaces the kind's generic sentence (the rehearsal card names the event).
+    var bodyOverride: String?
     @ObservedObject var model: NotificationCardModel
     let session: Session
     let scheduler: NotificationScheduler
@@ -106,7 +116,7 @@ struct NotificationAskCard: View {
                 .dsText(.headline)
                 .foregroundStyle(ds.brand)
                 .accessibilityAddTraits(.isHeader)
-            Text(decision == .openSettings ? NotificationCardCopy.deniedBody : NotificationCardCopy.body(model.kind))
+            Text(decision == .openSettings ? NotificationCardCopy.deniedBody : (bodyOverride ?? NotificationCardCopy.body(model.kind)))
                 .dsText(.footnote)
                 .foregroundStyle(ds.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)

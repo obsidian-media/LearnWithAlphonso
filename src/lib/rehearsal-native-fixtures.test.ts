@@ -92,3 +92,21 @@ describe("notification-copy.json as the Android core resource", () => {
     expect(shipped).toBe(source);
   });
 });
+
+/** The reviewed rehearsal reminder words ship as a Kit resource too: the same bytes as the fixture. */
+describe("rehearsal-reminder-copy.json as the iOS Kit resource", () => {
+  it("is a byte-for-byte copy", () => {
+    const source = readFileSync(
+      new URL("../../tests/fixtures/rehearsal-reminder-copy.json", import.meta.url),
+      "utf8",
+    );
+    const shipped = readFileSync(
+      new URL(
+        "../../ios/LearnWithAlphonsoKit/Sources/LearnWithAlphonsoKit/Resources/rehearsal-reminder-copy.json",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    expect(shipped).toBe(source);
+  });
+});
