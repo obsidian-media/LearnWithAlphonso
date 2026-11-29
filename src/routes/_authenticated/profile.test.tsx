@@ -46,7 +46,23 @@ vi.mock("../../lib/use-pro-status", () => ({
 
 const signOut = vi.fn();
 const getUser = vi.fn();
-vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: { signOut, getUser } } }));
+// The Notifications section reads its preferences through an RPC; the defaults are what a learner with no row gets.
+const notificationPrefsRow = {
+  streak: true,
+  practice: true,
+  rehearsal: false,
+  hearts: false,
+  recap: true,
+  friends: true,
+  study_minute: 1080,
+  updated_at: null,
+};
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: {
+    auth: { signOut, getUser },
+    rpc: async () => ({ data: [notificationPrefsRow], error: null }),
+  },
+}));
 
 const saveLearnerProfile = vi.fn();
 vi.mock("../../lib/learner-profile.functions", () => ({ saveLearnerProfile }));

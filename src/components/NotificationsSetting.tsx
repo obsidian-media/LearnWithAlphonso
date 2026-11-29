@@ -117,7 +117,7 @@ export function NotificationsSetting({ client }: { client?: PrefsRpcClient } = {
           {NOTIFICATIONS_COPY.heading}
         </h2>
         {loadFailed ? (
-          <div role="alert" className="grid gap-2">
+          <div role="status" className="grid gap-2">
             <p className="ds-type-footnote text-ds-ink-soft">{NOTIFICATIONS_COPY.loadFailed}</p>
             <div>
               <DsButton small variant="secondary" onClick={() => void load()}>
