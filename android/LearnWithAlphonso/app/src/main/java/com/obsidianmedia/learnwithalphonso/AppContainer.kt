@@ -187,6 +187,8 @@ class AppContainer(context: Context) {
     private val rehearsalsFlag = com.obsidianmedia.learnwithalphonso.core.net.RehearsalsFlag({ com.obsidianmedia.learnwithalphonso.core.net.AppConfigFeatures.readRehearsals(configClient, BuildConfig.API_BASE_URL) })
     /** The server switch, re-read every few minutes so turning it off takes effect; unreadable means hidden. */
     suspend fun rehearsalsEnabled(): Boolean = rehearsalsFlag.enabled()
+    /** Like [rehearsalsEnabled], but null when the switch could not be read, so Learn can try again on resume instead of hiding the entry for good. */
+    suspend fun rehearsalsEnabledOrNull(): Boolean? = rehearsalsFlag.enabledOrNull()
     /** The personalised learning path (/api/learning-path): one server-computed plan for web, iOS and Android. */
     val pathClient = com.obsidianmedia.learnwithalphonso.core.net.LearningPathClient(apiHttp)
     /** The first-run answers on the account (/api/learner-profile), the same checked save as the web. */

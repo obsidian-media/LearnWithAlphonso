@@ -149,6 +149,8 @@ data class LearningPath(
     val fixOff: Boolean = false,
     /** Rehearsals: at most one pinned item for today, kept apart from the mix. An older server omits it: none. */
     val pinned: List<PinnedItem> = emptyList(),
+    /** How many OTHER active rehearsals there are besides the nearest one that owns [pinned] (the "+N more" link). The server leaves it out when 0, and an older server always does: 0. */
+    val pinnedMore: Int = 0,
     val progress: PathProgress,
     val dailyMinutes: Int,
     /** The rest day as planned: 0 (Sunday) to 6, or [PathRestDay.NONE] (-1) for seven study days. An older server omits it: Sunday. */

@@ -75,18 +75,28 @@ import kotlinx.coroutines.launch
 
 /** The phrases of the last loaded brief, kept on the phone (text only) so the page opens with no connection. One per course. */
 class PhrasebookStore(private val prefs: SharedPreferences) {
-    private fun key(course: String) = "rehearsal.phrasebook.$course"
+    private fun key(course: String, id: String) = "rehearsal.phrasebook.$course.$id"
+    private fun indexKey(course: String) = "rehearsal.phrasebook.$course.ids"
 
-    fun save(course: String, snapshot: PhrasebookSnapshot) {
-        runCatching { prefs.edit().putString(key(course), snapshot.encode()).apply() }
+    private fun ids(course: String): List<String> = runCatching { prefs.getString(indexKey(course), null)?.split(',')?.filter { it.isNotEmpty() } }.getOrNull().orEmpty()
+
+    /** Keeps exactly these snapshots for the course (one per rehearsal id); every other one, closed or deleted, is removed. */
+    fun replaceAll(course: String, snapshots: List<PhrasebookSnapshot>) {
+        runCatching {
+            val edit = prefs.edit()
+            val keep = snapshots.map { it.rehearsalId }.toSet()
+            ids(course).filter { it !in keep }.forEach { edit.remove(key(course, it)) }
+            snapshots.forEach { edit.putString(key(course, it.rehearsalId), it.encode()) }
+            edit.putString(indexKey(course), keep.joinToString(","))
+            edit.apply()
+        }
     }
 
-    fun load(course: String): PhrasebookSnapshot? = runCatching { PhrasebookSnapshot.decode(prefs.getString(key(course), null)) }.getOrNull()
-
-    /** The rehearsal was deleted or closed: its phrases go too. */
-    fun clear(course: String) {
-        runCatching { prefs.edit().remove(key(course)).apply() }
-    }
+    /** The phrases of the rehearsal [id]; with no id, the first one kept (the nearest, as the server ordered them). */
+    fun load(course: String, id: String = ""): PhrasebookSnapshot? = runCatching {
+        val wanted = id.ifEmpty { ids(course).firstOrNull() } ?: return@runCatching null
+        PhrasebookSnapshot.decode(prefs.getString(key(course, wanted), null))
+    }.getOrNull()
 }
 
 /** The plan's row card above "Next:": a book, "Your phrases", "8 phrases · tap to hear", a chevron. [focus] lets the plan put TalkBack back here on return. */

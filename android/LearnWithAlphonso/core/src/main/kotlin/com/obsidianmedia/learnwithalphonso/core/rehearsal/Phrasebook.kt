@@ -56,6 +56,10 @@ object Phrasebook {
         return if (list.isEmpty()) null else PhrasebookSnapshot(r.id, r.eventKind, list)
     }
 
+    /** A snapshot for EVERY active rehearsal that has phrases to show, so the phrasebook of whichever one is opened works offline. */
+    fun snapshots(state: RehearsalState): List<PhrasebookSnapshot> =
+        state.actives.mapNotNull { snapshot(state.focus(it.rehearsal.id)) }
+
     /**
      * Says a phrase: the server's voice first; when it cannot be fetched or played (offline, a failure, an empty answer),
      * the device voice. Returns which one spoke, or NONE when the device voice was not ready either. A cancelled coroutine is never turned into a fallback.
