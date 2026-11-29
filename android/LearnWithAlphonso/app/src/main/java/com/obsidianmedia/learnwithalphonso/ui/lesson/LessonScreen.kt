@@ -202,6 +202,8 @@ fun LessonScreen(container: AppContainer, course: Course, lessonId: String, onEx
                         model = gate, isOnline = container.connectivity.isConnected.collectAsState().value,
                         buying = state.buyingHeart, buyMessage = state.buyMessage,
                         onBuy = vm::buyHeart, onRefillDue = vm::onRefillDue, onReviewInstead = onReviewInstead,
+                        // Pro learners have unlimited hearts and never see this; while Pro is still loading it waits.
+                        notificationCard = { com.obsidianmedia.learnwithalphonso.ui.notifications.NotificationAskSlot(container, com.obsidianmedia.learnwithalphonso.core.logic.NotificationCard.HEARTS) },
                     )
                 } else when (phase) {
                     LessonPhase.Overview -> {
@@ -270,10 +272,9 @@ fun LessonScreen(container: AppContainer, course: Course, lessonId: String, onEx
                                     onRemindMe = {
                                         showReminderCard = false
                                         scope.launch {
-                                            if (container.notificationPermission.requestIfUndetermined()) {
-                                                container.reminders.onLessonFinished(phase.result.progress)
-                                                container.pushRegistrar.registerIfAuthorized()
-                                            }
+                                            // Asks for the system permission only while undetermined, then writes the streak, practice and recap switches.
+                                            container.notificationCards.acceptLessonCard()
+                                            container.reminders.onLessonFinished(phase.result.progress)
                                         }
                                     },
                                     onNotNow = {
@@ -487,6 +488,8 @@ internal fun OutOfHeartsContent(
     onBuy: () -> Unit,
     onRefillDue: () -> Unit,
     onReviewInstead: () -> Unit,
+    /** The in-context "tell me when a heart is back" card (draws nothing when it should not show). */
+    notificationCard: @Composable () -> Unit = {},
 ) {
     val ds = LocalAlphonsoTokens.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -540,6 +543,7 @@ internal fun OutOfHeartsContent(
             }
             buyMessage?.let { Text(it, style = CaptionType, color = ds.wrongInk, textAlign = TextAlign.Center) }
             LessonEdgeButton(OutOfHeartsModel.REVIEW_INSTEAD_TITLE, EdgeVariant.SECONDARY, onReviewInstead)
+            notificationCard()
         }
     }
 }
