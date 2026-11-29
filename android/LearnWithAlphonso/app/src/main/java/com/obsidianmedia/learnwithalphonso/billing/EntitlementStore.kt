@@ -50,7 +50,8 @@ interface BillingPort {
     fun isAnonymous(): Boolean = true
 }
 
-data class EntitlementUiState(val isPro: Boolean = false, val isGift: Boolean = false, val packages: List<BillingPackage> = emptyList(), val isLoading: Boolean = false, val error: String? = null)
+/** [known] is false until the store has answered once (and again after a sign-out): "not Pro yet" is then not "free". */
+data class EntitlementUiState(val isPro: Boolean = false, val isGift: Boolean = false, val known: Boolean = false, val packages: List<BillingPackage> = emptyList(), val isLoading: Boolean = false, val error: String? = null)
 
 /** Port of EntitlementStore.swift. A null port is "this build has no store key". */
 class EntitlementStore(private val port: BillingPort?) {
@@ -72,7 +73,7 @@ class EntitlementStore(private val port: BillingPort?) {
             val started = generation
             runCatching { p.logIn(userId) }.getOrNull()?.let { pro ->
                 val gift = pro && runCatching { p.isGift() }.getOrDefault(false)
-                if (started == generation) _state.update { it.copy(isPro = pro, isGift = gift) }
+                if (started == generation) _state.update { it.copy(isPro = pro, isGift = gift, known = true) }
             }
         }
     }
@@ -101,10 +102,12 @@ class EntitlementStore(private val port: BillingPort?) {
     }
 
     suspend fun refresh() {
-        val p = port ?: run { _state.update { it.copy(isPro = false, isGift = false) }; return }
-        val pro = runCatching { p.isPro() }.getOrDefault(false)
+        val p = port ?: run { _state.update { it.copy(isPro = false, isGift = false, known = true) }; return }
+        val answer = runCatching { p.isPro() }
+        val pro = answer.getOrDefault(false)
         val gift = pro && runCatching { p.isGift() }.getOrDefault(false)
-        _state.update { it.copy(isPro = pro, isGift = gift) }
+        // A failed read is not an answer: Pro stays as it was and unknown stays unknown.
+        _state.update { it.copy(isPro = pro, isGift = gift, known = it.known || answer.isSuccess) }
     }
 
     suspend fun loadOffering() {
@@ -124,14 +127,14 @@ class EntitlementStore(private val port: BillingPort?) {
         val p = port ?: run { _state.update { it.copy(error = unavailable) }; return }
         _state.update { it.copy(error = null) }
         val result = runCatching { p.purchase(activity, pkg) }
-        _state.update { it.copy(isPro = result.getOrDefault(it.isPro), error = if (result.isFailure) "Purchase couldn't be completed. Please try again." else null) }
+        _state.update { it.copy(isPro = result.getOrDefault(it.isPro), known = it.known || result.isSuccess, error = if (result.isFailure) "Purchase couldn't be completed. Please try again." else null) }
     }
 
     suspend fun restorePurchases() {
         val p = port ?: run { _state.update { it.copy(error = unavailable) }; return }
         _state.update { it.copy(error = null) }
         val result = runCatching { p.restore() }
-        _state.update { it.copy(isPro = result.getOrDefault(it.isPro), error = if (result.isFailure) "Couldn't restore purchases. Please try again." else null) }
+        _state.update { it.copy(isPro = result.getOrDefault(it.isPro), known = it.known || result.isSuccess, error = if (result.isFailure) "Couldn't restore purchases. Please try again." else null) }
     }
 }
 

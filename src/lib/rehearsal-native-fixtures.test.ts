@@ -22,3 +22,41 @@ describe.each(SHARED)("%s in the native tests", (name) => {
     expect(readFileSync(new URL(path, import.meta.url), "utf8")).toBe(source);
   });
 });
+
+/** Notifications N2 (iPhone): the Kit's byte-for-byte copies of the notification contract. */
+const NOTIFICATION_IOS_TEST_DIR =
+  "../../ios/LearnWithAlphonsoKit/Tests/LearnWithAlphonsoKitTests/Fixtures/";
+const NOTIFICATION_IOS_FIXTURES = [
+  "notification-prefs.json",
+  "notification-policy-cases.json",
+  "notification-copy.json",
+  "notification-gate-cases.json",
+  "notification-tap-cases.json",
+];
+
+describe.each(NOTIFICATION_IOS_FIXTURES)("%s in the iOS Kit tests", (name) => {
+  const source = readFileSync(new URL(`../../tests/fixtures/${name}`, import.meta.url), "utf8");
+  it("is a byte-for-byte copy", () => {
+    expect(readFileSync(new URL(NOTIFICATION_IOS_TEST_DIR + name, import.meta.url), "utf8")).toBe(
+      source,
+    );
+  });
+});
+
+/** The copy the app actually resolves at run time ships as a Kit resource: the same bytes as the fixture. */
+describe("notification-copy.json as the iOS Kit resource", () => {
+  it("is a byte-for-byte copy", () => {
+    const source = readFileSync(
+      new URL("../../tests/fixtures/notification-copy.json", import.meta.url),
+      "utf8",
+    );
+    const shipped = readFileSync(
+      new URL(
+        "../../ios/LearnWithAlphonsoKit/Sources/LearnWithAlphonsoKit/Resources/notification-copy.json",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    expect(shipped).toBe(source);
+  });
+});

@@ -292,6 +292,8 @@ describe("the push call", () => {
     expect(calls[0].url).toBe("https://example.supabase.co/functions/v1/send-push");
     expect(JSON.parse(String(calls[0].init.body))).toEqual({
       userId: "u-1",
+      // The type send-push's gate reads; "product" is never capped or switched off, only kept out of the night.
+      type: "product",
       title: "Support team",
       body: "You have a reply in Help",
       data: { type: "support" },

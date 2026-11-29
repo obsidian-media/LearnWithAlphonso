@@ -194,6 +194,7 @@ final class AccountDataCleanupTests: XCTestCase {
         XCTAssertEqual(AccountCacheKeys.all, [
             "lastGlobalWeeklyLeaderboardSnapshot", "lastRecapLeagueTier", "lastKnownLeagueTier", "nudgeCooldowns",
             "deadLetterNotice.dismissed.v1", "voicePrefs.v1", "lastKnownStreakDayBasis", "lastSentTimeZone", "rehearsalPhrases.v1",
+            "notificationPrefs.v1", "notificationPrefsPending.v1", "notificationPractice.v1",
         ])
     }
 }

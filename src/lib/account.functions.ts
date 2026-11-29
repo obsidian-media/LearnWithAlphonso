@@ -103,6 +103,8 @@ export const SERVICE_SCOPED_EXPORT_TABLES = [
   { table: "lesson_heart_settlements", column: "user_id" },
   // Which server pushes were sent on which local day (20261204110000): the type word and the day, never any text. No client read.
   { table: "notification_log", column: "user_id" },
+  // Pushes waiting for a better time (20261204120000): copy KEYS and small ids only (no title, body or name), pushes meant for this learner. No client read.
+  { table: "notification_outbox", column: "user_id" },
   // Each lesson session's stored result (20261125110000), kept so a repeated save returns the same answer.
   { table: "lesson_session_redemptions", column: "user_id" },
   { table: "hearts_pro_status", column: "user_id" },

@@ -417,7 +417,13 @@ export async function sendPushViaEdgeFunction(
   const res = await fetchImpl(`${url.replace(/\/$/, "")}/functions/v1/send-push`, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ userId, title: push.title, body: push.body, data: push.data }),
+    body: JSON.stringify({
+      userId,
+      type: "product",
+      title: push.title,
+      body: push.body,
+      data: push.data,
+    }),
     signal: AbortSignal.timeout(10_000),
   });
   // Status only: the body is never read into a log.

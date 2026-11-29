@@ -324,8 +324,8 @@ private struct LeaderboardRowView: View {
 }
 
 /// Shown from the "Recap" toolbar button (and intended for a scheduled
-/// weekly-recap notification tap too -- see NotificationScheduler.
-/// scheduleWeeklyRecap -- though this app has no notification-tap
+/// weekly-recap notification tap too -- see NotificationPolicy.plan's
+/// "recap" notification -- though this app has no notification-tap
 /// routing/delegate infrastructure yet, so that specific entry point
 /// isn't wired up in this slice; the button is the real, working way in
 /// for now). Last week's XP total is exact (queried directly from

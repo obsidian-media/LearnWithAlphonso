@@ -144,8 +144,8 @@ struct AchievementsView: View {
         // Best-effort: a weakness-trend failure shouldn't block the
         // achievements catalog itself from showing.
         weaknessTrend = (try? await client.fetchWeaknessTrend()) ?? []
-        notificationScheduler.scheduleWeaknessPracticeNudge(
-            openCategories: weaknessTrend.filter { $0.openCount > 0 }.map(\.category)
+        notificationScheduler.updateOpenWeaknesses(
+            weaknessTrend.filter { $0.openCount > 0 }.map(\.category)
         )
         isLoading = false
     }

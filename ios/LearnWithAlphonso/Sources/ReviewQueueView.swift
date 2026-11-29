@@ -304,7 +304,7 @@ struct ReviewQueueView: View {
             let client = ProgressSyncClient(supabaseURL: AppConfig.supabaseURL, anonKey: AppConfig.supabasePublishableKey, accessToken: accessToken)
             do {
                 let result = try await client.fetchDueReviews(course: course.wireCode)
-                notificationScheduler.scheduleDueReviewNudge(due: result.due)
+                notificationScheduler.updateDueReviews(result.due)
                 syncQueueStore.replaceLastKnownDueReviews(result.due, course: course.wireCode)
                 show(result.due)
                 // The count shown is what can be rendered, not the server's total.
