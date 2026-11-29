@@ -40,6 +40,9 @@ object RehearsalOpeners {
     }
 }
 
+/** The two readings of the limit sheet: the same sheet, the reason says which learner it is for. */
+enum class PaywallReason { FREE_USED, PRO_NEEDED }
+
 data class RehearsalUiState(
     val loading: Boolean = true,
     val state: RehearsalState? = null,
@@ -48,6 +51,12 @@ data class RehearsalUiState(
     val busy: Boolean = false,
     /** The Pro sheet is open: the entry was tapped by a learner who may not rehearse, or the server said 402. */
     val paywall: Boolean = false,
+    /** Which words the Pro sheet carries: the free rehearsal is used, or a lapsed Pro cannot add (402 reason pro_needed). */
+    val paywallReason: PaywallReason = PaywallReason.FREE_USED,
+    /** The "You have 3 rehearsals going" sheet is open (Pro at the cap, or the server said 409 limit_reached). */
+    val capSheet: Boolean = false,
+    /** The id of the rehearsal the last create made, so the screen can open its plan. */
+    val lastCreatedId: String? = null,
     /** The quick-starts in the server's order; null until they load. */
     val presets: List<RehearsalPreset>? = null,
     val presetsLoading: Boolean = false,
@@ -79,23 +88,41 @@ class RehearsalController(private val api: RehearsalApi, private val course: Str
         return entry
     }
 
+    /**
+     * A tap on "Add a rehearsal": the gate the phone can decide (the server's answer to a create stays the authority). Opens the limit
+     * sheet (free) or the cap sheet (Pro at the cap) and returns what happened; [AddGate.ALLOWED] opens nothing.
+     */
+    fun addTapped(isPro: Boolean): AddGate {
+        val state = _ui.value.state ?: return AddGate.ALLOWED
+        val gate = AddGate.decide(state, isPro)
+        when (gate) {
+            AddGate.FREE_USED -> _ui.update { it.copy(paywall = true, paywallReason = PaywallReason.FREE_USED) }
+            AddGate.PRO_NEEDED -> _ui.update { it.copy(paywall = true, paywallReason = PaywallReason.PRO_NEEDED) }
+            AddGate.CAP -> _ui.update { it.copy(capSheet = true) }
+            AddGate.ALLOWED -> Unit
+        }
+        return gate
+    }
+
     private val baselines = HashMap<String, Int>()
 
     /**
-     * How many runs of [stage] the rehearsal had when the call [callId] began. Recorded the first time it is asked (the call
+     * How many runs of [stage] the rehearsal [rehearsalId] (the first one when null) had when the call [callId] began. Recorded the first time it is asked (the call
      * screen asks as soon as the state is loaded) and kept for that call, so a rotation or a state reload after the run
      * cannot move it; a new call (a repeat) records its own.
      */
-    fun runsBefore(callId: String, stage: Stage): Int =
-        baselines.getOrPut(callId) { _ui.value.state?.runs?.count { it.stage == stage.wire } ?: 0 }
+    fun runsBefore(callId: String, stage: Stage, rehearsalId: String? = null): Int =
+        baselines.getOrPut(callId) { _ui.value.state?.focus(rehearsalId)?.runs?.count { it.stage == stage.wire } ?: 0 }
 
     /** Forgets the last refusal, so a stale one never shows under another preset or after going back. */
     fun clearError() = _ui.update { it.copy(error = null) }
 
     fun dismissPaywall() = _ui.update { it.copy(paywall = false) }
 
+    fun dismissCapSheet() = _ui.update { it.copy(capSheet = false) }
+
     /** Creates the rehearsal; true when it exists now. A 402 opens the Pro sheet. */
-    suspend fun create(intake: RehearsalIntake): Boolean = mutate { api.create(intake) }
+    suspend fun create(intake: RehearsalIntake): Boolean = mutateThen({ api.create(intake) }) { made -> _ui.update { it.copy(lastCreatedId = made.id) } }
 
     /** Loads the quick-starts; a failure is [RehearsalUiState.presetsFailed], never an exception, and a list already loaded is kept. */
     suspend fun loadPresets() {
@@ -107,7 +134,7 @@ class RehearsalController(private val api: RehearsalApi, private val course: Str
     }
 
     /** Creates the rehearsal from a quick-start, with no intake; the refusals (a 402 opens the Pro sheet) are [create]'s. */
-    suspend fun createFromPreset(presetId: String, eventDate: String?): Boolean = mutate { api.createFromPreset(course, presetId, eventDate) }
+    suspend fun createFromPreset(presetId: String, eventDate: String?): Boolean = mutateThen({ api.createFromPreset(course, presetId, eventDate) }) { made -> _ui.update { it.copy(lastCreatedId = made.id) } }
 
     /** Groundwork, no screen yet: adds (or clears) the day of an existing rehearsal. */
     suspend fun setDate(id: String, eventDate: String?): Boolean = mutate { api.setDate(id, eventDate) }
@@ -122,16 +149,34 @@ class RehearsalController(private val api: RehearsalApi, private val course: Str
 
     suspend fun delete(id: String): Boolean = mutate { api.delete(id) }
 
-    private suspend fun <T> mutate(call: suspend () -> RehearsalResult<T>): Boolean {
+    private suspend fun <T> mutate(call: suspend () -> RehearsalResult<T>): Boolean = mutateThen(call) {}
+
+    /** [mutate], and [onValue] sees the value of a success (a create notes the new rehearsal's id) before the state is read again. */
+    private suspend fun <T> mutateThen(call: suspend () -> RehearsalResult<T>, onValue: (T) -> Unit): Boolean {
         _ui.update { it.copy(busy = true, error = null) }
         return when (val r = call()) {
             is RehearsalResult.Ok -> {
                 _ui.update { it.copy(busy = false) }
+                onValue(r.value)
                 load()
                 _ui.value.error == null
             }
             is RehearsalResult.Failed -> {
-                _ui.update { it.copy(busy = false, error = r.error, paywall = it.paywall || r.error == RehearsalError.PAYWALL) }
+                val e = r.error
+                _ui.update {
+                    it.copy(
+                        busy = false, error = e,
+                        paywall = it.paywall || e == RehearsalError.PAYWALL || e == RehearsalError.PRO_NEEDED,
+                        paywallReason = when (e) { RehearsalError.PRO_NEEDED -> PaywallReason.PRO_NEEDED; RehearsalError.PAYWALL -> PaywallReason.FREE_USED; else -> it.paywallReason },
+                        capSheet = it.capSheet || e == RehearsalError.LIMIT_REACHED,
+                    )
+                }
+                // A refusal that says the list is not what the phone thought: read it again, so the list and the Add row tell the truth.
+                if (e == RehearsalError.LIMIT_REACHED || e == RehearsalError.PRO_NEEDED) {
+                    val keep = _ui.value.copy()
+                    load()
+                    _ui.update { it.copy(error = keep.error) }
+                }
                 false
             }
         }

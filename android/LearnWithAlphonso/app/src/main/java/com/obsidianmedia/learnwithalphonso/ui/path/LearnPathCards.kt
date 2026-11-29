@@ -38,6 +38,7 @@ import com.obsidianmedia.learnwithalphonso.core.content.Course
 import com.obsidianmedia.learnwithalphonso.core.path.LearningPath
 import com.obsidianmedia.learnwithalphonso.core.path.PathFixCard
 import com.obsidianmedia.learnwithalphonso.core.path.PathItem
+import com.obsidianmedia.learnwithalphonso.core.rehearsal.RehearsalCopy
 import com.obsidianmedia.learnwithalphonso.ui.components.AlphonsoPrimaryButton
 import com.obsidianmedia.learnwithalphonso.ui.components.AlphonsoSecondaryButton
 import com.obsidianmedia.learnwithalphonso.ui.components.DsCard
@@ -52,7 +53,10 @@ import kotlinx.coroutines.launch
 
 /** What Learn shows between the map and the For you rail for a path; the count is also the list items it adds. */
 internal fun learnPathCardCount(path: LearningPath?): Int =
-    if (path == null) 0 else (if (path.goalIsSuggested) 1 else 0) + (if (path.today.items.isNotEmpty() || path.todayPinned != null) 1 else 0) + (if (path.fix?.items?.isNotEmpty() == true) 1 else 0)
+    if (path == null) 0 else (if (path.goalIsSuggested) 1 else 0) + (if (todayCardShows(path) || path.pinnedMore > 0) 1 else 0) + (if (path.fix?.items?.isNotEmpty() == true) 1 else 0)
+
+/** The Today card itself shows (a plan or a pinned item); the "+N more" link alone is not a card. */
+private fun todayCardShows(path: LearningPath): Boolean = path.today.items.isNotEmpty() || path.todayPinned != null
 
 /**
  * Learn's path cards: "Your path is ready" while the goal is only a suggestion, "Today" with the normal plan and
@@ -69,6 +73,8 @@ fun LearnPathCards(
     onOpenReview: () -> Unit,
     /** A pinned rehearsal row in Today: a stage opens its call, "How did it go?" its page. */
     onOpenPinned: (com.obsidianmedia.learnwithalphonso.core.rehearsal.PinnedItem) -> Unit = {},
+    /** The "+N more rehearsals" link: opens the Rehearse list. */
+    onOpenRehearsalList: () -> Unit = {},
 ) {
     val ui by vm.ui.collectAsState()
     val path = (ui as? PathUi.Ready)?.path ?: return
@@ -103,7 +109,7 @@ fun LearnPathCards(
                 if (saveFailed) Text("Couldn't save that. Try again.", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = FootnoteType, color = ds.wrongInk)
             }
         }
-        if (path.today.items.isNotEmpty() || path.todayPinned != null) {
+        if (todayCardShows(path)) {
             val done = path.today.items.count { it.state == "done" }
             DsCard(padding = AlphonsoTokens.Space.s3) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -112,9 +118,13 @@ fun LearnPathCards(
                 }
                 // The rehearsal's item comes first, highlighted: at most one a day, never part of the plan's minutes.
                 path.todayPinned?.let { PinnedRow(it) { onOpenPinned(it) } }
+                // The other active rehearsals: a quiet link under the pinned item, never a second pinned item.
+                if (path.pinnedMore > 0 && path.todayPinned != null) MoreRehearsalsLink(RehearsalCopy.moreLink(path.pinnedMore), onOpenRehearsalList)
                 path.today.items.forEach { item -> PathItemRow(item, onClick = item.ref?.let { { open(item) } }) }
             }
         }
+        // Others are going but nothing is pinned today (the nearest has no item): the link stands alone, with the count of all of them.
+        if (path.pinnedMore > 0 && path.todayPinned == null) MoreRehearsalsLink(RehearsalCopy.standaloneLink(path.pinnedMore), onOpenRehearsalList)
         path.fix?.takeIf { it.items.isNotEmpty() }?.let { fix -> FixCard(fix, ::open) }
     }
 }
@@ -139,6 +149,20 @@ private fun FixCard(fix: PathFixCard, open: (PathItem) -> Unit) {
         }
         fix.items.forEach { item -> PathItemRow(item, onClick = item.ref?.let { { open(item) } }) }
         AlphonsoPrimaryButton("Fix them now", onClick = { open(fix.items.first()) })
+    }
+}
+
+/** "+1 more rehearsal" / "Your rehearsals (2)": a text link with a 48 dp touch target and its count in the label. */
+@Composable
+internal fun MoreRehearsalsLink(label: String, onClick: () -> Unit) {
+    val ds = LocalAlphonsoTokens.current
+    Row(
+        Modifier.fillMaxWidth().defaultMinSize(minHeight = AlphonsoTokens.Space.minTouch)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Open your rehearsals", onClick = onClick)
+            .padding(horizontal = AlphonsoTokens.Space.s1),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = FootnoteType, color = ds.actionText)
     }
 }
 

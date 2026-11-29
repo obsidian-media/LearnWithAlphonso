@@ -8,6 +8,8 @@ import com.obsidianmedia.learnwithalphonso.ui.components.DsChip
 import com.obsidianmedia.learnwithalphonso.ui.components.DsDialog
 import com.obsidianmedia.learnwithalphonso.ui.components.DsDialogTitle
 import com.obsidianmedia.learnwithalphonso.ui.components.DsOverline
+import com.obsidianmedia.learnwithalphonso.ui.components.DsPill
+import com.obsidianmedia.learnwithalphonso.ui.components.DsPillTone
 import com.obsidianmedia.learnwithalphonso.ui.components.DsProgressBar
 import com.obsidianmedia.learnwithalphonso.ui.components.DsCompactButton
 import com.obsidianmedia.learnwithalphonso.ui.theme.LocalAlphonsoTokens
@@ -43,6 +45,7 @@ import com.obsidianmedia.learnwithalphonso.BuildConfig
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -221,9 +224,16 @@ fun LearnScreen(
     var forYouOpen by rememberSaveable { mutableStateOf("") }
     var showFreezeShop by rememberSaveable { mutableStateOf(false) }
     // Rehearsals: hidden unless the server's features.rehearsals is true; the rail card reads the state to say what a tap does.
-    val rehearsalState by produceState<com.obsidianmedia.learnwithalphonso.core.rehearsal.RehearsalState?>(null, state.course) {
-        value = null
-        if (container.rehearsalsEnabled()) (container.rehearsalClient.state(state.course.code) as? com.obsidianmedia.learnwithalphonso.core.rehearsal.RehearsalResult.Ok)?.let { value = it.value }
+    // A read that fails (offline at launch, a slow answer) must not hide the card until the next launch: the loader allows a bounded
+    // number of re-reads, one per resume, and a definite "off" from the server is never retried.
+    val rehearsalLoader = remember(container) { com.obsidianmedia.learnwithalphonso.core.rehearsal.RehearsalEntryLoader({ container.rehearsalsEnabledOrNull() }, container.rehearsalClient) }
+    var rehearsalAttempt by remember { mutableIntStateOf(0) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(state.course) {
+        if (rehearsalLoader.shouldRetryOnResume()) rehearsalAttempt++
+        onPauseOrDispose { }
+    }
+    val rehearsalState by produceState<com.obsidianmedia.learnwithalphonso.core.rehearsal.RehearsalState?>(null, state.course, rehearsalAttempt) {
+        value = (rehearsalLoader.load(state.course.code) as? com.obsidianmedia.learnwithalphonso.core.rehearsal.EntryLoad.Loaded)?.state
     }
     var rehearsalSheet by rememberSaveable { mutableStateOf(false) }
     fun toggleForYou(which: String) { forYouOpen = if (forYouOpen == which) "" else which }
@@ -282,7 +292,8 @@ fun LearnScreen(
             if (com.obsidianmedia.learnwithalphonso.ui.path.learnPathCardCount((pathUi as? PathUi.Ready)?.path) > 0) {
                 item(key = "path-cards") {
                     com.obsidianmedia.learnwithalphonso.ui.path.LearnPathCards(pathVm, container, state.course, onBuild = onBuildPath, onOpenRef = onOpenPathRef, onOpenReview = { onOpenReview(state.course) },
-                        onOpenPinned = { p -> if (p.isFollowUp) onOpenRehearsal("outcome") else p.stageOrNull?.let { onOpenRehearsalStage(p.rehearsalId, it) } })
+                        onOpenPinned = { p -> if (p.isFollowUp) onOpenRehearsal("outcome") else p.stageOrNull?.let { onOpenRehearsalStage(p.rehearsalId, it) } },
+                        onOpenRehearsalList = { onOpenRehearsal("list") })
                 }
             }
             item(key = "for-you") {
@@ -304,16 +315,18 @@ fun LearnScreen(
                     teamMission?.let { m -> LearnRail.teamValue(m).let { v -> add(RailItem("team", R.drawable.ds_friends, "Team mission", v, "Team mission, $v", expanded = forYouOpen == "team") { toggleForYou("team") }) } }
                     if (state.challenges.isNotEmpty() || state.quests.isNotEmpty() || state.weeklyLoadFailed) LearnRail.weeklyValue(state.challenges, state.quests.size, state.weeklyLoadFailed).let { v -> add(RailItem("weekly", R.drawable.ds_star_solid, "Weekly", v, "Weekly challenges, $v${if (claimReady) ", reward ready to claim" else ""}", showsDot = claimReady, expanded = forYouOpen == "weekly") { toggleForYou("weekly") }) }
                 }
-                // Rehearse a real conversation: last in the rail, so Review stays first. Present only while the server flag is on.
+                // Rehearse a real conversation: FIRST in the rail (testers could not find it at the end). Present only while the server flag is on.
                 val rehearsalItem = rehearsalState?.let { rs ->
                     val active = rs.active
                     val value = com.obsidianmedia.learnwithalphonso.core.rehearsal.RehearsalCopy.entryValue(active)
                     val title = com.obsidianmedia.learnwithalphonso.core.rehearsal.RehearsalCopy.entryTitle(active)
-                    RailItem("rehearsal", R.drawable.ds_mic, title, value, "$title, $value", expanded = null) {
+                    // "2 going" when more than one is active; a tap still opens the nearest plan (the list is the "+N more" link).
+                    val chip = com.obsidianmedia.learnwithalphonso.core.rehearsal.RehearsalCopy.goingChip(rs.actives.size)
+                    RailItem("rehearsal", R.drawable.ds_mic, title, value, "$title, $value${chip?.let { ", $it" } ?: ""}", expanded = null, chip = chip) {
                         if (com.obsidianmedia.learnwithalphonso.ui.rehearsal.entryOpensPaywall(rs, container.entitlements.isPro)) rehearsalSheet = true else onOpenRehearsal("")
                     }
                 }
-                ForYouRail(cards + listOfNotNull(rehearsalItem))
+                ForYouRail(listOfNotNull(rehearsalItem) + cards)
             }
             // The opened card's full detail, in place under the rail.
             if (forYouOpen.isNotEmpty()) {
@@ -438,6 +451,8 @@ internal class RailItem(
     val spoken: String,
     val showsDot: Boolean = false,
     val expanded: Boolean?,
+    /** A small count under the value ("2 going"); null for no chip. */
+    val chip: String? = null,
     val onClick: () -> kotlin.Unit,
 )
 
@@ -466,6 +481,7 @@ internal fun ForYouRail(items: List<RailItem>) {
                     }
                     Text(item.title, style = FootnoteType, fontWeight = FontWeight.Bold, color = ds.ink)
                     Text(item.value, style = CaptionType, color = ds.inkSoft)
+                    item.chip?.let { DsPill(it, DsPillTone.INFO) }
                 }
             }
         }

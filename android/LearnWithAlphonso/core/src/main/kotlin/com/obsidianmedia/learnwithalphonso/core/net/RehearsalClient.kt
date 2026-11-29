@@ -19,8 +19,9 @@ import kotlinx.serialization.json.put
 /**
  * Calls `/api/rehearsal` (src/routes/api/rehearsal.ts): GET ?course= for the state, POST for create, adjust, cancel,
  * delete and the "how did it go" outcome. A refusal never throws: it is a [RehearsalResult.Failed] carrying the same
- * error the web's errorOf gives (402 paywall, 503 retry, 400 blocked_text, 409 active_exists or closed, 404 not_found
- * or not_enabled, 403 consent, 400 invalid), so a screen shows words, never a status. Auth and the one refresh-and-retry
+ * error the web's errorOf gives (402 paywall or, with reason pro_needed, pro_needed; 503 retry; 400 blocked_text; 409
+ * active_exists, closed or limit_reached; 404 not_found or not_enabled; 403 consent; 400 invalid), so a screen shows words,
+ * never a status. Auth and the one refresh-and-retry
  * on a 401 live in [ApiHttp].
  */
 class RehearsalClient(private val http: ApiHttp) : RehearsalApi {
@@ -67,7 +68,7 @@ class RehearsalClient(private val http: ApiHttp) : RehearsalApi {
             return RehearsalResult.Failed(RehearsalError.FAILED)
         }
         val status = response.status.value
-        if (status !in 200..299) return RehearsalResult.Failed(RehearsalError.of(status, RehearsalDecoding.errorCode(text)))
+        if (status !in 200..299) return RehearsalResult.Failed(RehearsalError.of(status, RehearsalDecoding.refusal(text)))
         val value = decode(text) ?: return RehearsalResult.Failed(RehearsalError.FAILED)
         return RehearsalResult.Ok(value)
     }
