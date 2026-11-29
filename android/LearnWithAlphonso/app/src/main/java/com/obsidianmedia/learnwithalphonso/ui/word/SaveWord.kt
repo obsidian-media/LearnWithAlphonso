@@ -216,6 +216,7 @@ fun SaveWordSheet(container: AppContainer, request: SaveWordRequest, onDone: () 
     }
     val phase by flow.phase.collectAsState()
     val pose = rememberFirstRunAsset("poses/alphonso-reading-book.webp")
+    com.obsidianmedia.learnwithalphonso.ui.nav.PushTapModalGuard()
     ModalBottomSheet(
         onDismissRequest = onDone, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false), containerColor = ds.surface,
         shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = AlphonsoTokens.Radius.sheet, topEnd = AlphonsoTokens.Radius.sheet),

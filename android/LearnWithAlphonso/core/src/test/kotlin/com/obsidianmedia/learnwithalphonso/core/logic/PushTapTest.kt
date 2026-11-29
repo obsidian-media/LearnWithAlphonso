@@ -173,11 +173,21 @@ class PushTapTest {
     }
 
     @Test
-    fun `a different account signing in drops it, the same one coming back does not need it`() {
+    fun `a tap for one account is dropped when another account takes over`() {
         val q = PushTapQueue()
         q.onSessionChanged("a")
         q.post(PushTapRoute.Friends, t0)
         q.onSessionChanged("b")
+        assertNull(q.pending.value)
+    }
+
+    @Test
+    fun `signing out and back in as the same account drops the tap too`() {
+        val q = PushTapQueue()
+        q.onSessionChanged("a")
+        q.post(PushTapRoute.Friends, t0)
+        q.onSessionChanged(null)
+        q.onSessionChanged("a")
         assertNull(q.pending.value)
     }
 

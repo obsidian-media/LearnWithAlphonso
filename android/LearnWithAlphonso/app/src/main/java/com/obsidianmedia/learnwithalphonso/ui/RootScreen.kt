@@ -100,6 +100,7 @@ import com.obsidianmedia.learnwithalphonso.core.logic.SupportCopy
 import com.obsidianmedia.learnwithalphonso.core.logic.SupportLinkId
 import androidx.compose.foundation.layout.Column
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.obsidianmedia.learnwithalphonso.ui.nav.PushTapModals
 import com.obsidianmedia.learnwithalphonso.ui.nav.PushTapTargets
 import com.obsidianmedia.learnwithalphonso.ui.nav.Routes
 import com.obsidianmedia.learnwithalphonso.ui.placement.PlacementScreen
@@ -236,7 +237,8 @@ private fun SignedInApp(
     // A tapped notification (a friend's gift or duel, a nudge, an overtake, a streak, practice, hearts or recap reminder) opens its
     // screen once nothing else is in the way, and is shown once. A newer tap is never cleared by an older one.
     val pendingTap by container.pushTaps.pending.collectAsState()
-    val tapReady = PushTapTargets.isReady(currentRoute, firstRunCover != null, namePresentation != null)
+    val modalsOpen by PushTapModals.open.collectAsState()
+    val tapReady = PushTapTargets.isReady(currentRoute, firstRunCover != null, namePresentation != null, modalsOpen)
     LaunchedEffect(pendingTap?.seq, tapReady) {
         val tap = container.pushTaps.fresh(System.currentTimeMillis()) ?: return@LaunchedEffect
         if (!tapReady) return@LaunchedEffect

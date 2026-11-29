@@ -31,6 +31,29 @@ class PushTapTargetsTest {
     }
 
     @Test
+    fun `a tap also waits in a story, the path builder, every rehearsal screen and the Help chat`() {
+        for (route in listOf(Routes.STORY, Routes.PATH_BUILD, Routes.REHEARSAL, Routes.REHEARSAL_CALL, Routes.REHEARSAL_PRO, Routes.HELP, Routes.HELP_REPLY)) {
+            assertFalse(route, PushTapTargets.isReady(route, false, false))
+        }
+    }
+
+    @Test
+    fun `a tap waits while a sheet or dialog is open, then goes through`() {
+        assertFalse(PushTapTargets.isReady(Routes.LEARN, false, false, modalsOpen = 1))
+        assertFalse(PushTapTargets.isReady(Routes.LEARN, false, false, modalsOpen = 2))
+        assertTrue(PushTapTargets.isReady(Routes.LEARN, false, false, modalsOpen = 0))
+    }
+
+    @Test
+    fun `the open-modal count never goes below zero`() {
+        PushTapModals.exit()
+        PushTapModals.enter()
+        assertEquals(1, PushTapModals.open.value)
+        PushTapModals.exit()
+        assertEquals(0, PushTapModals.open.value)
+    }
+
+    @Test
     fun `a tap waits behind a first-run cover or the name prompt, or before any screen`() {
         assertFalse(PushTapTargets.isReady(Routes.LEARN, true, false))
         assertFalse(PushTapTargets.isReady(Routes.LEARN, false, true))

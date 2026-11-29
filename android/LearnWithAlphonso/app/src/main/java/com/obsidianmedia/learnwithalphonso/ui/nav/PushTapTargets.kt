@@ -1,6 +1,30 @@
 package com.obsidianmedia.learnwithalphonso.ui.nav
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import com.obsidianmedia.learnwithalphonso.core.logic.PushTapRoute
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+
+/** How many sheets and dialogs the app has open right now: a tapped notification waits while any is up. */
+object PushTapModals {
+    private val count = MutableStateFlow(0)
+    val open: StateFlow<Int> get() = count.asStateFlow()
+
+    fun enter() = count.update { it + 1 }
+    fun exit() = count.update { (it - 1).coerceAtLeast(0) }
+}
+
+/** Put this in a sheet or dialog: while it is on screen, a tapped notification waits instead of opening over it. */
+@Composable
+fun PushTapModalGuard() {
+    DisposableEffect(Unit) {
+        PushTapModals.enter()
+        onDispose { PushTapModals.exit() }
+    }
+}
 
 /** Where a tapped notification's route lands in this app's navigation, and when the app is calm enough to take it there. */
 object PushTapTargets {
@@ -17,10 +41,19 @@ object PushTapTargets {
         is PushTapRoute.Duels -> Target(Routes.DUELS, false)
     }
 
-    /** Screens where a learner is in the middle of something: a tap waits (up to 60 seconds) instead of pulling them out. */
-    private val busyPrefixes = listOf("lesson/", "placement/", "review/", "practice/scenario", "practice/campaign", "rehearsal/call")
+    /**
+     * Screens where a learner is in the middle of something (or reading something they chose): a tap waits (up to 60
+     * seconds) instead of pulling them out. All rehearsal screens (plan, intake, stage call, Pro) share the prefix.
+     */
+    internal val busyPrefixes = listOf(
+        "lesson/", "placement/", "review/", "practice/scenario", "practice/campaign",
+        "rehearsal", "listen/story/", "path/build", "help",
+    )
 
-    /** Ready: a screen is showing, no first-run cover and no name prompt is up, and the learner is not mid lesson, review, placement or call. */
-    fun isReady(currentRoute: String?, firstRunCoverUp: Boolean, namePromptUp: Boolean): Boolean =
-        currentRoute != null && !firstRunCoverUp && !namePromptUp && busyPrefixes.none { currentRoute.startsWith(it) }
+    /**
+     * Ready: a screen is showing, no first-run cover, name prompt, sheet or dialog is up ([modalsOpen]), and the learner is
+     * not mid lesson, review, placement, call, rehearsal, story or the Help chat.
+     */
+    fun isReady(currentRoute: String?, firstRunCoverUp: Boolean, namePromptUp: Boolean, modalsOpen: Int = 0): Boolean =
+        currentRoute != null && !firstRunCoverUp && !namePromptUp && modalsOpen <= 0 && busyPrefixes.none { currentRoute.startsWith(it) }
 }

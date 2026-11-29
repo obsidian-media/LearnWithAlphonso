@@ -193,6 +193,7 @@ private fun NotClear(container: AppContainer, result: Explanation, course: Strin
         }
     }
     if (picking) {
+        com.obsidianmedia.learnwithalphonso.ui.nav.PushTapModalGuard()
         AlertDialog(
             onDismissRequest = { picking = false },
             title = { Text(AiConsentCopy.reportAction) },

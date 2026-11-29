@@ -353,6 +353,8 @@ fun VideoPlayerSheet(
         if (exo.isPlaying) exo.pause() else exo.play()
     }
 
+    com.obsidianmedia.learnwithalphonso.ui.nav.PushTapModalGuard()
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),

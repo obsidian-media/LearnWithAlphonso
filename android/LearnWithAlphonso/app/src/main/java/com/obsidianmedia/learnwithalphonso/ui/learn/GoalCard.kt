@@ -183,6 +183,8 @@ private fun GoalSetupSheet(vm: GoalCardViewModel, existing: StoredGoal?, onDismi
         }
     }
 
+    com.obsidianmedia.learnwithalphonso.ui.nav.PushTapModalGuard()
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),

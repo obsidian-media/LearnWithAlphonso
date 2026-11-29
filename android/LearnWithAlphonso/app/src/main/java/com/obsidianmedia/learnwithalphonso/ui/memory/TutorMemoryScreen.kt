@@ -165,6 +165,7 @@ internal fun TutorMemoryContent(
     }
     val memory = (state.load as? TutorMemoryLoad.Ready)?.memory
     if (confirming && memory != null) {
+        com.obsidianmedia.learnwithalphonso.ui.nav.PushTapModalGuard()
         AlertDialog(
             onDismissRequest = { confirming = false },
             title = { Text("Forget everything?") },
@@ -292,6 +293,7 @@ private fun LockedBody(weakSpots: List<String>, goalsNote: String?, onPaywall: (
 @Composable
 private fun AddGoalDialog(memory: TutorMemory, onDismiss: () -> Unit, onAdd: (JsonObject) -> Unit) {
     val ds = LocalAlphonsoTokens.current
+    com.obsidianmedia.learnwithalphonso.ui.nav.PushTapModalGuard()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Add a goal") },

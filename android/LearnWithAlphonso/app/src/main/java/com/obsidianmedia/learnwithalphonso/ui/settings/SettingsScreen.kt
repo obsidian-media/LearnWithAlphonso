@@ -213,6 +213,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onOpenHelp: () -
     }
 
     if (showDelete) {
+        com.obsidianmedia.learnwithalphonso.ui.nav.PushTapModalGuard()
         AlertDialog(
             onDismissRequest = { showDelete = false },
             title = { Text("Delete your account?") },
@@ -244,6 +245,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onOpenHelp: () -
     }
 
     signOutConfirm?.let { confirm ->
+        com.obsidianmedia.learnwithalphonso.ui.nav.PushTapModalGuard()
         AlertDialog(
             onDismissRequest = { signOutConfirm = null },
             title = { Text(confirm.title) },

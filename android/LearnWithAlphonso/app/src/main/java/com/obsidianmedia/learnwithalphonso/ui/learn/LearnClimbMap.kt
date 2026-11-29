@@ -427,6 +427,7 @@ private fun ChestFace(earned: Boolean, size: Dp, glyph: Dp) {
 @Composable
 private fun ClimbStartSheet(strip: LearnMap.Strip, lessonNumber: Int, sheet: LearnMap.StartSheet, ctaLabel: String, onStart: () -> Unit, onClose: () -> Unit) {
     val ds = LocalAlphonsoTokens.current
+    com.obsidianmedia.learnwithalphonso.ui.nav.PushTapModalGuard()
     ModalBottomSheet(
         onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = ds.surface,
         shape = RoundedCornerShape(topStart = AlphonsoTokens.Radius.sheet, topEnd = AlphonsoTokens.Radius.sheet),
