@@ -239,6 +239,7 @@ private fun BadgeDetailSheet(a: Achievement, catalog: List<Achievement>, unlocke
     val ds = LocalAlphonsoTokens.current
     val value = stats[a.category] ?: 0
     val st = AchievementPresentation.state(unlocked.containsKey(a.id), value, known)
+    com.obsidianmedia.learnwithalphonso.ui.nav.PushTapModalGuard()
     ModalBottomSheet(
         onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = ds.surface,
         shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = AlphonsoTokens.Radius.sheet, topEnd = AlphonsoTokens.Radius.sheet),

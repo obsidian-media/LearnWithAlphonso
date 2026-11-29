@@ -492,6 +492,7 @@ fun HowDidItGo(
 @Composable
 fun RehearsalPaywallSheet(latest: RehearsalSummary?, onSeePro: () -> Unit, onNotNow: () -> Unit) {
     val ds = LocalAlphonsoTokens.current
+    com.obsidianmedia.learnwithalphonso.ui.nav.PushTapModalGuard()
     ModalBottomSheet(
         onDismissRequest = onNotNow, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = ds.surface,
         shape = RoundedCornerShape(topStart = AlphonsoTokens.Radius.sheet, topEnd = AlphonsoTokens.Radius.sheet),
@@ -611,6 +612,7 @@ private fun RehearsalCard(entry: ActiveRehearsal, today: LocalDate, lapsed: Bool
 @Composable
 fun RehearsalLimitSheet(onSeePro: () -> Unit, onNotNow: () -> Unit) {
     val ds = LocalAlphonsoTokens.current
+    com.obsidianmedia.learnwithalphonso.ui.nav.PushTapModalGuard()
     ModalBottomSheet(
         onDismissRequest = onNotNow, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = ds.surface,
         shape = RoundedCornerShape(topStart = AlphonsoTokens.Radius.sheet, topEnd = AlphonsoTokens.Radius.sheet),
@@ -635,6 +637,7 @@ fun RehearsalLimitSheet(onSeePro: () -> Unit, onNotNow: () -> Unit) {
 @Composable
 fun RehearsalCapSheet(max: Int, onDismiss: () -> Unit) {
     val ds = LocalAlphonsoTokens.current
+    com.obsidianmedia.learnwithalphonso.ui.nav.PushTapModalGuard()
     ModalBottomSheet(
         onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = ds.surface,
         shape = RoundedCornerShape(topStart = AlphonsoTokens.Radius.sheet, topEnd = AlphonsoTokens.Radius.sheet),

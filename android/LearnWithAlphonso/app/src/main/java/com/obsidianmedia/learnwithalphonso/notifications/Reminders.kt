@@ -406,15 +406,20 @@ object NotificationChannels {
     }
 
     /** Posts a notification that opens the app; silently does nothing without POST_NOTIFICATIONS. */
-    fun post(context: Context, channel: String, id: Int, title: String, body: String, type: String? = null) {
+    fun post(context: Context, channel: String, id: Int, title: String, body: String, type: String? = null, kind: String? = null, tapId: String? = null) {
         if (android.os.Build.VERSION.SDK_INT >= 33 &&
             context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
         val open = PendingIntent.getActivity(
             context, id,
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                // The push's type word, so a tap on a support reply opens the Help chat (PushTap).
-                .apply { if (type != null) putExtra(PushTap.EXTRA_TYPE, type) },
+                // The type word (and kind, id) so a tap opens the right screen (PushTap).
+                .apply {
+                    if (type != null) putExtra(PushTap.EXTRA_TYPE, type)
+                    // A friends push also says which kind (gift, duel, nudge, overtake) and, for a duel, which one.
+                    if (kind != null) putExtra(PushTap.EXTRA_KIND, kind)
+                    if (tapId != null) putExtra(PushTap.EXTRA_ID, tapId)
+                },
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notification = NotificationCompat.Builder(context, channel)

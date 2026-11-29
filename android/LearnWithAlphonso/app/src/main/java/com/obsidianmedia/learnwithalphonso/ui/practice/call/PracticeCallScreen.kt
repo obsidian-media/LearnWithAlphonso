@@ -280,6 +280,7 @@ internal fun PracticeCallScreen(
     }
 
     if (showSheet) {
+        com.obsidianmedia.learnwithalphonso.ui.nav.PushTapModalGuard()
         ModalBottomSheet(
             onDismissRequest = { showSheet = false }, sheetState = sheetState, containerColor = ds.surface,
             shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = AlphonsoTokens.Radius.sheet, topEnd = AlphonsoTokens.Radius.sheet),

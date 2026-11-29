@@ -97,6 +97,7 @@ fun PodcastQuizSheet(
         )
     }
     val run by session.run.collectAsState()
+    com.obsidianmedia.learnwithalphonso.ui.nav.PushTapModalGuard()
     ModalBottomSheet(
         onDismissRequest = onDismiss, containerColor = ds.surface,
         shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = AlphonsoTokens.Radius.sheet, topEnd = AlphonsoTokens.Radius.sheet),

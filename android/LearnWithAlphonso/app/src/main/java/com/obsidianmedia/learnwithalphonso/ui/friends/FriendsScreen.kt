@@ -158,6 +158,7 @@ fun FriendsScreen(container: AppContainer, onBack: () -> Unit, onOpenDuels: () -
     }
 
     removeTarget?.let { f ->
+        com.obsidianmedia.learnwithalphonso.ui.nav.PushTapModalGuard()
         AlertDialog(
             onDismissRequest = { removeTarget = null },
             title = { Text("Remove ${f.displayName}?") },

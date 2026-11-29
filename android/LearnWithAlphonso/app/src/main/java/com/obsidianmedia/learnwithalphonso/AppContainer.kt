@@ -328,6 +328,12 @@ class AppContainer(context: Context) {
         kv = notificationKeyValue,
     )
 
+    /** A tapped notification (not a support reply) waiting to open its screen; dropped when the account signs out or changes. */
+    val pushTaps = com.obsidianmedia.learnwithalphonso.core.logic.PushTapQueue()
+    private val pushTapSessionWatch = appScope.launch {
+        session.state.map { (it as? AuthState.SignedIn)?.session?.userId }.distinctUntilChanged().collect { pushTaps.onSessionChanged(it) }
+    }
+
     /** Pro becoming known (or changing) moves the hearts notification: plan again. */
     private val proStateReplan = appScope.launch {
         entitlements.state.map { com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState.of(it.known, it.isPro) }.distinctUntilChanged().drop(1).collect { reminders.replan() }

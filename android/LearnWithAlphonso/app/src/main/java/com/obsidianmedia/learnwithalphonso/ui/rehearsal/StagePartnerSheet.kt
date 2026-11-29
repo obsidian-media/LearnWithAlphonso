@@ -65,6 +65,7 @@ fun StagePartnerSheet(
     val hardOffered = StagePartnerRules.hardModeOffered(stage, hectorAvailable, isPro)
     // What the button will do reads from the rules, so a stale toggle never shows on a stage that has no hard mode.
     val hardOn = hard && hardOffered
+    com.obsidianmedia.learnwithalphonso.ui.nav.PushTapModalGuard()
     ModalBottomSheet(
         onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = ds.surface,
         shape = RoundedCornerShape(topStart = AlphonsoTokens.Radius.sheet, topEnd = AlphonsoTokens.Radius.sheet),
