@@ -185,6 +185,9 @@ enum RehearsalStart: Equatable {
     case outcome
     /// The Rehearse list (the "+N more" link on Learn).
     case list
+    /// That rehearsal's plan (a tapped reminder). Pinned by id: if it is no longer active the list opens instead, never
+    /// another rehearsal's plan.
+    case plan(id: String)
 }
 
 /// The whole Rehearsals experience, presented full screen from Learn.
@@ -193,6 +196,8 @@ struct RehearsalFlowView: View {
     let course: Course
     let session: Session
     let entitlementStore: EntitlementStore?
+    /// Plans the rehearsal reminder (the plan screen's card turns it on) and reads what the model last loaded.
+    let notificationScheduler: NotificationScheduler
     let start: RehearsalStart
     let onClose: () -> Void
 
@@ -274,7 +279,8 @@ struct RehearsalFlowView: View {
                                         })
                 case .plan:
                     if let entry = currentEntry {
-                        RehearsalPlanView(model: model, entry: entry,
+                        RehearsalPlanView(model: model, entry: entry, session: session,
+                                          notificationScheduler: notificationScheduler,
                                           onStart: { choosing = RehearsalStageChoice(stage: $0) }, onAdjust: { screen = .intake(adjusting: true) },
                                           onDeleted: { Task { await backToListOrPicker() } },
                                           onOpenPhrases: { screen = .phrases }, focusPhrases: returnedFromPhrases,
@@ -398,6 +404,14 @@ struct RehearsalFlowView: View {
         await model.refresh()
         guard let state = model.state else { screen = .loading; return }
         let firstOpen = screen == .loading
+        var launch: RehearsalStart = firstOpen ? start : .auto
+        if case .plan(let tappedId) = launch {
+            // A tapped reminder names its rehearsal: pin THAT one, or fall back to the list. Never the nearest.
+            switch RehearsalReminderTap.resolve(id: tappedId, state: state) {
+            case .plan(let id): selectedId = id
+            case .list: launch = .list
+            }
+        }
         // Always pin the rehearsal on screen: a later change (moving its date past another's) reorders the list, and the
         // plan or a call in progress must not switch to a different rehearsal.
         switch RehearsalSelection.resolve(selected: selectedId, state: state) {
@@ -410,7 +424,7 @@ struct RehearsalFlowView: View {
             screen = .list
         case .select(let id):
             selectedId = id
-            switch (firstOpen ? start : .auto) {
+            switch launch {
             case .run(let stage):
                 screen = .plan
                 choosing = RehearsalStageChoice(stage: stage)
@@ -418,7 +432,7 @@ struct RehearsalFlowView: View {
             case .list:
                 selectedId = nil
                 screen = .list
-            case .auto:
+            case .auto, .plan:
                 if screen == .list { selectedId = nil } else { screen = .plan }
             }
         }
@@ -778,6 +792,9 @@ struct RehearsalPlanView: View {
     let model: RehearsalModel
     /// The rehearsal on screen with its own progress, next stage and hard-mode mark (several can be going).
     let entry: RehearsalActive
+    /// For the reminder card: who is signed in, and what re-plans the reminders once the learner accepts.
+    let session: Session
+    let notificationScheduler: NotificationScheduler
     let onStart: (RehearsalStage) -> Void
     let onAdjust: () -> Void
     let onDeleted: () -> Void
@@ -794,7 +811,15 @@ struct RehearsalPlanView: View {
     @AccessibilityFocusState private var phrasesFocused: Bool
     @State private var confirmingDelete = false
     @State private var error: RehearsalError?
+    /// "Remind me": offered here, in context, and nowhere else (never the list, never launch).
+    @StateObject private var reminderCard = NotificationCardModel(kind: .rehearsal)
+    @ObservedObject private var notificationStore = NotificationPrefsStore.shared
     @Environment(\.alphonsoDS) private var ds
+
+    /// The rehearsal has a date that is today or ahead: the one case a reminder has something to count towards.
+    private var reminderDue: Bool {
+        RehearsalReminderCard.isDue(eventDate: rehearsal.eventDate, today: RehearsalDates.string(from: Date()))
+    }
 
     private var rows: [(stage: RehearsalStage, row: RehearsalPlan.StageRow)] {
         RehearsalPlan.rows(progress: entry.progress, nextStage: entry.nextStage)
@@ -814,6 +839,14 @@ struct RehearsalPlanView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.bubble, style: .continuous).fill(ds.hero))
                 .accessibilityElement(children: .combine)
+
+                // Unknown permission or switch hides the card; granted-and-on hides it too; denied offers Open Settings.
+                let cardDecision = reminderCard.decision(isPro: nil, store: notificationStore)
+                if cardDecision != .hidden {
+                    NotificationAskCard(
+                        decision: cardDecision, bodyOverride: NotificationCardCopy.rehearsalBody(event: rehearsal.kind?.shortNoun),
+                        model: reminderCard, session: session, scheduler: notificationScheduler)
+                }
 
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, item in stageRow(item.stage, item.row) }
 
@@ -843,6 +876,11 @@ struct RehearsalPlanView: View {
                 }
             }
             .padding(AlphonsoDS.Space.gutter)
+        }
+        .task(id: "\(rehearsal.id)-\(reminderDue)") {
+            reminderCard.attach(userID: session.userID)
+            reminderCard.setInContext(reminderDue)
+            await notificationStore.refreshAuthorization()
         }
         .task {
             guard focusPhrases else { return }

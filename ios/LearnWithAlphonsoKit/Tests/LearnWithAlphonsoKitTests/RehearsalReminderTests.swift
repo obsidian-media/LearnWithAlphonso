@@ -126,8 +126,12 @@ final class RehearsalReminderTests: XCTestCase {
                     id: a["id"] as? String ?? "", kind: a["eventKind"] as? String ?? "", eventDate: a["eventDate"] as? String,
                     allStagesDone: a["allDone"] as? Bool ?? false, practisedToday: (a["lastRunDay"] as? String) == today)
             }
-            let permission: NotificationPolicy.Permission = input["permission"] as? String == "granted"
-                ? .granted : (input["permission"] as? String == "denied" ? .denied : .notDetermined)
+            var permission = NotificationPolicy.Permission.notDetermined
+            switch input["permission"] as? String {
+            case "granted"?: permission = .granted
+            case "denied"?: permission = .denied
+            default: permission = .notDetermined
+            }
             let planned = try plan(
                 today: today, restDay: input["restDay"] as? Int, rehearsals: rehearsals,
                 enabled: input["enabled"] as? Bool ?? false, permission: permission)
@@ -326,6 +330,78 @@ final class RehearsalReminderTests: XCTestCase {
         let state = try makeState([Spec(id: "a", eventDate: "2026-12-02"), Spec(id: "b", eventDate: "2026-12-09")])
         XCTAssertEqual(RehearsalReminderTap.resolve(id: "b", state: state), .plan(id: "b"), "not the nearest, and not the first")
         XCTAssertEqual(RehearsalReminderTap.resolve(id: "a", state: state), .plan(id: "a"))
+    }
+
+    func testAPlannedReminderCarriesItsRehearsalsId() throws {
+        let r = NotificationPolicy.RehearsalState(id: "abc-123", kind: "interview", eventDate: "2026-12-03", allStagesDone: false, practisedToday: false)
+        let planned = try plan(today: "2026-12-01", restDay: nil, rehearsals: [r])
+        XCTAssertFalse(planned.isEmpty)
+        XCTAssertEqual(Set(planned.compactMap(\.rehearsalID)), ["abc-123"])
+        let other = NotificationPolicy.PlannedNotification(
+            id: "np-study-2026-12-01", type: .practice, fireAt: "2026-12-01T18:00", titleKey: "practice.title",
+            bodyKey: "practice.body.reviews", params: [:], deepLink: "practice")
+        XCTAssertNil(other.rehearsalID)
+    }
+
+    // MARK: - The plan screen's card
+
+    private func card(
+        _ permission: ReminderPermission? = .notDetermined, prefs: NotificationPrefs? = NotificationPrefs(rehearsal: false),
+        state: ReminderPromptState = ReminderPromptState(), at: Date = Date(timeIntervalSince1970: 1_800_000_000), inContext: Bool = true
+    ) -> NotificationCardDecision {
+        NotificationCardPolicy.decide(
+            kind: .rehearsal, permission: permission, prefs: prefs, isPro: nil, state: state, now: at, inContext: inContext)
+    }
+
+    func testTheCardOffersTurnOnWhileTheSwitchIsOffOrThePermissionIsNotGranted() {
+        XCTAssertEqual(card(.notDetermined), .turnOn)
+        XCTAssertEqual(card(.granted), .turnOn, "granted at the system level is not opted in to a new kind")
+        XCTAssertEqual(card(.notDetermined, prefs: NotificationPrefs(rehearsal: true)), .turnOn, "on, but never asked: the card asks")
+    }
+
+    func testTheCardHidesOnlyWhenTheSwitchIsOnAndThePermissionGranted() {
+        XCTAssertEqual(card(.granted, prefs: NotificationPrefs(rehearsal: true)), .hidden)
+    }
+
+    func testADeniedPermissionOffersTheSystemSettingsAndNeverTheDialog() {
+        XCTAssertEqual(card(.denied), .openSettings)
+        XCTAssertEqual(card(.denied, prefs: NotificationPrefs(rehearsal: true)), .openSettings)
+        XCTAssertFalse(NotificationCardPolicy.shouldRequestSystemDialog(permission: .denied))
+    }
+
+    func testUnknownPermissionOrPrefsNeverShowTheCardAndNeverReadAsDenied() {
+        XCTAssertEqual(card(nil), .hidden)
+        XCTAssertEqual(card(.granted, prefs: nil), .hidden)
+        XCTAssertEqual(card(nil, prefs: nil), .hidden)
+    }
+
+    func testTheCardWaitsForItsMomentAndHonoursTheCoolDown() {
+        XCTAssertEqual(card(inContext: false), .hidden)
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let once = ReminderPromptPolicy.afterNotNow(ReminderPromptState(), now: now)
+        XCTAssertEqual(card(state: once, at: now.addingTimeInterval(86_400)), .hidden, "3 days apart")
+        XCTAssertEqual(card(state: once, at: now.addingTimeInterval(4 * 86_400)), .turnOn)
+        let twice = ReminderPromptPolicy.afterNotNow(once, now: now.addingTimeInterval(4 * 86_400))
+        XCTAssertEqual(card(state: twice, at: now.addingTimeInterval(30 * 86_400)), .hidden, "at most 2 dismissals")
+    }
+
+    func testAcceptingTurnsOnOnlyTheRehearsalSwitch() {
+        XCTAssertEqual(NotificationCardPolicy.patch(for: .rehearsal), NotificationPrefsPatch(rehearsal: true))
+    }
+
+    func testTheCardIsOfferedOnlyForADatedEventNotYetOver() {
+        XCTAssertTrue(RehearsalReminderCard.isDue(eventDate: "2026-12-05", today: "2026-12-01"))
+        XCTAssertTrue(RehearsalReminderCard.isDue(eventDate: "2026-12-01", today: "2026-12-01"))
+        XCTAssertFalse(RehearsalReminderCard.isDue(eventDate: "2026-11-30", today: "2026-12-01"))
+        XCTAssertFalse(RehearsalReminderCard.isDue(eventDate: nil, today: "2026-12-01"))
+    }
+
+    func testTheCardWordsNameTheKindAndLabelTheTutorAnAI() {
+        let body = NotificationCardCopy.rehearsalBody(event: "interview")
+        XCTAssertEqual(body, "Want a reminder about your interview? One a day at most, until it is over. Your tutor is an AI.")
+        XCTAssertEqual(NotificationCardCopy.rehearsalBody(event: nil), NotificationCardCopy.rehearsalBody)
+        XCTAssertEqual(NotificationCardCopy.accept(.rehearsal), "Remind me")
+        XCTAssertFalse(body.contains("!"))
     }
 
     func testATapOnAClosedRehearsalOpensTheListNeverAnotherPlan() throws {

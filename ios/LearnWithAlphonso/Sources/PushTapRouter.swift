@@ -67,7 +67,7 @@ private struct PushTapRoutes: ViewModifier {
     private static func sheetRoute(_ route: PushTapRoute?) -> PushTapRoute? {
         switch route {
         case .leaderboard, .friends, .duels: return route
-        case .help, .today, .practice, .learn, .none: return nil
+        case .help, .today, .practice, .learn, .rehearsal, .rehearsals, .none: return nil
         }
     }
 
@@ -76,6 +76,11 @@ private struct PushTapRoutes: ViewModifier {
         switch route {
         case .today, .learn: selectedTab = .learn
         case .practice: selectedTab = .practice
+        case .rehearsal, .rehearsals:
+            // Rehearsals live on the Learn tab: it opens the plan (or the list) itself and then clears the tap, once it
+            // knows Rehearsals are on and which rehearsals are active. Until then the tap waits (it expires on its own).
+            selectedTab = .learn
+            return
         case .help, .leaderboard, .friends, .duels: return
         }
         router.pending = nil
@@ -98,7 +103,7 @@ private struct PushTapRoutes: ViewModifier {
                         }
                     }
             }
-        case .help, .today, .practice, .learn:
+        case .help, .today, .practice, .learn, .rehearsal, .rehearsals:
             EmptyView()
         }
     }

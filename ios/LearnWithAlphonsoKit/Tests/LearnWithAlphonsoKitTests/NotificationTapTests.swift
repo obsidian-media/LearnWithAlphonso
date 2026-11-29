@@ -54,11 +54,14 @@ final class PushTapRouteTests: XCTestCase {
             case "learn": XCTAssertEqual(route, .learn, name)
             case "leaderboard": XCTAssertEqual(route, .leaderboard, name)
             case "friends": XCTAssertEqual(route, .friends, name)
+            case "rehearsals": XCTAssertEqual(route, .rehearsals, name)
             default:
                 if let d = destination, d.hasPrefix("duel:") {
                     XCTAssertEqual(route, .duels(id: String(d.dropFirst(5))), name)
+                } else if let d = destination, d.hasPrefix("rehearsal:") {
+                    XCTAssertEqual(route, .rehearsal(id: String(d.dropFirst(10))), name)
                 } else {
-                    // null, or rehearsal(s): not routed from a push yet
+                    // null: this build does not route it
                     XCTAssertNil(route, name)
                 }
             }
@@ -85,9 +88,15 @@ final class PushTapRouteTests: XCTestCase {
         XCTAssertEqual(pushTapRoute(userInfo: ["type": "hearts"]), .learn)
     }
 
-    func testRehearsalIsNotRoutedYet() {
-        XCTAssertNil(pushTapRoute(userInfo: ["type": "rehearsal", "id": "r1"]))
-        XCTAssertNil(pushTapRoute(userInfo: ["type": "rehearsal"]))
+    func testARehearsalReminderOpensThatPlanOrTheList() {
+        XCTAssertEqual(pushTapRoute(userInfo: ["type": "rehearsal", "id": "r1"]), .rehearsal(id: "r1"))
+        XCTAssertEqual(pushTapRoute(userInfo: ["type": "rehearsal"]), .rehearsals)
+        XCTAssertEqual(pushTapRoute(userInfo: ["type": "rehearsal", "id": ""]), .rehearsals)
+        // The local reminder also carries its destination name; the id (not the words) decides.
+        XCTAssertEqual(
+            pushTapRoute(userInfo: ["type": "rehearsal", "id": "r2", "deepLink": "rehearsal:r2", "aps": ["alert": "interview"]]),
+            .rehearsal(id: "r2"))
+        XCTAssertNotEqual(pushTapRoute(userInfo: ["type": "rehearsal", "id": "r2"]), .rehearsal(id: "r1"))
     }
 
     func testANumericDuelIdIsRead() {

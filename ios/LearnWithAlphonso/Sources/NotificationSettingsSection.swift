@@ -49,6 +49,11 @@ struct NotificationSettingsSection: View {
                 isOn: store.prefs.practice) { NotificationPrefsPatch(practice: $0) }
             SettingsDivider()
             switchRow(
+                id: "rehearsal", title: "Rehearsal reminders",
+                subtitle: "One a day at most, about your nearest event, until it is over. Your tutor is an AI.",
+                isOn: store.prefs.rehearsal) { NotificationPrefsPatch(rehearsal: $0) }
+            SettingsDivider()
+            switchRow(
                 id: "hearts", title: "Hearts are back",
                 subtitle: "When a heart comes back and you can play again.",
                 isOn: store.prefs.hearts) { NotificationPrefsPatch(hearts: $0) }
