@@ -1,0 +1,1988 @@
+{
+  "version": 1,
+  "comment": "Contract for plan(). Each case's input is `defaults` with `override` merged in: now, timeZone and permission replace; prefs and state replace field by field (a field named in the override wins, the rest stay). Expected is the full list of planned notifications in order. Written by hand, not generated from the planner. Owned by the server slice; iOS and Android copy this file byte-for-byte.",
+  "defaults": {
+    "now": "2026-12-02T09:00:00Z",
+    "timeZone": "Europe/Paris",
+    "permission": "granted",
+    "prefs": {
+      "streak": true,
+      "practice": true,
+      "rehearsal": true,
+      "hearts": true,
+      "recap": false,
+      "friends": true,
+      "study_minute": 1080
+    },
+    "state": {
+      "lastActiveDay": "2026-12-01",
+      "streak": 5,
+      "freezes": 0,
+      "hearts": 5,
+      "heartsRefillAt": null,
+      "isPro": false,
+      "dueReviewCount": 0,
+      "weakCategory": null,
+      "rehearsals": [],
+      "restDay": null
+    }
+  },
+  "cases": [
+    {
+      "name": "empty state plans nothing",
+      "override": {
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "permission denied plans nothing",
+      "override": {
+        "permission": "denied"
+      },
+      "expected": []
+    },
+    {
+      "name": "permission not determined plans nothing",
+      "override": {
+        "permission": "notDetermined"
+      },
+      "expected": []
+    },
+    {
+      "name": "every switch off plans nothing",
+      "override": {
+        "prefs": {
+          "streak": false,
+          "practice": false,
+          "rehearsal": false,
+          "hearts": false,
+          "recap": false
+        },
+        "state": {
+          "dueReviewCount": 5,
+          "hearts": 0,
+          "heartsRefillAt": "2026-12-02T15:10:00Z",
+          "rehearsals": [
+            {
+              "id": "r1",
+              "kind": "interview",
+              "eventDate": "2026-12-03",
+              "allStagesDone": false,
+              "practisedToday": false
+            }
+          ]
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "streak of 5 open today fires at 18:00 today",
+      "override": {},
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "streak",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.noFreeze",
+          "params": {
+            "streak": 5
+          },
+          "deepLink": "today"
+        }
+      ]
+    },
+    {
+      "name": "streak of 2 stays silent",
+      "override": {
+        "state": {
+          "streak": 2
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "streak of 3 fires",
+      "override": {
+        "state": {
+          "streak": 3
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "streak",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.noFreeze",
+          "params": {
+            "streak": 3
+          },
+          "deepLink": "today"
+        }
+      ]
+    },
+    {
+      "name": "streak of 40 fires with its number",
+      "override": {
+        "state": {
+          "streak": 40
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "streak",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.noFreeze",
+          "params": {
+            "streak": 40
+          },
+          "deepLink": "today"
+        }
+      ]
+    },
+    {
+      "name": "a broken streak (last active two days ago) is silent",
+      "override": {
+        "state": {
+          "lastActiveDay": "2026-11-30"
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "studied today: no streak today, one for tomorrow",
+      "override": {
+        "state": {
+          "lastActiveDay": "2026-12-02"
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-03",
+          "type": "streak",
+          "fireAt": "2026-12-03T18:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.noFreeze",
+          "params": {
+            "streak": 5
+          },
+          "deepLink": "today"
+        }
+      ]
+    },
+    {
+      "name": "one freeze names the freeze (singular)",
+      "override": {
+        "state": {
+          "freezes": 1
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "streak",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.oneFreeze",
+          "params": {
+            "streak": 5,
+            "freezes": 1
+          },
+          "deepLink": "today"
+        }
+      ]
+    },
+    {
+      "name": "two freezes names the freezes (plural)",
+      "override": {
+        "state": {
+          "freezes": 2
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "streak",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.freezes",
+          "params": {
+            "streak": 5,
+            "freezes": 2
+          },
+          "deepLink": "today"
+        }
+      ]
+    },
+    {
+      "name": "streak switch off silences the streak",
+      "override": {
+        "prefs": {
+          "streak": false
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "5 due reviews: practice today and tomorrow, about 3 minutes",
+      "override": {
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null,
+          "dueReviewCount": 5
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "practice",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "practice.title",
+          "bodyKey": "practice.body.reviews",
+          "params": {
+            "n": 5,
+            "minutes": 3
+          },
+          "deepLink": "practice"
+        },
+        {
+          "id": "np-study-2026-12-03",
+          "type": "practice",
+          "fireAt": "2026-12-03T18:00",
+          "titleKey": "practice.title",
+          "bodyKey": "practice.body.reviews",
+          "params": {
+            "n": 5,
+            "minutes": 3
+          },
+          "deepLink": "practice"
+        }
+      ]
+    },
+    {
+      "name": "1 due review says about 2 minutes",
+      "override": {
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null,
+          "dueReviewCount": 1
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "practice",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "practice.title",
+          "bodyKey": "practice.body.reviewsOne",
+          "params": {
+            "n": 1,
+            "minutes": 2
+          },
+          "deepLink": "practice"
+        },
+        {
+          "id": "np-study-2026-12-03",
+          "type": "practice",
+          "fireAt": "2026-12-03T18:00",
+          "titleKey": "practice.title",
+          "bodyKey": "practice.body.reviewsOne",
+          "params": {
+            "n": 1,
+            "minutes": 2
+          },
+          "deepLink": "practice"
+        }
+      ]
+    },
+    {
+      "name": "40 due reviews says about 20 minutes",
+      "override": {
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null,
+          "dueReviewCount": 40
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "practice",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "practice.title",
+          "bodyKey": "practice.body.reviews",
+          "params": {
+            "n": 40,
+            "minutes": 20
+          },
+          "deepLink": "practice"
+        },
+        {
+          "id": "np-study-2026-12-03",
+          "type": "practice",
+          "fireAt": "2026-12-03T18:00",
+          "titleKey": "practice.title",
+          "bodyKey": "practice.body.reviews",
+          "params": {
+            "n": 40,
+            "minutes": 20
+          },
+          "deepLink": "practice"
+        }
+      ]
+    },
+    {
+      "name": "weak spot only names the category",
+      "override": {
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null,
+          "weakCategory": "articles"
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "practice",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "practice.title",
+          "bodyKey": "practice.body.weak",
+          "params": {
+            "category": "articles"
+          },
+          "deepLink": "practice"
+        },
+        {
+          "id": "np-study-2026-12-03",
+          "type": "practice",
+          "fireAt": "2026-12-03T18:00",
+          "titleKey": "practice.title",
+          "bodyKey": "practice.body.weak",
+          "params": {
+            "category": "articles"
+          },
+          "deepLink": "practice"
+        }
+      ]
+    },
+    {
+      "name": "reviews and a weak spot: the reviews line wins",
+      "override": {
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null,
+          "dueReviewCount": 3,
+          "weakCategory": "articles"
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "practice",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "practice.title",
+          "bodyKey": "practice.body.reviews",
+          "params": {
+            "n": 3,
+            "minutes": 2
+          },
+          "deepLink": "practice"
+        },
+        {
+          "id": "np-study-2026-12-03",
+          "type": "practice",
+          "fireAt": "2026-12-03T18:00",
+          "titleKey": "practice.title",
+          "bodyKey": "practice.body.reviews",
+          "params": {
+            "n": 3,
+            "minutes": 2
+          },
+          "deepLink": "practice"
+        }
+      ]
+    },
+    {
+      "name": "nothing due and no weak spot: no practice",
+      "override": {
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null,
+          "dueReviewCount": 0,
+          "weakCategory": null
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "studied today: practice only tomorrow",
+      "override": {
+        "state": {
+          "streak": 0,
+          "lastActiveDay": "2026-12-02",
+          "dueReviewCount": 5
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-03",
+          "type": "practice",
+          "fireAt": "2026-12-03T18:00",
+          "titleKey": "practice.title",
+          "bodyKey": "practice.body.reviews",
+          "params": {
+            "n": 5,
+            "minutes": 3
+          },
+          "deepLink": "practice"
+        }
+      ]
+    },
+    {
+      "name": "practice switch off silences practice",
+      "override": {
+        "prefs": {
+          "practice": false
+        },
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null,
+          "dueReviewCount": 5
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "streak beats practice on the same day",
+      "override": {
+        "state": {
+          "dueReviewCount": 5
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "streak",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.noFreeze",
+          "params": {
+            "streak": 5
+          },
+          "deepLink": "today"
+        },
+        {
+          "id": "np-study-2026-12-03",
+          "type": "practice",
+          "fireAt": "2026-12-03T18:00",
+          "titleKey": "practice.title",
+          "bodyKey": "practice.body.reviews",
+          "params": {
+            "n": 5,
+            "minutes": 3
+          },
+          "deepLink": "practice"
+        }
+      ]
+    },
+    {
+      "name": "rehearsal tomorrow beats an open streak, event day follows",
+      "override": {
+        "state": {
+          "rehearsals": [
+            {
+              "id": "r1",
+              "kind": "interview",
+              "eventDate": "2026-12-03",
+              "allStagesDone": false,
+              "practisedToday": false
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "rehearsal",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.tomorrow",
+          "params": {
+            "kind": "interview"
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-03",
+          "type": "rehearsal",
+          "fireAt": "2026-12-03T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.today",
+          "params": {
+            "kind": "interview"
+          },
+          "deepLink": "rehearsal:r1"
+        }
+      ]
+    },
+    {
+      "name": "rehearsal in 5 days: the streak wins today, then one a day",
+      "override": {
+        "state": {
+          "rehearsals": [
+            {
+              "id": "r1",
+              "kind": "interview",
+              "eventDate": "2026-12-07",
+              "allStagesDone": false,
+              "practisedToday": false
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "streak",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.noFreeze",
+          "params": {
+            "streak": 5
+          },
+          "deepLink": "today"
+        },
+        {
+          "id": "np-study-2026-12-03",
+          "type": "rehearsal",
+          "fireAt": "2026-12-03T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "interview",
+            "days": 4
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-04",
+          "type": "rehearsal",
+          "fireAt": "2026-12-04T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "interview",
+            "days": 3
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-05",
+          "type": "rehearsal",
+          "fireAt": "2026-12-05T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "interview",
+            "days": 2
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-06",
+          "type": "rehearsal",
+          "fireAt": "2026-12-06T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.tomorrow",
+          "params": {
+            "kind": "interview"
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-07",
+          "type": "rehearsal",
+          "fireAt": "2026-12-07T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.today",
+          "params": {
+            "kind": "interview"
+          },
+          "deepLink": "rehearsal:r1"
+        }
+      ]
+    },
+    {
+      "name": "rehearsal in 5 days alone: reminder starts today",
+      "override": {
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null,
+          "rehearsals": [
+            {
+              "id": "r1",
+              "kind": "meeting",
+              "eventDate": "2026-12-07",
+              "allStagesDone": false,
+              "practisedToday": false
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "rehearsal",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "meeting",
+            "days": 5
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-03",
+          "type": "rehearsal",
+          "fireAt": "2026-12-03T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "meeting",
+            "days": 4
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-04",
+          "type": "rehearsal",
+          "fireAt": "2026-12-04T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "meeting",
+            "days": 3
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-05",
+          "type": "rehearsal",
+          "fireAt": "2026-12-05T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "meeting",
+            "days": 2
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-06",
+          "type": "rehearsal",
+          "fireAt": "2026-12-06T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.tomorrow",
+          "params": {
+            "kind": "meeting"
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-07",
+          "type": "rehearsal",
+          "fireAt": "2026-12-07T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.today",
+          "params": {
+            "kind": "meeting"
+          },
+          "deepLink": "rehearsal:r1"
+        }
+      ]
+    },
+    {
+      "name": "rehearsal 8 days out starts tomorrow (7 days before)",
+      "override": {
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null,
+          "rehearsals": [
+            {
+              "id": "r1",
+              "kind": "presentation",
+              "eventDate": "2026-12-10",
+              "allStagesDone": false,
+              "practisedToday": false
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-03",
+          "type": "rehearsal",
+          "fireAt": "2026-12-03T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "presentation",
+            "days": 7
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-04",
+          "type": "rehearsal",
+          "fireAt": "2026-12-04T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "presentation",
+            "days": 6
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-05",
+          "type": "rehearsal",
+          "fireAt": "2026-12-05T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "presentation",
+            "days": 5
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-06",
+          "type": "rehearsal",
+          "fireAt": "2026-12-06T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "presentation",
+            "days": 4
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-07",
+          "type": "rehearsal",
+          "fireAt": "2026-12-07T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "presentation",
+            "days": 3
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-08",
+          "type": "rehearsal",
+          "fireAt": "2026-12-08T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "presentation",
+            "days": 2
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-09",
+          "type": "rehearsal",
+          "fireAt": "2026-12-09T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.tomorrow",
+          "params": {
+            "kind": "presentation"
+          },
+          "deepLink": "rehearsal:r1"
+        }
+      ]
+    },
+    {
+      "name": "rehearsal 9 days out starts in two days",
+      "override": {
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null,
+          "rehearsals": [
+            {
+              "id": "r1",
+              "kind": "presentation",
+              "eventDate": "2026-12-11",
+              "allStagesDone": false,
+              "practisedToday": false
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-04",
+          "type": "rehearsal",
+          "fireAt": "2026-12-04T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "presentation",
+            "days": 7
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-05",
+          "type": "rehearsal",
+          "fireAt": "2026-12-05T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "presentation",
+            "days": 6
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-06",
+          "type": "rehearsal",
+          "fireAt": "2026-12-06T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "presentation",
+            "days": 5
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-07",
+          "type": "rehearsal",
+          "fireAt": "2026-12-07T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "presentation",
+            "days": 4
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-08",
+          "type": "rehearsal",
+          "fireAt": "2026-12-08T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "presentation",
+            "days": 3
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-09",
+          "type": "rehearsal",
+          "fireAt": "2026-12-09T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "presentation",
+            "days": 2
+          },
+          "deepLink": "rehearsal:r1"
+        }
+      ]
+    },
+    {
+      "name": "an undated rehearsal never reminds",
+      "override": {
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null,
+          "rehearsals": [
+            {
+              "id": "r1",
+              "kind": "interview",
+              "eventDate": null,
+              "allStagesDone": false,
+              "practisedToday": false
+            }
+          ]
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "a rehearsal whose event has passed never reminds",
+      "override": {
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null,
+          "rehearsals": [
+            {
+              "id": "r1",
+              "kind": "interview",
+              "eventDate": "2026-11-30",
+              "allStagesDone": false,
+              "practisedToday": false
+            }
+          ]
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "rehearsal skips the rest day (Friday)",
+      "override": {
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null,
+          "restDay": 5,
+          "rehearsals": [
+            {
+              "id": "r1",
+              "kind": "interview",
+              "eventDate": "2026-12-06",
+              "allStagesDone": false,
+              "practisedToday": false
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "rehearsal",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "interview",
+            "days": 4
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-03",
+          "type": "rehearsal",
+          "fireAt": "2026-12-03T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "interview",
+            "days": 3
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-05",
+          "type": "rehearsal",
+          "fireAt": "2026-12-05T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.tomorrow",
+          "params": {
+            "kind": "interview"
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-06",
+          "type": "rehearsal",
+          "fireAt": "2026-12-06T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.today",
+          "params": {
+            "kind": "interview"
+          },
+          "deepLink": "rehearsal:r1"
+        }
+      ]
+    },
+    {
+      "name": "all stages done: only the event-day warm-up",
+      "override": {
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null,
+          "rehearsals": [
+            {
+              "id": "r1",
+              "kind": "interview",
+              "eventDate": "2026-12-05",
+              "allStagesDone": true,
+              "practisedToday": false
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-05",
+          "type": "rehearsal",
+          "fireAt": "2026-12-05T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.today",
+          "params": {
+            "kind": "interview"
+          },
+          "deepLink": "rehearsal:r1"
+        }
+      ]
+    },
+    {
+      "name": "already practised for it today: skip today only",
+      "override": {
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null,
+          "rehearsals": [
+            {
+              "id": "r1",
+              "kind": "interview",
+              "eventDate": "2026-12-04",
+              "allStagesDone": false,
+              "practisedToday": true
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-03",
+          "type": "rehearsal",
+          "fireAt": "2026-12-03T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.tomorrow",
+          "params": {
+            "kind": "interview"
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-04",
+          "type": "rehearsal",
+          "fireAt": "2026-12-04T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.today",
+          "params": {
+            "kind": "interview"
+          },
+          "deepLink": "rehearsal:r1"
+        }
+      ]
+    },
+    {
+      "name": "two rehearsals: the nearest dated one drives it (a past one is ignored)",
+      "override": {
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null,
+          "rehearsals": [
+            {
+              "id": "far",
+              "kind": "meeting",
+              "eventDate": "2026-12-09",
+              "allStagesDone": false,
+              "practisedToday": false
+            },
+            {
+              "id": "past",
+              "kind": "interview",
+              "eventDate": "2026-11-29",
+              "allStagesDone": false,
+              "practisedToday": false
+            },
+            {
+              "id": "near",
+              "kind": "housing",
+              "eventDate": "2026-12-04",
+              "allStagesDone": false,
+              "practisedToday": false
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "rehearsal",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "housing",
+            "days": 2
+          },
+          "deepLink": "rehearsal:near"
+        },
+        {
+          "id": "np-study-2026-12-03",
+          "type": "rehearsal",
+          "fireAt": "2026-12-03T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.tomorrow",
+          "params": {
+            "kind": "housing"
+          },
+          "deepLink": "rehearsal:near"
+        },
+        {
+          "id": "np-study-2026-12-04",
+          "type": "rehearsal",
+          "fireAt": "2026-12-04T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.today",
+          "params": {
+            "kind": "housing"
+          },
+          "deepLink": "rehearsal:near"
+        }
+      ]
+    },
+    {
+      "name": "rehearsal switch off silences rehearsal",
+      "override": {
+        "prefs": {
+          "rehearsal": false
+        },
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null,
+          "rehearsals": [
+            {
+              "id": "r1",
+              "kind": "interview",
+              "eventDate": "2026-12-04",
+              "allStagesDone": false,
+              "practisedToday": false
+            }
+          ]
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "rehearsal tomorrow beats practice",
+      "override": {
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null,
+          "dueReviewCount": 5,
+          "rehearsals": [
+            {
+              "id": "r1",
+              "kind": "interview",
+              "eventDate": "2026-12-03",
+              "allStagesDone": false,
+              "practisedToday": false
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "rehearsal",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.tomorrow",
+          "params": {
+            "kind": "interview"
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2026-12-03",
+          "type": "rehearsal",
+          "fireAt": "2026-12-03T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.today",
+          "params": {
+            "kind": "interview"
+          },
+          "deepLink": "rehearsal:r1"
+        }
+      ]
+    },
+    {
+      "name": "hearts at 0: one notification at the refill, beside the study slot",
+      "override": {
+        "state": {
+          "hearts": 0,
+          "heartsRefillAt": "2026-12-02T15:10:00Z"
+        }
+      },
+      "expected": [
+        {
+          "id": "np-hearts",
+          "type": "hearts",
+          "fireAt": "2026-12-02T16:10",
+          "titleKey": "hearts.title",
+          "bodyKey": "hearts.body",
+          "params": {},
+          "deepLink": "learn"
+        },
+        {
+          "id": "np-study-2026-12-02",
+          "type": "streak",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.noFreeze",
+          "params": {
+            "streak": 5
+          },
+          "deepLink": "today"
+        }
+      ]
+    },
+    {
+      "name": "hearts refill at 03:10 local moves to 08:00",
+      "override": {
+        "state": {
+          "hearts": 0,
+          "heartsRefillAt": "2026-12-03T02:10:00Z"
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "streak",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.noFreeze",
+          "params": {
+            "streak": 5
+          },
+          "deepLink": "today"
+        },
+        {
+          "id": "np-hearts",
+          "type": "hearts",
+          "fireAt": "2026-12-03T08:00",
+          "titleKey": "hearts.title",
+          "bodyKey": "hearts.body",
+          "params": {},
+          "deepLink": "learn"
+        }
+      ]
+    },
+    {
+      "name": "hearts refill at 22:00 local moves to 08:00 next morning",
+      "override": {
+        "state": {
+          "hearts": 0,
+          "heartsRefillAt": "2026-12-02T21:00:00Z"
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "streak",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.noFreeze",
+          "params": {
+            "streak": 5
+          },
+          "deepLink": "today"
+        },
+        {
+          "id": "np-hearts",
+          "type": "hearts",
+          "fireAt": "2026-12-03T08:00",
+          "titleKey": "hearts.title",
+          "bodyKey": "hearts.body",
+          "params": {},
+          "deepLink": "learn"
+        }
+      ]
+    },
+    {
+      "name": "hearts at 21:30 local exactly is quiet",
+      "override": {
+        "state": {
+          "hearts": 0,
+          "heartsRefillAt": "2026-12-02T20:30:00Z"
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "streak",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.noFreeze",
+          "params": {
+            "streak": 5
+          },
+          "deepLink": "today"
+        },
+        {
+          "id": "np-hearts",
+          "type": "hearts",
+          "fireAt": "2026-12-03T08:00",
+          "titleKey": "hearts.title",
+          "bodyKey": "hearts.body",
+          "params": {},
+          "deepLink": "learn"
+        }
+      ]
+    },
+    {
+      "name": "hearts at 21:29 local is not quiet",
+      "override": {
+        "state": {
+          "hearts": 0,
+          "heartsRefillAt": "2026-12-02T20:29:00Z"
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "streak",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.noFreeze",
+          "params": {
+            "streak": 5
+          },
+          "deepLink": "today"
+        },
+        {
+          "id": "np-hearts",
+          "type": "hearts",
+          "fireAt": "2026-12-02T21:29",
+          "titleKey": "hearts.title",
+          "bodyKey": "hearts.body",
+          "params": {},
+          "deepLink": "learn"
+        }
+      ]
+    },
+    {
+      "name": "hearts at 08:00 local exactly is not quiet",
+      "override": {
+        "state": {
+          "hearts": 0,
+          "heartsRefillAt": "2026-12-03T07:00:00Z"
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "streak",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.noFreeze",
+          "params": {
+            "streak": 5
+          },
+          "deepLink": "today"
+        },
+        {
+          "id": "np-hearts",
+          "type": "hearts",
+          "fireAt": "2026-12-03T08:00",
+          "titleKey": "hearts.title",
+          "bodyKey": "hearts.body",
+          "params": {},
+          "deepLink": "learn"
+        }
+      ]
+    },
+    {
+      "name": "hearts at 07:59 local moves to 08:00",
+      "override": {
+        "state": {
+          "hearts": 0,
+          "heartsRefillAt": "2026-12-03T06:59:00Z"
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "streak",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.noFreeze",
+          "params": {
+            "streak": 5
+          },
+          "deepLink": "today"
+        },
+        {
+          "id": "np-hearts",
+          "type": "hearts",
+          "fireAt": "2026-12-03T08:00",
+          "titleKey": "hearts.title",
+          "bodyKey": "hearts.body",
+          "params": {},
+          "deepLink": "learn"
+        }
+      ]
+    },
+    {
+      "name": "hearts refill with seconds rounds up to the next minute, never earlier than the heart",
+      "override": {
+        "state": {
+          "hearts": 0,
+          "heartsRefillAt": "2026-12-02T15:10:30Z"
+        }
+      },
+      "expected": [
+        {
+          "id": "np-hearts",
+          "type": "hearts",
+          "fireAt": "2026-12-02T16:11",
+          "titleKey": "hearts.title",
+          "bodyKey": "hearts.body",
+          "params": {},
+          "deepLink": "learn"
+        },
+        {
+          "id": "np-study-2026-12-02",
+          "type": "streak",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.noFreeze",
+          "params": {
+            "streak": 5
+          },
+          "deepLink": "today"
+        }
+      ]
+    },
+    {
+      "name": "a Pro learner with 0 hearts gets no hearts notification",
+      "override": {
+        "state": {
+          "hearts": 0,
+          "isPro": true,
+          "heartsRefillAt": "2026-12-02T15:10:00Z"
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "streak",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.noFreeze",
+          "params": {
+            "streak": 5
+          },
+          "deepLink": "today"
+        }
+      ]
+    },
+    {
+      "name": "hearts above 0 (refilled elsewhere) plans no hearts notification",
+      "override": {
+        "state": {
+          "hearts": 3,
+          "heartsRefillAt": "2026-12-02T15:10:00Z"
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "streak",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.noFreeze",
+          "params": {
+            "streak": 5
+          },
+          "deepLink": "today"
+        }
+      ]
+    },
+    {
+      "name": "a refill time in the past plans nothing",
+      "override": {
+        "state": {
+          "hearts": 0,
+          "heartsRefillAt": "2026-12-02T08:00:00Z"
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "streak",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.noFreeze",
+          "params": {
+            "streak": 5
+          },
+          "deepLink": "today"
+        }
+      ]
+    },
+    {
+      "name": "hearts switch off plans no hearts notification",
+      "override": {
+        "prefs": {
+          "hearts": false
+        },
+        "state": {
+          "hearts": 0,
+          "heartsRefillAt": "2026-12-02T15:10:00Z"
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "streak",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.noFreeze",
+          "params": {
+            "streak": 5
+          },
+          "deepLink": "today"
+        }
+      ]
+    },
+    {
+      "name": "hearts in a +05:30 zone fires at the local refill time",
+      "override": {
+        "timeZone": "Asia/Kolkata",
+        "state": {
+          "hearts": 0,
+          "heartsRefillAt": "2026-12-03T13:30:00Z"
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "streak",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.noFreeze",
+          "params": {
+            "streak": 5
+          },
+          "deepLink": "today"
+        },
+        {
+          "id": "np-hearts",
+          "type": "hearts",
+          "fireAt": "2026-12-03T19:00",
+          "titleKey": "hearts.title",
+          "bodyKey": "hearts.body",
+          "params": {},
+          "deepLink": "learn"
+        }
+      ]
+    },
+    {
+      "name": "recap fires the next Monday at 10:00",
+      "override": {
+        "prefs": {
+          "recap": true
+        },
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null
+        }
+      },
+      "expected": [
+        {
+          "id": "np-recap-2026-12-07",
+          "type": "recap",
+          "fireAt": "2026-12-07T10:00",
+          "titleKey": "recap.title",
+          "bodyKey": "recap.body.neutral",
+          "params": {},
+          "deepLink": "leaderboard"
+        }
+      ]
+    },
+    {
+      "name": "Monday after 10:00 looks to next Monday",
+      "override": {
+        "now": "2026-12-07T10:30:00Z",
+        "prefs": {
+          "recap": true
+        },
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null
+        }
+      },
+      "expected": [
+        {
+          "id": "np-recap-2026-12-14",
+          "type": "recap",
+          "fireAt": "2026-12-14T10:00",
+          "titleKey": "recap.title",
+          "bodyKey": "recap.body.neutral",
+          "params": {},
+          "deepLink": "leaderboard"
+        }
+      ]
+    },
+    {
+      "name": "Monday before 10:00 recaps today",
+      "override": {
+        "now": "2026-12-07T07:00:00Z",
+        "prefs": {
+          "recap": true
+        },
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null
+        }
+      },
+      "expected": [
+        {
+          "id": "np-recap-2026-12-07",
+          "type": "recap",
+          "fireAt": "2026-12-07T10:00",
+          "titleKey": "recap.title",
+          "bodyKey": "recap.body.neutral",
+          "params": {},
+          "deepLink": "leaderboard"
+        }
+      ]
+    },
+    {
+      "name": "Monday: recap and the study slot both fit under the cap",
+      "override": {
+        "now": "2026-12-07T07:00:00Z",
+        "prefs": {
+          "recap": true
+        },
+        "state": {
+          "lastActiveDay": "2026-12-06"
+        }
+      },
+      "expected": [
+        {
+          "id": "np-recap-2026-12-07",
+          "type": "recap",
+          "fireAt": "2026-12-07T10:00",
+          "titleKey": "recap.title",
+          "bodyKey": "recap.body.neutral",
+          "params": {},
+          "deepLink": "leaderboard"
+        },
+        {
+          "id": "np-study-2026-12-07",
+          "type": "streak",
+          "fireAt": "2026-12-07T18:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.noFreeze",
+          "params": {
+            "streak": 5
+          },
+          "deepLink": "today"
+        }
+      ]
+    },
+    {
+      "name": "cap 2 with three candidates keeps hearts and the study slot, drops the recap",
+      "override": {
+        "now": "2026-12-07T07:00:00Z",
+        "prefs": {
+          "recap": true
+        },
+        "state": {
+          "lastActiveDay": "2026-12-06",
+          "hearts": 0,
+          "heartsRefillAt": "2026-12-07T15:10:00Z"
+        }
+      },
+      "expected": [
+        {
+          "id": "np-hearts",
+          "type": "hearts",
+          "fireAt": "2026-12-07T16:10",
+          "titleKey": "hearts.title",
+          "bodyKey": "hearts.body",
+          "params": {},
+          "deepLink": "learn"
+        },
+        {
+          "id": "np-study-2026-12-07",
+          "type": "streak",
+          "fireAt": "2026-12-07T18:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.noFreeze",
+          "params": {
+            "streak": 5
+          },
+          "deepLink": "today"
+        }
+      ]
+    },
+    {
+      "name": "the account's own defaults: streak and recap only",
+      "override": {
+        "prefs": {
+          "rehearsal": false,
+          "hearts": false,
+          "recap": true
+        },
+        "state": {
+          "hearts": 0,
+          "heartsRefillAt": "2026-12-02T15:10:00Z",
+          "rehearsals": [
+            {
+              "id": "r1",
+              "kind": "interview",
+              "eventDate": "2026-12-03",
+              "allStagesDone": false,
+              "practisedToday": false
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "streak",
+          "fireAt": "2026-12-02T18:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.noFreeze",
+          "params": {
+            "streak": 5
+          },
+          "deepLink": "today"
+        },
+        {
+          "id": "np-recap-2026-12-07",
+          "type": "recap",
+          "fireAt": "2026-12-07T10:00",
+          "titleKey": "recap.title",
+          "bodyKey": "recap.body.neutral",
+          "params": {},
+          "deepLink": "leaderboard"
+        }
+      ]
+    },
+    {
+      "name": "study time 21:00 is the latest and is not quiet",
+      "override": {
+        "prefs": {
+          "study_minute": 1260
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "streak",
+          "fireAt": "2026-12-02T21:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.noFreeze",
+          "params": {
+            "streak": 5
+          },
+          "deepLink": "today"
+        }
+      ]
+    },
+    {
+      "name": "a stored study time past 21:00 is clamped to 21:00",
+      "override": {
+        "prefs": {
+          "study_minute": 1400
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "streak",
+          "fireAt": "2026-12-02T21:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.noFreeze",
+          "params": {
+            "streak": 5
+          },
+          "deepLink": "today"
+        }
+      ]
+    },
+    {
+      "name": "a stored study time before 08:00 is clamped to 08:00",
+      "override": {
+        "now": "2026-12-02T05:00:00Z",
+        "prefs": {
+          "study_minute": 100
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "streak",
+          "fireAt": "2026-12-02T08:00",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.noFreeze",
+          "params": {
+            "streak": 5
+          },
+          "deepLink": "today"
+        }
+      ]
+    },
+    {
+      "name": "a custom study time of 19:30 is used",
+      "override": {
+        "prefs": {
+          "study_minute": 1170
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-02",
+          "type": "streak",
+          "fireAt": "2026-12-02T19:30",
+          "titleKey": "streak.title",
+          "bodyKey": "streak.body.noFreeze",
+          "params": {
+            "streak": 5
+          },
+          "deepLink": "today"
+        }
+      ]
+    },
+    {
+      "name": "today's slot already passed: nothing today",
+      "override": {
+        "now": "2026-12-02T18:30:00Z"
+      },
+      "expected": []
+    },
+    {
+      "name": "DST: wall-clock time and local day counts survive the spring-forward night",
+      "override": {
+        "now": "2027-03-27T23:30:00Z",
+        "state": {
+          "streak": 0,
+          "lastActiveDay": null,
+          "rehearsals": [
+            {
+              "id": "r1",
+              "kind": "interview",
+              "eventDate": "2027-03-30",
+              "allStagesDone": false,
+              "practisedToday": false
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2027-03-28",
+          "type": "rehearsal",
+          "fireAt": "2027-03-28T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.days",
+          "params": {
+            "kind": "interview",
+            "days": 2
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2027-03-29",
+          "type": "rehearsal",
+          "fireAt": "2027-03-29T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.tomorrow",
+          "params": {
+            "kind": "interview"
+          },
+          "deepLink": "rehearsal:r1"
+        },
+        {
+          "id": "np-study-2027-03-30",
+          "type": "rehearsal",
+          "fireAt": "2027-03-30T18:00",
+          "titleKey": "rehearsal.title",
+          "bodyKey": "rehearsal.body.today",
+          "params": {
+            "kind": "interview"
+          },
+          "deepLink": "rehearsal:r1"
+        }
+      ]
+    },
+    {
+      "name": "zone change at midnight: Paris is already 3 December",
+      "override": {
+        "now": "2026-12-02T23:30:00Z",
+        "timeZone": "Europe/Paris",
+        "state": {
+          "streak": 0,
+          "lastActiveDay": "2026-12-02",
+          "dueReviewCount": 5
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-03",
+          "type": "practice",
+          "fireAt": "2026-12-03T18:00",
+          "titleKey": "practice.title",
+          "bodyKey": "practice.body.reviews",
+          "params": {
+            "n": 5,
+            "minutes": 3
+          },
+          "deepLink": "practice"
+        },
+        {
+          "id": "np-study-2026-12-04",
+          "type": "practice",
+          "fireAt": "2026-12-04T18:00",
+          "titleKey": "practice.title",
+          "bodyKey": "practice.body.reviews",
+          "params": {
+            "n": 5,
+            "minutes": 3
+          },
+          "deepLink": "practice"
+        }
+      ]
+    },
+    {
+      "name": "zone change at midnight: Los Angeles is still 2 December",
+      "override": {
+        "now": "2026-12-02T23:30:00Z",
+        "timeZone": "America/Los_Angeles",
+        "state": {
+          "streak": 0,
+          "lastActiveDay": "2026-12-02",
+          "dueReviewCount": 5
+        }
+      },
+      "expected": [
+        {
+          "id": "np-study-2026-12-03",
+          "type": "practice",
+          "fireAt": "2026-12-03T18:00",
+          "titleKey": "practice.title",
+          "bodyKey": "practice.body.reviews",
+          "params": {
+            "n": 5,
+            "minutes": 3
+          },
+          "deepLink": "practice"
+        }
+      ]
+    }
+  ]
+}

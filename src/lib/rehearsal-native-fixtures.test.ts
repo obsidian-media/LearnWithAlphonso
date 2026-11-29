@@ -23,10 +23,8 @@ describe.each(SHARED)("%s in the native tests", (name) => {
   });
 });
 
-/** Notifications N2 (iPhone): the Kit's byte-for-byte copies of the notification contract. */
-const NOTIFICATION_IOS_TEST_DIR =
-  "../../ios/LearnWithAlphonsoKit/Tests/LearnWithAlphonsoKitTests/Fixtures/";
-const NOTIFICATION_IOS_FIXTURES = [
+/** Notifications N2: the byte-for-byte copies of the notification contract. */
+const NOTIFICATION_FIXTURES = [
   "notification-prefs.json",
   "notification-policy-cases.json",
   "notification-copy.json",
@@ -34,7 +32,11 @@ const NOTIFICATION_IOS_FIXTURES = [
   "notification-tap-cases.json",
 ];
 
-describe.each(NOTIFICATION_IOS_FIXTURES)("%s in the iOS Kit tests", (name) => {
+/** iPhone: the Kit's copies. */
+const NOTIFICATION_IOS_TEST_DIR =
+  "../../ios/LearnWithAlphonsoKit/Tests/LearnWithAlphonsoKitTests/Fixtures/";
+
+describe.each(NOTIFICATION_FIXTURES)("%s in the iOS Kit tests", (name) => {
   const source = readFileSync(new URL(`../../tests/fixtures/${name}`, import.meta.url), "utf8");
   it("is a byte-for-byte copy", () => {
     expect(readFileSync(new URL(NOTIFICATION_IOS_TEST_DIR + name, import.meta.url), "utf8")).toBe(
@@ -53,6 +55,36 @@ describe("notification-copy.json as the iOS Kit resource", () => {
     const shipped = readFileSync(
       new URL(
         "../../ios/LearnWithAlphonsoKit/Sources/LearnWithAlphonsoKit/Resources/notification-copy.json",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    expect(shipped).toBe(source);
+  });
+});
+
+/** Android: core's copies. */
+const NOTIFICATION_ANDROID_TEST_DIR = "../../android/LearnWithAlphonso/core/src/test/resources/";
+
+describe.each(NOTIFICATION_FIXTURES)("%s in the Android core tests", (name) => {
+  const source = readFileSync(new URL(`../../tests/fixtures/${name}`, import.meta.url), "utf8");
+  it("is a byte-for-byte copy", () => {
+    expect(
+      readFileSync(new URL(NOTIFICATION_ANDROID_TEST_DIR + name, import.meta.url), "utf8"),
+    ).toBe(source);
+  });
+});
+
+/** The copy the Android app resolves at run time ships in core's main resources: the same bytes as the fixture. */
+describe("notification-copy.json as the Android core resource", () => {
+  it("is a byte-for-byte copy", () => {
+    const source = readFileSync(
+      new URL("../../tests/fixtures/notification-copy.json", import.meta.url),
+      "utf8",
+    );
+    const shipped = readFileSync(
+      new URL(
+        "../../android/LearnWithAlphonso/core/src/main/resources/notification-copy.json",
         import.meta.url,
       ),
       "utf8",
