@@ -148,20 +148,61 @@ export function applyOutcome(
   };
 }
 
-export type CreateDecision = "ok_free" | "ok_pro" | "paywall" | "retry";
+/** Pro keeps up to this many ACTIVE rehearsals at once, per course. The one place the number lives: clients get it as `maxActivePro`. */
+export const MAX_ACTIVE_PRO = 3;
+/** Everyone else (free, or a lapsed Pro) holds at most one active rehearsal per course. */
+export const MAX_ACTIVE_FREE = 1;
 
 /**
- * May this learner create a rehearsal? Pro always may. A learner who is not Pro may once, ever (`freeUsed` comes from
- * rehearsal_free_used, which outlives the rehearsal). When the Pro state cannot be read the answer is "retry", never
- * "ok": an outage must not use up the free rehearsal, nor hand a Pro rehearsal to someone who may not have one.
+ * "paywall" is the free rehearsal already used (402 reason free_used); "pro_needed" is a learner who is not Pro and
+ * already has an active rehearsal (402 reason pro_needed, e.g. a lapsed Pro); "limit_reached" is Pro at the cap (409).
+ */
+export type CreateDecision =
+  "ok_free" | "ok_pro" | "paywall" | "pro_needed" | "limit_reached" | "retry";
+
+/**
+ * May this learner create a rehearsal? Pro may while it holds fewer than MAX_ACTIVE_PRO active ones in the course. A
+ * learner who is not Pro may once, ever (`freeUsed` comes from rehearsal_free_used, which outlives the rehearsal), and
+ * never alongside an active one. When the Pro state cannot be read the answer is "retry", never "ok": an outage must
+ * not use up the free rehearsal, nor hand a Pro rehearsal to someone who may not have one. `activeCount` is the number
+ * of ACTIVE rehearsals the learner has in this course (default 0: the original two-argument meaning).
  */
 export function canCreateRehearsal(
   pro: "pro" | "free" | "unavailable",
   freeUsed: boolean,
+  activeCount = 0,
 ): CreateDecision {
   if (pro === "unavailable") return "retry";
-  if (pro === "pro") return "ok_pro";
-  return freeUsed ? "paywall" : "ok_free";
+  if (pro === "pro") return activeCount >= MAX_ACTIVE_PRO ? "limit_reached" : "ok_pro";
+  // Not Pro: the used free rehearsal is the answer first (it is what the learner is told), then "an active one is
+  // already going" (a lapsed Pro keeps what they have and cannot add), then the one free rehearsal.
+  if (freeUsed) return "paywall";
+  return activeCount >= MAX_ACTIVE_FREE ? "pro_needed" : "ok_free";
+}
+
+/** The cap the database enforces for a create this decision allowed. */
+export const maxActiveFor = (decision: "ok_free" | "ok_pro"): number =>
+  decision === "ok_pro" ? MAX_ACTIVE_PRO : MAX_ACTIVE_FREE;
+
+/**
+ * THE order of a learner's active rehearsals: event date ascending, undated last, ties by creation time ascending,
+ * then by id. The list, the pinned item and the reminder all use it; clients display the order they are given and
+ * never sort. Returns a new array.
+ */
+export function sortActives<T extends { id: string; eventDate: string | null; createdAt: string }>(
+  items: readonly T[],
+): T[] {
+  const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  return [...items].sort((a, b) => {
+    if (a.eventDate !== b.eventDate) {
+      if (a.eventDate === null) return 1;
+      if (b.eventDate === null) return -1;
+      return cmp(a.eventDate, b.eventDate);
+    }
+    const t = Date.parse(a.createdAt) - Date.parse(b.createdAt);
+    if (t !== 0 && !Number.isNaN(t)) return t < 0 ? -1 : 1;
+    return cmp(a.id, b.id);
+  });
 }
 
 /**

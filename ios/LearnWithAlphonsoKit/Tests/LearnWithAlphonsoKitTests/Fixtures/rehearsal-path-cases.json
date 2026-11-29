@@ -1,0 +1,497 @@
+{
+  "note": "tests/fixtures/rehearsal-path-cases.json: the Today and Learn pinned item for the FIRST (nearest) active rehearsal, and pinnedMore (the count of the others). The engine is src/lib/path-plan.ts (rehearsalPinned, pinnedMoreOf); iOS and Android read these same cases byte for byte. today is 2026-11-11, a Wednesday; restDay is 0 (Sunday) to 6, or null. pinnedMore is absent from a real path when it is 0.",
+  "cases": [
+    {
+      "name": "no rehearsal",
+      "note": "nothing pinned, no count",
+      "input": {
+        "today": "2026-11-11",
+        "restDay": null,
+        "rehearsals": []
+      },
+      "expected": {
+        "pinned": [],
+        "pinnedMore": 0
+      }
+    },
+    {
+      "name": "one rehearsal",
+      "note": "the next stage, no count",
+      "input": {
+        "today": "2026-11-11",
+        "restDay": null,
+        "rehearsals": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-11-16",
+            "nextStage": "conversation",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ]
+      },
+      "expected": {
+        "pinned": [
+          {
+            "kind": "stage",
+            "rehearsalId": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "stage": "conversation",
+            "title": "The real conversation",
+            "subtitle": "Job interview rehearsal",
+            "minutes": 10,
+            "hero": false
+          }
+        ],
+        "pinnedMore": 0
+      }
+    },
+    {
+      "name": "two rehearsals",
+      "note": "the first (nearest) is pinned, the other is a count",
+      "input": {
+        "today": "2026-11-11",
+        "restDay": null,
+        "rehearsals": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-11-16",
+            "nextStage": "conversation",
+            "allDone": false,
+            "lastRunDay": null
+          },
+          {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "eventKind": "meeting",
+            "eventDate": "2026-11-20",
+            "nextStage": "conversation",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ]
+      },
+      "expected": {
+        "pinned": [
+          {
+            "kind": "stage",
+            "rehearsalId": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "stage": "conversation",
+            "title": "The real conversation",
+            "subtitle": "Job interview rehearsal",
+            "minutes": 10,
+            "hero": false
+          }
+        ],
+        "pinnedMore": 1
+      }
+    },
+    {
+      "name": "three rehearsals",
+      "note": "the count is every other active one",
+      "input": {
+        "today": "2026-11-11",
+        "restDay": null,
+        "rehearsals": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-11-16",
+            "nextStage": "conversation",
+            "allDone": false,
+            "lastRunDay": null
+          },
+          {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "eventKind": "meeting",
+            "eventDate": "2026-11-20",
+            "nextStage": "conversation",
+            "allDone": false,
+            "lastRunDay": null
+          },
+          {
+            "id": "33333333-3333-4333-8333-333333333333",
+            "eventKind": "presentation",
+            "eventDate": null,
+            "nextStage": "conversation",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ]
+      },
+      "expected": {
+        "pinned": [
+          {
+            "kind": "stage",
+            "rehearsalId": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "stage": "conversation",
+            "title": "The real conversation",
+            "subtitle": "Job interview rehearsal",
+            "minutes": 10,
+            "hero": false
+          }
+        ],
+        "pinnedMore": 2
+      }
+    },
+    {
+      "name": "the nearest has run today: nothing falls through",
+      "note": "the second is NOT pinned in its place; it is counted",
+      "input": {
+        "today": "2026-11-11",
+        "restDay": null,
+        "rehearsals": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-11-16",
+            "nextStage": "conversation",
+            "allDone": false,
+            "lastRunDay": "2026-11-11"
+          },
+          {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "eventKind": "meeting",
+            "eventDate": "2026-11-20",
+            "nextStage": "conversation",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ]
+      },
+      "expected": {
+        "pinned": [],
+        "pinnedMore": 1
+      }
+    },
+    {
+      "name": "the nearest is undated and waiting out its gap",
+      "note": "undated, last run yesterday: nothing today, and still no fall-through",
+      "input": {
+        "today": "2026-11-11",
+        "restDay": null,
+        "rehearsals": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": null,
+            "nextStage": "conversation",
+            "allDone": false,
+            "lastRunDay": "2026-11-10"
+          },
+          {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "eventKind": "meeting",
+            "eventDate": null,
+            "nextStage": "conversation",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ]
+      },
+      "expected": {
+        "pinned": [],
+        "pinnedMore": 1
+      }
+    },
+    {
+      "name": "event day for the nearest",
+      "note": "the 2-minute warm-up takes the item; the other one is only counted",
+      "input": {
+        "today": "2026-11-11",
+        "restDay": null,
+        "rehearsals": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-11-11",
+            "nextStage": "conversation",
+            "allDone": false,
+            "lastRunDay": null
+          },
+          {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "eventKind": "meeting",
+            "eventDate": "2026-11-20",
+            "nextStage": "conversation",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ]
+      },
+      "expected": {
+        "pinned": [
+          {
+            "kind": "warmup_today",
+            "rehearsalId": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "stage": "warmup",
+            "title": "2-minute warm-up before your interview",
+            "subtitle": "The key phrases, one more time",
+            "minutes": 2,
+            "hero": true
+          }
+        ],
+        "pinnedMore": 1
+      }
+    },
+    {
+      "name": "event day on the rest day",
+      "note": "the warm-up is not a study-day item: rest day does not hide it",
+      "input": {
+        "today": "2026-11-11",
+        "restDay": 3,
+        "rehearsals": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-11-11",
+            "nextStage": "conversation",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ]
+      },
+      "expected": {
+        "pinned": [
+          {
+            "kind": "warmup_today",
+            "rehearsalId": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "stage": "warmup",
+            "title": "2-minute warm-up before your interview",
+            "subtitle": "The key phrases, one more time",
+            "minutes": 2,
+            "hero": true
+          }
+        ],
+        "pinnedMore": 0
+      }
+    },
+    {
+      "name": "a rest day hides the stage",
+      "note": "Wednesday is the rest day: no stage item, the count stays",
+      "input": {
+        "today": "2026-11-11",
+        "restDay": 3,
+        "rehearsals": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-11-16",
+            "nextStage": "conversation",
+            "allDone": false,
+            "lastRunDay": null
+          },
+          {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "eventKind": "meeting",
+            "eventDate": "2026-11-20",
+            "nextStage": "conversation",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ]
+      },
+      "expected": {
+        "pinned": [],
+        "pinnedMore": 1
+      }
+    },
+    {
+      "name": "the day after the event",
+      "note": "How did it go? for the first; the second is counted",
+      "input": {
+        "today": "2026-11-11",
+        "restDay": null,
+        "rehearsals": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-11-10",
+            "nextStage": "conversation",
+            "allDone": false,
+            "lastRunDay": null
+          },
+          {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "eventKind": "meeting",
+            "eventDate": "2026-11-20",
+            "nextStage": "conversation",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ]
+      },
+      "expected": {
+        "pinned": [
+          {
+            "kind": "followup",
+            "rehearsalId": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "stage": null,
+            "title": "How did it go?",
+            "subtitle": "Your interview",
+            "minutes": 0,
+            "hero": false
+          }
+        ],
+        "pinnedMore": 1
+      }
+    },
+    {
+      "name": "three days after the event is the last follow-up day",
+      "note": "event 8 November: today is day 3",
+      "input": {
+        "today": "2026-11-11",
+        "restDay": null,
+        "rehearsals": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-11-08",
+            "nextStage": "conversation",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ]
+      },
+      "expected": {
+        "pinned": [
+          {
+            "kind": "followup",
+            "rehearsalId": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "stage": null,
+            "title": "How did it go?",
+            "subtitle": "Your interview",
+            "minutes": 0,
+            "hero": false
+          }
+        ],
+        "pinnedMore": 0
+      }
+    },
+    {
+      "name": "four days after the event: the follow-up window is over",
+      "note": "nothing pinned, the second still counts",
+      "input": {
+        "today": "2026-11-11",
+        "restDay": null,
+        "rehearsals": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-11-07",
+            "nextStage": "conversation",
+            "allDone": false,
+            "lastRunDay": null
+          },
+          {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "eventKind": "meeting",
+            "eventDate": "2026-11-20",
+            "nextStage": "conversation",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ]
+      },
+      "expected": {
+        "pinned": [],
+        "pinnedMore": 1
+      }
+    },
+    {
+      "name": "all stages done, dated",
+      "note": "the weakest stage is offered again until the event",
+      "input": {
+        "today": "2026-11-11",
+        "restDay": null,
+        "rehearsals": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": "2026-11-16",
+            "nextStage": "hard_moments",
+            "allDone": true,
+            "lastRunDay": null
+          }
+        ]
+      },
+      "expected": {
+        "pinned": [
+          {
+            "kind": "stage",
+            "rehearsalId": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "stage": "hard_moments",
+            "title": "The hard moments",
+            "subtitle": "Job interview rehearsal",
+            "minutes": 8,
+            "hero": false
+          }
+        ],
+        "pinnedMore": 0
+      }
+    },
+    {
+      "name": "all stages done, undated, inside the weekly gap",
+      "note": "undated and done: one a week",
+      "input": {
+        "today": "2026-11-11",
+        "restDay": null,
+        "rehearsals": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": null,
+            "nextStage": "conversation",
+            "allDone": true,
+            "lastRunDay": "2026-11-08"
+          }
+        ]
+      },
+      "expected": {
+        "pinned": [],
+        "pinnedMore": 0
+      }
+    },
+    {
+      "name": "undated, never run",
+      "note": "an undated rehearsal with no run offers its next stage",
+      "input": {
+        "today": "2026-11-11",
+        "restDay": null,
+        "rehearsals": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "eventDate": null,
+            "nextStage": "warmup",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ]
+      },
+      "expected": {
+        "pinned": [
+          {
+            "kind": "stage",
+            "rehearsalId": "11111111-1111-4111-8111-111111111111",
+            "eventKind": "interview",
+            "stage": "warmup",
+            "title": "Warm-up",
+            "subtitle": "Job interview rehearsal",
+            "minutes": 5,
+            "hero": false
+          }
+        ],
+        "pinnedMore": 0
+      }
+    }
+  ]
+}

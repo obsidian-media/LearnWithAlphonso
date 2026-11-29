@@ -2,7 +2,14 @@ import type { Course } from "@/data/course-meta";
 import { authHeaders } from "./auth-headers";
 import type { RehearsalBrief } from "./rehearsal-brief";
 import type { PresetId, PresetSummary } from "./rehearsal-presets";
-import type { EventKind, OutcomeChoice, RunMemory, Stage, StageProgress } from "./rehearsal-rules";
+import {
+  MAX_ACTIVE_PRO,
+  type EventKind,
+  type OutcomeChoice,
+  type RunMemory,
+  type Stage,
+  type StageProgress,
+} from "./rehearsal-rules";
 
 /**
  * The browser side of /api/rehearsal (src/routes/api/rehearsal.ts). The shapes here are what the server returns, so
@@ -43,15 +50,35 @@ type RehearsalSummaryBase = Pick<
   | "closedAt"
 >;
 
+/** One active rehearsal with what the plan needs to show it. */
+export type ActiveRehearsal = {
+  rehearsal: Rehearsal;
+  /** Which of the three stages have a finished run, and which to offer next. */
+  progress: StageProgress;
+  nextStage: Stage;
+  /** Its finished runs, oldest first: moment labels and corrected forms only. */
+  runs: RunMemory[];
+  /** It has a finished hard-mode run ("Hard mode done"). */
+  hardModeDone: boolean;
+};
+
 export type RehearsalState = {
+  /**
+   * Every active rehearsal in this course, in THE order (event date, undated last, then created, then id), decided by
+   * the server: show them as given, never sort. An older server omits it; it is then built from `active`.
+   */
+  actives: ActiveRehearsal[];
+  /** How many active rehearsals Pro may hold at once (3). The one number; the screens never hard-code it. */
+  maxActivePro: number;
+  /** The first of `actives`, or null (kept for builds from before several-at-once, and read by the pinned item's screens). */
   active: Rehearsal | null;
   /** Which of the three stages have a finished run, and which to offer next; null with no active rehearsal. */
   progress: StageProgress | null;
   nextStage: Stage | null;
-  /** The active rehearsal's finished runs, oldest first: moment labels and corrected forms only. */
+  /** The first active rehearsal's finished runs, oldest first: moment labels and corrected forms only. */
   runs: RunMemory[];
   history: RehearsalSummary[];
-  /** The active rehearsal has a finished hard-mode run ("Hard mode done"). An older server omits it: false. */
+  /** The first active rehearsal has a finished hard-mode run ("Hard mode done"). An older server omits it: false. */
   hardModeDone: boolean;
   /** Hector (Pro): true Pro, false not Pro, null unknown (the run's start decides). An older server omits it: null. */
   hectorAvailable: boolean | null;
@@ -71,6 +98,10 @@ export type RehearsalIntake = {
 /** What a refused request means to the learner; the screens turn each into words. */
 export type RehearsalError =
   | "paywall"
+  /** Not Pro and one is already going (a lapsed Pro): 402 with reason pro_needed. */
+  | "pro_needed"
+  /** Pro and already at `maxActivePro` (or a lost race for the last slot): 409. */
+  | "limit_reached"
   | "retry"
   | "blocked_text"
   | "active_exists"
@@ -83,10 +114,15 @@ export type RehearsalError =
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: RehearsalError };
 
-function errorOf(status: number, code: unknown): RehearsalError {
-  if (status === 402) return "paywall";
+function errorOf(status: number, code: unknown, reason?: unknown): RehearsalError {
+  if (status === 402) return reason === "pro_needed" ? "pro_needed" : "paywall";
   if (status === 503) return "retry";
-  if (status === 409) return code === "closed" ? "closed" : "active_exists";
+  if (status === 409)
+    return code === "closed"
+      ? "closed"
+      : code === "limit_reached"
+        ? "limit_reached"
+        : "active_exists";
   if (status === 404) return code === "not_enabled" ? "not_enabled" : "not_found";
   if (status === 403) return "consent";
   if (status === 400) return code === "blocked_text" ? "blocked_text" : "invalid";
@@ -96,8 +132,8 @@ function errorOf(status: number, code: unknown): RehearsalError {
 async function call<T>(init: () => Promise<Response>): Promise<Result<T>> {
   try {
     const res = await init();
-    const body = (await res.json().catch(() => ({}))) as { error?: unknown };
-    if (!res.ok) return { ok: false, error: errorOf(res.status, body.error) };
+    const body = (await res.json().catch(() => ({}))) as { error?: unknown; reason?: unknown };
+    if (!res.ok) return { ok: false, error: errorOf(res.status, body.error, body.reason) };
     return { ok: true, value: body as T };
   } catch {
     return { ok: false, error: "failed" };
@@ -123,10 +159,28 @@ export function parseRehearsalState(v: unknown): RehearsalState | null {
   const o = v as Record<string, unknown>;
   if (!("active" in o) || !Array.isArray(o.history) || typeof o.freeAvailable !== "boolean")
     return null;
+  const runs = Array.isArray(o.runs) ? (o.runs as RunMemory[]) : [];
+  const hardModeDone = o.hardModeDone === true;
+  // An older server has no `actives`: its one `active` is the whole list.
+  const actives: ActiveRehearsal[] = Array.isArray(o.actives)
+    ? (o.actives as ActiveRehearsal[])
+    : o.active
+      ? [
+          {
+            rehearsal: o.active as Rehearsal,
+            progress: o.progress as StageProgress,
+            nextStage: o.nextStage as Stage,
+            runs,
+            hardModeDone,
+          },
+        ]
+      : [];
   return {
     ...o,
-    runs: Array.isArray(o.runs) ? o.runs : [],
-    hardModeDone: o.hardModeDone === true,
+    actives,
+    maxActivePro: typeof o.maxActivePro === "number" ? o.maxActivePro : MAX_ACTIVE_PRO,
+    runs,
+    hardModeDone,
     hectorAvailable: typeof o.hectorAvailable === "boolean" ? o.hectorAvailable : null,
   } as RehearsalState;
 }

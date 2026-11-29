@@ -15,12 +15,15 @@ import type { Rehearsal, RehearsalSummary } from "./rehearsal-api";
 import {
   hardModeDone,
   isPersona,
+  MAX_ACTIVE_PRO,
   nextStage,
+  sortActives,
   stageProgress,
   type EventKind,
   type Intake,
   type RunMemory,
   type Stage,
+  type StageProgress,
 } from "./rehearsal-rules";
 
 export type { Rehearsal, RehearsalSummary } from "./rehearsal-api";
@@ -112,20 +115,30 @@ export async function closeStaleRehearsals(
   }
 }
 
-export async function loadActiveRehearsal(
+/**
+ * ALL of the learner's active rehearsals in a course, in THE order (sortActives: event date, undated last, then
+ * creation, then id). A learner may hold several (Pro: up to MAX_ACTIVE_PRO), so there is no "the" active rehearsal:
+ * code that has an id from a request reads it with loadRehearsalById and checks its status.
+ */
+export async function loadActiveRehearsals(
   db: Db,
   userId: string,
   course: Course,
-): Promise<RehearsalRow | null> {
+): Promise<RehearsalRow[]> {
   const { data, error } = await db
     .from("rehearsals")
     .select("*")
     .eq("user_id", userId)
     .eq("course", course)
-    .eq("status", "active")
-    .maybeSingle();
+    .eq("status", "active");
   if (error) throw new Error("rehearsals read failed");
-  return (data as RehearsalRow | null) ?? null;
+  const rows = (data ?? []) as RehearsalRow[];
+  const order = new Map(
+    sortActives(
+      rows.map((r) => ({ id: r.id, eventDate: r.event_date, createdAt: r.created_at })),
+    ).map((x, i) => [x.id, i]),
+  );
+  return [...rows].sort((a, b) => order.get(a.id)! - order.get(b.id)!);
 }
 
 /** One of the learner's own rehearsals by id, whatever its status; null for an unknown id or someone else's. */
@@ -209,11 +222,26 @@ export async function loadSummaryStats(
   return out;
 }
 
-/** The state the clients render: the active rehearsal, the closed ones, and whether the free one is still there. */
+/** One active rehearsal as the clients render it: the rehearsal, which stages are done, what to offer next, its runs. */
+export type ActiveEntry = {
+  rehearsal: Rehearsal;
+  progress: StageProgress;
+  nextStage: Stage;
+  /** Labels and corrected forms only (never the learner's words): the plan's debrief reads the latest run from here. */
+  runs: RunMemory[];
+  /** Hard mode done: this rehearsal has a finished hard-mode run (it never replaces the stage's own run). */
+  hardModeDone: boolean;
+};
+
+/**
+ * The state the clients render: the active rehearsals (`actives`, in THE order, the only ordering anyone uses), the
+ * closed ones, and whether the free one is still there. `active`, `progress`, `nextStage`, `runs` and `hardModeDone`
+ * are the FIRST active's, kept so builds from before several-at-once keep working (they show the nearest event).
+ */
 export async function loadRehearsalState(db: Db, userId: string, course: Course) {
   await closeStaleRehearsals(db, userId);
-  const [active, history, used] = await Promise.all([
-    loadActiveRehearsal(db, userId, course),
+  const [activeRows, history, used] = await Promise.all([
+    loadActiveRehearsals(db, userId, course),
     db
       .from("rehearsals")
       .select("*")
@@ -225,9 +253,21 @@ export async function loadRehearsalState(db: Db, userId: string, course: Course)
     hasUsedFreeRehearsal(db, userId),
   ]);
   if (history.error) throw new Error("rehearsals history read failed");
-  // Which of the three stages are done, and which to offer next, from the finished runs.
-  const runs = active ? await loadRuns(db, userId, active.id) : [];
-  const progress = active ? stageProgress(runs) : null;
+  // Which of the three stages are done, and which to offer next, from each rehearsal's finished runs.
+  const actives: ActiveEntry[] = await Promise.all(
+    activeRows.map(async (row) => {
+      const runs = await loadRuns(db, userId, row.id);
+      const progress = stageProgress(runs);
+      return {
+        rehearsal: toRehearsal(row),
+        progress,
+        nextStage: nextStage(progress, runs),
+        runs,
+        hardModeDone: hardModeDone(runs),
+      };
+    }),
+  );
+  const first = actives[0] ?? null;
   const closed = (history.data ?? []) as RehearsalRow[];
   const stats = await loadSummaryStats(
     db,
@@ -235,13 +275,14 @@ export async function loadRehearsalState(db: Db, userId: string, course: Course)
     closed.map((r) => r.id),
   );
   return {
-    active: active ? toRehearsal(active) : null,
-    progress,
-    nextStage: progress ? nextStage(progress, runs) : null,
-    // Labels and corrected forms only (never the learner's words): the plan's debrief reads the latest run from here.
-    runs,
-    // Hard mode done: the active rehearsal has a finished hard-mode run (it never replaces the stage's own run).
-    hardModeDone: hardModeDone(runs),
+    actives,
+    maxActivePro: MAX_ACTIVE_PRO,
+    // The first active's, for builds from before several-at-once.
+    active: first ? first.rehearsal : null,
+    progress: first ? first.progress : null,
+    nextStage: first ? first.nextStage : null,
+    runs: first ? first.runs : [],
+    hardModeDone: first ? first.hardModeDone : false,
     history: closed.map((r) => toSummary(r, stats.get(r.id))),
     freeAvailable: !used,
   };

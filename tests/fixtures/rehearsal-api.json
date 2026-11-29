@@ -5,6 +5,143 @@
     }
   },
   "state": {
+    "actives": [
+      {
+        "rehearsal": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "course": "en",
+          "eventKind": "interview",
+          "eventDate": "2026-12-01",
+          "counterpart": "a hiring manager at a logistics company",
+          "worries": "questions about salary",
+          "brief": {
+            "setting": "A job interview for a logistics coordinator role.",
+            "persona": {
+              "role": "hiring manager",
+              "tone": "friendly but direct"
+            },
+            "keyPhrases": [
+              "I have experience in",
+              "I am hoping for around",
+              "Could you repeat that, please?",
+              "I managed a team of",
+              "That is a good question",
+              "I would like to learn more about"
+            ],
+            "coreExchanges": [
+              "Tell me about yourself",
+              "Why do you want this job?",
+              "What is your biggest strength?",
+              "Describe a difficult day at work",
+              "Do you have any questions for us?"
+            ],
+            "hardMoments": [
+              {
+                "id": "salary",
+                "label": "The salary question",
+                "prompt": "Ask what salary they expect."
+              },
+              {
+                "id": "unclear",
+                "label": "A misunderstanding",
+                "prompt": "Speak quickly and use an idiom."
+              },
+              {
+                "id": "interrupt",
+                "label": "Being interrupted",
+                "prompt": "Interrupt with a follow-up."
+              }
+            ]
+          },
+          "status": "active",
+          "free": true,
+          "outcome": null,
+          "createdAt": "2026-11-26T10:00:00Z",
+          "closedAt": null
+        },
+        "progress": {
+          "warmup": "done",
+          "conversation": "todo",
+          "hard_moments": "todo"
+        },
+        "nextStage": "conversation",
+        "runs": [
+          {
+            "stage": "warmup",
+            "finishedAt": "2026-11-27T10:00:00Z",
+            "momentsShown": [],
+            "wentWell": ["You used the key phrases"],
+            "corrections": ["I am hoping for around 3000"],
+            "persona": "alphonso",
+            "hardMode": false
+          }
+        ],
+        "hardModeDone": false
+      },
+      {
+        "rehearsal": {
+          "id": "33333333-3333-4333-8333-333333333333",
+          "course": "en",
+          "eventKind": "appointment",
+          "eventDate": null,
+          "counterpart": "a pharmacist at a local pharmacy",
+          "worries": null,
+          "brief": {
+            "setting": "A visit to the pharmacy to pick up a prescription.",
+            "persona": {
+              "role": "pharmacist",
+              "tone": "calm and helpful"
+            },
+            "keyPhrases": [
+              "I would like to pick up a prescription",
+              "Could you say that again, please?",
+              "How often should I take it?",
+              "Is there anything I should avoid?",
+              "Thank you for your help",
+              "I have an allergy to"
+            ],
+            "coreExchanges": [
+              "Hello, how can I help you?",
+              "Do you have a prescription?",
+              "Are you allergic to anything?",
+              "Here is how to take it",
+              "Do you have any questions?"
+            ],
+            "hardMoments": [
+              {
+                "id": "fast",
+                "label": "Fast instructions",
+                "prompt": "Explain the dose quickly."
+              },
+              {
+                "id": "unclear",
+                "label": "A misunderstanding",
+                "prompt": "Use a word the learner may not know."
+              },
+              {
+                "id": "queue",
+                "label": "Being rushed",
+                "prompt": "Mention that people are waiting."
+              }
+            ]
+          },
+          "status": "active",
+          "free": false,
+          "outcome": null,
+          "createdAt": "2026-11-20T10:00:00Z",
+          "closedAt": null
+        },
+        "progress": {
+          "warmup": "todo",
+          "conversation": "todo",
+          "hard_moments": "todo"
+        },
+        "nextStage": "warmup",
+        "runs": [],
+        "hardModeDone": false
+      }
+    ],
+    "maxActivePro": 3,
     "active": {
       "id": "11111111-1111-4111-8111-111111111111",
       "course": "en",
@@ -96,7 +233,290 @@
     ],
     "freeAvailable": false
   },
+  "stateAtCap": {
+    "actives": [
+      {
+        "rehearsal": {
+          "id": "44444444-4444-4444-8444-444444444444",
+          "course": "en",
+          "eventKind": "interview",
+          "eventDate": "2026-12-01",
+          "counterpart": "a manager at a bank",
+          "worries": null,
+          "brief": {
+            "setting": "A job interview for a logistics coordinator role.",
+            "persona": {
+              "role": "hiring manager",
+              "tone": "friendly but direct"
+            },
+            "keyPhrases": [
+              "I have experience in",
+              "I am hoping for around",
+              "Could you repeat that, please?",
+              "I managed a team of",
+              "That is a good question",
+              "I would like to learn more about"
+            ],
+            "coreExchanges": [
+              "Tell me about yourself",
+              "Why do you want this job?",
+              "What is your biggest strength?",
+              "Describe a difficult day at work",
+              "Do you have any questions for us?"
+            ],
+            "hardMoments": [
+              {
+                "id": "salary",
+                "label": "The salary question",
+                "prompt": "Ask what salary they expect."
+              },
+              {
+                "id": "unclear",
+                "label": "A misunderstanding",
+                "prompt": "Speak quickly and use an idiom."
+              },
+              {
+                "id": "interrupt",
+                "label": "Being interrupted",
+                "prompt": "Interrupt with a follow-up."
+              }
+            ]
+          },
+          "status": "active",
+          "free": false,
+          "outcome": null,
+          "createdAt": "2026-11-25T10:00:00Z",
+          "closedAt": null
+        },
+        "progress": {
+          "warmup": "todo",
+          "conversation": "todo",
+          "hard_moments": "todo"
+        },
+        "nextStage": "warmup",
+        "runs": [],
+        "hardModeDone": false
+      },
+      {
+        "rehearsal": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "course": "en",
+          "eventKind": "interview",
+          "eventDate": "2026-12-01",
+          "counterpart": "a hiring manager at a logistics company",
+          "worries": "questions about salary",
+          "brief": {
+            "setting": "A job interview for a logistics coordinator role.",
+            "persona": {
+              "role": "hiring manager",
+              "tone": "friendly but direct"
+            },
+            "keyPhrases": [
+              "I have experience in",
+              "I am hoping for around",
+              "Could you repeat that, please?",
+              "I managed a team of",
+              "That is a good question",
+              "I would like to learn more about"
+            ],
+            "coreExchanges": [
+              "Tell me about yourself",
+              "Why do you want this job?",
+              "What is your biggest strength?",
+              "Describe a difficult day at work",
+              "Do you have any questions for us?"
+            ],
+            "hardMoments": [
+              {
+                "id": "salary",
+                "label": "The salary question",
+                "prompt": "Ask what salary they expect."
+              },
+              {
+                "id": "unclear",
+                "label": "A misunderstanding",
+                "prompt": "Speak quickly and use an idiom."
+              },
+              {
+                "id": "interrupt",
+                "label": "Being interrupted",
+                "prompt": "Interrupt with a follow-up."
+              }
+            ]
+          },
+          "status": "active",
+          "free": true,
+          "outcome": null,
+          "createdAt": "2026-11-26T10:00:00Z",
+          "closedAt": null
+        },
+        "progress": {
+          "warmup": "done",
+          "conversation": "todo",
+          "hard_moments": "todo"
+        },
+        "nextStage": "conversation",
+        "runs": [
+          {
+            "stage": "warmup",
+            "finishedAt": "2026-11-27T10:00:00Z",
+            "momentsShown": [],
+            "wentWell": ["You used the key phrases"],
+            "corrections": ["I am hoping for around 3000"],
+            "persona": "alphonso",
+            "hardMode": false
+          }
+        ],
+        "hardModeDone": false
+      },
+      {
+        "rehearsal": {
+          "id": "33333333-3333-4333-8333-333333333333",
+          "course": "en",
+          "eventKind": "appointment",
+          "eventDate": null,
+          "counterpart": "a pharmacist at a local pharmacy",
+          "worries": null,
+          "brief": {
+            "setting": "A visit to the pharmacy to pick up a prescription.",
+            "persona": {
+              "role": "pharmacist",
+              "tone": "calm and helpful"
+            },
+            "keyPhrases": [
+              "I would like to pick up a prescription",
+              "Could you say that again, please?",
+              "How often should I take it?",
+              "Is there anything I should avoid?",
+              "Thank you for your help",
+              "I have an allergy to"
+            ],
+            "coreExchanges": [
+              "Hello, how can I help you?",
+              "Do you have a prescription?",
+              "Are you allergic to anything?",
+              "Here is how to take it",
+              "Do you have any questions?"
+            ],
+            "hardMoments": [
+              {
+                "id": "fast",
+                "label": "Fast instructions",
+                "prompt": "Explain the dose quickly."
+              },
+              {
+                "id": "unclear",
+                "label": "A misunderstanding",
+                "prompt": "Use a word the learner may not know."
+              },
+              {
+                "id": "queue",
+                "label": "Being rushed",
+                "prompt": "Mention that people are waiting."
+              }
+            ]
+          },
+          "status": "active",
+          "free": false,
+          "outcome": null,
+          "createdAt": "2026-11-20T10:00:00Z",
+          "closedAt": null
+        },
+        "progress": {
+          "warmup": "todo",
+          "conversation": "todo",
+          "hard_moments": "todo"
+        },
+        "nextStage": "warmup",
+        "runs": [],
+        "hardModeDone": false
+      }
+    ],
+    "maxActivePro": 3,
+    "active": {
+      "id": "44444444-4444-4444-8444-444444444444",
+      "course": "en",
+      "eventKind": "interview",
+      "eventDate": "2026-12-01",
+      "counterpart": "a manager at a bank",
+      "worries": null,
+      "brief": {
+        "setting": "A job interview for a logistics coordinator role.",
+        "persona": {
+          "role": "hiring manager",
+          "tone": "friendly but direct"
+        },
+        "keyPhrases": [
+          "I have experience in",
+          "I am hoping for around",
+          "Could you repeat that, please?",
+          "I managed a team of",
+          "That is a good question",
+          "I would like to learn more about"
+        ],
+        "coreExchanges": [
+          "Tell me about yourself",
+          "Why do you want this job?",
+          "What is your biggest strength?",
+          "Describe a difficult day at work",
+          "Do you have any questions for us?"
+        ],
+        "hardMoments": [
+          {
+            "id": "salary",
+            "label": "The salary question",
+            "prompt": "Ask what salary they expect."
+          },
+          {
+            "id": "unclear",
+            "label": "A misunderstanding",
+            "prompt": "Speak quickly and use an idiom."
+          },
+          {
+            "id": "interrupt",
+            "label": "Being interrupted",
+            "prompt": "Interrupt with a follow-up."
+          }
+        ]
+      },
+      "status": "active",
+      "free": false,
+      "outcome": null,
+      "createdAt": "2026-11-25T10:00:00Z",
+      "closedAt": null
+    },
+    "progress": {
+      "warmup": "todo",
+      "conversation": "todo",
+      "hard_moments": "todo"
+    },
+    "nextStage": "warmup",
+    "runs": [],
+    "hardModeDone": false,
+    "hectorAvailable": true,
+    "history": [
+      {
+        "id": "22222222-2222-4222-8222-222222222222",
+        "course": "en",
+        "eventKind": "meeting",
+        "eventDate": "2026-10-01",
+        "status": "done",
+        "free": false,
+        "outcome": {
+          "choice": "well"
+        },
+        "createdAt": "2026-09-20T10:00:00Z",
+        "closedAt": "2026-10-02T10:00:00Z",
+        "runs": 6,
+        "stagesDone": 3,
+        "corrections": 4
+      }
+    ],
+    "freeAvailable": false
+  },
   "stateEmpty": {
+    "actives": [],
+    "maxActivePro": 3,
     "active": null,
     "progress": null,
     "nextStage": null,
@@ -690,8 +1110,7 @@
     "action": "adjust",
     "id": "11111111-1111-4111-8111-111111111111",
     "eventDate": "2026-12-04"
-  }
-,
+  },
   "speaking": {
     "full": {
       "rehearsalSpeaking": {
@@ -747,5 +1166,32 @@
         ]
       }
     }
-  }
+  },
+  "errorsV3": [
+    {
+      "status": 402,
+      "body": {
+        "error": "paywall",
+        "reason": "free_used"
+      },
+      "means": "paywall"
+    },
+    {
+      "status": 402,
+      "body": {
+        "error": "paywall",
+        "reason": "pro_needed"
+      },
+      "means": "pro_needed"
+    },
+    {
+      "status": 409,
+      "body": {
+        "error": "limit_reached",
+        "limit": 3,
+        "active": 3
+      },
+      "means": "limit_reached"
+    }
+  ]
 }

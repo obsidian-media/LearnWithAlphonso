@@ -149,3 +149,55 @@ describe("the quick-start part of the shared fixture", () => {
     expect(Object.keys(f.addDate).sort()).toEqual(["action", "eventDate", "id"]);
   });
 });
+
+describe("several at once: the shared fixture's list and new answers", () => {
+  const f = fixture as unknown as {
+    state: Record<string, unknown> & { actives: { rehearsal: { id: string } }[] };
+    stateAtCap: Record<string, unknown> & { actives: { rehearsal: { id: string } }[] };
+    errorsV3: { status: number; body: unknown; means: RehearsalError }[];
+  };
+
+  it("decodes the list, in the server's order, with the number Pro may hold", async () => {
+    answer(200, f.stateAtCap);
+    const r = await fetchRehearsals("en");
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.value.actives.map((a) => a.rehearsal.id)).toEqual(
+        f.stateAtCap.actives.map((a) => a.rehearsal.id),
+      );
+      expect(r.value.maxActivePro).toBe(3);
+      expect(r.value.actives).toHaveLength(r.value.maxActivePro);
+    }
+  });
+
+  it("`active` and its siblings are the FIRST active's (what shipped builds read)", () => {
+    for (const s of [f.state, f.stateAtCap]) {
+      const first = s.actives[0] as unknown as Record<string, unknown>;
+      expect(s.active).toEqual(first.rehearsal);
+      expect(s.progress).toEqual(first.progress);
+      expect(s.nextStage).toEqual(first.nextStage);
+      expect(s.runs).toEqual(first.runs);
+      expect(s.hardModeDone).toEqual(first.hardModeDone);
+    }
+  });
+
+  it("an older server (no actives) reads as a list of its one active, or of none", () => {
+    const { actives: _a, maxActivePro: _m, ...older } = fixture.state;
+    void _a;
+    void _m;
+    const s = parseRehearsalState(older);
+    expect(s?.actives.map((a) => a.rehearsal.id)).toEqual([
+      (fixture.state.active as { id: string }).id,
+    ]);
+    expect(s?.maxActivePro).toBe(3);
+    const { actives: _e, maxActivePro: _n, ...olderEmpty } = fixture.stateEmpty;
+    void _e;
+    void _n;
+    expect(parseRehearsalState(olderEmpty)?.actives).toEqual([]);
+  });
+
+  it.each(f.errorsV3)("status $status $body.error / $body.reason means $means", async (e) => {
+    answer(e.status, e.body);
+    expect(await fetchRehearsals("en")).toEqual({ ok: false, error: e.means });
+  });
+});

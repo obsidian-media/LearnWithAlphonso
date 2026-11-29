@@ -5,8 +5,10 @@ import { filterModelOutputs, makeBlockedTermCheck } from "@/lib/ai-safety";
 import { resolveLlmApiKey, resolveLlmChatModel } from "@/lib/llm-chat-model.server";
 import {
   applyOutcome,
+  MAX_ACTIVE_PRO,
   canCreateRehearsal,
   isCalendarDate,
+  maxActiveFor,
   isRehearsalId,
   validateIntake,
   type Intake,
@@ -20,14 +22,18 @@ import { timedRoute } from "@/lib/stage-timer.server";
 /**
  * Rehearsals (the learner prepares one real upcoming conversation). Off unless REHEARSALS_ENABLED is set.
  *
- * GET  /api/rehearsal?course=en  -> { active, progress, nextStage, runs, hardModeDone, hectorAvailable, history, freeAvailable }
+ * GET  /api/rehearsal?course=en  -> { actives: [{ rehearsal, progress, nextStage, runs, hardModeDone }], maxActivePro, history,
+ *   freeAvailable, hectorAvailable, and (for builds from before several-at-once) the FIRST active's `active`, `progress`,
+ *   `nextStage`, `runs`, `hardModeDone` }. `actives` is in THE order (sortActives); clients never re-sort.
  * POST /api/rehearsal { action: "create" | "adjust" | "cancel" | "delete" | "outcome", ... } -> { rehearsal } (create,
  *   adjust, cancel, outcome) or { ok: true } (delete). Errors: 400 invalid_* / blocked_text, 402 paywall, 404
- *   not_found, 409 active_exists (or closed, for an outcome on a closed rehearsal), 503 retry.
+ *   not_found, 409 limit_reached { limit, active } (Pro at its cap, or a lost race) or active_exists (or closed, for an
+ *   outcome on a closed rehearsal), 503 retry. 402 paywall carries `reason`: free_used (the free rehearsal is spent) or
+ *   pro_needed (not Pro and one is already going, e.g. a lapsed Pro: what they have keeps working, nothing new).
  * create { course, preset, eventDate? } is a QUICK-START: one of the eight hand-written presets
  *   (src/data/rehearsal-presets.ts). No intake text, no model call and no brief quota; the brief is fixed content with
- *   the preset's id in it. Consent, the per-account switch, the free rule and one active per course apply as for any
- *   create. GET /api/rehearsal-presets lists them. An unknown preset is 400 invalid_preset.
+ *   the preset's id in it. Consent, the per-account switch, the free rule and the cap (Pro up to 3 active per course, everyone else 1) apply
+ *   as for any create; the cap is checked before any brief is written, and again in the database under a per-learner lock. GET /api/rehearsal-presets lists them. An unknown preset is 400 invalid_preset.
  * adjust { id, eventDate } (no eventKind, counterpart or worries) is "Add a date": it moves the date (YYYY-MM-DD, or null
  *   to clear it) and nothing else: no model call, no quota, the brief stays.
  * outcome { id, choice: "well" | "ok" | "hard" | "moved", newDate? } is "How did it go?": taps only. The first three
@@ -44,10 +50,18 @@ type RpcError = { message?: string; code?: string } | null;
 const isFreeUsed = (e: RpcError) =>
   e?.code === "P0001" && /rehearsal_free_used/.test(e.message ?? "");
 const isNotFound = (e: RpcError) => e?.code === "P0002";
-const recordPaywall = async (reason: "free_used") => {
+const recordPaywall = async (reason: "free_used" | "pro_needed") => {
   const { recordRehearsalUsage } = await import("@/lib/rehearsal-usage.server");
   await recordRehearsalUsage("rehearsal_paywall", { reason });
 };
+const recordLimitReached = async (at: "pre_check" | "race") => {
+  const { recordRehearsalUsage } = await import("@/lib/rehearsal-usage.server");
+  await recordRehearsalUsage("rehearsal_limit_reached", { at });
+};
+// create_rehearsal raises 23505 with this message when the learner is at the cap the server passed; the old unique
+// index raised a bare 23505. Both mean "no room for another".
+const isLimitReached = (e: RpcError) =>
+  e?.code === "23505" && /rehearsal_active_limit/.test(e.message ?? "");
 const isActiveExists = (e: RpcError) => e?.code === "23505";
 
 async function handlePost(
@@ -249,23 +263,45 @@ async function handlePost(
   if (action === "create") {
     const { proStateFor } = await import("@/lib/call-recap.server");
     const state = await proStateFor(userId);
+    const proKind = state === "active" ? "pro" : state === "inactive" ? "free" : "unavailable";
+    let freeUsed = false;
     try {
-      decision = canCreateRehearsal(
-        state === "active" ? "pro" : state === "inactive" ? "free" : "unavailable",
-        state === "inactive" ? await server.hasUsedFreeRehearsal(admin, userId) : false,
-      );
+      freeUsed = state === "inactive" ? await server.hasUsedFreeRehearsal(admin, userId) : false;
+      decision = canCreateRehearsal(proKind, freeUsed);
     } catch {
       decision = "retry";
     }
     if (decision === "retry") return noStoreJson({ error: "retry" }, { status: 503 });
     if (decision === "paywall") {
       await recordPaywall("free_used");
-      return noStoreJson({ error: "paywall" }, { status: 402 });
+      return noStoreJson({ error: "paywall", reason: "free_used" }, { status: 402 });
     }
     // A rehearsal that ran out of time ends first, so it neither blocks this one nor counts as active.
     await server.closeStaleRehearsals(admin, userId);
-    if (await server.loadActiveRehearsal(admin, userId, intake.course))
-      return noStoreJson({ error: "active_exists" }, { status: 409 });
+    // The friendly pre-check, BEFORE any brief is written: a refused create costs no model call and no quota. The
+    // database (create_rehearsal's count under a per-learner lock) stays the authority.
+    let activeCount: number;
+    try {
+      activeCount = (await server.loadActiveRehearsals(admin, userId, intake.course)).length;
+    } catch {
+      return noStoreJson({ error: "failed" }, { status: 500 });
+    }
+    decision = canCreateRehearsal(proKind, freeUsed, activeCount);
+    if (decision === "pro_needed") {
+      await recordPaywall("pro_needed");
+      return noStoreJson({ error: "paywall", reason: "pro_needed" }, { status: 402 });
+    }
+    if (decision === "limit_reached") {
+      await recordLimitReached("pre_check");
+      return noStoreJson(
+        { error: "limit_reached", limit: MAX_ACTIVE_PRO, active: activeCount },
+        { status: 409 },
+      );
+    }
+    if (decision === "paywall") {
+      await recordPaywall("free_used");
+      return noStoreJson({ error: "paywall", reason: "free_used" }, { status: 402 });
+    }
   } else {
     await server.closeStaleRehearsals(admin, userId);
   }
@@ -299,6 +335,7 @@ async function handlePost(
           _worries: intake.worries,
           _brief: brief,
           _free: decision === "ok_free",
+          _max_active: maxActiveFor(decision as "ok_free" | "ok_pro"),
         })
       : await admin.rpc("adjust_rehearsal", {
           _user_id: userId,
@@ -311,7 +348,13 @@ async function handlePost(
         });
   if (isFreeUsed(error)) {
     await recordPaywall("free_used");
-    return noStoreJson({ error: "paywall" }, { status: 402 });
+    return noStoreJson({ error: "paywall", reason: "free_used" }, { status: 402 });
+  }
+  // Lost a race for the last slot (a double tap, or phone plus web): the pre-check passed for both, the database let one.
+  if (isLimitReached(error)) {
+    await recordLimitReached("race");
+    const limit = maxActiveFor(decision as "ok_free" | "ok_pro");
+    return noStoreJson({ error: "limit_reached", limit, active: limit }, { status: 409 });
   }
   if (isActiveExists(error)) return noStoreJson({ error: "active_exists" }, { status: 409 });
   if (isNotFound(error)) return noStoreJson({ error: "not_found" }, { status: 404 });
@@ -353,7 +396,7 @@ export const Route = createFileRoute("/api/rehearsal")({
             // Hector is offered only with an active rehearsal and rehearsals on. One RevenueCat read per state load; the
             // run's own start (POST /api/chat) is what decides, once.
             const hectorAvailable =
-              on && state.active ? await hectorAvailableFor(auth.userId) : null;
+              on && state.actives.length > 0 ? await hectorAvailableFor(auth.userId) : null;
             return noStoreJson(
               on
                 ? { ...state, hectorAvailable }
