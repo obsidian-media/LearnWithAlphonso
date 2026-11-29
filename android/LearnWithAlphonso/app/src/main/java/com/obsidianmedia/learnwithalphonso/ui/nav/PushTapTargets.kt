@@ -39,6 +39,9 @@ object PushTapTargets {
         PushTapRoute.Friends -> Target(Routes.FRIENDS, false)
         // The Duels screen lists the learner's own duels; a duel that no longer exists is simply not in it.
         is PushTapRoute.Duels -> Target(Routes.DUELS, false)
+        // The rehearsal screen pins the id: an id that is no longer active opens the list, never another plan.
+        is PushTapRoute.Rehearsal -> Target(Routes.rehearsal(":${route.id}"), false)
+        PushTapRoute.Rehearsals -> Target(Routes.rehearsal("list"), false)
     }
 
     /**

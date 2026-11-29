@@ -563,7 +563,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
             withContext(Dispatchers.Main) { (applicationContext as? AlphonsoApplication)?.container?.reminders?.replan() }
             return Result.success()
         }
-        NotificationChannels.post(applicationContext, NotificationChannels.forType(type), notificationId(id), title, body, type)
+        NotificationChannels.post(applicationContext, NotificationChannels.forType(type), notificationId(id), title, body, type, tapId = inputData.getString(REHEARSAL_ID))
         return Result.success()
     }
 

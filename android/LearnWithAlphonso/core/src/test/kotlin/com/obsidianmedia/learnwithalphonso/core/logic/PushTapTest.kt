@@ -35,7 +35,9 @@ class PushTapTest {
                 destination == "leaderboard" -> PushTapRoute.Leaderboard
                 destination == "friends" -> PushTapRoute.Friends
                 destination != null && destination.startsWith("duel:") -> PushTapRoute.Duels(destination.removePrefix("duel:"))
-                else -> null // null, or a rehearsal destination: not routed from a notification yet (N5)
+                destination == "rehearsals" -> PushTapRoute.Rehearsals
+                destination != null && destination.startsWith("rehearsal:") -> PushTapRoute.Rehearsal(destination.removePrefix("rehearsal:"))
+                else -> null
             }
             assertEquals(want, got, name)
             checked++
@@ -63,9 +65,13 @@ class PushTapTest {
     }
 
     @Test
-    fun `rehearsal destinations stay unrouted until the rehearsal slice`() {
-        assertNull(PushTap.route("rehearsal", null, "r1"))
-        assertNull(PushTap.route("rehearsal"))
+    fun `a rehearsal reminder opens that rehearsal's plan, or the list when it names none`() {
+        assertEquals(PushTapRoute.Rehearsal("r1"), PushTap.route("rehearsal", null, "r1"))
+        assertEquals(PushTapRoute.Rehearsals, PushTap.route("rehearsal"))
+        assertEquals(PushTapRoute.Rehearsals, PushTap.route("rehearsal", null, ""))
+        // An id that is absurdly long or not text is nothing, so it opens the list rather than a plan.
+        assertEquals(PushTapRoute.Rehearsals, PushTap.route("rehearsal", null, "x".repeat(500)))
+        assertEquals(PushTapRoute.Rehearsals, PushTap.route("rehearsal", null, listOf("r1")))
     }
 
     @Test
