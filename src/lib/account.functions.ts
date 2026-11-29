@@ -36,6 +36,9 @@ export const USER_ID_EXPORT_TABLES = [
   "learning_goals",
   "lesson_completions",
   "mastered_words",
+  // Notification preferences (20261204110000) and the phone's report of its planned notifications; own-row SELECT.
+  "notification_local_plan",
+  "notification_prefs",
   "podcast_play_events",
   "listen_progress",
   "podcast_playback",
@@ -98,6 +101,8 @@ export const SERVICE_SCOPED_EXPORT_TABLES = [
   // cached Pro answer that gives unlimited hearts. No client read.
   { table: "heart_loss_reports", column: "user_id" },
   { table: "lesson_heart_settlements", column: "user_id" },
+  // Which server pushes were sent on which local day (20261204110000): the type word and the day, never any text. No client read.
+  { table: "notification_log", column: "user_id" },
   // Each lesson session's stored result (20261125110000), kept so a repeated save returns the same answer.
   { table: "lesson_session_redemptions", column: "user_id" },
   { table: "hearts_pro_status", column: "user_id" },
@@ -234,6 +239,8 @@ export const exportMyData = createServerFn({ method: "POST" })
                   | "rehearsal_free_used"
                   | "tutor_memory"
                   | "learner_time_zones"
+                  | "notification_local_plan"
+                  | "notification_prefs"
                   | "learning_days"
                   | "mastered_words"
                   | "skill_days"
