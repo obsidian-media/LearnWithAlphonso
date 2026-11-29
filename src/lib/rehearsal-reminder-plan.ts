@@ -12,8 +12,9 @@ import type { EventKind } from "./rehearsal-rules";
  *
  * Rules:
  *  - Only a DATED rehearsal that is not over qualifies. The reminder is about the NEAREST qualifying event on each
- *    day: the first in the given order (the server's: nearest event first). It never falls through to a second event
- *    when the nearest has nothing to say that day (as the pinned item on Today does not).
+ *    day: the earliest date (the first in the given order among equal dates). It never falls through to a second event
+ *    when the nearest has nothing to say that day (as the pinned item on Today does not), and it hands over to the
+ *    next event the day after the first one's day.
  *  - From 7 days before the event through the event day, one reminder a day, in a window of at most 7 days from today.
  *  - Not on the learner's rest day, except the event day itself (the same as the pinned item on Today: the 2-minute
  *    warm-up on the event day is not a study-day item).
@@ -76,9 +77,14 @@ export function planRehearsalReminders(input: ReminderInput): PlannedReminder[] 
   const out: PlannedReminder[] = [];
   for (let i = 0; i < REMINDER_WINDOW_DAYS; i++) {
     const day = addDays(input.today, i);
-    // The nearest qualifying event as of that day: dated, and not already over on it.
-    const r = input.actives.find((a) => a.eventDate !== null && a.eventDate >= day);
-    if (!r || r.eventDate === null) continue;
+    // The nearest qualifying event as of that day: dated, and not already over on it. Chosen by DATE (the first in the
+    // given order among equal dates), so the list's order never decides which event drives the reminder.
+    let r: ReminderRehearsal | null = null;
+    for (const a of input.actives) {
+      if (a.eventDate === null || a.eventDate < day) continue;
+      if (r === null || a.eventDate < (r.eventDate as string)) r = a;
+    }
+    if (r === null || r.eventDate === null) continue;
     const days = dayNum(r.eventDate) - dayNum(day);
     if (days > REMINDER_LEAD_DAYS) continue;
     const eventDay = days === 0;

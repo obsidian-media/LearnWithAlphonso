@@ -28,7 +28,7 @@ import kotlin.math.floor
  *     moved: the picker keeps them out of quiet hours (a stored value outside it is clamped).
  *  5. RECAP: next Monday 10:00 local.
  *  6. CAP: at most 2 per local day; when more, keep hearts, then the study slot, then the recap.
- *  7. WINDOW: streak and practice today and tomorrow only; rehearsal up to 7 days; hearts the next refill; recap the
+ *  7. WINDOW: streak and practice today and tomorrow only; rehearsal 7 days (today to today + 6), about the nearest event each day; hearts the next refill; recap the
  *     next Monday.
  *  8. COPY KEYS, never strings (notification-copy.json). Nothing carries a learner's own words or a friend's name.
  */
@@ -51,8 +51,11 @@ object NotificationPolicy {
     /** A streak reminder needs a streak of at least this many days. */
     const val STREAK_MIN = 3
 
-    /** Rehearsal reminders start this many days before the event. */
+    /** Rehearsal reminders are planned for this many local days, today included (today to today + 6). */
     const val REHEARSAL_WINDOW_DAYS = 7
+
+    /** A rehearsal reminder starts at most this many days before the event. */
+    const val REHEARSAL_LEAD_DAYS = 7
 
     /** Seconds of practice assumed per due review, for "about N minutes" (rounded, never below 2 minutes). */
     const val SECONDS_PER_REVIEW = 30
@@ -194,17 +197,8 @@ object NotificationPolicy {
         val studyMinute = clampStudyMinute(prefs.studyMinute)
         val kept = ArrayList<Kept>()
 
-        // The nearest dated rehearsal drives the reminder.
-        var nearest: RehearsalState? = null
-        for (r in state.rehearsals) {
-            val date = r.eventDate ?: continue
-            if (date < today) continue
-            val current = nearest
-            if (current == null || date < current.eventDate!!) nearest = r
-        }
-
         // Study slot, one per day.
-        for (offset in 0..REHEARSAL_WINDOW_DAYS) {
+        for (offset in 0 until REHEARSAL_WINDOW_DAYS) {
             val day = addDays(today, offset)
             if (wallToInstant(day, studyMinute, zone) <= nowMs) continue
             val candidates = ArrayList<Candidate>()
@@ -245,25 +239,38 @@ object NotificationPolicy {
                 }
             }
 
-            val rehearsal = nearest
-            if (prefs.rehearsal && rehearsal != null) {
-                val days = daysBetween(day, rehearsal.eventDate!!)
-                val resting = state.restDay != null && weekdayOf(day) == state.restDay
-                val stagesOk = !rehearsal.allStagesDone || days == 0
-                val practised = offset == 0 && rehearsal.practisedToday
-                if (days in 0..REHEARSAL_WINDOW_DAYS && !resting && stagesOk && !practised) {
-                    candidates += Candidate(if (days <= 1) RANK_REHEARSAL_NEAR else RANK_REHEARSAL_FAR) {
-                        Partial(
-                            Type.REHEARSAL,
-                            "rehearsal.title",
-                            when (days) {
-                                0 -> "rehearsal.body.today"
-                                1 -> "rehearsal.body.tomorrow"
-                                else -> "rehearsal.body.days"
-                            },
-                            if (days >= 2) mapOf("kind" to rehearsal.kind, "days" to days.toString()) else mapOf("kind" to rehearsal.kind),
-                            "rehearsal:${rehearsal.id}",
-                        )
+            if (prefs.rehearsal) {
+                // The nearest dated event as of THIS day (not as of today): once its day has passed the next event
+                // takes over. Chosen by date, the first in the list among equal dates, whatever the list's order.
+                var rehearsal: RehearsalState? = null
+                for (a in state.rehearsals) {
+                    val date = a.eventDate ?: continue
+                    if (date < day) continue
+                    val current = rehearsal
+                    if (current == null || date < current.eventDate!!) rehearsal = a
+                }
+                if (rehearsal != null) {
+                    val r = rehearsal
+                    val days = daysBetween(day, r.eventDate!!)
+                    val eventDay = days == 0
+                    // The rest day does not apply to the event day itself (the warm-up is not a study-day item).
+                    val resting = !eventDay && state.restDay != null && weekdayOf(day) == state.restDay
+                    val stagesOk = !r.allStagesDone || eventDay
+                    val practised = offset == 0 && r.practisedToday
+                    if (days <= REHEARSAL_LEAD_DAYS && !resting && stagesOk && !practised) {
+                        candidates += Candidate(if (days <= 1) RANK_REHEARSAL_NEAR else RANK_REHEARSAL_FAR) {
+                            Partial(
+                                Type.REHEARSAL,
+                                "rehearsal.title",
+                                when (days) {
+                                    0 -> "rehearsal.body.today"
+                                    1 -> "rehearsal.body.tomorrow"
+                                    else -> "rehearsal.body.days"
+                                },
+                                if (days >= 2) mapOf("kind" to r.kind, "days" to days.toString()) else mapOf("kind" to r.kind),
+                                "rehearsal:${r.id}",
+                            )
+                        }
                     }
                 }
             }

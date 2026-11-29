@@ -1140,6 +1140,88 @@
         "permission": "granted"
       },
       "expected": []
+    },
+    {
+      "name": "the list's order never decides which event is the nearest",
+      "note": "the later event is listed first; the nearest by date drives the reminder, then it hands over to the later one",
+      "input": {
+        "today": "2026-12-01",
+        "restDay": null,
+        "actives": [
+          {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "eventKind": "meeting",
+            "eventDate": "2026-12-06",
+            "allDone": false,
+            "lastRunDay": null
+          },
+          {
+            "id": "33333333-3333-4333-8333-333333333333",
+            "eventKind": "interview",
+            "eventDate": "2026-12-03",
+            "allDone": false,
+            "lastRunDay": null
+          }
+        ],
+        "enabled": true,
+        "permission": "granted"
+      },
+      "expected": [
+        {
+          "day": "2026-12-01",
+          "rehearsalId": "33333333-3333-4333-8333-333333333333",
+          "eventKind": "interview",
+          "moment": "days",
+          "days": 2,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-02",
+          "rehearsalId": "33333333-3333-4333-8333-333333333333",
+          "eventKind": "interview",
+          "moment": "tomorrow",
+          "days": 1,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.tomorrow"
+        },
+        {
+          "day": "2026-12-03",
+          "rehearsalId": "33333333-3333-4333-8333-333333333333",
+          "eventKind": "interview",
+          "moment": "today",
+          "days": 0,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.today"
+        },
+        {
+          "day": "2026-12-04",
+          "rehearsalId": "22222222-2222-4222-8222-222222222222",
+          "eventKind": "meeting",
+          "moment": "days",
+          "days": 2,
+          "rank": 3,
+          "bodyKey": "rehearsal.reminder.days"
+        },
+        {
+          "day": "2026-12-05",
+          "rehearsalId": "22222222-2222-4222-8222-222222222222",
+          "eventKind": "meeting",
+          "moment": "tomorrow",
+          "days": 1,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.tomorrow"
+        },
+        {
+          "day": "2026-12-06",
+          "rehearsalId": "22222222-2222-4222-8222-222222222222",
+          "eventKind": "meeting",
+          "moment": "today",
+          "days": 0,
+          "rank": 1,
+          "bodyKey": "rehearsal.reminder.today"
+        }
+      ]
     }
   ]
 }
