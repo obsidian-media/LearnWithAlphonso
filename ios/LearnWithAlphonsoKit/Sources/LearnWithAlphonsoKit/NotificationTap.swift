@@ -15,3 +15,55 @@ public func notificationTapDestination(userInfo: [AnyHashable: Any]) -> Notifica
     guard let type = userInfo["type"] as? String else { return nil }
     return type == "support" ? .help : nil
 }
+
+/// Where a tapped server push goes, as far as this build's screens go. The words come from
+/// `NotificationPolicy.tapDestination` (the fixture-pinned reference); this only turns its destination name into a case
+/// the app can act on. Destinations the app does not route from a remote push yet (rehearsals) return nil,
+/// so the tap just opens the app as before.
+public enum PushTapRoute: Equatable, Hashable, Sendable, Identifiable {
+    case help
+    /// Today is the Learn tab.
+    case today
+    case practice
+    /// The Learn tab (hearts).
+    case learn
+    case leaderboard
+    case friends
+    /// The Duels screen. The id is the duel the push was about; the screen lists the learner's duels, so a duel that no
+    /// longer exists lands on a list that simply does not contain it.
+    case duels(id: String)
+
+    public var id: String {
+        switch self {
+        case .help: return "help"
+        case .today: return "today"
+        case .practice: return "practice"
+        case .learn: return "learn"
+        case .leaderboard: return "leaderboard"
+        case .friends: return "friends"
+        case .duels(let id): return "duel:\(id)"
+        }
+    }
+}
+
+public func pushTapRoute(userInfo: [AnyHashable: Any]) -> PushTapRoute? {
+    func text(_ key: String) -> String? {
+        if let s = userInfo[key] as? String { return s }
+        if let n = userInfo[key] as? Int { return String(n) }
+        return nil
+    }
+    guard let destination = NotificationPolicy.tapDestination(
+        type: userInfo["type"] as? String, kind: text("kind"), id: text("id"), build: .new
+    ) else { return nil }
+    switch destination {
+    case "help": return .help
+    case "today": return .today
+    case "practice": return .practice
+    case "learn": return .learn
+    case "leaderboard": return .leaderboard
+    case "friends": return .friends
+    default:
+        if destination.hasPrefix("duel:") { return .duels(id: String(destination.dropFirst(5))) }
+        return nil
+    }
+}

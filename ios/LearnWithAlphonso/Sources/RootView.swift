@@ -68,6 +68,8 @@ struct RootView: View {
     @State private var pathDeepLink = PathDeepLink()
     /// A tapped "a person replied" notification waiting to open the Help chat (SupportPushTap.swift).
     @State private var supportPushTap = SupportPushTap.shared
+    /// A tapped friends / nudge / overtake push waiting to open its screen (PushTapRouter.swift).
+    @State private var pushTapRouter = PushTapRouter.shared
     /// A friend invite from a Universal Link or the Friends screen paste field (FriendInviteAccept.swift).
     @Environment(PendingInvite.self) private var pendingInvite
 
@@ -182,6 +184,7 @@ struct RootView: View {
                     // After the covers: an invite waits until none is on screen, then appears over the tabs.
                     .friendInviteSheet(pending: pendingInvite, session: session, isReady: onboardingChecked && firstRunCover == nil && onboarding == nil)
                     .supportPushSheet(tap: supportPushTap, session: session, isReady: onboardingChecked && firstRunCover == nil && onboarding == nil)
+                    .pushTapRoutes(router: pushTapRouter, session: session, isReady: onboardingChecked && firstRunCover == nil && onboarding == nil, selectedTab: $selectedTab)
                     .task {
                         // The player builds a client per call rather than
                         // holding one, because PodcastClient cannot refresh the
@@ -302,7 +305,10 @@ struct RootView: View {
         // The next account on this device must not see the previous account's conversations, nor start in its course.
         // The store is replaced, not emptied: a turn still in flight for the previous account holds the old store,
         // so its late reply lands in a store nobody reads.
-        .onChange(of: session.userID) {
+        .onChange(of: session.userID) { old, _ in
+            // A tap still waiting belongs to the account that was signed in (sign-out, or one account replacing another).
+            // Signing in from nothing keeps it: a cold start's account finishes restoring after the tap.
+            if old != nil { PushTapRouter.shared.pending = nil }
             conversationStore = ConversationStore()
             // A cover left up by the previous account must not carry its name prompt into the next one.
             // If onDismiss then fires, advance with nil inputs returns nil.
