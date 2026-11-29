@@ -200,7 +200,22 @@ describe("a rehearsal stage as a call", () => {
     rehearsalApi.fetchRehearsals.mockResolvedValue({
       ok: true,
       value: {
-        actives: [{ rehearsal: active }],
+        actives: [
+          {
+            rehearsal: active,
+            progress: { warmup: "todo", conversation: "done", hard_moments: "todo" },
+            nextStage: "hard_moments",
+            runs: [
+              {
+                stage: "conversation",
+                finishedAt: "2026-11-27T10:00:00Z",
+                momentsShown: [],
+                wentWell: ["You greeted them well"],
+                corrections: [],
+              },
+            ],
+          },
+        ],
         active,
         progress: { warmup: "todo", conversation: "done", hard_moments: "todo" },
         nextStage: "hard_moments",

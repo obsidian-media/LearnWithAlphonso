@@ -106,6 +106,13 @@ export function RehearsePage({
   }
 
   const { actives } = state;
+  // Opening a plan, or leaving one, starts clean: Adjust, the phrasebook and its focus belong to ONE rehearsal.
+  const openPlan = (id: string | null) => {
+    setOpenId(id);
+    setAdjusting(false);
+    setPhrases(false);
+    setCameBack(false);
+  };
   // A refusal the add flow got back from the server (a race, a stale plan): the same sheets, chosen by its answer.
   const refused = (e: RehearsalError) => {
     if (e === "paywall") setGate({ reason: "free_used", inUse: actives.length > 0 });
@@ -127,6 +134,7 @@ export function RehearsePage({
       actives,
       freeAvailable: state.freeAvailable,
       max: state.maxActivePro,
+      justPaid: pro.justPaid,
     });
     if (g.kind === "open") setAdding(true);
     else setGate({ reason: g.reason, inUse: g.inUse });
@@ -149,10 +157,10 @@ export function RehearsePage({
           course={course}
           today={today}
           onPaywall={refused}
-          onCreated={(created) => {
+          onCreated={async (created) => {
+            await load();
             setAdding(false);
-            setOpenId(created.id);
-            void load();
+            openPlan(created.id);
           }}
         />
       ) : picked ? (
@@ -165,7 +173,7 @@ export function RehearsePage({
           onCreated={async (created, personalise) => {
             await load();
             setAdding(false);
-            setOpenId(created.id);
+            openPlan(created.id);
             // Personalise is the same four questions as Adjust, opened on the rehearsal just made.
             if (personalise) setAdjusting(true);
           }}
@@ -196,15 +204,15 @@ export function RehearsePage({
           <RehearsalList
             state={state}
             isPro={pro.state === "pro"}
-            lapsed={isProLapsed(pro.state, actives)}
+            lapsed={isProLapsed(pro.state, actives, pro.justPaid)}
             today={today}
-            onOpen={setOpenId}
+            onOpen={openPlan}
             onAdd={onAdd}
           />
           {gateSheet}
         </>
       );
-    const back = <BackToList onClick={() => setOpenId(null)} />;
+    const back = <BackToList onClick={() => openPlan(null)} />;
     const rehearsal = open.rehearsal;
     if (adjusting)
       return (
@@ -258,7 +266,7 @@ export function RehearsePage({
           }}
           restoreFocus={cameBack}
           onDeleted={() => {
-            setOpenId(null);
+            openPlan(null);
             void load();
           }}
         />

@@ -157,7 +157,8 @@ export function RehearsalList({
                   </span>
                   <span className="block ds-type-caption text-ds-ink-soft">
                     {h.eventDate ? `${shortDay(h.eventDate)} · ` : ""}
-                    {h.stagesDone} of 3 stages · {h.runs} {h.runs === 1 ? "run" : "runs"}
+                    {h.stagesDone} of {STAGES.length} stages · {h.runs}{" "}
+                    {h.runs === 1 ? "run" : "runs"}
                   </span>
                 </span>
                 <span className="shrink-0 rounded-full bg-ds-sunk px-2.5 py-0.5 ds-type-caption font-semibold text-ds-ink">

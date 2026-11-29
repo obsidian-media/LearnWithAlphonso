@@ -18,13 +18,15 @@ export function addGate(input: {
   actives: readonly Pick<ActiveRehearsal, "rehearsal">[];
   freeAvailable: boolean;
   max: number;
+  /** Just paid, still activating: not a lapse, so the server decides. */
+  justPaid?: boolean;
 }): AddGate {
-  const { pro, actives, freeAvailable, max } = input;
+  const { pro, actives, freeAvailable, max, justPaid = false } = input;
   if (pro === "pro")
     return actives.length >= max
       ? { kind: "sheet", reason: "limit_reached", inUse: false }
       : { kind: "open" };
-  if (pro !== "free") return { kind: "open" };
+  if (pro !== "free" || justPaid) return { kind: "open" };
   if (actives.length > 0)
     return actives.some((a) => !a.rehearsal.free)
       ? { kind: "sheet", reason: "pro_needed", inUse: true }
@@ -36,6 +38,7 @@ export function addGate(input: {
 export function isProLapsed(
   pro: "pro" | "free" | "loading" | "error",
   actives: readonly Pick<ActiveRehearsal, "rehearsal">[],
+  justPaid = false,
 ): boolean {
-  return pro === "free" && actives.some((a) => !a.rehearsal.free);
+  return pro === "free" && !justPaid && actives.some((a) => !a.rehearsal.free);
 }
