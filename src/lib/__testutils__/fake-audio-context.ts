@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import { LEVEL_SAMPLE_MS } from "../hands-free-loop";
 
 /**
  * A fake AudioContext whose analyser reports a level the test sets, so a hands-free call can be driven in jsdom
@@ -14,8 +15,8 @@ export const room = {
 export const QUIET = 0.001;
 export const SPEECH = 0.1;
 
-/** The hook samples the level every 100 ms (LEVEL_SAMPLE_MS in use-hands-free.ts). */
-export const SAMPLE_MS = 100;
+/** The hook's level sample interval, taken from the hands-free loop module (which the hook uses) so the two cannot diverge. */
+export const SAMPLE_MS = LEVEL_SAMPLE_MS;
 const HANDS_FREE_FFT_SIZE = 2048;
 
 let clockSpy: { mockRestore: () => void } | null = null;

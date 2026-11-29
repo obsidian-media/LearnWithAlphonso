@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { PhaseKind } from "./avatar/machine";
 import {
   HandsFreeLoop,
+  LEVEL_SAMPLE_MS,
   type HandsFreeEffect,
   type HandsFreeEvent,
   type HandsFreeStatus,
@@ -14,8 +15,6 @@ import { useSpeechCapture } from "./use-speech-capture";
 import type { HandsFreeCall } from "@/components/HandsFreeSwitch";
 import type { Course } from "@/data/courses";
 
-/** How often the microphone level is read while a hands-free turn is recording (iOS: every 100 ms). */
-export const LEVEL_SAMPLE_MS = 100;
 /** A turn with no usable level for this long is timed on the wall clock instead. */
 export const SILENT_GRACE_MS = 1000;
 
