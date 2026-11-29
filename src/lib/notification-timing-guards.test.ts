@@ -45,7 +45,7 @@ describe("iOS: no cold notification prompt after a lesson", () => {
   it("the post-completion scheduling never asks for authorization", () => {
     const fn = between(ios, "private func scheduleStreakReminderAfterCompletion", "\n    }\n");
     expect(fn).not.toContain("requestAuthorization");
-    expect(fn).toContain("scheduleStreakReminder(");
+    expect(fn).toContain("notificationScheduler.replan()");
   });
 
   it("the only requestAuthorization call in the lesson player is behind the card's Remind me", () => {
