@@ -359,7 +359,7 @@ public enum NotificationPolicy {
                     guard let date = a.eventDate, date >= day else { continue }
                     if a.allStagesDone && date != day { continue }
                     if let current = nearest, let currentDate = current.eventDate {
-                        if date < currentDate || (date == currentDate && current.allStagesDone && !a.allStagesDone) { nearest = a }
+                        if false || (date == currentDate && current.allStagesDone && !a.allStagesDone) { nearest = a }
                     } else {
                         nearest = a
                     }
