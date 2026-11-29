@@ -101,7 +101,9 @@ export function Modal({
         aria-labelledby={labelledBy}
         aria-describedby={describedBy}
         tabIndex={-1}
-        className={className}
+        // Always positioned: the backdrop above is `absolute`, and an unpositioned panel paints UNDER it, so every tap
+        // on a button inside would hit the backdrop instead.
+        className={className ? `relative ${className}` : "relative"}
       >
         {children}
       </div>

@@ -241,6 +241,8 @@ export function ConverseChatPage({
       setMessages(next);
       setInput("");
       setSending(true);
+      // True once the server answered OK: only then has it recorded this reply against the call.
+      let delivered = false;
       try {
         const resp = await postChat(
           chatRequestBody({
@@ -280,6 +282,7 @@ export function ConverseChatPage({
                       : t || "Something went wrong.",
           );
         }
+        delivered = true;
         const data = (await resp.json()) as { content?: string; verdict?: unknown };
         const reply = (data.content ?? "").trim() || "…";
         const verdict = parseVerdict(data.verdict);
@@ -290,6 +293,14 @@ export function ConverseChatPage({
         setReplyVerdict((v) => ({ serial: v.serial + 1, verdict }));
         void speak(reply);
       } catch (e) {
+        // A reply the server never answered was not recorded either (the server counts replies, not this screen). Keeping it in
+        // the transcript made the screen's count (and the debrief's "N turns") run ahead of the server's, so a run of
+        // five typed replies could be told "too short to count" (the finish rule is the server's 4 recorded replies).
+        // Put it back in the box so the learner can send it again.
+        if (!delivered) {
+          setMessages(messages);
+          setInput(trimmed);
+        }
         setError(e instanceof Error ? e.message : "Something went wrong.");
       } finally {
         setSending(false);
