@@ -22,7 +22,7 @@ final class NotificationScheduler {
     /// Set by RootView, which owns the sync queue.
     @ObservationIgnored var progressProvider: (@MainActor () -> LessonCompletionProgress?)?
     /// Whether the learner has Pro (hearts are unlimited then, so no "a heart is back" reminder).
-    @ObservationIgnored var isProProvider: (@MainActor () -> Bool)?
+    @ObservationIgnored var isProProvider: (@MainActor () -> Bool?)?
     /// Tells the server how many notifications are planned for today and tomorrow (best effort; set by RootView).
     @ObservationIgnored var planReporter: (@MainActor ([(day: String, planned: Int)]) async -> Bool)?
 
@@ -121,17 +121,20 @@ final class NotificationScheduler {
             return
         }
         let facts = practiceCache.load()
+        // nil while the entitlement is loading: hearts are then not planned (a Pro learner has unlimited hearts).
+        let knownPro: Bool? = isProProvider?() ?? nil
         let state = NotificationPolicy.PlanState(
             lastActiveDay: progress.lastActiveDate.isEmpty ? nil : progress.lastActiveDate,
             streak: progress.streak,
             freezes: progress.streakFreezes,
             hearts: progress.hearts,
             heartsRefillAt: progress.heartsRefillAt.map { Date(timeIntervalSince1970: $0 / 1000) },
-            isPro: isProProvider?() ?? false,
+            isPro: knownPro ?? false,
             dueReviewCount: facts.dueReviewCount,
             weakCategory: facts.weakCategory,
             rehearsals: [],  // the rehearsal reminder is a later slice
-            restDay: nil)
+            restDay: nil,
+            isProKnown: knownPro != nil)
         let zone = TimeZone.current.identifier
         let osPermission = await permission()
         guard generation == startedIn else { return }

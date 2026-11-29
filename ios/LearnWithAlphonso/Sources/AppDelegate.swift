@@ -47,9 +47,16 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        let destination = notificationTapDestination(userInfo: response.notification.request.content.userInfo)
-        if destination == .help {
+        // A support reply keeps its own carrier; the friends kinds (and the shipped nudge / overtake words) go through the
+        // router. Any other type has no route and the tap just opens the app.
+        let route = pushTapRoute(userInfo: response.notification.request.content.userInfo)
+        switch route {
+        case .help:
             Task { @MainActor in SupportPushTap.shared.pending = true }
+        case .none:
+            break
+        case .some(let other):
+            Task { @MainActor in PushTapRouter.shared.pending = other }
         }
         completionHandler()
     }

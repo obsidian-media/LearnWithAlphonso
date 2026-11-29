@@ -13,7 +13,13 @@ struct OutOfHeartsSheet: View {
     let isOnline: Bool
     let onUnblocked: () -> Void
     let onPracticeInstead: () -> Void
+    /// For the in-context "tell me when a heart is back" card.
+    let notificationScheduler: NotificationScheduler
+    /// Read inside the body so the card appears or goes away as the entitlement resolves.
+    let entitlementStore: EntitlementStore?
 
+    @StateObject private var heartsCard = NotificationCardModel(kind: .hearts)
+    @ObservedObject private var notificationStore = NotificationPrefsStore.shared
     @State private var buying = false
     @State private var buyMessage: String?
     @State private var refillHandled = false
@@ -61,6 +67,12 @@ struct OutOfHeartsSheet: View {
                     }
                     Button(OutOfHeartsModel.practiceInsteadTitle, action: onPracticeInstead)
                         .buttonStyle(.dsButton(.secondary))
+                    // Pro learners have unlimited hearts and never see this; while Pro is still loading it waits.
+                    let cardDecision = heartsCard.decision(isPro: entitlementStore?.isProIfKnown, store: notificationStore)
+                    if cardDecision != .hidden {
+                        NotificationAskCard(
+                            decision: cardDecision, model: heartsCard, session: session, scheduler: notificationScheduler)
+                    }
                 }
                 .padding(AlphonsoDS.Space.gutter)
             }
@@ -73,6 +85,10 @@ struct OutOfHeartsSheet: View {
         }
         .presentationDetents([.medium, .large])
         .background(ds.surface)
+        .task {
+            heartsCard.attach(userID: session.userID)
+            await notificationStore.refreshAuthorization()
+        }
     }
 
     /// The model's sentence, with the countdown in the heart colour so it reads at a glance.
