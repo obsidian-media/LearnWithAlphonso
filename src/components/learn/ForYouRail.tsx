@@ -13,7 +13,7 @@ import { CARD, CardBody } from "./RailCard";
 import { RehearsalRailCard } from "./RehearsalRailCard";
 
 /**
- * Learn's "For you" rail: Review, the goal path, the team mission and this week's challenges as one row of small
+ * Learn's "For you" rail: Rehearse (first, when on), Review, the goal path, the team mission and this week's challenges as one row of small
  * cards. Review and the path open their screens; the team mission and challenges open their full card in place below
  * the rail (they have no screen of their own). Each card says what it holds in its accessible name.
  */
@@ -64,6 +64,8 @@ export function ForYouRail({ course, dueCount }: { course: Course; dueCount: num
     <section aria-label="For you" className="grid gap-2">
       <h2 className="font-display text-lg font-extrabold text-ds-ink">For you</h2>
       <div className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none]">
+        {/* First, so it is seen without scrolling the rail sideways. Absent unless the server has Rehearsals on. */}
+        <RehearsalRailCard course={course} />
         <Link
           to="/review"
           aria-label={
@@ -145,8 +147,6 @@ export function ForYouRail({ course, dueCount }: { course: Course; dueCount: num
             />
           </button>
         )}
-        {/* Last, so Review stays first. Absent unless the server has Rehearsals on. */}
-        <RehearsalRailCard course={course} />
       </div>
       <div id="for-you-detail" data-sheet>
         {open === "team" && showTeam ? <TeamMissionCard nested /> : null}

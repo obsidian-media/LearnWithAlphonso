@@ -2,6 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type Ref } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { DELETE_WEB_SUBSCRIPTION_NOTE } from "@/lib/account-deletion-copy";
+import { REMINDERS_ON_PHONE_NOTE } from "@/lib/rehearsal-copy";
 import { supabase } from "@/integrations/supabase/client";
 import { DsButton, DsCard, DsField, DsLinkButton, DsRow, Icon, Overline } from "../ds/Blocks";
 import { SegmentedControl } from "../SegmentedControl";
@@ -127,6 +128,11 @@ export function ProfileSettings({ headingRef }: { headingRef: Ref<HTMLHeadingEle
       <SoundEffectsSetting />
       <VoicesSetting />
       <ExplainSetting />
+
+      <Overline>Reminders</Overline>
+      <DsCard>
+        <p className="ds-type-footnote text-ds-ink-soft">{REMINDERS_ON_PHONE_NOTE}</p>
+      </DsCard>
 
       <Overline>Privacy and AI</Overline>
       <AiFeaturesSetting />

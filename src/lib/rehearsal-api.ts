@@ -100,7 +100,7 @@ export type RehearsalError =
   | "paywall"
   /** Not Pro and one is already going (a lapsed Pro): 402 with reason pro_needed. */
   | "pro_needed"
-  /** Pro and already at `maxActivePro` (or a lost race for the last slot): 409. */
+  /** Pro and already at `maxActivePro` (or a lost race for the last slot): 409 with a `limit` above 1. */
   | "limit_reached"
   | "retry"
   | "blocked_text"
@@ -114,15 +114,17 @@ export type RehearsalError =
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: RehearsalError };
 
-function errorOf(status: number, code: unknown, reason?: unknown): RehearsalError {
+function errorOf(status: number, code: unknown, reason?: unknown, limit?: unknown): RehearsalError {
   if (status === 402) return reason === "pro_needed" ? "pro_needed" : "paywall";
   if (status === 503) return "retry";
-  if (status === 409)
-    return code === "closed"
-      ? "closed"
-      : code === "limit_reached"
-        ? "limit_reached"
-        : "active_exists";
+  if (status === 409) {
+    if (code === "closed") return "closed";
+    // A cap of ONE is not Pro's cap: it is a free learner who double-tapped and lost the race for their one rehearsal.
+    // "You already have one going" is true there; "You have 3 going" never is. No number reads as the safe one.
+    if (code === "limit_reached")
+      return typeof limit === "number" && limit > 1 ? "limit_reached" : "active_exists";
+    return "active_exists";
+  }
   if (status === 404) return code === "not_enabled" ? "not_enabled" : "not_found";
   if (status === 403) return "consent";
   if (status === 400) return code === "blocked_text" ? "blocked_text" : "invalid";
@@ -132,8 +134,13 @@ function errorOf(status: number, code: unknown, reason?: unknown): RehearsalErro
 async function call<T>(init: () => Promise<Response>): Promise<Result<T>> {
   try {
     const res = await init();
-    const body = (await res.json().catch(() => ({}))) as { error?: unknown; reason?: unknown };
-    if (!res.ok) return { ok: false, error: errorOf(res.status, body.error, body.reason) };
+    const body = (await res.json().catch(() => ({}))) as {
+      error?: unknown;
+      reason?: unknown;
+      limit?: unknown;
+    };
+    if (!res.ok)
+      return { ok: false, error: errorOf(res.status, body.error, body.reason, body.limit) };
     return { ok: true, value: body as T };
   } catch {
     return { ok: false, error: "failed" };

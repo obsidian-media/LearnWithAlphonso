@@ -51,7 +51,7 @@ function RehearseCallPage() {
     void fetchRehearsals(course).then((r) => {
       if (cancelled) return;
       if (!r.ok) setError(r.error);
-      else setRehearsal(r.value.active && r.value.active.id === id ? r.value.active : null);
+      else setRehearsal(r.value.actives.find((a) => a.rehearsal.id === id)?.rehearsal ?? null);
     });
     return () => {
       cancelled = true;
