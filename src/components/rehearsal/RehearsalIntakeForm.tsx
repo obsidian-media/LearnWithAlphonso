@@ -37,7 +37,7 @@ export function RehearsalIntakeForm({
   existing?: Rehearsal;
   onCreated: (rehearsal: Rehearsal) => void;
   /** The server says the free rehearsal is used: the page shows the Pro sheet. */
-  onPaywall?: () => void;
+  onPaywall?: (error: RehearsalError) => void;
   /** With `existing`: leave the questions and keep the plan as it is (shown after a refused adjust). */
   onCancel?: () => void;
   /** The learner's calendar day; the first day that can be picked. */
@@ -78,7 +78,12 @@ export function RehearsalIntakeForm({
     setBusy(false);
     if (result.ok) return onCreated(result.value.rehearsal);
     setError(result.error);
-    if (result.error === "paywall") onPaywall?.();
+    if (
+      result.error === "paywall" ||
+      result.error === "pro_needed" ||
+      result.error === "limit_reached"
+    )
+      onPaywall?.(result.error);
   }
 
   return (

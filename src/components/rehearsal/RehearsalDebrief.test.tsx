@@ -43,19 +43,22 @@ vi.mock("../WebPaywall", () => ({ WebPaywallSheet: () => <p>paywall</p> }));
 const { RehearsalDebrief } = await import("./RehearsalDebrief");
 
 const ID = "11111111-1111-4111-8111-111111111111";
-const withRun = {
+/** The state with the given runs on the FIRST active rehearsal (the one `ID` names), as the server nests them. */
+const stateWith = (runs: unknown[]) => ({
   ...fixture.state,
-  nextStage: "hard_moments",
-  runs: [
-    {
-      stage: "conversation",
-      finishedAt: "2026-11-27T10:00:00Z",
-      momentsShown: ["The salary question"],
-      wentWell: ["You answered in full sentences", "You asked a question back"],
-      corrections: ["I am hoping for around 3000", "I managed a team"],
-    },
+  actives: [
+    { ...fixture.state.actives[0], nextStage: "hard_moments", runs },
+    ...fixture.state.actives.slice(1),
   ],
+});
+const oneRun = {
+  stage: "conversation",
+  finishedAt: "2026-11-27T10:00:00Z",
+  momentsShown: ["The salary question"],
+  wentWell: ["You answered in full sentences", "You asked a question back"],
+  corrections: ["I am hoping for around 3000", "I managed a team"],
 };
+const withRun = stateWith([oneRun]);
 
 const props = {
   course: "en" as const,
@@ -195,7 +198,7 @@ describe("RehearsalDebrief (after a run, in place of stars)", () => {
   });
 
   it("a run too short to count says so plainly and offers to run it again, without inventing results", async () => {
-    api.fetchRehearsals.mockResolvedValue({ ok: true, value: { ...fixture.state, runs: [] } });
+    api.fetchRehearsals.mockResolvedValue({ ok: true, value: stateWith([]) });
     render(<RehearsalDebrief {...props} recapStatus="off" turns={3} />);
     expect(await screen.findByText(/too short to count/)).toBeInTheDocument();
     expect(screen.queryByText("What went well")).toBeNull();
@@ -205,10 +208,7 @@ describe("RehearsalDebrief (after a run, in place of stars)", () => {
   it("only the run for THIS stage is shown, never another stage's", async () => {
     api.fetchRehearsals.mockResolvedValue({
       ok: true,
-      value: {
-        ...withRun,
-        runs: [{ ...withRun.runs[0], stage: "warmup", wentWell: ["a warm-up thing"] }],
-      },
+      value: stateWith([{ ...oneRun, stage: "warmup", wentWell: ["a warm-up thing"] }]),
     });
     render(<RehearsalDebrief {...props} />);
     expect(await screen.findByText(/too short to count/)).toBeInTheDocument();

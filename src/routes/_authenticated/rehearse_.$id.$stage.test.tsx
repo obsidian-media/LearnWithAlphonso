@@ -89,7 +89,7 @@ beforeEach(() => {
   rehearsalApi.fetchRehearsals.mockReset();
   rehearsalApi.fetchRehearsals.mockResolvedValue({
     ok: true,
-    value: { active, history: [], freeAvailable: false },
+    value: { actives: [{ rehearsal: active }], active, history: [], freeAvailable: false },
   });
   vi.stubGlobal(
     "Audio",
@@ -200,6 +200,22 @@ describe("a rehearsal stage as a call", () => {
     rehearsalApi.fetchRehearsals.mockResolvedValue({
       ok: true,
       value: {
+        actives: [
+          {
+            rehearsal: active,
+            progress: { warmup: "todo", conversation: "done", hard_moments: "todo" },
+            nextStage: "hard_moments",
+            runs: [
+              {
+                stage: "conversation",
+                finishedAt: "2026-11-27T10:00:00Z",
+                momentsShown: [],
+                wentWell: ["You greeted them well"],
+                corrections: [],
+              },
+            ],
+          },
+        ],
         active,
         progress: { warmup: "todo", conversation: "done", hard_moments: "todo" },
         nextStage: "hard_moments",

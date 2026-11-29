@@ -79,9 +79,27 @@ export function RehearsalDebrief({
   }
 
   const state = load.kind === "ready" ? load.state : null;
-  const run = state?.runs.filter((r) => r.stage === stage).at(-1) ?? null;
-  const kind = state?.active?.eventKind ?? "other";
-  const next = state?.nextStage ?? STAGES[(STAGES.indexOf(stage) + 1) % STAGES.length];
+  // THIS rehearsal's entry, never the first of the list: with several going, the first is another event.
+  const entry = state?.actives.find((a) => a.rehearsal.id === rehearsalId) ?? null;
+  if (state && !entry) {
+    return (
+      <section aria-label="Your rehearsal run" className="flex flex-col gap-4 px-5 py-8">
+        <p role="status" className="ds-type-footnote text-ds-ink">
+          This rehearsal is no longer going, so there is no plan to continue.
+        </p>
+        <button
+          type="button"
+          onClick={onDone}
+          className="self-start rounded-full border border-ds-line px-5 py-3 font-semibold text-ds-ink"
+        >
+          Done
+        </button>
+      </section>
+    );
+  }
+  const run = entry?.runs.filter((r) => r.stage === stage).at(-1) ?? null;
+  const kind = entry?.rehearsal.eventKind ?? "other";
+  const next = entry?.nextStage ?? STAGES[(STAGES.indexOf(stage) + 1) % STAGES.length];
 
   return (
     <section aria-label="Your rehearsal run" className="flex flex-col gap-5 px-5 py-6">
@@ -126,7 +144,7 @@ export function RehearsalDebrief({
       )}
 
       <div className="flex flex-col gap-3">
-        {run && state?.active && (
+        {run && entry && (
           <button
             type="button"
             onClick={() => setChoosing({ stage: next, again: false })}
