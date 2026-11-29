@@ -1,0 +1,126 @@
+{
+  "title": {
+    "en": "Alphonso (AI tutor)",
+    "fr": "Alphonso (tuteur IA)",
+    "es": "Alphonso (tutor de IA)"
+  },
+  "rules": {
+    "maxBodyLength": 100,
+    "bannedCharacters": ["!"],
+    "placeholders": ["{days}"],
+    "daysMomentsNeedPlaceholder": ["days"]
+  },
+  "bodies": {
+    "en": {
+      "interview": {
+        "days": "Your interview is in {days} days. Want 5 minutes of practice?",
+        "tomorrow": "Your interview is tomorrow. A short practice if you like.",
+        "today": "Your interview is today. Here is a 2-minute warm-up if you want one."
+      },
+      "meeting": {
+        "days": "Your meeting is in {days} days. Want 5 minutes of practice?",
+        "tomorrow": "Your meeting is tomorrow. A short practice if you like.",
+        "today": "Your meeting is today. Here is a 2-minute warm-up if you want one."
+      },
+      "presentation": {
+        "days": "Your presentation is in {days} days. Want 5 minutes of practice?",
+        "tomorrow": "Your presentation is tomorrow. A short practice if you like.",
+        "today": "Your presentation is today. Here is a 2-minute warm-up if you want one."
+      },
+      "appointment": {
+        "days": "Your appointment is in {days} days. Want 5 minutes of practice?",
+        "tomorrow": "Your appointment is tomorrow. A short practice if you like.",
+        "today": "Your appointment is today. Here is a 2-minute warm-up if you want one."
+      },
+      "housing": {
+        "days": "Your meeting with the landlord is in {days} days. Want 5 minutes of practice?",
+        "tomorrow": "Your meeting with the landlord is tomorrow. A short practice if you like.",
+        "today": "Your meeting with the landlord is today. Here is a 2-minute warm-up if you want one."
+      },
+      "first_day": {
+        "days": "Your first day is in {days} days. Want 5 minutes of practice?",
+        "tomorrow": "Your first day is tomorrow. A short practice if you like.",
+        "today": "Your first day is today. Here is a 2-minute warm-up if you want one."
+      },
+      "other": {
+        "days": "Your conversation is in {days} days. Want 5 minutes of practice?",
+        "tomorrow": "Your conversation is tomorrow. A short practice if you like.",
+        "today": "Your conversation is today. Here is a 2-minute warm-up if you want one."
+      }
+    },
+    "fr": {
+      "interview": {
+        "days": "Ton entretien est dans {days} jours. Envie de 5 minutes d'entraînement ?",
+        "tomorrow": "Ton entretien est demain. Un petit entraînement, si tu veux.",
+        "today": "Ton entretien est aujourd'hui. Voici un échauffement de 2 minutes, si tu veux."
+      },
+      "meeting": {
+        "days": "Ta réunion est dans {days} jours. Envie de 5 minutes d'entraînement ?",
+        "tomorrow": "Ta réunion est demain. Un petit entraînement, si tu veux.",
+        "today": "Ta réunion est aujourd'hui. Voici un échauffement de 2 minutes, si tu veux."
+      },
+      "presentation": {
+        "days": "Ta présentation est dans {days} jours. Envie de 5 minutes d'entraînement ?",
+        "tomorrow": "Ta présentation est demain. Un petit entraînement, si tu veux.",
+        "today": "Ta présentation est aujourd'hui. Voici un échauffement de 2 minutes, si tu veux."
+      },
+      "appointment": {
+        "days": "Ton rendez-vous est dans {days} jours. Envie de 5 minutes d'entraînement ?",
+        "tomorrow": "Ton rendez-vous est demain. Un petit entraînement, si tu veux.",
+        "today": "Ton rendez-vous est aujourd'hui. Voici un échauffement de 2 minutes, si tu veux."
+      },
+      "housing": {
+        "days": "Ton échange avec le propriétaire est dans {days} jours. Envie de 5 minutes d'entraînement ?",
+        "tomorrow": "Ton échange avec le propriétaire est demain. Un petit entraînement, si tu veux.",
+        "today": "Ton échange avec le propriétaire est aujourd'hui. Voici un échauffement de 2 minutes, si tu veux."
+      },
+      "first_day": {
+        "days": "Ton premier jour est dans {days} jours. Envie de 5 minutes d'entraînement ?",
+        "tomorrow": "Ton premier jour est demain. Un petit entraînement, si tu veux.",
+        "today": "Ton premier jour est aujourd'hui. Voici un échauffement de 2 minutes, si tu veux."
+      },
+      "other": {
+        "days": "Ta conversation est dans {days} jours. Envie de 5 minutes d'entraînement ?",
+        "tomorrow": "Ta conversation est demain. Un petit entraînement, si tu veux.",
+        "today": "Ta conversation est aujourd'hui. Voici un échauffement de 2 minutes, si tu veux."
+      }
+    },
+    "es": {
+      "interview": {
+        "days": "Tu entrevista es en {days} días. ¿Quieres practicar 5 minutos?",
+        "tomorrow": "Tu entrevista es mañana. Un rato corto de práctica, si te apetece.",
+        "today": "Tu entrevista es hoy. Aquí tienes un calentamiento de 2 minutos, si quieres."
+      },
+      "meeting": {
+        "days": "Tu reunión es en {days} días. ¿Quieres practicar 5 minutos?",
+        "tomorrow": "Tu reunión es mañana. Un rato corto de práctica, si te apetece.",
+        "today": "Tu reunión es hoy. Aquí tienes un calentamiento de 2 minutos, si quieres."
+      },
+      "presentation": {
+        "days": "Tu presentación es en {days} días. ¿Quieres practicar 5 minutos?",
+        "tomorrow": "Tu presentación es mañana. Un rato corto de práctica, si te apetece.",
+        "today": "Tu presentación es hoy. Aquí tienes un calentamiento de 2 minutos, si quieres."
+      },
+      "appointment": {
+        "days": "Tu cita es en {days} días. ¿Quieres practicar 5 minutos?",
+        "tomorrow": "Tu cita es mañana. Un rato corto de práctica, si te apetece.",
+        "today": "Tu cita es hoy. Aquí tienes un calentamiento de 2 minutos, si quieres."
+      },
+      "housing": {
+        "days": "Tu conversación con el casero es en {days} días. ¿Quieres practicar 5 minutos?",
+        "tomorrow": "Tu conversación con el casero es mañana. Un rato corto de práctica, si te apetece.",
+        "today": "Tu conversación con el casero es hoy. Aquí tienes un calentamiento de 2 minutos, si quieres."
+      },
+      "first_day": {
+        "days": "Tu primer día es en {days} días. ¿Quieres practicar 5 minutos?",
+        "tomorrow": "Tu primer día es mañana. Un rato corto de práctica, si te apetece.",
+        "today": "Tu primer día es hoy. Aquí tienes un calentamiento de 2 minutos, si quieres."
+      },
+      "other": {
+        "days": "Tu conversación es en {days} días. ¿Quieres practicar 5 minutos?",
+        "tomorrow": "Tu conversación es mañana. Un rato corto de práctica, si te apetece.",
+        "today": "Tu conversación es hoy. Aquí tienes un calentamiento de 2 minutos, si quieres."
+      }
+    }
+  }
+}
