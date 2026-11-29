@@ -768,6 +768,8 @@ struct LessonPlayerView: View {
                 heartsRefillAt: after.heartsRefillAt.map { $0.timeIntervalSince1970 * 1000 },
                 streakFreezes: cached.streakFreezes, leagueTier: cached.leagueTier
             ), synced: false)
+            // The last heart starts the refill timer: plan the "a heart is back" reminder now.
+            notificationScheduler.replan()
             heartLost = true
         }
         guard let accessToken = session.accessToken else { return heartLost }
@@ -839,6 +841,7 @@ struct LessonPlayerView: View {
     private func block(refillAt: Date?) {
         heartsGateState = .blocked
         outOfHearts = OutOfHeartsModel(refillAt: refillAt, hearts: syncQueueStore.lastKnownProgress()?.hearts ?? 0)
+        notificationScheduler.replan()
     }
 
     private func finish() async {

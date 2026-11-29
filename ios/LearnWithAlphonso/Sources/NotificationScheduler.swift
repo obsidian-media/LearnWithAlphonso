@@ -24,13 +24,15 @@ final class NotificationScheduler {
     /// Whether the learner has Pro (hearts are unlimited then, so no "a heart is back" reminder).
     @ObservationIgnored var isProProvider: (@MainActor () -> Bool)?
     /// Tells the server how many notifications are planned for today and tomorrow (best effort; set by RootView).
-    @ObservationIgnored var planReporter: (@MainActor ([(day: String, planned: Int)]) async -> Void)?
+    @ObservationIgnored var planReporter: (@MainActor ([(day: String, planned: Int)]) async -> Bool)?
 
     private let prefsCache = NotificationPrefsCache()
     private let practiceCache = NotificationPracticeCache()
     @ObservationIgnored private var isReplanning = false
     @ObservationIgnored private var replanQueued = false
     @ObservationIgnored private var lastReported: [String] = []
+    /// Bumped by cancelAll (sign-out): a plan that started before it must not add anything afterwards.
+    @ObservationIgnored private var generation = 0
     @ObservationIgnored private var timeZoneObserver: NSObjectProtocol?
 
     private static let legacyIdentifiers = ["streak-reminder", "due-review-nudge", "weekly-recap", "weakness-practice-nudge"]
@@ -61,6 +63,7 @@ final class NotificationScheduler {
         center.removeAllDeliveredNotifications()
         try? await center.setBadgeCount(0)
         lastReported = []
+        generation += 1
     }
 
     // MARK: - What the screens tell the planner
@@ -108,6 +111,7 @@ final class NotificationScheduler {
     }
 
     private func applyPlan(now: Date) async {
+        let startedIn = generation
         // Until RootView has handed over the providers there is nothing to plan from (and nothing to cancel).
         guard let progressProvider else { return }
         cancelLegacyOnce()
@@ -130,6 +134,7 @@ final class NotificationScheduler {
             restDay: nil)
         let zone = TimeZone.current.identifier
         let osPermission = await permission()
+        guard generation == startedIn else { return }
         let planned = NotificationPolicy.plan(NotificationPolicy.PlanInput(
             now: now, timeZone: zone, prefs: prefsCache.load(), permission: osPermission, state: state))
 
@@ -140,6 +145,7 @@ final class NotificationScheduler {
         let language = NotificationCopy.language(preferred: Locale.preferredLanguages)
         var scheduled: [NotificationPolicy.PlannedNotification] = []
         for item in planned {
+            guard generation == startedIn else { await removePlanned(keeping: []); return }
             guard let title = copy.title(for: item, language: language),
                   let body = copy.body(for: item, language: language),
                   let components = Self.triggerComponents(item.fireAt) else { continue }
@@ -147,7 +153,8 @@ final class NotificationScheduler {
             scheduled.append(item)
         }
         await removePlanned(keeping: Set(scheduled.map(\.id)))
-        await report(scheduled, now: now, zone: zone)
+        guard generation == startedIn else { await removePlanned(keeping: []); return }
+        await report(scheduled, now: now, zone: zone, startedIn: startedIn)
     }
 
     /// The plan's `yyyy-MM-ddTHH:mm` wall-clock time, as the calendar components of a one-shot trigger in the device zone.
@@ -184,8 +191,8 @@ final class NotificationScheduler {
     }
 
     /// After a plan: how many are planned for the learner's today and tomorrow, so the server's daily cap counts them.
-    /// Only when the numbers changed since the last report; a failure is ignored (best effort).
-    private func report(_ scheduled: [NotificationPolicy.PlannedNotification], now: Date, zone: String) async {
+    /// Only when the numbers changed since the last successful report; a failure is ignored (best effort).
+    private func report(_ scheduled: [NotificationPolicy.PlannedNotification], now: Date, zone: String, startedIn: Int) async {
         guard let planReporter else { return }
         let tz = TimeZone(identifier: zone) ?? .current
         let today = localDateString(now, timeZone: tz)
@@ -196,7 +203,7 @@ final class NotificationScheduler {
         }
         let stamp = days.map { "\($0.day):\($0.planned)" }
         guard stamp != lastReported else { return }
-        lastReported = stamp
-        await planReporter(days)
+        // Remembered only once the server took it, so a failed report is tried again at the next plan.
+        if await planReporter(days), generation == startedIn { lastReported = stamp }
     }
 }

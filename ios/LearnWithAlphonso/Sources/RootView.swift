@@ -544,13 +544,13 @@ struct RootView: View {
         notificationScheduler.progressProvider = { [syncQueueStore] in syncQueueStore.lastKnownProgress() }
         notificationScheduler.isProProvider = { [entitlementStore] in entitlementStore.isPro }
         notificationScheduler.planReporter = { [session] days in
-            guard !FirstRunDevice.isBlocked, session.userID != nil, let token = await session.freshAccessToken() else { return }
+            guard !FirstRunDevice.isBlocked, session.userID != nil, let token = await session.freshAccessToken() else { return false }
             // The server checks each day against the zone it has stored for the learner, so send the zone first.
             await TimeZoneSync.run(session: session)
             // Best effort: a refusal (22023) or no network just means the server's count stays as it was.
-            _ = try? await ProgressSyncClient(
+            return (try? await ProgressSyncClient(
                 supabaseURL: AppConfig.supabaseURL, anonKey: AppConfig.supabasePublishableKey, accessToken: token
-            ).reportLocalPlan(days)
+            ).reportLocalPlan(days)) != nil
         }
         await NotificationPrefsStore.shared.refresh(session: session)
         notificationScheduler.replan()

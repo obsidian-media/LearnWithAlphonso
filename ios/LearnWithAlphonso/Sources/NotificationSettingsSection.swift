@@ -80,7 +80,7 @@ struct NotificationSettingsSection: View {
                 .dsText(.caption)
                 .foregroundStyle(ds.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("Replies from support always arrive.")
+            Text("Replies from support are always sent.")
                 .dsText(.caption)
                 .foregroundStyle(ds.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)

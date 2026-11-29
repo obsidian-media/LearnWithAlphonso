@@ -209,6 +209,39 @@ final class NotificationPrefsTests: XCTestCase {
         XCTAssertTrue(c.pending().isEmpty)
     }
 
+    func testAPermanentRefusalIsDroppedAndTheServersRowIsReadInstead() async {
+        let refusal = ProgressSyncError.server(status: 400, message: "unknown key")
+        XCTAssertTrue(NotificationPrefsSync.isPermanentRefusal(refusal))
+        XCTAssertFalse(NotificationPrefsSync.isPermanentRefusal(ProgressSyncError.server(status: 503, message: nil)))
+        XCTAssertFalse(NotificationPrefsSync.isPermanentRefusal(ProgressSyncError.server(status: 429, message: nil)))
+        XCTAssertFalse(NotificationPrefsSync.isPermanentRefusal(Refused()))
+        let c = cache()
+        c.setPending(NotificationPrefsPatch(friends: false))
+        let server = NotificationPrefs(streak: false)
+        let got = await NotificationPrefsSync.refresh(cache: c, fetch: { server }, save: { _ in throw refusal })
+        XCTAssertTrue(c.pending().isEmpty)
+        XCTAssertEqual(got, server)
+        // A refused write on a toggle is not kept owed either.
+        _ = await NotificationPrefsSync.apply(NotificationPrefsPatch(hearts: true), cache: c) { _ in throw refusal }
+        XCTAssertTrue(c.pending().isEmpty)
+        // A transient failure still is.
+        _ = await NotificationPrefsSync.apply(NotificationPrefsPatch(hearts: true), cache: c) { _ in throw ProgressSyncError.server(status: 503, message: nil) }
+        XCTAssertEqual(c.pending(), NotificationPrefsPatch(hearts: true))
+    }
+
+    func testNothingIsWrittenBackAfterTheAccountChanged() async {
+        let c = cache()
+        let got = await NotificationPrefsSync.apply(
+            NotificationPrefsPatch(recap: false), cache: c,
+            save: { NotificationPrefs.defaults.applying($0) }, isCurrent: { false })
+        XCTAssertFalse(got.recap)  // the local change was made before the sign-out
+        XCTAssertFalse(c.pending().isEmpty)  // not settled, not re-cached from the old account's answer
+        let other = cache()
+        _ = await NotificationPrefsSync.refresh(
+            cache: other, fetch: { NotificationPrefs(streak: false) }, save: { _ in throw Refused() }, isCurrent: { false })
+        XCTAssertEqual(other.load(), .defaults)
+    }
+
     func testRefreshAdoptsTheServersRowWhenNothingIsOwed() async {
         let c = cache()
         let server = NotificationPrefs(streak: true, practice: false, rehearsal: true, hearts: false, recap: true, friends: true, studyMinute: 1200)

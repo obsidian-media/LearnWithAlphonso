@@ -12,7 +12,7 @@ final class NotificationPrefsStore: ObservableObject {
 
     @Published private(set) var prefs: NotificationPrefs
     /// Where the operating system's permission stands; the switches are the learner's wish, this is the gate.
-    @Published private(set) var authorization: UNAuthorizationStatus = .notDetermined
+    @Published private(set) var authorization: UNAuthorizationStatus?  // nil until the first read returns
 
     /// Called after every change to the preferences (the scheduler's `replan`); set once at launch.
     var onChange: (@MainActor () -> Void)?
@@ -31,11 +31,13 @@ final class NotificationPrefsStore: ObservableObject {
     /// copy stands.
     func refresh(session: Session) async {
         prefs = cache.load()
-        guard session.userID != nil, !FirstRunDevice.isBlocked else { return }
+        guard let userID = session.userID, !FirstRunDevice.isBlocked else { return }
         let result = await NotificationPrefsSync.refresh(
             cache: cache,
             fetch: { [self] in try await withClient(session) { try await $0.fetchNotificationPrefs() } },
-            save: { [self] owed in try await withClient(session) { try await $0.saveNotificationPrefs(owed) } })
+            save: { [self] owed in try await withClient(session) { try await $0.saveNotificationPrefs(owed) } },
+            isCurrent: { session.userID == userID })
+        guard session.userID == userID else { return }
         if result != prefs {
             prefs = result
             onChange?()
@@ -48,10 +50,13 @@ final class NotificationPrefsStore: ObservableObject {
         cache.save(local)
         prefs = local
         onChange?()
-        guard session.userID != nil, !FirstRunDevice.isBlocked else { return }
-        let confirmed = await NotificationPrefsSync.apply(patch, cache: cache) { [self] owed in
-            try await withClient(session) { try await $0.saveNotificationPrefs(owed) }
-        }
+        guard let userID = session.userID, !FirstRunDevice.isBlocked else { return }
+        let confirmed = await NotificationPrefsSync.apply(
+            patch, cache: cache,
+            save: { [self] owed in try await withClient(session) { try await $0.saveNotificationPrefs(owed) } },
+            isCurrent: { session.userID == userID })
+        // Signed out (or another account) while the write ran: nothing to show or re-plan.
+        guard session.userID == userID else { return }
         if confirmed != prefs {
             prefs = confirmed
             onChange?()

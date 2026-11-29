@@ -213,44 +213,69 @@ public struct NotificationPrefsCache {
 }
 
 /// The write-locally-first rule: a toggle never waits for the network, and a failed write is kept and retried.
+/// Only a failure that can heal (no network, a timeout, a 5xx, rate limiting) stays owed; a refusal that will never
+/// succeed (a 4xx such as 22023) is dropped, so it cannot wedge the sync and stop the server's row being read.
 public enum NotificationPrefsSync {
     public typealias Fetch = () async throws -> NotificationPrefs
     public typealias Save = (NotificationPrefsPatch) async throws -> NotificationPrefs
 
+    /// True for a server refusal that retrying cannot fix (4xx other than timeout and rate limiting).
+    public static func isPermanentRefusal(_ error: Error) -> Bool {
+        guard case let ProgressSyncError.server(status, _) = error else { return false }
+        return (400..<500).contains(status) && status != 408 && status != 429
+    }
+
     /// A change from the Settings screen. The local copy changes first and is what the planner uses at once; the
-    /// server write follows. A failed write leaves the change owed (retried by `refresh`). Returns the local value.
+    /// server write follows. A transient failure leaves the change owed (retried by `refresh`); a permanent refusal
+    /// drops it. `isCurrent` is false once the account changed (sign-out): nothing is written back then.
     @discardableResult
-    public static func apply(_ patch: NotificationPrefsPatch, cache: NotificationPrefsCache, save: Save) async -> NotificationPrefs {
+    public static func apply(
+        _ patch: NotificationPrefsPatch, cache: NotificationPrefsCache, save: Save, isCurrent: () -> Bool = { true }
+    ) async -> NotificationPrefs {
         let local = cache.load().applying(patch)
         cache.save(local)
         let owed = cache.pending().merged(with: patch)
         cache.setPending(owed)
-        if let confirmed = try? await save(owed) {
+        do {
+            let confirmed = try await save(owed)
+            guard isCurrent() else { return cache.load() }
             // Settled only when nothing newer was changed while the write ran; a newer change stays owed, and the
             // local value (which already includes it) stays too.
             if cache.pending() == owed {
                 cache.setPending(NotificationPrefsPatch())
                 cache.save(confirmed)
             }
+        } catch {
+            guard isCurrent() else { return cache.load() }
+            if isPermanentRefusal(error), cache.pending() == owed { cache.setPending(NotificationPrefsPatch()) }
         }
         return cache.load()
     }
 
-    /// At launch and sign-in: first send what is still owed, then read. Offline (or on any failure) the cached
-    /// copy stands. Returns the preferences the planner should use.
-    public static func refresh(cache: NotificationPrefsCache, fetch: Fetch, save: Save) async -> NotificationPrefs {
+    /// At launch and sign-in: first send what is still owed, then read. Offline (or on a transient failure) the
+    /// cached copy stands. A permanently refused owed change is dropped and the server's row is read instead.
+    /// Returns the preferences the planner should use.
+    public static func refresh(
+        cache: NotificationPrefsCache, fetch: Fetch, save: Save, isCurrent: () -> Bool = { true }
+    ) async -> NotificationPrefs {
         let owed = cache.pending()
         if !owed.isEmpty {
-            if let confirmed = try? await save(owed) {
+            do {
+                let confirmed = try await save(owed)
+                guard isCurrent() else { return cache.load() }
                 cache.setPending(NotificationPrefsPatch())
                 cache.save(confirmed)
+                return cache.load()
+            } catch {
+                guard isCurrent(), isPermanentRefusal(error) else { return cache.load() }
+                cache.setPending(NotificationPrefsPatch())
             }
-            return cache.load()
         }
-        if let row = try? await fetch() { cache.save(row) }
+        if let row = try? await fetch(), isCurrent() { cache.save(row) }
         return cache.load()
     }
 }
+
 
 /// The two practice facts only a screen can read (the review queue's due count, the top open weakness), kept so a
 /// restart plans the practice reminder from what was last seen instead of forgetting it until that screen is opened
