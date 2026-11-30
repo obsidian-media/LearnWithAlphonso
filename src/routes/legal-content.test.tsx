@@ -95,8 +95,8 @@ describe("legal pages share one 'Last updated' date", () => {
     expect(new Set(dates).size).toBe(1);
   });
 
-  // Dated with the Pro terms, processors and immediate-start request (Cloudflare Turnstile, yearly plan).
-  it("is 19 November 2026", () => {
-    expect(pageText("/privacy")).toMatch(/Last updated 19 November 2026/);
+  // Dated with the shared journey summaries wording (Terms line and the privacy Journeys section).
+  it("is 29 November 2026", () => {
+    expect(pageText("/privacy")).toMatch(/Last updated 29 November 2026/);
   });
 });

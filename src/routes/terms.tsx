@@ -25,7 +25,7 @@ export const Route = createFileRoute("/terms")({
 const CONTACT = "support@learnwithalphonso.com";
 const OPERATOR = "Shayan Salimi";
 const STANDARD_EULA = "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/";
-const UPDATED = "19 November 2026"; // same on all four legal pages
+const UPDATED = "29 November 2026"; // same on all four legal pages
 
 function Terms() {
   return (
@@ -223,6 +223,7 @@ function Terms() {
             "The lessons, questions, audio, images, the Alphonso and Hector characters, the app’s design and its code belong to us or our licensors. We give you a personal, non-exclusive, non-transferable right to use them in the app for your own learning, and not for any commercial purpose.",
             "Do not copy, scrape, resell or redistribute lesson content, try to get around usage limits, or reverse engineer the app, except where the law allows it.",
             "What you write or say in the app stays yours. You give us a worldwide, royalty-free licence to store, process and display it only as needed to run the app for you, for example to show your display name to other learners or to turn your speech into text. The licence ends when you delete the content or your account, except for anything we must keep to comply with the law or to deal with a report.",
+            "If you share a journey summary by link, anyone with the link can read it until the link lapses after 30 days or you stop sharing. Share only what you are happy for them to see.",
           ]}
         />
       </Section>
