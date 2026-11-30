@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { buildShareView, type JourneyShareView, type ShareRow } from "./journey-share";
+import { SITE_ORIGIN } from "./seo";
 import { findJourneyTemplate } from "./journey-templates";
 import { recordJourneyUsage } from "./journey-usage.server";
 
@@ -19,9 +20,13 @@ export function newShareToken(): { token: string; hash: string } {
   return { token, hash: hashShareToken(token) };
 }
 
-/** The public link: `<web origin>/j/<token>`. The origin is the one the learner's own request came to. */
-export function shareUrl(token: string, origin: string): string {
-  return `${origin.replace(/\/+$/, "")}/j/${token}`;
+/**
+ * The public link: `<canonical web origin>/j/<token>`. The origin is the fixed one (SITE_ORIGIN), never one read from
+ * the request: a `Host` or `X-Forwarded-Host` the caller controls (or a preview deployment's own host) must not decide
+ * where a learner's private link points.
+ */
+export function shareUrl(token: string): string {
+  return `${SITE_ORIGIN}/j/${token}`;
 }
 
 /**

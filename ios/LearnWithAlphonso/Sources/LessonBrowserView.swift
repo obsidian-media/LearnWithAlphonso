@@ -124,6 +124,13 @@ struct LessonBrowserView: View {
     @State private var featureRetry = RehearsalFeatureRetry()
     @Environment(\.scenePhase) private var scenePhase
 
+    /// Journeys on Learn: the card, the strip and the unit chip. All of it is gated on the learner's own
+    /// features.journeys read (JourneyLearnModel); while that is unknown or off nothing is fetched or drawn.
+    @State private var journeyModel = JourneyLearnModel()
+    @State private var journeyRoute: JourneyLearnRoute?
+    /// Offer keys the learner tapped "Not now" on in this visit (the stored dismissal is the long memory).
+    @State private var journeyDismissedKeys: Set<String> = []
+
     private struct RehearsalLaunch: Identifiable {
         let id = UUID()
         let start: RehearsalStart
@@ -278,11 +285,42 @@ struct LessonBrowserView: View {
         }
     }
 
+    /// The "Your journey" card, or nil when there is nothing to draw (so no empty List row is left behind).
+    private var journeyCardShown: JourneyLearnCard? {
+        guard let copy = JourneyCopy.bundled else { return nil }
+        let card = JourneyLearnLogic.card(
+            load: journeyModel.load, course: course.wireCode, userID: journeyModel.userID, copy: copy,
+            store: UserDefaultsJourneyDismissalStore(), dismissedThisVisit: journeyDismissedKeys)
+        return card == .none ? nil : card
+    }
+
+    private var journeyStripShown: JourneyStrip? {
+        guard let copy = JourneyCopy.bundled else { return nil }
+        return JourneyLearnLogic.strip(load: journeyModel.load, course: course.wireCode, copy: copy)
+    }
+
+    private func journeyChip(unitID: String) -> JourneyHelpsWithChip? {
+        guard let copy = JourneyCopy.bundled else { return nil }
+        return JourneyLearnLogic.helpsWith(load: journeyModel.load, course: course.wireCode, unitID: unitID, copy: copy)
+    }
+
+    private func dismissJourneyOffer() {
+        let key = JourneyOfferDismissal.key(userID: journeyModel.userID ?? "unknown", course: course.wireCode)
+        JourneyOfferDismissal.dismiss(key: key, store: UserDefaultsJourneyDismissalStore(), now: Date())
+        journeyDismissedKeys.insert(key)
+    }
+
     /// A unit's banner and its lesson tiles, as plain List rows.
     @ViewBuilder
     private func unitContent(_ unit: LearnWithAlphonsoKit.Unit, isCurrent: Bool) -> some View {
         unitBanner(unit)
             .modifier(CurrentUnitMarker(active: isCurrent, onVisibility: { currentUnitVisible = $0 }))
+        if let chip = journeyChip(unitID: unit.id) {
+            JourneyHelpsWithChipView(chip: chip) { journeyRoute = JourneyLearnRoute(stepKey: $0) }
+                .listRowInsets(EdgeInsets())
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+        }
         ForEach(Array(unit.lessons.enumerated()), id: \.element.id) { index, lesson in
             // A chunky tile with a status medallion: done (completed), next (the band's next lesson), or
             // its number. The link sits invisibly behind it, so List adds no disclosure chevron.
@@ -542,6 +580,14 @@ struct LessonBrowserView: View {
                         offerDismissed = true
                     })
 
+                // "My situations": up to three chips above the map, only while journeys are known on for the account.
+                if let strip = journeyStripShown {
+                    JourneySituationsStripView(strip: strip) { journeyRoute = JourneyLearnRoute(stepKey: $0) }
+                        .listRowInsets(EdgeInsets())
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                }
+
                 // The one map: the climbing map for the learner's unit in the band on screen (Path B). It replaces the
                 // old hero, never sits beside it. Its nodes and the start sheet open lessons through `openedLesson`.
                 if rehearsalsOn, let hero = railPath?.path?.heroPinned {
@@ -604,6 +650,18 @@ struct LessonBrowserView: View {
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
+
+                // "Your journey", under the rail (and so under the rehearsal card). Absent unless journeys are known on.
+                if let journeyCard = journeyCardShown {
+                    JourneyLearnCardView(
+                        card: journeyCard,
+                        onOpen: { journeyRoute = JourneyLearnRoute(stepKey: $0) },
+                        onRetry: { Task { await journeyModel.refresh(session: session, course: course) } },
+                        onNotNow: { dismissJourneyOffer() })
+                        .listRowInsets(EdgeInsets())
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                }
 
                 // The opened card's full detail, in place under the rail. One card identity per course: a save or
                 // remove still in flight for the course the learner just left must not land in the new course's card.
@@ -751,7 +809,31 @@ struct LessonBrowserView: View {
                 }
             }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { Task { await checkRehearsalFeature() } }
+                if phase == .active {
+                    Task { await checkRehearsalFeature() }
+                    journeyModel.refreshInBackground(session: session, course: course)
+                }
+            }
+            // Journeys: the account's own switch first, then (only if on) the course's journey. Re-run on a course or
+            // account change. The task hangs off the List, never off a row that may not exist.
+            .task(id: "\(course.wireCode)-\(session.userID ?? "")") {
+                await journeyModel.refresh(session: session, course: course)
+            }
+            .sheet(item: $journeyRoute, onDismiss: {
+                Task { await journeyModel.refresh(session: session, course: course) }
+            }) { route in
+                JourneyLearnDestination(
+                    route: route, course: course, session: session, entitlementStore: hectorAccess?.entitlementStore,
+                    notificationScheduler: notificationScheduler,
+                    onOpenLesson: { id in
+                        journeyRoute = nil
+                        deepLink.open(.lesson(id))
+                    },
+                    onSomethingElse: {
+                        journeyRoute = nil
+                        Task { await openRehearsal(.list) }
+                    },
+                    onClose: { journeyRoute = nil })
             }
             .task(id: "\(course.wireCode)-\(rehearsalsOn)") {
                 // Another course (or the feature off) is NOT "no rehearsals": what the planner last knew of the old one

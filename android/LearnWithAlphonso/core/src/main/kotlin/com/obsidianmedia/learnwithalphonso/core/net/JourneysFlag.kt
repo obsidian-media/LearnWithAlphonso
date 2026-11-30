@@ -15,7 +15,11 @@ class JourneysFlag(
     private val read: suspend () -> Boolean?,
     private val now: () -> Long = System::currentTimeMillis,
     private val ttlMs: Long = 5 * 60_000L,
+    /** After an unreadable answer, answer null for this long without asking again (so opening a screen never re-asks a down server every time). */
+    private val unknownBackoffMs: Long = 0L,
 ) {
+    private var failedAt: Long? = null
+    private var failedFor: String? = null
     private var cachedFor: String? = null
     private var value = false
     private var readAt: Long? = null
@@ -25,8 +29,11 @@ class JourneysFlag(
         val user = userId() ?: return null
         val at = readAt
         if (cachedFor == user && at != null && now() - at < ttlMs) return value
+        val failed = failedAt
+        if (failed != null && failedFor == user && now() - failed < unknownBackoffMs) return null
         val fresh = read()
-        if (fresh == null) { cachedFor = null; readAt = null; value = false; return null }
+        if (fresh == null) { cachedFor = null; readAt = null; value = false; failedAt = now(); failedFor = user; return null }
+        failedAt = null
         // The account may have changed while the read was out: that answer belongs to the one who asked.
         if (userId() != user) return null
         cachedFor = user
