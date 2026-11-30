@@ -99,13 +99,14 @@ const decode = (s: string) =>
     .replace(/&gt;/g, ">")
     .replace(/&amp;/g, "&");
 /** The page's visible text, one line per element. */
-const text = (html: string) =>
-  decode(
-    html
-      .replace(/<style[\s\S]*?<\/style>/g, "")
-      .replace(/<[^>]+>/g, "\n")
-      .replace(/\n\s*\n+/g, "\n"),
-  );
+const text = (html: string) => {
+  // Drop the one inline stylesheet by position (the page has exactly one), then the tags.
+  const from = html.indexOf("<style>");
+  const to = html.indexOf("</style>");
+  const body =
+    from >= 0 && to > from ? html.slice(0, from) + html.slice(to + "</style>".length) : html;
+  return decode(body.replace(/<[^>]+>/g, "\n").replace(/\n\s*\n+/g, "\n"));
+};
 
 const logs = {
   log: vi.spyOn(console, "log"),
