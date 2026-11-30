@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { gateCopy, paywallSummary } from "@/lib/rehearsal-copy";
 import { MAX_ACTIVE_PRO, type EventKind } from "@/lib/rehearsal-rules";
+import type { JourneyPaywallReason } from "../journey/JourneyPaywallSheet";
+import { LazyJourneyPaywallSheet } from "./journey-lazy";
 import { Modal } from "../Modal";
 import { WebPaywallSheet } from "../WebPaywall";
 
 /** Why the learner is stopped. The same three words the server answers with (402 free_used / pro_needed, 409 limit_reached). */
-export type GateReason = "free_used" | "pro_needed" | "limit_reached";
+export type GateReason = "free_used" | "pro_needed" | "limit_reached" | JourneyPaywallReason;
 
 const SHEET = "w-full max-w-md rounded-t-3xl bg-ds-surface px-5 pb-8 pt-6 sm:rounded-3xl";
 const PRIMARY = "flex-1 rounded-full bg-ds-brand px-5 py-3 font-semibold text-ds-card";
@@ -17,6 +19,8 @@ const SECONDARY = "flex-1 rounded-full border border-ds-line px-5 py-3 font-semi
  * - free_used with `inUse`: the one free rehearsal is still going, so a second needs Pro;
  * - pro_needed: not Pro (a lapsed Pro) with rehearsals going; what they have keeps working;
  * - limit_reached: Pro at `max` active: make room. Pro only, and one button; free learners never see it.
+ * - journey_pro / journey_free_used: a journey step the server refused with a 402 (its two reasons); the journey sheet,
+ *   named for the journey (`journeyTitle`).
  * "See Pro" opens the existing Pro paywall (the same purchase flow as everywhere); the store shows the price.
  */
 export function RehearsalPaywallSheet({
@@ -25,6 +29,7 @@ export function RehearsalPaywallSheet({
   reason = "free_used",
   inUse = false,
   max = MAX_ACTIVE_PRO,
+  journeyTitle = "",
 }: {
   done: { eventKind: EventKind; runs: number; stagesDone: number; corrections: number } | null;
   onClose: () => void;
@@ -33,8 +38,13 @@ export function RehearsalPaywallSheet({
   inUse?: boolean;
   /** limit_reached and pro_needed: how many Pro may hold (the server's `maxActivePro`). */
   max?: number;
+  /** journey_pro only: the journey's title, named in "the rest of {title} is part of Pro". */
+  journeyTitle?: string;
 }) {
   const [pro, setPro] = useState(false);
+
+  if (reason === "journey_pro" || reason === "journey_free_used")
+    return <LazyJourneyPaywallSheet reason={reason} title={journeyTitle} onClose={onClose} />;
 
   if (pro) return <WebPaywallSheet source="rehearsal_entry" onClose={onClose} />;
 

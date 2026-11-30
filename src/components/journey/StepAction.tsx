@@ -36,7 +36,7 @@ export function StepAction({
   }
   if (step.rehearsalId) {
     return (
-      <Link to="/rehearse" search={{ id: step.rehearsalId }} className={cls}>
+      <Link to="/rehearse" search={{ id: step.rehearsalId, step: step.key }} className={cls}>
         {journeyText("home_continue")}
       </Link>
     );
