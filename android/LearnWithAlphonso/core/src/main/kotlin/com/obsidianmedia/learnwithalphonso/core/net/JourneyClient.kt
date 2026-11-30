@@ -5,6 +5,8 @@ import com.obsidianmedia.learnwithalphonso.core.journey.JourneyBodies
 import com.obsidianmedia.learnwithalphonso.core.journey.JourneyDecoding
 import com.obsidianmedia.learnwithalphonso.core.journey.JourneyError
 import com.obsidianmedia.learnwithalphonso.core.journey.JourneyResult
+import com.obsidianmedia.learnwithalphonso.core.journey.JourneyShareMade
+import com.obsidianmedia.learnwithalphonso.core.journey.ShareInclude
 import com.obsidianmedia.learnwithalphonso.core.journey.JourneyState
 import com.obsidianmedia.learnwithalphonso.core.rehearsal.Rehearsal
 import io.ktor.client.statement.HttpResponse
@@ -42,6 +44,12 @@ class JourneyClient(private val http: ApiHttp) : JourneyApi {
 
     override suspend fun delete(id: String): JourneyResult<JourneyState> =
         post(JourneyBodies.journey("delete", id)) { JourneyDecoding.state(it) }
+
+    override suspend fun createShare(id: String, label: String, include: ShareInclude): JourneyResult<JourneyShareMade> =
+        post(JourneyBodies.shareCreate(id, label, include)) { JourneyDecoding.shareMade(it) }
+
+    override suspend fun revokeShare(id: String): JourneyResult<JourneyState> =
+        post(JourneyBodies.journey("share_revoke", id)) { JourneyDecoding.state(it) }
 
     private suspend fun <T : Any> post(body: JsonObject, decode: (String) -> T?): JourneyResult<T> =
         send({ http.post(PATH, body) }, decode)

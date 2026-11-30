@@ -120,6 +120,8 @@ data class Journey(
     /** Unit id to the step titles it helps with. */
     val helpsWith: Map<String, List<String>> = emptyMap(),
     val share: JourneyShare? = null,
+    /** What a share link would list with phrases on: the server's own choice (the public page's builder), five at most. Empty from an older server. */
+    val sharePhrases: List<String> = emptyList(),
     val draft: Boolean,
 ) {
     /** A step by its key. There is no "first step": a caller always names one. */
@@ -215,6 +217,10 @@ enum class JourneyError(val means: String) {
     /** 401: the session is gone. The app asks the learner to sign in; it is not a failure to retry. */
     AUTH("auth"),
     INVALID_DATE("invalid_date"),
+    /** A share label the rule refuses (400 `invalid_label`). */
+    INVALID_LABEL("invalid_label"),
+    /** A share label the server's blocked-term check refuses (400 `blocked_text`). */
+    BLOCKED_TEXT("blocked_text"),
     INVALID("invalid"),
     PAYWALL_JOURNEY_PRO("paywall_journey_pro"),
     PAYWALL_JOURNEY_FREE_USED("paywall_journey_free_used"),
@@ -233,7 +239,7 @@ enum class JourneyError(val means: String) {
         /** The same table as the web's `errorOf` (src/lib/journey-api.ts). */
         fun of(status: Int, code: String?, reason: String?): JourneyError = when (status) {
             401 -> AUTH
-            400 -> if (code == "invalid_date") INVALID_DATE else INVALID
+            400 -> when (code) { "invalid_date" -> INVALID_DATE; "invalid_label" -> INVALID_LABEL; "blocked_text" -> BLOCKED_TEXT; else -> INVALID }
             402 -> if (reason == "journey_free_used") PAYWALL_JOURNEY_FREE_USED else PAYWALL_JOURNEY_PRO
             404 -> when (code) { "unknown_template" -> UNKNOWN_TEMPLATE; "not_enabled" -> NOT_ENABLED; else -> NOT_FOUND }
             409 -> when (code) {
@@ -250,6 +256,8 @@ enum class JourneyError(val means: String) {
         /** The key in journey-copy.json for the words of this error (the paywalls have their own sheet, so no line here). */
         fun copyKey(error: JourneyError): String? = when (error) {
             INVALID_DATE -> "error_invalid_date"
+            INVALID_LABEL -> "error_invalid_label"
+            BLOCKED_TEXT -> "error_blocked_text"
             UNKNOWN_TEMPLATE -> "error_unknown_template"
             NOT_FOUND -> "error_not_found"
             NOT_ENABLED -> "error_off"
@@ -279,6 +287,10 @@ interface JourneyApi {
     suspend fun unskip(id: String, stepKey: String): JourneyResult<JourneyState>
     suspend fun end(id: String): JourneyResult<JourneyState>
     suspend fun delete(id: String): JourneyResult<JourneyState>
+    /** Makes the learner's link (replacing any earlier one). The answer holds the address, the ONLY time the server sends it. */
+    suspend fun createShare(id: String, label: String, include: ShareInclude): JourneyResult<JourneyShareMade>
+    /** "Stop sharing". Safe to repeat; answers the state after it. */
+    suspend fun revokeShare(id: String): JourneyResult<JourneyState>
 }
 
 object JourneyDecoding {
@@ -296,6 +308,14 @@ object JourneyDecoding {
         val real = pro is JsonPrimitive && !pro.isString && pro.booleanOrNull != null
         val body = if (real || pro == null) root else JsonObject(root + ("pro" to JsonNull))
         ContentJson.json.decodeFromJsonElement(JourneyState.serializer(), body)
+    }.getOrNull()
+
+    /** `{ url, expiresAt }` from `share_create`: both strings, the address not empty. Anything else is null (a failure). */
+    fun shareMade(text: String): JourneyShareMade? = runCatching {
+        val root = ContentJson.json.parseToJsonElement(text) as? JsonObject ?: return null
+        val url = (root["url"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotEmpty() } ?: return null
+        val expiresAt = (root["expiresAt"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
+        JourneyShareMade(url, expiresAt)
     }.getOrNull()
 
     /** `{ rehearsal }` from `start_step`. */
@@ -330,5 +350,16 @@ object JourneyBodies {
     fun journey(action: String, id: String): JsonObject = buildJsonObject {
         put("action", action)
         put("id", id)
+    }
+
+    fun shareCreate(id: String, label: String, include: ShareInclude): JsonObject = buildJsonObject {
+        put("action", "share_create")
+        put("id", id)
+        put("label", label)
+        put("include", buildJsonObject {
+            put("stages", include.stages)
+            put("phrases", include.phrases)
+            put("dates", include.dates)
+        })
     }
 }

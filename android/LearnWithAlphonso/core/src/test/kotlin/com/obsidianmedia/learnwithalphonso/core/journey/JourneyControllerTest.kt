@@ -37,6 +37,8 @@ class JourneyControllerTest {
         override suspend fun unskip(id: String, stepKey: String): JourneyResult<JourneyState> { calls += "unskip:$id:$stepKey"; return writeResult }
         override suspend fun end(id: String): JourneyResult<JourneyState> { calls += "end:$id"; return writeResult }
         override suspend fun delete(id: String): JourneyResult<JourneyState> { calls += "delete:$id"; return writeResult }
+        override suspend fun createShare(id: String, label: String, include: ShareInclude): JourneyResult<JourneyShareMade> = JourneyResult.Failed(JourneyError.FAILED)
+        override suspend fun revokeShare(id: String): JourneyResult<JourneyState> { calls += "share_revoke:$id"; return writeResult }
     }
 
     private fun controller(api: Fake, on: Boolean? = true, pinned: String? = null) = JourneyController(api, "fr", { on }, text, pinned)
