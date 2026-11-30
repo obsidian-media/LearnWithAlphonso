@@ -16,6 +16,27 @@ const OPENER_RULE: Record<Course, string> = {
 };
 
 /**
+ * Fixed text for a journey step (spec 13.3): the partner speaks the journey's variety, and a journey conversation never
+ * carries legal, immigration or medical advice (the journeys practise asking and saying, not rules). A closed list keyed
+ * by the brief's variety: only a hand-written journey brief carries one, and nothing a learner types ever reaches it.
+ */
+export const VARIETY_LINES: Record<"fr-CA" | "es-ES", string> = {
+  "fr-CA":
+    "Parle le français du Québec tel qu'on le parle dans la vie de tous les jours au Québec (par exemple « fin de semaine », « dépanneur », « courriel »). Ne donne jamais de conseil juridique, d'immigration ou médical : tu fais seulement une conversation d'entraînement.",
+  "es-ES":
+    "Habla el español de España tal como se usa en la vida diaria en España (por ejemplo «vosotros» entre compañeros, «piso», «cita previa»). No des nunca consejos jurídicos, de inmigración ni médicos: solo haces una conversación de práctica.",
+};
+
+const VARIETY_COURSE: Record<"fr-CA" | "es-ES", Course> = { "fr-CA": "fr", "es-ES": "es" };
+
+/** The variety line for a brief, or null (an ordinary brief, an unknown value, or a variety of another course). */
+function varietyLine(course: Course, variety: unknown): string | null {
+  if (typeof variety !== "string" || !Object.hasOwn(VARIETY_LINES, variety)) return null;
+  const v = variety as keyof typeof VARIETY_LINES;
+  return VARIETY_COURSE[v] === course ? VARIETY_LINES[v] : null;
+}
+
+/**
  * The system prompt of one rehearsal stage, built on the server from a vetted template per course and stage
  * (src/data/rehearsal-templates.ts), the rehearsal's brief and the memory of earlier runs. The app never sends prompt
  * text: /api/chat takes `{rehearsal: {id, stage}}` and builds this itself.
@@ -42,6 +63,7 @@ export function buildRehearsalPrompt(input: {
   const hector = input.persona === "hector" ? HECTOR_TEMPLATES[input.course] : null;
   const hardMode = hector !== null && input.hard === true && input.stage === "hard_moments";
   const { brief, stage } = input;
+  const journeyVariety = varietyLine(input.course, (brief as { variety?: unknown }).variety);
 
   const lastRun = [...input.runs].sort((a, b) => a.finishedAt.localeCompare(b.finishedAt)).at(-1);
   const lastCorrection = lastRun?.corrections[0];
@@ -83,6 +105,7 @@ export function buildRehearsalPrompt(input: {
     hasMemory ? t.withMemory : t.firstRun,
     ...(useOpener ? [OPENER_RULE[input.course]] : []),
     ...(input.eventKind === "appointment" || input.eventKind === "housing" ? [t.generalOnly] : []),
+    ...(journeyVariety ? [journeyVariety] : []),
     t.aiHonesty,
     t.closing,
   ];

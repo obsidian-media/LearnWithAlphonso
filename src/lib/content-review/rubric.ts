@@ -7,6 +7,7 @@
 
 import type { Course } from "../../data/courses";
 import { languageName } from "./inventory";
+import { VARIETY_RULES, varietyChecklist, type Variety } from "./variety";
 
 export const CATEGORIES = [
   "grammar",
@@ -73,8 +74,25 @@ const VERDICT_SHAPE =
 export type RubricRole = "review" | "verify";
 
 /** The reviewer's system prompt for one course. Stable text: it is the prompt-cache prefix. */
-export function rubric(course: Course, role: RubricRole = "review"): string {
+export function rubric(
+  course: Course,
+  role: RubricRole = "review",
+  opts: { variety?: Variety } = {},
+): string {
   const lang = languageName(course);
+  const { variety } = opts;
+  if (variety && VARIETY_RULES[variety].course !== course) {
+    throw new Error(`variety ${variety} does not belong to the ${course} course`);
+  }
+  // A journey's variety replaces the course's own "Variety:" line; every other line stays.
+  const languageLines = variety
+    ? [
+        ...varietyChecklist(variety),
+        ...LANGUAGE_CHECKLIST[course]
+          .filter((l) => !l.startsWith("Variety:"))
+          .map((l) => (l.startsWith("Listening:") ? (VARIETY_RULES[variety].listening ?? l) : l)),
+      ]
+    : LANGUAGE_CHECKLIST[course];
   return [
     `You are an experienced native ${lang} teacher reviewing items from a language-learning app for English speakers (CEFR A1 to C1).`,
     role === "verify"
@@ -85,7 +103,7 @@ export function rubric(course: Course, role: RubricRole = "review"): string {
     ...COMMON_CHECKLIST.map((l) => `- ${l}`),
     "",
     `Checklist, ${lang}:`,
-    ...LANGUAGE_CHECKLIST[course].map((l) => `- ${l}`),
+    ...languageLines.map((l) => `- ${l}`),
     "",
     "Categories: grammar, spelling, naturalness, register, regional, level, wrong-key, second-answer, absurd-option, giveaway, explanation, card, english-leak (English where target-language text belongs; bracketed clues and English UI text are intended), instructions, other.",
     "Severity: blocker = a learner is marked wrong for a right answer, or taught something false; major = misleading, unnatural or too easy; minor = polish.",
