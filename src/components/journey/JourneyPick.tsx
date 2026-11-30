@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import type { JourneyAvailable } from "@/lib/journey-api";
 import { AiLabel } from "../AiLabel";
 import { JourneyDateSheet } from "./JourneyDateSheet";
-import { journeyText, varietyLabel } from "./journey-text";
+import { journeyText, varietyBadge, varietyLabel } from "./journey-text";
 
 /**
  * Pick a journey. The learner's choice is held by the template's ID, never by position ("the first one"), and the
@@ -47,9 +47,15 @@ export function JourneyPick({
         />
       </section>
 
-      <ul className="mt-4 flex flex-col gap-3">
+      <h2 className="mt-5 font-display ds-type-headline font-extrabold text-ds-ink">
+        {journeyText("pick_heading")}
+      </h2>
+      <p className="mt-0.5 ds-type-footnote text-ds-ink-soft">{journeyText("pick_heading_hint")}</p>
+
+      <ul className="mt-3 flex flex-col gap-3">
         {available.map((a) => {
           const variety = varietyLabel(a.variety);
+          const badge = varietyBadge(a.variety);
           return (
             <li key={a.id}>
               <button
@@ -57,6 +63,14 @@ export function JourneyPick({
                 onClick={() => setPicked(a.id)}
                 className="flex min-h-11 w-full gap-3 rounded-2xl border-2 border-ds-line bg-ds-card p-3.5 text-left hover:border-ds-choice focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-choice"
               >
+                {badge ? (
+                  <span
+                    aria-hidden="true"
+                    className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ds-choice-tint font-display ds-type-footnote font-extrabold text-ds-choice"
+                  >
+                    {badge}
+                  </span>
+                ) : null}
                 <span className="min-w-0 flex-1">
                   <span className="block font-display ds-type-headline font-extrabold text-ds-ink">
                     {a.title}
@@ -68,7 +82,7 @@ export function JourneyPick({
                     </span>
                     {variety ? (
                       <span className="rounded-full bg-ds-choice-tint px-2.5 py-0.5 ds-type-caption font-bold text-ds-choice">
-                        {journeyText("pick_variety_line", { variety })}
+                        {variety}
                       </span>
                     ) : null}
                   </span>

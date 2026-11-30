@@ -91,13 +91,13 @@ describe("the /journey route", () => {
     for (const c of configCalls()) expect(c.auth).toBe("Bearer tok-u1");
   });
 
-  it("flag off: draws no journey and never asks for the journey state", async () => {
+  it("flag off: goes back to Learn and never asks for the journey state", async () => {
     serve({ flagFor: { "tok-u1": false } });
     render(<Page />);
-    await waitFor(() => expect(configCalls().length).toBeGreaterThan(0));
-    await new Promise((r) => setTimeout(r, 20));
+    await waitFor(() => expect(document.querySelector("[data-redirect]")).not.toBeNull());
+    expect(document.querySelector("[data-redirect]")).toHaveAttribute("data-redirect", "/learn");
     expect(journeyCalls()).toEqual([]);
-    expect(document.querySelector("[data-journey-skeleton]")).not.toBeNull();
+    expect(document.querySelector("[data-journey-skeleton]")).toBeNull();
     expect(screen.queryByText(copy.error_load)).toBeNull();
     expect(screen.queryByRole("button", { name: copy.retry })).toBeNull();
     expect(screen.queryByText(copy.pick_title)).toBeNull();
@@ -111,8 +111,7 @@ describe("the /journey route", () => {
     ]) {
       serve(s);
       const { unmount } = render(<Page />);
-      await waitFor(() => expect(configCalls().length).toBeGreaterThan(0));
-      await new Promise((r) => setTimeout(r, 20));
+      await waitFor(() => expect(document.querySelector("[data-redirect]")).not.toBeNull());
       expect(journeyCalls()).toEqual([]);
       expect(screen.queryByText(copy.error_load)).toBeNull();
       unmount();
@@ -150,8 +149,7 @@ describe("the /journey route", () => {
     account.token = "tok-u2";
     serve({ flagFor: { "tok-u1": true, "tok-u2": false } });
     render(<Page />);
-    await waitFor(() => expect(configCalls().length).toBeGreaterThan(0));
-    await new Promise((r) => setTimeout(r, 20));
+    await waitFor(() => expect(document.querySelector("[data-redirect]")).not.toBeNull());
     for (const c of configCalls()) expect(c.auth).toBe("Bearer tok-u2");
     expect(journeyCalls()).toEqual([]);
     expect(screen.queryByRole("heading", { level: 1, name: "Moving to Québec" })).toBeNull();

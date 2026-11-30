@@ -53,7 +53,11 @@ describe("JourneyPick", () => {
       screen.getByText(/Some words differ from your course lessons\. That is on purpose\./),
     ).toBeInTheDocument();
     expect(screen.getByText("6 steps")).toBeInTheDocument();
-    expect(screen.getByText("Practised in Québec French.")).toBeInTheDocument();
+    expect(screen.getByText("Québec French")).toBeInTheDocument();
+    expect(screen.queryByText(/Practised in/)).toBeNull();
+    expect(screen.getByText(copy.pick_heading)).toBeInTheDocument();
+    expect(screen.getByText(copy.pick_heading_hint)).toBeInTheDocument();
+    expect(screen.getByText(copy.pick_badge_fr)).toBeInTheDocument();
     const other = screen.getByRole("link", { name: new RegExp(copy.pick_something_else) });
     expect(other).toHaveAttribute("href", "/rehearse");
     expect(screen.getByText(copy.home_no_advice)).toBeInTheDocument();

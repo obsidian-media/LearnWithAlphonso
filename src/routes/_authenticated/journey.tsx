@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { MobileFrame } from "../../components/AppShell";
 import { JourneyScreen } from "../../components/journey/JourneyScreen";
 import type { Course } from "../../data/course-meta";
@@ -35,17 +35,23 @@ function Loaded({
 function JourneyRoute() {
   const course = useProgress((s) => s.course);
   const { step } = Route.useSearch();
-  const flag = useJourneysFlag();
+  const flag = useJourneysFlag({ settle: true });
   return (
     // No right panel: the Journey home draws its own two columns.
     <MobileFrame panel={null}>
-      {/* Keyed by account and course: a different account or course is a different journey read. */}
-      <Loaded
-        key={`${flag.userId ?? ""}:${course}`}
-        course={course}
-        step={step ?? null}
-        enabled={flag.on === true}
-      />
+      {flag.on === false ? (
+        // Journeys are off for this account (or the switch could not be read): back to Learn, nothing requested.
+        <Navigate to="/learn" replace />
+      ) : (
+        // Keyed by account and course: a different account or course is a different journey read. While the switch
+        // is still loading (null) the screen shows its skeleton and nothing is requested.
+        <Loaded
+          key={`${flag.userId ?? ""}:${course}`}
+          course={course}
+          step={step ?? null}
+          enabled={flag.on === true}
+        />
+      )}
     </MobileFrame>
   );
 }

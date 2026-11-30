@@ -9,9 +9,9 @@ export function journeyText(key: CopyKey, vars: Record<string, string | number> 
   return String(copy[key]).replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
 }
 
-/** The words for a failed journey call. `auth` is a sign-in matter for the shell, so it reads as a retry here. */
+/** The words for a failed journey call. `auth` asks the learner to sign in again. */
 const ERROR_KEY: Record<JourneyError, CopyKey> = {
-  auth: "error_retry",
+  auth: "error_signin",
   invalid_date: "error_invalid_date",
   invalid: "error_retry",
   paywall_journey_pro: "error_retry",
@@ -50,3 +50,8 @@ export function statusLine(step: JourneyStepOut): string {
 const VARIETY_KEY: Record<string, CopyKey> = { "fr-CA": "variety_fr_ca", "es-ES": "variety_es_es" };
 export const varietyLabel = (v: string): string | null =>
   VARIETY_KEY[v] ? journeyText(VARIETY_KEY[v]) : null;
+
+/** The language tile on a pick card ("FR", "ES"), from the template's variety; none for a variety this build does not know. */
+const BADGE_KEY: Record<string, CopyKey> = { "fr-CA": "pick_badge_fr", "es-ES": "pick_badge_es" };
+export const varietyBadge = (v: string): string | null =>
+  BADGE_KEY[v] ? journeyText(BADGE_KEY[v]) : null;
