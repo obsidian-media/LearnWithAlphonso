@@ -290,7 +290,7 @@ describe("journeys on: a plan is opened by its own id, never 'the first active'"
     const user = userEvent.setup();
     mount({ initialId: S2.rehearsal.id, fromStep: "counter" });
     await user.click(await screen.findByRole("button", { name: "Delete this rehearsal" }));
-    expect(screen.getByText(copy.step_delete_confirm)).toBeInTheDocument();
+    expect(await screen.findByText(copy.step_delete_confirm)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Yes, delete it" }));
     const nav = await waitFor(() => {
       const el = document.querySelector("[data-navigate]");

@@ -1,14 +1,19 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 
+const account = vi.hoisted(() => ({ id: "u1" }));
 vi.mock("@/lib/auth-headers", () => ({
   authHeaders: async () => ({ Authorization: "Bearer t" }),
-  currentUserId: async () => "u1",
+  currentUserId: async () => account.id,
 }));
 
-const { useJourneysFlag } = await import("./use-journeys-flag");
+const { useJourneysFlag, resetJourneysFlagCache } = await import("./use-journeys-flag");
 
+beforeEach(() => {
+  account.id = "u1";
+  resetJourneysFlagCache();
+});
 afterEach(() => vi.unstubAllGlobals());
 const answer = (fn: () => Promise<Response>) => vi.stubGlobal("fetch", vi.fn(fn));
 
@@ -57,6 +62,48 @@ describe("useJourneysFlag", () => {
       const { result, unmount } = renderHook(() => useJourneysFlag({ settle: true }));
       await waitFor(() => expect(result.current.on).toBe(false));
       unmount();
+    }
+  });
+
+  it("two mounts of the same account make ONE app-config read (the answer is shared for the session)", async () => {
+    const f = vi.fn(async () => Response.json({ features: { journeys: true } }));
+    vi.stubGlobal("fetch", f);
+    const a = renderHook(() => useJourneysFlag({ settle: true }));
+    const b = renderHook(() => useJourneysFlag({ settle: true }));
+    await waitFor(() => expect(a.result.current.on).toBe(true));
+    await waitFor(() => expect(b.result.current.on).toBe(true));
+    const c = renderHook(() => useJourneysFlag({ settle: true }));
+    await waitFor(() => expect(c.result.current.on).toBe(true));
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it("a different account asks again (the answer is per account)", async () => {
+    const f = vi.fn(async () => Response.json({ features: { journeys: true } }));
+    vi.stubGlobal("fetch", f);
+    const a = renderHook(() => useJourneysFlag({ settle: true }));
+    await waitFor(() => expect(a.result.current.on).toBe(true));
+    account.id = "u2";
+    const b = renderHook(() => useJourneysFlag({ settle: true }));
+    await waitFor(() => expect(b.result.current).toEqual({ on: true, userId: "u2" }));
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+
+  it("a failed read is remembered only briefly: it reads as off now and is asked again later", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const f = vi.fn(async () => new Response("{}", { status: 500 }));
+      vi.stubGlobal("fetch", f);
+      const a = renderHook(() => useJourneysFlag({ settle: true }));
+      await waitFor(() => expect(a.result.current.on).toBe(false));
+      const b = renderHook(() => useJourneysFlag({ settle: true }));
+      await waitFor(() => expect(b.result.current.on).toBe(false));
+      expect(f).toHaveBeenCalledTimes(1);
+      vi.setSystemTime(Date.now() + 60_000);
+      const c = renderHook(() => useJourneysFlag({ settle: true }));
+      await waitFor(() => expect(c.result.current.on).toBe(false));
+      expect(f).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
     }
   });
 });

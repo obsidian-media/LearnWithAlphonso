@@ -8,8 +8,8 @@ import {
   type RehearsalState,
   type RehearsalSummary,
 } from "@/lib/rehearsal-api";
-import { JourneyBanner } from "@/components/journey/JourneyBanner";
-import { fetchRehearsalsWithJourneys } from "@/lib/journey-api";
+import { LazyJourneyBanner } from "./journey-lazy";
+import { fetchRehearsalsWithJourneysLazy } from "@/lib/journey-read";
 import { useJourneysFlag } from "@/lib/use-journeys-flag";
 import { REHEARSAL_ERROR_TEXT } from "@/lib/rehearsal-copy";
 import { localToday, shortDay } from "@/lib/rehearsal-dates";
@@ -85,7 +85,7 @@ export function RehearsePage({
     setAdjusting(false);
     setPhrases(false);
     const [result, quick] = await Promise.all([
-      withJourneys ? fetchRehearsalsWithJourneys(course) : fetchRehearsals(course),
+      withJourneys ? fetchRehearsalsWithJourneysLazy(course) : fetchRehearsals(course),
       fetchPresets(course),
     ]);
     setPresets(quick.ok ? quick.value : []);
@@ -110,7 +110,7 @@ export function RehearsePage({
   useEffect(() => {
     if (!journeysOn) return;
     const mine = ++reads.current;
-    void fetchRehearsalsWithJourneys(course).then((r) => {
+    void fetchRehearsalsWithJourneysLazy(course).then((r) => {
       if (mine !== reads.current) return;
       if (r.ok) {
         setState(r.value);
@@ -271,7 +271,7 @@ export function RehearsePage({
     const rehearsal = open.rehearsal;
     // A journey step has its banner and "Back to journey"; the list's back link is for the learner's own rehearsals.
     const back = rehearsal.journey ? (
-      <JourneyBanner journey={rehearsal.journey} />
+      <LazyJourneyBanner journey={rehearsal.journey} />
     ) : (
       <BackToList onClick={() => openPlan(null)} />
     );

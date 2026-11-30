@@ -6,6 +6,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { fakeConsentApi, withAiConsent } from "@/lib/__testutils__/ai-consent";
 import { fallbackBrief } from "@/lib/rehearsal-brief";
 import { VOICE_PREFS_STORAGE_KEY } from "@/lib/voice-prefs";
+import { resetJourneysFlagCache } from "@/lib/use-journeys-flag";
 
 /**
  * The call screen of a journey step: the plain rehearsal read never holds a journey step, so the screen asks for the
@@ -81,10 +82,13 @@ const stateWith = (rows: object[]) => ({
 let ttsBodies: { voice?: string }[] = [];
 const appConfig = (journeys: boolean) => ({ features: { rehearsals: true, journeys } });
 
-function serve(journeysOn: boolean) {
+function serve(journeysOn: boolean | "hang") {
   global.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
-    if (url.includes("/api/app-config")) return new Response(JSON.stringify(appConfig(journeysOn)));
+    if (url.includes("/api/app-config")) {
+      if (journeysOn === "hang") return new Promise<Response>(() => {});
+      return new Response(JSON.stringify(appConfig(journeysOn)));
+    }
     if (url.includes("/api/tts")) {
       ttsBodies.push(JSON.parse(String(init?.body)));
       return new Response(new Blob(["audio"]), { status: 200 });
@@ -99,6 +103,7 @@ async function renderPage() {
 }
 
 beforeEach(() => {
+  resetJourneysFlagCache();
   clearOpenerSpeechCache();
   __resetVoicePlaybackForTests();
   useProgress.setState({ course: "es" });
@@ -170,6 +175,15 @@ describe("a journey step as a call", () => {
     });
     await renderPage();
     await screen.findByRole("log", {}, { timeout: 4000 });
+    expect(journeyApi.fetchRehearsalsWithJourneys).not.toHaveBeenCalled();
+  });
+
+  it("an ordinary missing plan does not wait on the switch: with app-config hanging it is 'not found' after a short wait, and no journey read is made", async () => {
+    serve("hang");
+    await renderPage();
+    expect(
+      await screen.findByText("We could not find that rehearsal.", {}, { timeout: 4000 }),
+    ).toBeVisible();
     expect(journeyApi.fetchRehearsalsWithJourneys).not.toHaveBeenCalled();
   });
 });

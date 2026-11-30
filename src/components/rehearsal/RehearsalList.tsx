@@ -1,6 +1,5 @@
-import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { journeyText } from "@/components/journey/journey-text";
+import { LazyJourneyListSection } from "./journey-lazy";
 import type { ActiveRehearsal, RehearsalState, RehearsalSummary } from "@/lib/rehearsal-api";
 import { PRO_LAPSE_BANNER, addRowAtCap, goingCounter } from "@/lib/rehearsal-copy";
 import { daysToGoText, localToday, shortDay } from "@/lib/rehearsal-dates";
@@ -57,11 +56,7 @@ export function RehearsalList({
   // A journey step is never a plain rehearsal: it sits in its own section below, is outside the cap, and only ordinary
   // rehearsals count toward "n of 3". (They are in `actives` only when the page asked for journey rows.)
   const ordinary = actives.filter((a) => !a.rehearsal.journey);
-  // At most two: the step in hand and the one after it, in journey order (never the server's date order).
-  const journeyRows = actives
-    .filter((a) => a.rehearsal.journey)
-    .sort((a, b) => a.rehearsal.journey!.position - b.rehearsal.journey!.position)
-    .slice(0, 2);
+  const journeyRows = actives.filter((a) => a.rehearsal.journey);
   const going = ordinary.length;
   const atCap = isPro && going >= maxActivePro;
   const past = allPast ? history : history.slice(0, PAST_SHOWN);
@@ -152,32 +147,8 @@ export function RehearsalList({
         )}
       </button>
 
-      {journeyRows.length > 0 && (
-        <section
-          aria-label={journeyText("rehearse_section")}
-          data-journey-section=""
-          className="flex flex-col gap-2"
-        >
-          <h2 className="ds-type-headline font-semibold text-ds-ink">
-            {journeyText("rehearse_section")}
-          </h2>
-          <ul className="flex flex-col gap-3">
-            {journeyRows.map((a) => {
-              const j = a.rehearsal.journey!;
-              return card(
-                a,
-                journeyText("rehearse_tag", { title: j.title, n: j.position, total: j.total }),
-              );
-            })}
-          </ul>
-          <Link
-            to="/journey"
-            className="inline-flex min-h-11 items-center self-start ds-type-footnote font-semibold text-ds-brand underline"
-          >
-            {journeyText("rehearse_see_all")}
-          </Link>
-        </section>
-      )}
+      {/* Loaded only when there is a journey row (its words and section are not in the ordinary list's code). */}
+      {journeyRows.length > 0 && <LazyJourneyListSection rows={journeyRows} renderCard={card} />}
 
       {history.length > 0 && (
         <section aria-label="Past rehearsals" className="flex flex-col gap-2">

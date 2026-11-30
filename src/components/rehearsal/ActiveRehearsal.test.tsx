@@ -128,25 +128,25 @@ describe("ActiveRehearsal: a journey step's plan", () => {
   };
   const stepRehearsal = { ...(rehearsal as object), journey } as never;
 
-  it("shows the banner from THIS rehearsal's own journey field, with Back to journey pinned to its step key", () => {
+  it("shows the banner from THIS rehearsal's own journey field, with Back to journey pinned to its step key", async () => {
     render(<ActiveRehearsal {...props} rehearsal={stepRehearsal} />);
+    const back = await screen.findByRole("link", { name: copy.banner_back });
     const banner = document.querySelector("[data-journey-banner]")!;
     expect(banner).toHaveTextContent("Moving to Québec · step 3 of 6");
-    const back = screen.getByRole("link", { name: copy.banner_back });
     expect(back.getAttribute("href")).toContain('/journey|undefined|{"step":"counter"}');
   });
 
-  it("the date reads 'from your journey' and the date control is replaced by 'Change your journey date'", () => {
+  it("the date reads 'from your journey' and the date control is replaced by 'Change your journey date'", async () => {
     render(<ActiveRehearsal {...props} rehearsal={stepRehearsal} />);
-    expect(screen.getByText(new RegExp(copy.date_from_journey))).toBeInTheDocument();
+    expect(await screen.findByText(new RegExp(copy.date_from_journey))).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Adjust" })).not.toBeInTheDocument();
-    const change = screen.getByRole("link", { name: copy.date_change_journey });
+    const change = await screen.findByRole("link", { name: copy.date_change_journey });
     expect(change.getAttribute("href")).toContain('"step":"counter"');
   });
 
-  it("carries the journey footer, and the AI line and 'no readiness score' stay", () => {
+  it("carries the journey footer, and the AI line and 'no readiness score' stay", async () => {
     render(<ActiveRehearsal {...props} rehearsal={stepRehearsal} />);
-    expect(screen.getByText(copy.banner_footer)).toBeInTheDocument();
+    expect(await screen.findByText(copy.banner_footer)).toBeInTheDocument();
     expect(screen.getByText(/Alphonso is an AI/)).toBeInTheDocument();
   });
 
@@ -156,7 +156,7 @@ describe("ActiveRehearsal: a journey step's plan", () => {
     render(<ActiveRehearsal {...props} rehearsal={stepRehearsal} />);
     expect(screen.queryByText(copy.step_delete_confirm)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Delete this rehearsal" }));
-    expect(screen.getByText(copy.step_delete_confirm)).toBeInTheDocument();
+    expect(await screen.findByText(copy.step_delete_confirm)).toBeInTheDocument();
     expect(api.deleteRehearsal).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Yes, delete it" }));
     await waitFor(() => expect(props.onDeleted).toHaveBeenCalled());

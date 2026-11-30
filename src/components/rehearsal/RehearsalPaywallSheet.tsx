@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { gateCopy, paywallSummary } from "@/lib/rehearsal-copy";
 import { MAX_ACTIVE_PRO, type EventKind } from "@/lib/rehearsal-rules";
-import { JourneyPaywallSheet, type JourneyPaywallReason } from "../journey/JourneyPaywallSheet";
+import type { JourneyPaywallReason } from "../journey/JourneyPaywallSheet";
+import { LazyJourneyPaywallSheet } from "./journey-lazy";
 import { Modal } from "../Modal";
 import { WebPaywallSheet } from "../WebPaywall";
 
@@ -43,7 +44,7 @@ export function RehearsalPaywallSheet({
   const [pro, setPro] = useState(false);
 
   if (reason === "journey_pro" || reason === "journey_free_used")
-    return <JourneyPaywallSheet reason={reason} title={journeyTitle} onClose={onClose} />;
+    return <LazyJourneyPaywallSheet reason={reason} title={journeyTitle} onClose={onClose} />;
 
   if (pro) return <WebPaywallSheet source="rehearsal_entry" onClose={onClose} />;
 

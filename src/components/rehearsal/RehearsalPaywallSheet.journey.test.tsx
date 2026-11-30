@@ -26,7 +26,7 @@ describe("RehearsalPaywallSheet reasons: the journey's two (from the server's 40
         onClose={onClose}
       />,
     );
-    const sheet = screen.getByRole("dialog", {
+    const sheet = await screen.findByRole("dialog", {
       name: copy.paywall_journey_pro_title.replace("{title}", "Moving to Québec"),
     });
     for (const k of [
@@ -45,7 +45,7 @@ describe("RehearsalPaywallSheet reasons: the journey's two (from the server's 40
     const user = userEvent.setup();
     const onClose = vi.fn();
     render(<RehearsalPaywallSheet done={null} reason="journey_free_used" onClose={onClose} />);
-    const sheet = screen.getByRole("dialog", { name: copy.paywall_journey_free_used_title });
+    const sheet = await screen.findByRole("dialog", { name: copy.paywall_journey_free_used_title });
     expect(sheet).not.toHaveTextContent(copy.paywall_journey_pro_bullet_3);
     await user.click(screen.getByRole("button", { name: copy.pick_not_now }));
     expect(onClose).toHaveBeenCalledTimes(1);

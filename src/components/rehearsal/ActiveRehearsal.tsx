@@ -1,8 +1,12 @@
-import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { AiLabel } from "@/components/AiLabel";
-import { JourneyBanner, JourneyFooterNote } from "@/components/journey/JourneyBanner";
-import { journeyText } from "@/components/journey/journey-text";
+import {
+  LazyJourneyBanner,
+  LazyJourneyChangeDateLink,
+  LazyJourneyDateFrom,
+  LazyJourneyDeleteNote,
+  LazyJourneyFooterNote,
+} from "./journey-lazy";
 import { StagePartnerSheet } from "./StagePartnerSheet";
 import { deleteRehearsal, type Rehearsal } from "@/lib/rehearsal-api";
 import { daysToGoText, localToday, shortDay } from "@/lib/rehearsal-dates";
@@ -73,7 +77,7 @@ export function ActiveRehearsal({
   const journey = rehearsal.journey ?? null;
   return (
     <>
-      {journey ? <JourneyBanner journey={journey} /> : null}
+      {journey ? <LazyJourneyBanner journey={journey} /> : null}
       <section className="flex flex-col gap-5 px-5 py-6" aria-label="Your rehearsal plan">
         <div className="rounded-3xl bg-ds-hero px-5 py-5 text-ds-on-hero">
           <p className="ds-type-caption font-semibold uppercase tracking-wide text-ds-on-hero-kick">
@@ -86,7 +90,7 @@ export function ActiveRehearsal({
             {rehearsal.eventDate
               ? `${shortDay(rehearsal.eventDate)} · ${daysToGoText(rehearsal.eventDate, today)}`
               : "Date not set yet"}
-            {journey ? ` · ${journeyText("date_from_journey")}` : ""}
+            {journey ? <LazyJourneyDateFrom /> : null}
           </p>
           <p className="mt-2 ds-type-footnote text-ds-on-hero-soft">With {rehearsal.counterpart}</p>
         </div>
@@ -212,7 +216,7 @@ export function ActiveRehearsal({
           </span>
         </p>
 
-        {journey ? <JourneyFooterNote /> : null}
+        {journey ? <LazyJourneyFooterNote /> : null}
 
         {failed && (
           <p role="alert" className="ds-type-footnote text-ds-wrong-ink">
@@ -221,13 +225,10 @@ export function ActiveRehearsal({
         )}
         <div className="flex flex-wrap items-center gap-4">
           {journey ? (
-            <Link
-              to="/journey"
-              search={{ step: journey.stepKey }}
+            <LazyJourneyChangeDateLink
+              stepKey={journey.stepKey}
               className="ds-type-footnote font-semibold text-ds-ink-soft underline"
-            >
-              {journeyText("date_change_journey")}
-            </Link>
+            />
           ) : (
             <button
               type="button"
@@ -239,11 +240,7 @@ export function ActiveRehearsal({
           )}
           {confirming ? (
             <>
-              {journey ? (
-                <p className="basis-full ds-type-caption text-ds-ink-soft">
-                  {journeyText("step_delete_confirm")}
-                </p>
-              ) : null}
+              {journey ? <LazyJourneyDeleteNote /> : null}
               <button
                 type="button"
                 disabled={busy}

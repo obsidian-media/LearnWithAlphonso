@@ -72,7 +72,7 @@ describe("the phrasebook of a journey step: the voice", () => {
     expect(voices[0]).toBe(OTHER);
   });
 
-  it("an ordinary rehearsal (and a journey with no voice of its own) keeps Alphonso's default", async () => {
+  it("a journey step with no voice of its own keeps Alphonso's default", async () => {
     await hearFirst(journeyStep(null));
     expect(voices[0]).toBe("aura-2-javier-es");
   });
