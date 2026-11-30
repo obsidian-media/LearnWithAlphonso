@@ -11,16 +11,19 @@ import {
   type JourneyState,
   type JourneyStepOut,
 } from "@/lib/journey-api";
+import { localeForCourse } from "@/data/course-meta";
 import { showChips, stepLocked } from "@/lib/journey-access";
 import { daysToGo, longDay } from "@/lib/rehearsal-dates";
 import { AiLabel } from "../AiLabel";
+import { RehearsalPaywallSheet } from "../rehearsal/RehearsalPaywallSheet";
 import { BackPill } from "../ds/Blocks";
 import { dsButtonClass } from "../ds/buttons";
 import { JourneyConfirm } from "./JourneyConfirm";
 import { JourneyDateSheet } from "./JourneyDateSheet";
-import { JourneyPaywallSheet, type JourneyPaywallReason } from "./JourneyPaywallSheet";
+import type { JourneyPaywallReason } from "./JourneyPaywallSheet";
 import { NextToday } from "./NextToday";
 import { StepAction } from "./StepAction";
+import { StepPreview } from "./StepPreview";
 import { StepRow, type StepChip } from "./StepRow";
 import { errorText, journeyText, varietyLabel } from "./journey-text";
 
@@ -81,13 +84,13 @@ export function JourneyHome({
     const r = await startJourneyStep(journey.id, step.key);
     setBusy(false);
     if (r.ok) {
-      void navigate({ to: "/rehearse", search: { id: r.value.rehearsal.id } });
+      void navigate({ to: "/rehearse", search: { id: r.value.rehearsal.id, step: step.key } });
       return;
     }
     if (r.error === "paywall_journey_pro") return setPaywall("journey_pro");
     if (r.error === "paywall_journey_free_used") return setPaywall("journey_free_used");
     if (r.error === "step_already_open" && step.rehearsalId) {
-      void navigate({ to: "/rehearse", search: { id: step.rehearsalId } });
+      void navigate({ to: "/rehearse", search: { id: step.rehearsalId, step: step.key } });
       return;
     }
     setNote(errorText(r.error));
@@ -224,24 +227,31 @@ export function JourneyHome({
                     onSelect={() => setSelected(open ? null : s.key)}
                   />
                   {open ? (
-                    <div id={panel} className="mt-2 flex flex-wrap items-center gap-2 pl-1">
-                      <StepAction
+                    <div id={panel} className="mt-2 flex flex-col gap-3 pl-1">
+                      <StepPreview
                         step={s}
-                        early={!s.due && s.rehearsalId === null}
-                        busy={busy}
-                        onStart={(x) => void start(x)}
-                        className={dsButtonClass("primary", { small: true })}
+                        variety={journey.variety}
+                        lang={localeForCourse(journey.course)}
                       />
-                      {s.status !== "done" ? (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => void skip(s)}
-                          className={LINK_BTN}
-                        >
-                          {journeyText(s.status === "skipped" ? "step_undo" : "step_skip")}
-                        </button>
-                      ) : null}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <StepAction
+                          step={s}
+                          early={!s.due && s.rehearsalId === null}
+                          busy={busy}
+                          onStart={(x) => void start(x)}
+                          className={dsButtonClass("primary", { small: true })}
+                        />
+                        {s.status !== "done" ? (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void skip(s)}
+                            className={LINK_BTN}
+                          >
+                            {journeyText(s.status === "skipped" ? "step_undo" : "step_skip")}
+                          </button>
+                        ) : null}
+                      </div>
                     </div>
                   ) : null}
                 </li>
@@ -314,9 +324,10 @@ export function JourneyHome({
         />
       ) : null}
       {paywall ? (
-        <JourneyPaywallSheet
+        <RehearsalPaywallSheet
+          done={null}
           reason={paywall}
-          title={journey.title}
+          journeyTitle={journey.title}
           onClose={() => setPaywall(null)}
         />
       ) : null}
