@@ -119,6 +119,7 @@ fun JourneyHome(
                 Text(text.line("home_no_advice"), style = FootnoteType, color = ds.inkSoft)
                 Text(text.line("home_footer_no_scores"), style = FootnoteType, color = ds.inkSoft)
                 Row(horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s2)) {
+                    TextButton(onClick = { controller.openSheet(JourneySheet.SHARE) }, modifier = Modifier.heightIn(min = AlphonsoTokens.Space.minTouch)) { Text(text.line("home_share"), color = ds.actionText) }
                     TextButton(onClick = { controller.openSheet(JourneySheet.END) }, modifier = Modifier.heightIn(min = AlphonsoTokens.Space.minTouch)) { Text(text.line("end_action"), color = ds.actionText) }
                     TextButton(onClick = { controller.openSheet(JourneySheet.DELETE) }, modifier = Modifier.heightIn(min = AlphonsoTokens.Space.minTouch)) { Text(text.line("delete_action"), color = ds.actionText) }
                 }

@@ -24,7 +24,7 @@ sealed interface JourneyLoad {
 /** The two words a 402 on a journey step carries. */
 enum class JourneyPaywallReason { JOURNEY_PRO, JOURNEY_FREE_USED }
 
-enum class JourneySheet { NONE, DATE, END, DELETE }
+enum class JourneySheet { NONE, DATE, END, DELETE, SHARE }
 
 data class JourneyUi(
     val load: JourneyLoad = JourneyLoad.Loading,
@@ -104,6 +104,9 @@ class JourneyController(
 
     suspend fun load() = read(keepNote = false)
 
+    /** Reads the journey again after a change made elsewhere (the share sheet); keeps any line already showing. */
+    suspend fun reload() = read(keepNote = true)
+
     /** [keepNote]: a read that follows a refusal must not wipe the line that says why. */
     private suspend fun read(keepNote: Boolean) {
         if (enabled() != true) {
@@ -142,6 +145,10 @@ class JourneyController(
         if (journey.step(stepKey) == null) return
         _ui.update { it.copy(selectedKey = if (it.selectedKey == stepKey) null else stepKey) }
     }
+
+    /** One share sheet's own controller, for this journey: a new one each time the sheet opens, closed when it goes. */
+    fun shareController(journey: Journey): JourneyShareController =
+        JourneyShareController(api, journey.id, journey.share, text, enabled, ::reload)
 
     fun openSheet(sheet: JourneySheet) = _ui.update { it.copy(sheet = sheet) }
     fun closeSheet() = _ui.update { it.copy(sheet = JourneySheet.NONE) }
