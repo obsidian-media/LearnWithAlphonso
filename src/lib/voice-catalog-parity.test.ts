@@ -120,8 +120,12 @@ describe("native clients send each character's own voice", () => {
     expect(rehearsal).toContain(
       "override val speechCharacter: VoiceCharacter? get() = if (partner == RehearsalPartner.HECTOR) VoiceCharacter.Hector else null",
     );
+    // The partner's own voice, through the journey order (own choice, then the journey's voice for Alphonso only, then the default).
     expect(rehearsal).toContain(
-      "alphonsoVoice = { cc -> container.voicePrefs.voice(if (partner == RehearsalPartner.HECTOR) VoiceCharacter.Hector else VoiceCharacter.Alphonso, cc) }",
+      "val character = if (partner == RehearsalPartner.HECTOR) VoiceCharacter.Hector else VoiceCharacter.Alphonso",
+    );
+    expect(rehearsal).toContain(
+      "JourneyVoice.of(container.voicePrefs.load(), character, cc, journeyDefaultVoice)",
     );
     const screens = read(`${app}/ui/practice/PracticeScreens.kt`);
     expect(
