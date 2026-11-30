@@ -86,9 +86,16 @@ export function privatePrefixes(tree: RouteNode): string[] {
   return [...out].sort();
 }
 
+/**
+ * Public addresses that are a secret: the page at `/j/<token>` (a journey share link) is reached only by someone who was
+ * given the link. It is a dynamic server route, so the sitemap never sees it; this keeps crawlers off it as well.
+ */
+export const NEVER_CRAWLED: readonly string[] = ["/j/"];
+
 export function robotsTxt(tree: RouteNode): string {
   const disallow = [
     "/api/",
+    ...NEVER_CRAWLED,
     ...NOT_INDEXED.filter((p) => p !== "/welcome"),
     ...privatePrefixes(tree),
   ];
