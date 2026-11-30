@@ -61,7 +61,7 @@ export type JourneyTemplate = {
 export const JOURNEY_MIN_STEPS = 4;
 export const JOURNEY_STRING_MAX = INTAKE_TEXT_MAX;
 export const JOURNEY_KEY_PATTERN = /^[a-z][a-z0-9_]{0,23}$/;
-export const JOURNEY_ID_PATTERN = /^[a-z][a-z0-9-]{0,39}$/;
+export const JOURNEY_ID_PATTERN = /^[a-z][a-z0-9-]{1,39}$/;
 const VARIETY_OF: Partial<Record<Course, JourneyVariety>> = { fr: "fr-CA", es: "es-ES" };
 
 const isObj = (v: unknown): v is Record<string, unknown> =>

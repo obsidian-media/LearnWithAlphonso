@@ -173,6 +173,19 @@ describe("validateTemplate refuses what the authoring rules forbid", () => {
     expect(validateTemplate(approved())).toEqual([]);
   });
 
+  it("an id must be a slug of 2 to 40 characters (the SQL CHECK's range)", () => {
+    for (const id of ["a", "A-b", "1abc", "has space", "x".repeat(41), ""]) {
+      const t = clone();
+      t.id = id;
+      fails(t, "id");
+    }
+    for (const id of ["ab", "quebec-move", `a${"b".repeat(39)}`]) {
+      const t = clone();
+      t.id = id;
+      expect(validateTemplate(t)).toEqual([]);
+    }
+  });
+
   it("is not a template at all", () => {
     for (const v of [null, undefined, 3, "x", [], {}])
       expect(validateTemplate(v).length).toBeGreaterThan(0);

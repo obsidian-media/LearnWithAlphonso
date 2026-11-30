@@ -20,6 +20,7 @@ const BANNED: [string, RegExp][] = [
   ["streak", /\bstreaks?\b/i],
   ["countdown", /\bcountdown\b|\bhurry\b|\blimited\b/i],
   ["em dash", /—/],
+  ["en dash", /–/],
 ];
 
 describe("journey-copy.json", () => {

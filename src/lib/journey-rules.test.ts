@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   JOURNEY_DATE_MAX_DAYS,
@@ -201,5 +202,30 @@ describe("limits", () => {
     expect(JOURNEY_MAX_STEPS).toBe(8);
     expect(JOURNEY_SHARE_LAPSE_DAYS).toBe(30);
     expect(JOURNEY_DATE_MAX_DAYS).toBe(540);
+  });
+});
+
+describe("deriveStepStatus against the shared cases", () => {
+  type StepCase = {
+    name: string;
+    rows: Parameters<typeof deriveStepStatus>[0];
+    expected: ReturnType<typeof deriveStepStatus>;
+  };
+  const cases = (
+    JSON.parse(
+      readFileSync(
+        new URL("../../tests/fixtures/journey-step-cases.json", import.meta.url),
+        "utf8",
+      ),
+    ) as { cases: StepCase[] }
+  ).cases;
+
+  it("has the cases every platform reads", () => {
+    expect(cases.length).toBeGreaterThanOrEqual(12);
+  });
+
+  it.each(cases.map((c) => [c.name, c] as const))("%s", (_name, c) => {
+    expect(deriveStepStatus(c.rows)).toBe(c.expected);
+    expect(deriveStepStatus([...c.rows].reverse())).toBe(c.expected);
   });
 });

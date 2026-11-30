@@ -66,6 +66,11 @@ export function isStartableStep(
 export type StepRow = {
   status: "active" | "done" | "cancelled";
   outcomeChoice: string | null;
+  /**
+   * The number of DISTINCT, NON-hard-mode stages the rehearsal has finished (0 to 3): the same count as `stageProgress`
+   * and the SQL in the journeys migration. Hard-mode runs are extra practice and never count as a stage. Callers must
+   * pass this count, not a raw number of runs.
+   */
   stagesDone: number;
 };
 
