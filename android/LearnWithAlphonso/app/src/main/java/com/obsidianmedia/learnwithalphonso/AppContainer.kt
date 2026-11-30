@@ -195,6 +195,22 @@ class AppContainer(context: Context) {
     suspend fun rehearsalsEnabled(): Boolean = rehearsalsFlag.enabled()
     /** Like [rehearsalsEnabled], but null when the switch could not be read, so Learn can try again on resume instead of hiding the entry for good. */
     suspend fun rehearsalsEnabledOrNull(): Boolean? = rehearsalsFlag.enabledOrNull()
+    /**
+     * Learn's journey card, strip and unit chip: reads `features.journeys` WITH the learner's sign-in (the switch is per account),
+     * and only a known `true` goes on to /api/journey. Off, unknown or unreadable means nothing is requested and nothing shows.
+     */
+    val journeyLearnLoader = com.obsidianmedia.learnwithalphonso.core.journey.JourneyLearnLoader(
+        flag = com.obsidianmedia.learnwithalphonso.core.net.JourneysFlag(
+            userId = { session.userId },
+            read = { com.obsidianmedia.learnwithalphonso.core.net.JourneysFlag.read(apiHttp) },
+        )::enabledOrNull,
+        api = com.obsidianmedia.learnwithalphonso.core.net.JourneyClient(apiHttp),
+    )
+    /** The "Not now" memory of the journey offer on Learn, per account and course; a per-device convenience. */
+    val journeyOfferDismissal = com.obsidianmedia.learnwithalphonso.core.journey.JourneyOfferDismissal(object : com.obsidianmedia.learnwithalphonso.core.journey.JourneyLocalStore {
+        override fun get(key: String): String? = prefs.getString(key, null)
+        override fun put(key: String, value: String) { prefs.edit().putString(key, value).apply() }
+    })
     /** The personalised learning path (/api/learning-path): one server-computed plan for web, iOS and Android. */
     val pathClient = com.obsidianmedia.learnwithalphonso.core.net.LearningPathClient(apiHttp)
     /** The first-run answers on the account (/api/learner-profile), the same checked save as the web. */
