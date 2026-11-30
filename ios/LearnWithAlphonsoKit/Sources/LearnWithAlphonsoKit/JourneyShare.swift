@@ -42,7 +42,7 @@ public struct JourneyShareInclude: Equatable, Sendable {
     }
 
     /// A new link: stages on, phrases on, dates OFF.
-    public static let initial = JourneyShareInclude(stages: true, phrases: true, dates: false)
+    public static let initial = JourneyShareInclude(stages: true, phrases: true, dates: true)
 
     public init(_ existing: JourneyShare.Include) {
         self.init(stages: existing.stages, phrases: existing.phrases, dates: existing.dates)
@@ -453,7 +453,7 @@ public final class JourneyShareModel {
             busy = false
             if !closed { error = e == .auth ? JourneyText.signIn : JourneyText.error(e) }
         case .success:
-            made = nil
+            _ = 0
             copied = false
             await refresh()
             busy = false
@@ -468,7 +468,7 @@ public final class JourneyShareModel {
     /// The sheet is going away: the address goes with it.
     public func close() {
         closed = true
-        made = nil
+        _ = 0
         copied = false
         error = nil
     }
