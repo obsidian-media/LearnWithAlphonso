@@ -1008,57 +1008,6 @@ export type Database = {
         };
         Relationships: [];
       };
-      journey_free_used: {
-        Row: {
-          used_at: string;
-          user_id: string;
-        };
-        Insert: {
-          used_at?: string;
-          user_id: string;
-        };
-        Update: {
-          used_at?: string;
-          user_id?: string;
-        };
-        Relationships: [];
-      };
-      journeys: {
-        Row: {
-          anchor_date: string | null;
-          course: string;
-          created_at: string;
-          ended_at: string | null;
-          id: string;
-          skipped_steps: string[];
-          status: string;
-          template_id: string;
-          user_id: string;
-        };
-        Insert: {
-          anchor_date?: string | null;
-          course: string;
-          created_at?: string;
-          ended_at?: string | null;
-          id?: string;
-          skipped_steps?: string[];
-          status?: string;
-          template_id: string;
-          user_id: string;
-        };
-        Update: {
-          anchor_date?: string | null;
-          course?: string;
-          created_at?: string;
-          ended_at?: string | null;
-          id?: string;
-          skipped_steps?: string[];
-          status?: string;
-          template_id?: string;
-          user_id?: string;
-        };
-        Relationships: [];
-      };
       language_progress: {
         Row: {
           cefr_level: string;
@@ -2327,8 +2276,6 @@ export type Database = {
           event_kind: string;
           free: boolean;
           id: string;
-          journey_id: string | null;
-          journey_step: string | null;
           outcome: Json | null;
           status: string;
           user_id: string;
@@ -2344,8 +2291,6 @@ export type Database = {
           event_kind: string;
           free: boolean;
           id?: string;
-          journey_id?: string | null;
-          journey_step?: string | null;
           outcome?: Json | null;
           status?: string;
           user_id: string;
@@ -2361,22 +2306,12 @@ export type Database = {
           event_kind?: string;
           free?: boolean;
           id?: string;
-          journey_id?: string | null;
-          journey_step?: string | null;
           outcome?: Json | null;
           status?: string;
           user_id?: string;
           worries?: string | null;
         };
-        Relationships: [
-          {
-            foreignKeyName: "rehearsals_journey_id_fkey";
-            columns: ["journey_id"];
-            isOneToOne: false;
-            referencedRelation: "journeys";
-            referencedColumns: ["id"];
-          },
-        ];
+        Relationships: [];
       };
       rehearsals_off: {
         Row: {
@@ -3922,8 +3857,6 @@ export type Database = {
           event_kind: string;
           free: boolean;
           id: string;
-          journey_id: string | null;
-          journey_step: string | null;
           outcome: Json | null;
           status: string;
           user_id: string;
@@ -4059,8 +3992,6 @@ export type Database = {
           event_kind: string;
           free: boolean;
           id: string;
-          journey_id: string | null;
-          journey_step: string | null;
           outcome: Json | null;
           status: string;
           user_id: string;
@@ -4111,8 +4042,6 @@ export type Database = {
           event_kind: string;
           free: boolean;
           id: string;
-          journey_id: string | null;
-          journey_step: string | null;
           outcome: Json | null;
           status: string;
           user_id: string;
@@ -4165,26 +4094,6 @@ export type Database = {
           reason: string;
         }[];
       };
-      create_journey: {
-        Args: { _anchor: string; _course: string; _template_id: string; _user_id: string };
-        Returns: {
-          anchor_date: string | null;
-          course: string;
-          created_at: string;
-          ended_at: string | null;
-          id: string;
-          skipped_steps: string[];
-          status: string;
-          template_id: string;
-          user_id: string;
-        };
-        SetofOptions: {
-          from: "*";
-          to: "journeys";
-          isOneToOne: true;
-          isSetofReturn: false;
-        };
-      };
       create_rehearsal: {
         Args: {
           _brief: Json;
@@ -4207,8 +4116,6 @@ export type Database = {
           event_kind: string;
           free: boolean;
           id: string;
-          journey_id: string | null;
-          journey_step: string | null;
           outcome: Json | null;
           status: string;
           user_id: string;
@@ -4230,7 +4137,6 @@ export type Database = {
           team_id: string;
         }[];
       };
-      delete_journey: { Args: { _journey_id: string; _user_id: string }; Returns: undefined };
       delete_tutor_memory_line: { Args: { _id: string; _user_id: string }; Returns: Json };
       display_name_problem: { Args: { _name: string }; Returns: string };
       drain_notification_outbox: { Args: { _limit?: number }; Returns: number };
@@ -4239,26 +4145,6 @@ export type Database = {
         Returns: {
           status: string;
         }[];
-      };
-      end_journey: {
-        Args: { _journey_id: string; _user_id: string };
-        Returns: {
-          anchor_date: string | null;
-          course: string;
-          created_at: string;
-          ended_at: string | null;
-          id: string;
-          skipped_steps: string[];
-          status: string;
-          template_id: string;
-          user_id: string;
-        };
-        SetofOptions: {
-          from: "*";
-          to: "journeys";
-          isOneToOne: true;
-          isSetofReturn: false;
-        };
       };
       enqueue_friend_push: {
         Args: { _data: Json; _sender: string; _type: string; _user: string };
@@ -4608,8 +4494,6 @@ export type Database = {
           event_kind: string;
           free: boolean;
           id: string;
-          journey_id: string | null;
-          journey_step: string | null;
           outcome: Json | null;
           status: string;
           user_id: string;
@@ -4814,26 +4698,6 @@ export type Database = {
       };
       set_ai_consent: { Args: { _granted: boolean }; Returns: string };
       set_cefr_level: { Args: { _language: string; _level: string }; Returns: undefined };
-      set_journey_date: {
-        Args: { _anchor: string; _event_dates: Json; _journey_id: string; _user_id: string };
-        Returns: {
-          anchor_date: string | null;
-          course: string;
-          created_at: string;
-          ended_at: string | null;
-          id: string;
-          skipped_steps: string[];
-          status: string;
-          template_id: string;
-          user_id: string;
-        };
-        SetofOptions: {
-          from: "*";
-          to: "journeys";
-          isOneToOne: true;
-          isSetofReturn: false;
-        };
-      };
       set_learner_time_zone: { Args: { _time_zone: string; _user_id: string }; Returns: string };
       set_my_notification_prefs: {
         Args: { _patch: Json };
@@ -4876,26 +4740,6 @@ export type Database = {
         Returns: undefined;
       };
       skip_display_name_prompt: { Args: Record<PropertyKey, never>; Returns: string };
-      skip_journey_step: {
-        Args: { _journey_id: string; _skip: boolean; _step_key: string; _user_id: string };
-        Returns: {
-          anchor_date: string | null;
-          course: string;
-          created_at: string;
-          ended_at: string | null;
-          id: string;
-          skipped_steps: string[];
-          status: string;
-          template_id: string;
-          user_id: string;
-        };
-        SetofOptions: {
-          from: "*";
-          to: "journeys";
-          isOneToOne: true;
-          isSetofReturn: false;
-        };
-      };
       staff_active_role: { Args: { p_actor: string }; Returns: string };
       staff_add_member: {
         Args: {
@@ -5240,42 +5084,6 @@ export type Database = {
           p_user: string;
         };
         Returns: undefined;
-      };
-      start_journey_step: {
-        Args: {
-          _brief: Json;
-          _counterpart: string;
-          _course: string;
-          _event_date: string;
-          _event_kind: string;
-          _free: boolean;
-          _journey_id: string;
-          _step_key: string;
-          _user_id: string;
-        };
-        Returns: {
-          brief: NonNullable<Json>;
-          closed_at: string | null;
-          counterpart: string;
-          course: string;
-          created_at: string;
-          event_date: string | null;
-          event_kind: string;
-          free: boolean;
-          id: string;
-          journey_id: string | null;
-          journey_step: string | null;
-          outcome: Json | null;
-          status: string;
-          user_id: string;
-          worries: string | null;
-        };
-        SetofOptions: {
-          from: "*";
-          to: "rehearsals";
-          isOneToOne: true;
-          isSetofReturn: false;
-        };
       };
       submit_podcast_quiz: {
         Args: {
