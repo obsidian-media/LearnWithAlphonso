@@ -196,16 +196,20 @@ class AppContainer(context: Context) {
     /** Like [rehearsalsEnabled], but null when the switch could not be read, so Learn can try again on resume instead of hiding the entry for good. */
     suspend fun rehearsalsEnabledOrNull(): Boolean? = rehearsalsFlag.enabledOrNull()
     /**
-     * Learn's journey card, strip and unit chip: reads `features.journeys` WITH the learner's sign-in (the switch is per account),
-     * and only a known `true` goes on to /api/journey. Off, unknown or unreadable means nothing is requested and nothing shows.
+     * Journeys: the switch is PER ACCOUNT, so it is asked WITH the learner's sign-in and remembered per user id. ONE flag feeds Learn's
+     * card, the journey screens and the rehearsal state's `?v=4`. Only a known `true` goes on to /api/journey; off, unknown or
+     * unreadable means nothing is requested and nothing shows (an unreadable answer is not re-asked for a minute).
      */
-    val journeyLearnLoader = com.obsidianmedia.learnwithalphonso.core.journey.JourneyLearnLoader(
-        flag = com.obsidianmedia.learnwithalphonso.core.net.JourneysFlag(
-            userId = { session.userId },
-            read = { com.obsidianmedia.learnwithalphonso.core.net.JourneysFlag.read(apiHttp) },
-        )::enabledOrNull,
-        api = com.obsidianmedia.learnwithalphonso.core.net.JourneyClient(apiHttp),
+    private val journeysFlag = com.obsidianmedia.learnwithalphonso.core.net.JourneysFlag(
+        userId = { session.userId },
+        read = { com.obsidianmedia.learnwithalphonso.core.net.JourneysFlag.read(apiHttp) },
+        unknownBackoffMs = 60_000L,
     )
+    /** True or false as the server says for this account, null when it could not be read: only a true goes further, and null is never an error row. */
+    suspend fun journeysEnabledOrNull(): Boolean? = journeysFlag.enabledOrNull()
+    val journeyClient = com.obsidianmedia.learnwithalphonso.core.net.JourneyClient(apiHttp)
+    /** Learn's journey card, strip and unit chip. */
+    val journeyLearnLoader = com.obsidianmedia.learnwithalphonso.core.journey.JourneyLearnLoader(flag = journeysFlag::enabledOrNull, api = journeyClient)
     /** The "Not now" memory of the journey offer on Learn, per account and course; a per-device convenience. */
     val journeyOfferDismissal = com.obsidianmedia.learnwithalphonso.core.journey.JourneyOfferDismissal(object : com.obsidianmedia.learnwithalphonso.core.journey.JourneyLocalStore {
         override fun get(key: String): String? = prefs.getString(key, null)

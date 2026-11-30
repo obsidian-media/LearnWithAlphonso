@@ -28,6 +28,10 @@ class RehearsalClient(private val http: ApiHttp) : RehearsalApi {
     override suspend fun state(course: String): RehearsalResult<RehearsalState> =
         send({ http.get(PATH, mapOf("course" to course)) }) { RehearsalDecoding.state(it) }
 
+    /** `?v=4`: the journey step rows are in `actives`. Asked only by a screen that has confirmed the journeys switch is on. */
+    override suspend fun stateWithJourneys(course: String): RehearsalResult<RehearsalState> =
+        send({ http.get(PATH, mapOf("course" to course, "v" to JOURNEY_VERSION)) }) { RehearsalDecoding.state(it) }
+
     override suspend fun create(intake: RehearsalIntake): RehearsalResult<Rehearsal> =
         post(intakeBody("create", null, intake)) { RehearsalDecoding.rehearsal(it) }
 
@@ -75,6 +79,7 @@ class RehearsalClient(private val http: ApiHttp) : RehearsalApi {
 
     companion object {
         const val PATH = "api/rehearsal"
+        const val JOURNEY_VERSION = "4"
         const val PRESETS_PATH = "api/rehearsal-presets"
 
         /** The quick-start create body: the course and the preset id, and the date only with a value. */

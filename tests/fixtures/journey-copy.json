@@ -142,5 +142,11 @@
   "card_label_active": "Your journey",
   "card_label_offer": "Journeys",
   "common_close": "Close",
-  "common_loading": "Loading"
+  "common_loading": "Loading",
+  "nav_learn": "Learn",
+  "step_expanded": "Expanded",
+  "step_collapsed": "Collapsed",
+  "ai_pill": "AI",
+  "rehearse_next": "Next: {stage}",
+  "mark_done": "✓"
 }
