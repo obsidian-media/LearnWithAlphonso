@@ -128,3 +128,40 @@ describe("rehearsal-reminder-copy.json as the iOS Kit resource", () => {
     expect(shipped).toBe(source);
   });
 });
+
+/** Journeys (Rehearsals v4) C1: the server owns tests/fixtures/journey-*.json; the iPhone Kit's tests read byte-for-byte copies. */
+const JOURNEY_FIXTURES = [
+  "journey-api.json",
+  "journey-plan-cases.json",
+  "journey-step-cases.json",
+  "journey-copy.json",
+];
+const JOURNEY_IOS_TEST_DIR =
+  "../../ios/LearnWithAlphonsoKit/Tests/LearnWithAlphonsoKitTests/Fixtures/";
+
+describe.each(JOURNEY_FIXTURES)("%s in the iOS Kit tests", (name) => {
+  const source = readFileSync(new URL(`../../tests/fixtures/${name}`, import.meta.url), "utf8");
+  it("is a byte-for-byte copy", () => {
+    expect(readFileSync(new URL(JOURNEY_IOS_TEST_DIR + name, import.meta.url), "utf8")).toBe(
+      source,
+    );
+  });
+});
+
+/** The reviewed journey words ship as a Kit resource too: the same bytes as the fixture. */
+describe("journey-copy.json as the iOS Kit resource", () => {
+  it("is a byte-for-byte copy", () => {
+    const source = readFileSync(
+      new URL("../../tests/fixtures/journey-copy.json", import.meta.url),
+      "utf8",
+    );
+    const shipped = readFileSync(
+      new URL(
+        "../../ios/LearnWithAlphonsoKit/Sources/LearnWithAlphonsoKit/Resources/journey-copy.json",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    expect(shipped).toBe(source);
+  });
+});
