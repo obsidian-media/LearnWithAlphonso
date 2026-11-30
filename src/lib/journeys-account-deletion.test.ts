@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- rows and the stand-in client are compared loosely */
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -77,10 +77,14 @@ const MIGRATIONS = [
   "20261202100000_rehearsal_hector_hard_mode.sql",
   "20261203100000_rehearsal_reply_pauses.sql",
   "20261204100000_rehearsals_several_active.sql",
-  "20261205100000_journeys.sql",
-  "20261205110000_journey_shares.sql",
 ];
-const JOURNEY_FILES = ["20261205100000_journeys.sql", "20261205110000_journey_shares.sql"];
+/** Every migration that talks about journeys (a table, a function or a column), found by reading all of them. */
+const JOURNEY_FILES = readdirSync(path.join(process.cwd(), "supabase/migrations"))
+  .filter((f) => f.endsWith(".sql"))
+  .sort()
+  .filter((f) => /public\.journey|journey_[a-z]|\bjourneys\b/i.test(read(f)));
+// A later journey migration is applied too, after the fixed base, so its tables take part in every check below.
+for (const f of JOURNEY_FILES) if (!MIGRATIONS.includes(f)) MIGRATIONS.push(f);
 const JOURNEY_SQL = JOURNEY_FILES.map(read).join("\n");
 
 /** Every table the two journey migrations create, read from the SQL so a new one cannot be forgotten here. */
@@ -296,7 +300,8 @@ const rowsOf = async (user: string) => {
 
 describe("the export", () => {
   it("lists every table the journey migrations create, with the share link read through explicit columns", () => {
-    expect(JOURNEY_TABLES.sort()).toEqual(["journey_free_used", "journey_shares", "journeys"]);
+    for (const t of ["journey_free_used", "journey_shares", "journeys"])
+      expect(JOURNEY_TABLES, t).toContain(t);
     const userIdTables: readonly string[] = account.USER_ID_EXPORT_TABLES;
     expect(userIdTables).toContain("journeys");
     expect(userIdTables).toContain("journey_free_used");
@@ -430,17 +435,18 @@ describe("account deletion", () => {
       FROM pg_constraint c
       WHERE c.contype = 'f' AND c.connamespace = 'public'::regnamespace
         AND c.conrelid::regclass::text = ANY($1)`,
-      [JOURNEY_TABLES.map((t) => t.replace(/^/, ""))],
+      [JOURNEY_TABLES],
     );
-    const refs = r.rows.map((x) => `${x.child}->${x.parent}:${x.del}`).sort();
-    expect(refs).toEqual(
-      [
-        "journeys->auth.users:c",
-        "journey_free_used->auth.users:c",
-        "journey_shares->auth.users:c",
-        "journey_shares->journeys:c",
-      ].sort(),
-    );
+    const refs = r.rows.map((x) => `${x.child}->${x.parent}:${x.del}`);
+    for (const known of [
+      "journeys->auth.users:c",
+      "journey_free_used->auth.users:c",
+      "journey_shares->auth.users:c",
+      "journey_shares->journeys:c",
+    ])
+      expect(refs, known).toContain(known);
+    // Any foreign key of any journey table (a later one too) must cascade.
+    expect(r.rows.filter((x) => x.del !== "c")).toEqual([]);
     // And the journey columns on rehearsals cascade from the journey.
     const j = await db.query<{ del: string }>(`
       SELECT c.confdeltype AS del FROM pg_constraint c
@@ -458,13 +464,51 @@ describe("account deletion", () => {
   });
 });
 
+describe("usage counts", () => {
+  it("write ops_events rows with a null user id and one closed-list label: no account, email, journey, token or step key", async () => {
+    const a = await seed();
+    const rows: any[] = [];
+    h.adminFrom = (table: string) => ({
+      insert: async (row: unknown) => {
+        if (table === "ops_events") rows.push(row);
+        return { error: null };
+      },
+    });
+    try {
+      const { recordJourneyUsage, JOURNEY_USAGE_EVENTS } = await import("./journey-usage.server");
+      const label: Record<string, Record<string, string>> = {
+        journey_started: { course: "fr" },
+        journey_ended: { reason: "finished" },
+        journey_date: { mode: "set" },
+        journey_step_started: { position: "2" },
+        journey_step_finished: { position: "2" },
+        journey_paywall: { reason: "journey_pro" },
+        journey_share: { action: "created" },
+      };
+      expect(Object.keys(label).sort()).toEqual([...JOURNEY_USAGE_EVENTS].sort());
+      for (const e of JOURNEY_USAGE_EVENTS) await recordJourneyUsage(e, label[e] as never);
+      expect(rows).toHaveLength(JOURNEY_USAGE_EVENTS.length);
+      for (const row of rows) {
+        expect(row.user_id, row.event).toBeNull();
+        expect(Object.keys(row.detail), row.event).toHaveLength(1);
+        const text = JSON.stringify(row);
+        for (const secret of [a.user, a.journey, a.token, a.hash, "place", "bank", "@"])
+          expect(text, `${row.event} leaks ${secret}`).not.toContain(secret);
+      }
+    } finally {
+      h.adminFrom = client("service_role", null);
+    }
+  });
+});
+
 describe("privilege guards", () => {
   const FUNCTIONS = [
     ...JOURNEY_SQL.matchAll(/CREATE (?:OR REPLACE )?FUNCTION public\.([a-z_]+)\(/gi),
   ].map((m) => m[1]!);
 
   it("finds the tables and functions (a silently empty scan would pass everything)", () => {
-    expect(JOURNEY_TABLES).toHaveLength(3);
+    expect(JOURNEY_FILES.length).toBeGreaterThanOrEqual(2);
+    expect(JOURNEY_TABLES.length).toBeGreaterThanOrEqual(3);
     expect(new Set(FUNCTIONS).size).toBeGreaterThanOrEqual(13);
     expect(FUNCTIONS).toContain("read_journey_share");
   });
