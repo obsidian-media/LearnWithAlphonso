@@ -47,6 +47,19 @@ const COLUMNS: Record<string, string[]> = {
   rehearsals_off: ["user_id"],
   learner_time_zones: ["user_id", "time_zone"],
   tutor_memory: ["user_id", "memory_key"],
+  journey_shares: [
+    "id",
+    "journey_id",
+    "user_id",
+    "token_hash",
+    "label",
+    "include_stages",
+    "include_phrases",
+    "include_dates",
+    "created_at",
+    "expires_at",
+    "revoked_at",
+  ],
 };
 
 const NOW = "2026-12-01T10:00:00Z";
@@ -62,6 +75,7 @@ export function makeFakeDb() {
     rehearsals_off: [],
     learner_time_zones: [],
     tutor_memory: [],
+    journey_shares: [],
   };
   let counter = 100;
   const nextId = () => uuid(++counter);
@@ -146,6 +160,11 @@ export function makeFakeDb() {
     return b;
   }
 
+  const shareOutOf = (s: Row) => ({
+    label: s.label,
+    include: { stages: s.include_stages, phrases: s.include_phrases, dates: s.include_dates },
+    expiresAt: s.expires_at,
+  });
   const err = (code: string, message: string) => ({ data: null, error: { code, message } });
   const journeyOf = (userId: unknown, id: unknown) =>
     tables.journeys.find((j) => j.id === id && j.user_id === userId);
@@ -182,6 +201,9 @@ export function makeFakeDb() {
         if (!j || j.status !== "active") return err("P0002", "journey_not_found");
         j.status = "ended";
         j.ended_at = NOW;
+        for (const s of tables.journey_shares) {
+          if (s.journey_id === j.id && s.revoked_at == null) s.revoked_at = NOW;
+        }
         for (const r of tables.rehearsals) {
           if (r.journey_id === j.id && r.status === "active") {
             r.status = "cancelled";
@@ -197,10 +219,117 @@ export function makeFakeDb() {
         tables.tutor_memory = tables.tutor_memory.filter(
           (m) => !(m.user_id === user && ids.some((i) => m.memory_key === `rehearsal:${i}`)),
         );
+        tables.journey_shares = tables.journey_shares.filter((s) => s.journey_id !== j.id);
         tables.rehearsal_runs = tables.rehearsal_runs.filter((r) => !ids.includes(r.rehearsal_id));
         tables.rehearsals = tables.rehearsals.filter((r) => r.journey_id !== j.id);
         tables.journeys = tables.journeys.filter((x) => x.id !== j.id);
         return { data: null, error: null };
+      }
+      case "create_journey_share": {
+        const inc = args._include as Record<string, unknown> | null;
+        if (
+          user == null ||
+          args._journey_id == null ||
+          args._token_hash == null ||
+          args._label == null ||
+          inc == null
+        ) {
+          return err("22023", "create_journey_share: missing argument");
+        }
+        if (
+          typeof inc !== "object" ||
+          Array.isArray(inc) ||
+          ["stages", "phrases", "dates"].some((k) => typeof inc[k] !== "boolean")
+        ) {
+          return err(
+            "22023",
+            "create_journey_share: include must hold stages, phrases and dates as booleans",
+          );
+        }
+        const j = journeyOf(user, args._journey_id);
+        if (!j || j.status !== "active") return err("P0002", "journey_not_found");
+        // The table's CHECKs: a 64-hex hash, at most 24 characters, no markup characters; the hash is unique.
+        const label = args._label as string;
+        if (
+          !/^[0-9a-f]{64}$/.test(args._token_hash as string) ||
+          [...label].length > 24 ||
+          /[<>&"\\]/.test(label)
+        ) {
+          return err("23514", "violates check constraint journey_shares");
+        }
+        if (tables.journey_shares.some((s) => s.token_hash === args._token_hash)) {
+          return err("23505", "duplicate key value violates unique constraint");
+        }
+        for (const s of tables.journey_shares) {
+          if (s.journey_id === j.id && s.revoked_at == null) s.revoked_at = NOW;
+        }
+        const row: Row = {
+          id: nextId(),
+          journey_id: j.id,
+          user_id: user,
+          token_hash: args._token_hash,
+          label,
+          include_stages: inc.stages,
+          include_phrases: inc.phrases,
+          include_dates: inc.dates,
+          created_at: NOW,
+          expires_at: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+          revoked_at: null,
+        };
+        tables.journey_shares.push(row);
+        return { data: shareOutOf(row), error: null };
+      }
+      case "revoke_journey_share": {
+        if (user == null || args._journey_id == null) {
+          return err("22023", "revoke_journey_share: missing argument");
+        }
+        for (const s of tables.journey_shares) {
+          if (s.journey_id === args._journey_id && s.user_id === user && s.revoked_at == null) {
+            s.revoked_at = NOW;
+          }
+        }
+        return { data: null, error: null };
+      }
+      case "live_journey_share": {
+        const s = tables.journey_shares.find(
+          (x) =>
+            x.journey_id === args._journey_id &&
+            x.user_id === user &&
+            x.revoked_at == null &&
+            Date.parse(x.expires_at as string) > Date.now(),
+        );
+        return { data: s ? shareOutOf(s) : null, error: null };
+      }
+      case "read_journey_share": {
+        const s = tables.journey_shares.find(
+          (x) =>
+            x.token_hash === args._token_hash &&
+            x.revoked_at == null &&
+            Date.parse(x.expires_at as string) > Date.now(),
+        );
+        const j = s && tables.journeys.find((x) => x.id === s.journey_id && x.status === "active");
+        if (!s || !j) return { data: null, error: null };
+        const byStep = new Map<string, number>();
+        for (const r of tables.rehearsals) {
+          if (r.journey_id !== s.journey_id || r.user_id !== s.user_id || r.journey_step == null) {
+            continue;
+          }
+          const key = r.journey_step as string;
+          byStep.set(key, Math.max(byStep.get(key) ?? 0, Math.min(3, stagesDone(r.id))));
+        }
+        return {
+          data: {
+            label: s.label,
+            template_id: j.template_id,
+            anchor_date: s.include_dates ? (j.anchor_date ?? null) : null,
+            include_stages: s.include_stages,
+            include_phrases: s.include_phrases,
+            steps: [...byStep.entries()]
+              .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+              .map(([key, done]) => ({ key, stages_done: done, started: true })),
+          },
+          error: null,
+        };
       }
       case "skip_journey_step": {
         const key = args._step_key as string;

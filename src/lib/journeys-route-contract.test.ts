@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { hashShareToken } from "./journey-share.server";
 import { makeFakeDb } from "./journeys-test-db";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- rows and bodies are compared loosely */
@@ -20,7 +21,7 @@ const h = vi.hoisted(() => ({ pro: vi.fn(), usage: [] as { event: string; detail
 vi.mock("./call-recap.server", () => ({ proStateFor: h.pro }));
 vi.mock("./llm-chat.server", () => ({ llmChatCompletion: vi.fn() }));
 vi.mock("./ai-safety", () => ({
-  makeBlockedTermCheck: () => async () => [],
+  makeBlockedTermCheck: () => async (texts: string[]) => texts.map(() => false),
   filterModelOutputs: async () => [],
 }));
 vi.mock("./ops-events.server", () => ({
@@ -48,6 +49,7 @@ const MIGRATIONS = [
   "20261203100000_rehearsal_reply_pauses.sql",
   "20261204100000_rehearsals_several_active.sql",
   "20261205100000_journeys.sql",
+  "20261205110000_journey_shares.sql",
 ];
 
 let pg: PGlite;
@@ -177,6 +179,8 @@ type Ctx = {
   journeyId?: string;
   otherJourneyId?: string;
   rehearsalId?: string;
+  /** The raw share token, parsed out of the last share_create URL (only a test ever holds it). */
+  token?: string;
 };
 type Pro = "active" | "inactive" | "unavailable";
 type Step =
@@ -219,6 +223,23 @@ const skipArgs = (c: Ctx, key: string) => ({
   _step_key: key,
   _skip: true,
 });
+
+const share = (extra: Record<string, unknown> = {}): Step => ({
+  do: "action",
+  body: (c) => ({
+    action: "share_create",
+    id: c.journeyId,
+    label: "Sam",
+    include: { stages: true, phrases: true, dates: true },
+    ...extra,
+  }),
+});
+const readShare = (hashOf: (c: Ctx) => string): Step => ({
+  do: "rpc",
+  fn: "read_journey_share",
+  args: (c) => ({ _token_hash: hashOf(c) }),
+});
+const readThis = readShare((c) => hashShareToken(c.token ?? ""));
 
 const SCENARIOS: Scenario[] = [
   {
@@ -474,6 +495,110 @@ const SCENARIOS: Scenario[] = [
       5: { status: 402, body: { error: "paywall", reason: "journey_pro" } },
     },
   },
+  {
+    name: "share links: create, read by the hash of the token, replace, revoke, and the same answer for every dead link",
+    steps: [
+      start("quebec-move", "2027-03-01"),
+      share(),
+      readThis,
+      readShare(() => hashShareToken("x".repeat(43))),
+      share({ label: "", include: { stages: false, phrases: false, dates: false } }),
+      { do: "state" },
+      act("share_revoke"),
+      readThis,
+      act("share_revoke"),
+      { do: "state" },
+    ],
+    want: {
+      1: { status: 200 },
+      2: { error: null, data: { template_id: "quebec-move" } },
+      3: { error: null, data: null },
+      4: { status: 200 },
+      6: { status: 200 },
+      7: { error: null, data: null },
+      8: { status: 200 },
+    },
+  },
+  {
+    name: "share links: ending the journey revokes the link, deleting it removes the row, a stranger's id is not_found",
+    steps: [
+      start(),
+      share(),
+      act("end"),
+      readThis,
+      { do: "select", table: "journey_shares", cols: "label" },
+      act("delete"),
+      { do: "select", table: "journey_shares", cols: "label" },
+      { do: "action", as: "b", body: () => ({ action: "start", templateId: "quebec-move" }) },
+      { do: "action", body: (c) => ({ action: "share_create", id: c.otherJourneyId, label: "" }) },
+      { do: "action", body: (c) => ({ action: "share_revoke", id: c.otherJourneyId }) },
+    ],
+    want: {
+      1: { status: 200 },
+      2: { status: 200 },
+      3: { error: null, data: null },
+      4: { data: [{ label: "Sam" }] },
+      6: { data: [] },
+      8: { status: 404, body: { error: "not_found" } },
+      9: { status: 404, body: { error: "not_found" } },
+    },
+  },
+  {
+    name: "share links: raw create_journey_share refuses another learner's journey, a bad include and a bad hash",
+    steps: [
+      start(),
+      {
+        do: "rpc",
+        fn: "create_journey_share",
+        args: (c) => ({
+          _user_id: c.b,
+          _journey_id: c.journeyId,
+          _token_hash: "a".repeat(64),
+          _label: "",
+          _include: { stages: true, phrases: true, dates: true },
+        }),
+      },
+      {
+        do: "rpc",
+        fn: "create_journey_share",
+        args: (c) => ({
+          _user_id: c.a,
+          _journey_id: c.journeyId,
+          _token_hash: "a".repeat(64),
+          _label: "",
+          _include: { stages: true },
+        }),
+      },
+      {
+        do: "rpc",
+        fn: "create_journey_share",
+        args: (c) => ({
+          _user_id: c.a,
+          _journey_id: c.journeyId,
+          _token_hash: "not-a-hash",
+          _label: "",
+          _include: { stages: true, phrases: true, dates: true },
+        }),
+      },
+      {
+        do: "rpc",
+        fn: "create_journey_share",
+        args: (c) => ({
+          _user_id: c.a,
+          _journey_id: c.journeyId,
+          _token_hash: "b".repeat(64),
+          _label: "<b>x</b>",
+          _include: { stages: true, phrases: true, dates: true },
+        }),
+      },
+    ],
+    want: {
+      1: { error: { code: "P0002", message: "journey_not_found" } },
+      2: { error: { code: "22023" } },
+      3: { error: { code: "23514" } },
+      4: { error: { code: "23514" } },
+    },
+  },
 ];
 
 // -------------------------------------------------------------------------------------------------------------- runner
@@ -485,6 +610,7 @@ const DROP = new Set([
   "ended_at",
   "used_at",
   "last_seen_at",
+  "expiresAt",
 ]);
 const ROW_KEYS = [
   "id",
@@ -511,10 +637,13 @@ function normalise(trace: unknown): Json {
   const text = JSON.stringify(trace, (k, v) => (DROP.has(k) ? undefined : v));
   const seen = new Map<string, string>();
   return JSON.parse(
-    text.replace(
-      /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g,
-      (m) => seen.get(m) ?? (seen.set(m, `<id${seen.size + 1}>`), seen.get(m)!),
-    ),
+    text
+      // A share link's token is random per run; only its shape is part of the contract.
+      .replace(/\/j\/[A-Za-z0-9_-]{43}/g, "/j/<token>")
+      .replace(
+        /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g,
+        (m) => seen.get(m) ?? (seen.set(m, `<id${seen.size + 1}>`), seen.get(m)!),
+      ),
   );
 }
 
@@ -564,7 +693,7 @@ async function run(
     if (s.do === "action") {
       h.pro.mockResolvedValue(s.pro ?? "active");
       const who = s.as === "b" ? ctx.b : ctx.a;
-      const r = await handleJourneyAction(db, who, s.body(ctx));
+      const r = await handleJourneyAction(db, who, s.body(ctx), "https://example.test");
       trace.push({ status: r.status, body: r.body });
       const b = r.body as Json;
       if (b?.journey?.id) {
@@ -572,6 +701,7 @@ async function run(
         else ctx.journeyId = b.journey.id;
       }
       if (b?.rehearsal?.id) ctx.rehearsalId = b.rehearsal.id;
+      if (typeof b?.url === "string") ctx.token = b.url.split("/j/")[1];
     } else if (s.do === "state") {
       h.pro.mockResolvedValue(s.pro ?? "active");
       try {
@@ -603,6 +733,7 @@ async function run(
     ["rehearsals", "journey_step,status,free,event_date,course"],
     ["journey_free_used", "user_id"],
     ["tutor_memory", "memory_key"],
+    ["journey_shares", "label,include_stages,include_phrases,include_dates"],
   ] as const) {
     const r = await db.from(table).select(cols).eq("user_id", ctx.a);
     rows[table] = [...(r.data ?? [])].sort((x: Json, y: Json) =>
