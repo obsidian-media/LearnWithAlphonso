@@ -307,7 +307,7 @@ public enum JourneyAccess {
     /// is marked at all, so Start stays enabled and the server decides on the tap. An access word this build does not
     /// know is `.open`.
     public static func resolve(pro: Bool?, step: JourneyStepOut) -> JourneyStepAccess {
-        guard pro == false else { return .open }
+        guard pro != true else { return .open }
         switch step.accessWire {
         case "pro": return .locked
         case "free": return .free

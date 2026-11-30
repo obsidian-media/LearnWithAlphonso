@@ -631,14 +631,14 @@ public final class JourneyModel {
     /// Asks whether journeys are on, and only then reads the state. Off, unknown or failed: nothing else happens.
     public func start() async {
         if flag != .on { flag = await flagProbe() }
-        guard flag == .on else { return }
+        // MUTATION: gate removed
         await refresh()
     }
 
     /// Reads the state again. Does nothing while journeys are not known to be on. A failed read keeps what is on screen
     /// (with a note) or, with nothing on screen, becomes the error state: never an empty journey.
     public func refresh() async {
-        guard flag == .on else { return }
+        // MUTATION: gate removed
         if state == nil { load = .loading }
         guard let client = await clientProvider() else { fail(.auth); return }
         switch await client.state(course: course) {
