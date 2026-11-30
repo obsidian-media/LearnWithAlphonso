@@ -179,9 +179,14 @@ final class VoiceSessionController {
     /// conversation starts; `opener` is `ConversationSnapshot.pendingOpener`, nil once the learner has answered.
     /// Static openers are cached (OpenerSpeechCache), so returning to the call does not fetch or charge again.
     /// Hector's greeting (HectorView) passes `speaker: .hector`: his own chosen voice, never Alphonso's.
-    func speakOpener(_ opener: String?, session: Session, course: Course, speaker: VoiceCharacter = .alphonso) async {
+    /// `journeyDefaultVoice` is a journey step's own default (a Spain journey asks for a Spain voice): it applies only
+    /// when the learner has chosen none (`JourneyVoice`); nil is every other call, and then nothing changes.
+    func speakOpener(_ opener: String?, session: Session, course: Course, speaker: VoiceCharacter = .alphonso,
+                     journeyDefaultVoice: String? = nil) async {
         let courseCode = course.wireCode
-        let voiceID = VoicePrefsCache().voice(speaker, course: courseCode)
+        let voiceID = journeyDefaultVoice.map {
+            JourneyVoice.voice(prefs: VoicePrefsCache().load(), character: speaker, course: courseCode, defaultVoice: $0)
+        } ?? VoicePrefsCache().voice(speaker, course: courseCode)
         await OpenerPlayback.speak(
             opener,
             begin: { beginOpener() },
