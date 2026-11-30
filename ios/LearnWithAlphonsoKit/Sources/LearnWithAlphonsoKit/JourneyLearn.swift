@@ -19,26 +19,8 @@ import FoundationNetworking
 
 // MARK: - The per-account switch
 
-/// `features.journeys` from `GET /api/app-config`, read WITH the learner's token (the switch is per account: the preview
-/// list and the rehearsals switch both feed it). Only a body that says exactly `true` is `.on`; no token, a failure, a
-/// bad body or a non-200 is `.unknown`, which no screen treats as on.
-public enum JourneysFeature {
-    public static func probe(
-        baseURL: URL,
-        accessToken: @Sendable () async -> String?,
-        timeout: TimeInterval = 5,
-        requester: JourneyClient.Requester = { try await URLSession.shared.data(for: $0) }
-    ) async -> RehearsalFeature.Probe {
-        guard let token = await accessToken(), !token.isEmpty else { return .unknown }
-        var request = URLRequest(url: baseURL.appendingPathComponent("api/app-config"))
-        request.timeoutInterval = timeout
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        guard let (data, response) = try? await requester(request) else { return Task.isCancelled ? .cancelled : .unknown }
-        guard (response as? HTTPURLResponse)?.statusCode == 200,
-              (try? JSONSerialization.jsonObject(with: data)) is [String: Any] else { return .unknown }
-        return JourneyDecoding.journeysEnabled(inAppConfig: data) ? .on : .off
-    }
-}
+// `JourneysFeature.probe` (the learner's own `features.journeys` read, with their token) and `JourneyFlagCache` (its answer,
+// kept per account) live in JourneyScreens.swift; Learn uses those, not a second copy.
 
 // MARK: - Loading
 

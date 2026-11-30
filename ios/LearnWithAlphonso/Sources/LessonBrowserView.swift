@@ -822,7 +822,18 @@ struct LessonBrowserView: View {
             .sheet(item: $journeyRoute, onDismiss: {
                 Task { await journeyModel.refresh(session: session, course: course) }
             }) { route in
-                JourneyLearnDestination(route: route) { journeyRoute = nil }
+                JourneyLearnDestination(
+                    route: route, course: course, session: session, entitlementStore: hectorAccess?.entitlementStore,
+                    notificationScheduler: notificationScheduler,
+                    onOpenLesson: { id in
+                        journeyRoute = nil
+                        deepLink.open(.lesson(id))
+                    },
+                    onSomethingElse: {
+                        journeyRoute = nil
+                        Task { await openRehearsal(.list) }
+                    },
+                    onClose: { journeyRoute = nil })
             }
             .task(id: "\(course.wireCode)-\(rehearsalsOn)") {
                 // Another course (or the feature off) is NOT "no rehearsals": what the planner last knew of the old one

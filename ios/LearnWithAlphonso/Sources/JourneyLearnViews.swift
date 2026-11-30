@@ -48,6 +48,8 @@ final class JourneyLearnModel {
             load = nil
             wantedCourse = course.wireCode
         }
+        // The account's last answer, shared with the Rehearse screens (kept ten minutes; a failed ask thirty seconds).
+        if flag != .on, JourneyFlagCache.shared.get(key: user, now: Date()) == .on { flag = .on }
         if flag != .on {
             guard retry.shouldCheck(now: Date()) else { rerunWanted = true; return }
             retry.begin(now: Date())
@@ -63,6 +65,7 @@ final class JourneyLearnModel {
             }
             rerunWanted = false
             guard user == session.userID else { return }
+            JourneyFlagCache.shared.set(JourneyFlag(result), key: user, now: Date())
             // A failure to ask never turns an answered "on" back off, and an unknown or off answer shows nothing.
             if result == .on { flag = .on } else { flag = result }
         }
@@ -237,27 +240,39 @@ struct JourneyHelpsWithChipView: View {
     }
 }
 
-/// What a Learn journey link opens, until the journey screens (the C2 task) take its place. It is a navigation hook only:
-/// `route.stepKey` is the step to open by key (nil is the journey home). Replace this view's body with the journey screen;
-/// Learn presents it with `.sheet(item:)` and refreshes the journey when it closes.
+/// What a Learn journey link opens: the journey screens, on the home or pinned to the step by its key. Learn presents it
+/// with `.sheet(item:)`; it owns its own model so closing it leaves nothing behind, and Learn re-reads on dismiss.
 struct JourneyLearnDestination: View {
     let route: JourneyLearnRoute
+    let course: Course
+    let session: Session
+    let entitlementStore: EntitlementStore?
+    let notificationScheduler: NotificationScheduler
+    let onOpenLesson: (String) -> Void
+    let onSomethingElse: () -> Void
     let onClose: () -> Void
-    @Environment(\.alphonsoDS) private var ds
+    @StateObject private var model: JourneyModel
+
+    init(
+        route: JourneyLearnRoute, course: Course, session: Session, entitlementStore: EntitlementStore?,
+        notificationScheduler: NotificationScheduler, onOpenLesson: @escaping (String) -> Void,
+        onSomethingElse: @escaping () -> Void, onClose: @escaping () -> Void
+    ) {
+        self.route = route
+        self.course = course
+        self.session = session
+        self.entitlementStore = entitlementStore
+        self.notificationScheduler = notificationScheduler
+        self.onOpenLesson = onOpenLesson
+        self.onSomethingElse = onSomethingElse
+        self.onClose = onClose
+        _model = StateObject(wrappedValue: JourneyModel.live(session: session, course: course))
+    }
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: AlphonsoDS.Space.s3) {
-                Text(JourneyCopy.bundled?.text("card_label_active") ?? "")
-                    .dsText(.headline).foregroundStyle(ds.ink)
-                Text(JourneyCopy.bundled?.text("home_no_advice") ?? "")
-                    .dsText(.footnote).foregroundStyle(ds.inkSoft)
-                    .multilineTextAlignment(.center)
-            }
-            .padding(AlphonsoDS.Space.gutter)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done", action: onClose) }
-            }
-        }
+        JourneyFlowView(
+            model: model, course: course, session: session, entitlementStore: entitlementStore,
+            notificationScheduler: notificationScheduler, pinnedStepKey: route.stepKey,
+            onOpenLesson: onOpenLesson, onSomethingElse: onSomethingElse, onClose: onClose)
     }
 }
