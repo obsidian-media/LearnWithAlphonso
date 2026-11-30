@@ -61,7 +61,7 @@ public enum JourneysFeature {
         guard let token = await accessToken(), !token.isEmpty else { return .unknown }
         var request = URLRequest(url: baseURL.appendingPathComponent("api/app-config"))
         request.timeoutInterval = timeout
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        _ = token  // MUTATION: header dropped
         guard let (data, response) = try? await requester(request) else { return Task.isCancelled ? .cancelled : .unknown }
         guard (response as? HTTPURLResponse)?.statusCode == 200,
               (try? JSONSerialization.jsonObject(with: data)) is [String: Any] else { return .unknown }
