@@ -18,6 +18,7 @@ const h = vi.hoisted(() => ({
   claim: true,
   finishResult: 1,
   usage: [] as { event: string; detail: unknown; userId: unknown }[],
+  stepFinished: vi.fn(),
 }));
 vi.mock("@/lib/ops-events.server", () => ({
   OPS_EVENT_SUCCESS_PATH_TIMEOUT_MS: 500,
@@ -25,6 +26,7 @@ vi.mock("@/lib/ops-events.server", () => ({
     h.usage.push({ event, detail, userId });
   },
 }));
+vi.mock("@/lib/journeys.server", () => ({ recordJourneyStepFinishedIfLast: h.stepFinished }));
 vi.mock("@/lib/ai-consent.server", () => ({ authorizeAiRequest: h.authorize }));
 vi.mock("@/lib/llm-chat-model.server", () => ({
   resolveLlmApiKey: () => "k",
@@ -307,6 +309,19 @@ describe("usage: a finished stage counts once, with its stage and nothing else",
     h.callRow = { ...(h.callRow as object), kind: "scenario", item_key: "coffee" };
     await call();
     expect(h.usage).toEqual([]);
+    expect(h.stepFinished).not.toHaveBeenCalled();
+  });
+
+  it("offers a written run to the journey step count (rehearsal and call ids only), and a refused run to nothing", async () => {
+    await call();
+    expect(h.stepFinished).toHaveBeenCalledTimes(1);
+    expect(h.stepFinished.mock.calls[0].slice(1)).toEqual(["u1", REHEARSAL, CALL]);
+    h.stepFinished.mockClear();
+    h.finishResult = -2;
+    await call();
+    h.finishResult = -1;
+    await call();
+    expect(h.stepFinished).not.toHaveBeenCalled();
   });
 });
 

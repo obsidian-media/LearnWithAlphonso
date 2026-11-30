@@ -336,6 +336,10 @@ export const Route = createFileRoute("/api/call-recap")({
             if (run && runOf && typeof memo.data === "number" && memo.data >= 0) {
               const { recordRehearsalUsage } = await import("@/lib/rehearsal-usage.server");
               await recordRehearsalUsage("rehearsal_stage_finished", { stage: runOf.stage });
+              // The run that completes a journey step's last stage: one more count (position only). An ordinary
+              // rehearsal counts nothing here.
+              const { recordJourneyStepFinishedIfLast } = await import("@/lib/journeys.server");
+              await recordJourneyStepFinishedIfLast(admin, userId, runOf.rehearsalId, callId);
             }
             // "How you spoke": only for a run that was written. Absent for every other call.
             const speaking: RehearsalSpeaking | undefined =

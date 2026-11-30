@@ -12,7 +12,11 @@ import { OPS_EVENT_SUCCESS_PATH_TIMEOUT_MS, recordOpsEvent } from "./ops-events.
  *   journey_step_started   position: 1 to 8
  *   journey_step_finished  position: 1 to 8
  *   journey_paywall        reason: journey_pro | journey_free_used
- *   journey_share          action: created | revoked | viewed | expired_viewed
+ *   journey_share          action: created | revoked | viewed
+ *
+ * There is no "expired_viewed": the public read answers every dead link (expired, revoked, unknown, malformed) with the
+ * same nothing, and telling an expired one apart would need the read to say more (a second query or a different
+ * answer on the public path). The count is not worth that, so it is not declared.
  *
  * Fire-and-forget by the ops-event rules: it never throws and a slow database adds at most the short success-path wait.
  */
@@ -24,7 +28,7 @@ const LABELS = {
   journey_step_started: { key: "position", values: POSITIONS },
   journey_step_finished: { key: "position", values: POSITIONS },
   journey_paywall: { key: "reason", values: ["journey_pro", "journey_free_used"] },
-  journey_share: { key: "action", values: ["created", "revoked", "viewed", "expired_viewed"] },
+  journey_share: { key: "action", values: ["created", "revoked", "viewed"] },
 } as const;
 
 export type JourneyUsageEvent = keyof typeof LABELS;
