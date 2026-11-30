@@ -104,4 +104,24 @@ describe("the whole migration history", () => {
     );
     expect(Number(r.rows[0]!.n)).toBe(1);
   });
+
+  it("rehearsal_runs keeps the columns and the unique call index the journey step count reads", async () => {
+    const cols = await db.query<{ column_name: string; data_type: string }>(
+      `SELECT column_name, data_type FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'rehearsal_runs'
+          AND column_name IN ('rehearsal_id', 'user_id', 'stage', 'hard_mode', 'practice_call_id')`,
+    );
+    expect(Object.fromEntries(cols.rows.map((c) => [c.column_name, c.data_type]))).toEqual({
+      rehearsal_id: "uuid",
+      user_id: "uuid",
+      stage: "text",
+      hard_mode: "boolean",
+      practice_call_id: "uuid",
+    });
+    const idx = await db.query<{ indexdef: string }>(
+      `SELECT indexdef FROM pg_indexes WHERE schemaname = 'public' AND indexname = 'rehearsal_runs_call_idx'`,
+    );
+    expect(idx.rows).toHaveLength(1);
+    expect(idx.rows[0]!.indexdef).toMatch(/UNIQUE INDEX .*\(practice_call_id\)/);
+  });
 });
