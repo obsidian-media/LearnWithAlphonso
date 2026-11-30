@@ -9,15 +9,14 @@ import java.util.Locale
 
 /**
  * Every journey sentence a screen shows, built from the shared copy table (journey-copy.json) and the server's own values. Nothing
- * here derives a status, a date or an access: it only turns what the server said into words. The one line the table has no key for
- * is [SIGN_IN] (a 401 is a sign-in matter, and the shared table has no line for it yet).
+ * here derives a status, a date or an access: it only turns what the server said into words. A 401 has its own line (`error_signin`).
  */
 class JourneyText(private val copy: JourneyCopy) {
     fun line(key: String, vararg values: Pair<String, String>): String = copy.fill(key, *values).orEmpty()
 
     /** The words for a failed journey call. A paywall has its own sheet, so it reads as a retry here (the web's table). */
     fun error(error: JourneyError): String = when (error) {
-        JourneyError.AUTH -> SIGN_IN
+        JourneyError.AUTH -> line("error_signin")
         else -> JourneyError.copyKey(error)?.let { line(it) } ?: line("error_retry")
     }
 
@@ -59,7 +58,7 @@ class JourneyText(private val copy: JourneyCopy) {
         }
     }
 
-    fun varietyLabel(variety: String): String? = VARIETY[variety]
+    fun varietyLabel(variety: String): String? = VARIETY_KEYS[variety]?.let { line(it) }
 
     /** The banner on a journey step's plan: "Moving to Québec · step 2 of 6". */
     fun bannerLine(j: RehearsalJourney): String = line("banner_step", "title" to j.title, "n" to j.position.toString(), "total" to j.total.toString())
@@ -71,10 +70,7 @@ class JourneyText(private val copy: JourneyCopy) {
     fun stageLine(stagesDone: Int, stageLabel: String): String = line("home_stage_line", "n" to (minOf(stagesDone, 2) + 1).toString(), "stage" to stageLabel)
 
     companion object {
-        /** A 401 that the one refresh did not mend: the session is gone, so this is not a "try again". */
-        const val SIGN_IN = "Please sign in again to see your journey."
-
-        private val VARIETY = mapOf("fr-CA" to "Québec French", "es-ES" to "Spanish from Spain")
+        private val VARIETY_KEYS = mapOf("fr-CA" to "variety_fr_ca", "es-ES" to "variety_es_es")
 
         fun bundled(): JourneyText? = JourneyCopy.bundled?.let(::JourneyText)
     }

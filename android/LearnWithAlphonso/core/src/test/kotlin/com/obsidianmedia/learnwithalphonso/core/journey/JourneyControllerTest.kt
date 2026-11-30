@@ -225,7 +225,7 @@ class JourneyControllerTest {
         val c = controller(api)
         c.load()
         assertEquals(JourneyView.Error(JourneyError.AUTH), c.ui.value.view("fr"))
-        assertEquals(JourneyText.SIGN_IN, text.error(JourneyError.AUTH))
+        assertEquals(text.line("error_signin"), text.error(JourneyError.AUTH))
         assertNotEquals(text.error(JourneyError.RETRY), text.error(JourneyError.AUTH))
         assertNotEquals(text.error(JourneyError.FAILED), text.error(JourneyError.AUTH))
     }
@@ -234,7 +234,7 @@ class JourneyControllerTest {
         val (c, api) = loaded("active_dated")
         c.load()
         api.writeResult = JourneyResult.Failed(JourneyError.AUTH)
-        assertEquals(JourneyText.SIGN_IN, c.setDate("2027-02-01"))
+        assertEquals(text.line("error_signin"), c.setDate("2027-02-01"))
     }
 
     // ---------------------------------------------------------------- pinned by key and id, never the first
@@ -382,6 +382,9 @@ class JourneyControllerTest {
         assertTrue(label.contains(current.title) && label.contains("1 of 3 stages done") && label.contains("Rehearsal"), label)
         assertEquals("Practise from Thu 17 Dec", text.fromLine("2026-12-17"))
         assertEquals("No date yet", text.fromLine(null))
+        assertEquals("Québec French", text.varietyLabel("fr-CA"))
+        assertEquals("Spanish from Spain", text.varietyLabel("es-ES"))
+        assertNull(text.varietyLabel("en-US"))
     }
 
     @Test fun datesAreCountedFromTheServersToday() {

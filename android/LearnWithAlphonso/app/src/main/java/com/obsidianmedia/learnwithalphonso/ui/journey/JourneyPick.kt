@@ -66,6 +66,8 @@ fun JourneyPick(
                     Text(text.line("ai_label"), style = CaptionType, color = ds.onHeroSoft)
                 }
             }
+            Text(text.line("pick_heading"), style = HeadlineType, color = ds.ink, modifier = Modifier.semantics { heading() })
+            Text(text.line("pick_heading_hint"), style = FootnoteType, color = ds.inkSoft)
             state.available.forEach { a -> androidx.compose.runtime.key(a.id) { OfferCard(a, text) { pickedId = a.id } } }
             val shape = RoundedCornerShape(AlphonsoTokens.Radius.control)
             Column(
@@ -97,7 +99,7 @@ private fun OfferCard(a: JourneyAvailable, text: JourneyText, onClick: () -> Uni
     Column(
         Modifier.fillMaxWidth().heightIn(min = AlphonsoTokens.Space.minTouch).clip(shape).background(ds.card).border(2.dp, ds.line, shape)
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = listOfNotNull(a.title, a.blurb, steps, variety?.let { text.line("pick_variety_line", "variety" to it) }).joinToString(". ") }
+            .semantics(mergeDescendants = true) { contentDescription = listOfNotNull(a.title, a.blurb, steps, variety).joinToString(". ") }
             .padding(AlphonsoTokens.Space.s3),
         verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s1),
     ) {
@@ -105,7 +107,7 @@ private fun OfferCard(a: JourneyAvailable, text: JourneyText, onClick: () -> Uni
         Text(a.blurb, style = FootnoteType, color = ds.inkSoft)
         Row(horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s1), verticalAlignment = Alignment.CenterVertically) {
             DsPill(steps, DsPillTone.INFO)
-            variety?.let { DsPill(text.line("pick_variety_line", "variety" to it), DsPillTone.INFO) }
+            variety?.let { DsPill(it, DsPillTone.INFO) }
             // A preview account sees a draft journey marked as one.
             if (a.draft) DsPill(text.line("card_draft"), DsPillTone.NEUTRAL)
         }

@@ -128,7 +128,7 @@ private fun JourneyError(error: com.obsidianmedia.learnwithalphonso.core.journey
     DsBackBar("Learn", onBack)
     Column(Modifier.padding(horizontal = AlphonsoTokens.Space.gutter), verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3)) {
         // A gone session is its own line (sign in again); every other failed read is "could not load, try again". Never "start a journey".
-        val line = if (error == com.obsidianmedia.learnwithalphonso.core.journey.JourneyError.AUTH) JourneyText.SIGN_IN else text.line("error_load")
+        val line = if (error == com.obsidianmedia.learnwithalphonso.core.journey.JourneyError.AUTH) text.error(com.obsidianmedia.learnwithalphonso.core.journey.JourneyError.AUTH) else text.line("error_load")
         Text(line, style = FootnoteType, color = ds.ink, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
         AlphonsoSecondaryButton(text.line("retry"), onRetry, fullWidth = false)
     }

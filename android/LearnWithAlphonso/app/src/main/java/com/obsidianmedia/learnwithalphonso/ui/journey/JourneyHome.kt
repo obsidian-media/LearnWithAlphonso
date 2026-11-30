@@ -307,6 +307,6 @@ fun StepPreview(preview: com.obsidianmedia.learnwithalphonso.core.journey.StepPr
                 Text(p.meaning, style = CaptionType, color = ds.inkSoft)
             }
         }
-        text.varietyLabel(variety)?.let { Text(text.line("pick_variety_line", "variety" to it), style = CaptionType, color = ds.inkSoft) }
+        text.varietyLabel(variety)?.let { Text(it, style = CaptionType, color = ds.inkSoft) }
     }
 }
