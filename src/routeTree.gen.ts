@@ -71,6 +71,7 @@ import { Route as ApiSttRouteImport } from './routes/api/stt'
 import { Route as ApiSubscriptionLoginRouteImport } from './routes/api/subscription-login'
 import { Route as ApiTtsRouteImport } from './routes/api/tts'
 import { Route as ApiTutorMemoryRouteImport } from './routes/api/tutor-memory'
+import { Route as JTokenRouteImport } from './routes/j.$token'
 import { Route as RCodeRouteImport } from './routes/r.$code'
 import { Route as AuthenticatedCampaignCampaignIdRouteImport } from './routes/_authenticated/campaign_.$campaignId'
 import { Route as AuthenticatedConverseScenarioIdRouteImport } from './routes/_authenticated/converse_.$scenarioId'
@@ -405,6 +406,11 @@ const ApiTutorMemoryRoute = ApiTutorMemoryRouteImport.update({
   path: '/api/tutor-memory',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JTokenRoute = JTokenRouteImport.update({
+  id: '/j/$token',
+  path: '/j/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RCodeRoute = RCodeRouteImport.update({
   id: '/r/$code',
   path: '/r/$code',
@@ -589,6 +595,7 @@ export interface FileRoutesByFullPath {
   '/api/subscription-login': typeof ApiSubscriptionLoginRoute
   '/api/tts': typeof ApiTtsRoute
   '/api/tutor-memory': typeof ApiTutorMemoryRoute
+  '/j/$token': typeof JTokenRoute
   '/r/$code': typeof RCodeRoute
   '/campaign/$campaignId': typeof AuthenticatedCampaignCampaignIdRoute
   '/converse/$scenarioId': typeof AuthenticatedConverseScenarioIdRoute
@@ -674,6 +681,7 @@ export interface FileRoutesByTo {
   '/api/subscription-login': typeof ApiSubscriptionLoginRoute
   '/api/tts': typeof ApiTtsRoute
   '/api/tutor-memory': typeof ApiTutorMemoryRoute
+  '/j/$token': typeof JTokenRoute
   '/r/$code': typeof RCodeRoute
   '/campaign/$campaignId': typeof AuthenticatedCampaignCampaignIdRoute
   '/converse/$scenarioId': typeof AuthenticatedConverseScenarioIdRoute
@@ -761,6 +769,7 @@ export interface FileRoutesById {
   '/api/subscription-login': typeof ApiSubscriptionLoginRoute
   '/api/tts': typeof ApiTtsRoute
   '/api/tutor-memory': typeof ApiTutorMemoryRoute
+  '/j/$token': typeof JTokenRoute
   '/r/$code': typeof RCodeRoute
   '/_authenticated/campaign_/$campaignId': typeof AuthenticatedCampaignCampaignIdRoute
   '/_authenticated/converse_/$scenarioId': typeof AuthenticatedConverseScenarioIdRoute
@@ -848,6 +857,7 @@ export interface FileRouteTypes {
     | '/api/subscription-login'
     | '/api/tts'
     | '/api/tutor-memory'
+    | '/j/$token'
     | '/r/$code'
     | '/campaign/$campaignId'
     | '/converse/$scenarioId'
@@ -933,6 +943,7 @@ export interface FileRouteTypes {
     | '/api/subscription-login'
     | '/api/tts'
     | '/api/tutor-memory'
+    | '/j/$token'
     | '/r/$code'
     | '/campaign/$campaignId'
     | '/converse/$scenarioId'
@@ -1019,6 +1030,7 @@ export interface FileRouteTypes {
     | '/api/subscription-login'
     | '/api/tts'
     | '/api/tutor-memory'
+    | '/j/$token'
     | '/r/$code'
     | '/_authenticated/campaign_/$campaignId'
     | '/_authenticated/converse_/$scenarioId'
@@ -1088,6 +1100,7 @@ export interface RootRouteChildren {
   ApiSubscriptionLoginRoute: typeof ApiSubscriptionLoginRoute
   ApiTtsRoute: typeof ApiTtsRoute
   ApiTutorMemoryRoute: typeof ApiTutorMemoryRoute
+  JTokenRoute: typeof JTokenRoute
   RCodeRoute: typeof RCodeRoute
   ApiInternalMaintenanceRoute: typeof ApiInternalMaintenanceRoute
   ApiInternalReportNotifyRoute: typeof ApiInternalReportNotifyRoute
@@ -1533,6 +1546,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTutorMemoryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/j/$token': {
+      id: '/j/$token'
+      path: '/j/$token'
+      fullPath: '/j/$token'
+      preLoaderRoute: typeof JTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/r/$code': {
       id: '/r/$code'
       path: '/r/$code'
@@ -1820,6 +1840,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSubscriptionLoginRoute: ApiSubscriptionLoginRoute,
   ApiTtsRoute: ApiTtsRoute,
   ApiTutorMemoryRoute: ApiTutorMemoryRoute,
+  JTokenRoute: JTokenRoute,
   RCodeRoute: RCodeRoute,
   ApiInternalMaintenanceRoute: ApiInternalMaintenanceRoute,
   ApiInternalReportNotifyRoute: ApiInternalReportNotifyRoute,
@@ -1831,3 +1852,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { routeTree } from "@/routeTree.gen";
 import {
+  NEVER_CRAWLED,
   NOT_INDEXED,
   SITE_ORIGIN,
   indexablePaths,
@@ -80,6 +81,11 @@ describe("sitemap and robots come from the route tree", () => {
     for (const line of txt.split("\n").filter(Boolean)) {
       expect(line).toMatch(/^(User-agent|Allow|Disallow|Sitemap): \S+$/);
     }
+  });
+
+  it("robots.txt keeps crawlers off the private journey link pages", () => {
+    expect(NEVER_CRAWLED).toContain("/j/");
+    expect(robotsTxt(tree)).toContain("Disallow: /j/\n");
   });
 
   it("serves both files with the right content type", async () => {
