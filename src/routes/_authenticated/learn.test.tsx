@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
@@ -99,15 +99,31 @@ vi.mock("../../lib/learning-path-client", () => ({
 vi.mock("../../components/learn/PathCards", () => ({ PathCards: () => null }));
 
 // The journey read: every state the Learn composition must handle is driven from here (the real cards run).
+// By default the hook is a stub that answers `current` whatever Learn asks (so a screen that forgets to gate on the
+// switch is caught); with `real` set the REAL useJourney runs against a stubbed fetch.
 const journeyHook = vi.hoisted(() => ({
   current: { status: "loading", state: null, refetch: async () => {} } as {
     status: "loading" | "ready" | "error";
     state: unknown;
     refetch: () => Promise<void>;
   },
+  real: false,
+  asked: [] as (boolean | undefined)[],
 }));
-vi.mock("../../lib/use-journey", () => ({ useJourney: () => journeyHook.current }));
+vi.mock("../../lib/use-journey", async (importActual) => {
+  const actual = await importActual<typeof import("../../lib/use-journey")>();
+  return {
+    useJourney: (course: "en" | "fr" | "es", opts?: { enabled?: boolean }) => {
+      journeyHook.asked.push(opts?.enabled);
+      const realResult = actual.useJourney(course, {
+        enabled: journeyHook.real ? opts?.enabled : false,
+      });
+      return journeyHook.real ? realResult : journeyHook.current;
+    },
+  };
+});
 
+const { default: copy } = await import("../../../tests/fixtures/journey-copy.json");
 const { parseJourneyState } = await import("../../lib/journey-api");
 const { default: journeyFixtures } = await import("../../../tests/fixtures/journey-api.json");
 const { Route } = await import("./learn");
@@ -142,9 +158,44 @@ beforeEach(() => {
   localStorage.removeItem("lwa.placementOfferDismissed.v1.en");
   pathState.current = { kind: "loading" };
   journeyHook.current = { status: "loading", state: null, refetch: async () => {} };
+  journeyHook.real = false;
+  journeyHook.asked = [];
+  // Learn reads /api/app-config for the journeys switch; outside the journeys tests that answers "not available".
+  vi.stubGlobal("fetch", async () => new Response("{}", { status: 404 }));
 });
 
 describe("Learn page: journeys (strip, card, chip) around an unchanged map", () => {
+  // The app-config switch: true, false, or "unknown" (the request never answers). /api/journey answers `apiBody`.
+  let flag: boolean | "unknown" = true;
+  let apiBody: unknown = null;
+  let fetchStub: ReturnType<typeof vi.fn>;
+  const urlsCalled = () => fetchStub.mock.calls.map((c) => String(c[0]));
+  beforeEach(() => {
+    flag = true;
+    apiBody = null;
+    fetchStub = vi.fn(async (url: string) => {
+      if (url.startsWith("/api/app-config")) {
+        if (flag === "unknown") return new Promise<Response>(() => {});
+        return Response.json({ features: { rehearsals: true, journeys: flag } });
+      }
+      if (url.startsWith("/api/journey")) {
+        return apiBody ? Response.json(apiBody) : new Response("{}", { status: 500 });
+      }
+      return new Response("{}", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchStub);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+  /** The rail is up AND the switch request has been asked and had time to answer. */
+  const settle = async () => {
+    await screen.findByTestId("for-you-rail");
+    await waitFor(() =>
+      expect(urlsCalled().some((u) => u.startsWith("/api/app-config"))).toBe(true),
+    );
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 30));
+    });
+  };
   const fx = journeyFixtures as Record<string, unknown>;
   const stateOf = (key: string) => parseJourneyState(fx[key])!;
   const ready = (state: unknown) => {
@@ -160,7 +211,7 @@ describe("Learn page: journeys (strip, card, chip) around an unchanged map", () 
     useProgress.setState({ course: "fr" });
     ready(stateOf("active_dated"));
     const { container } = renderPage();
-    const strip = await screen.findByRole("region", { name: "My situations" });
+    const strip = await screen.findByRole("region", { name: copy.strip_title });
     const rail = screen.getByTestId("for-you-rail");
     const card = container.querySelector("[data-journey-card='active']")!;
     expect(card).toBeInTheDocument();
@@ -189,17 +240,17 @@ describe("Learn page: journeys (strip, card, chip) around an unchanged map", () 
     useProgress.setState({ course: "fr" });
     ready(stateOf("active_dated"));
     const on = renderPage();
-    await screen.findByRole("region", { name: "My situations" });
+    await screen.findByRole("region", { name: copy.strip_title });
     const withJourney = unitOrder(on.container);
     on.unmount();
     ready(stateOf("journeys_off"));
     const off = renderPage();
-    await screen.findByTestId("for-you-rail");
+    await settle();
     const without = unitOrder(off.container);
     off.unmount();
     journeyHook.current = { status: "error", state: null, refetch: async () => {} };
     const failed = renderPage();
-    await screen.findByTestId("for-you-rail");
+    await settle();
     expect(withJourney.length).toBeGreaterThan(0);
     expect(without).toEqual(withJourney);
     expect(unitOrder(failed.container)).toEqual(withJourney);
@@ -209,8 +260,8 @@ describe("Learn page: journeys (strip, card, chip) around an unchanged map", () 
     useProgress.setState({ course: "fr" });
     ready(stateOf("journeys_off"));
     const { container } = renderPage();
-    await screen.findByTestId("for-you-rail");
-    expect(screen.queryByRole("region", { name: "My situations" })).toBeNull();
+    await settle();
+    expect(screen.queryByRole("region", { name: copy.strip_title })).toBeNull();
     expect(container.querySelector("[data-journey-card]")).toBeNull();
     expect(screen.queryAllByRole("link", { name: /^Helps with:/ })).toHaveLength(0);
     expect(container.querySelector("[data-journey-error]")).toBeNull();
@@ -222,8 +273,8 @@ describe("Learn page: journeys (strip, card, chip) around an unchanged map", () 
     s.enabled = false;
     ready(s);
     const { container } = renderPage();
-    await screen.findByTestId("for-you-rail");
-    expect(screen.queryByRole("region", { name: "My situations" })).toBeNull();
+    await settle();
+    expect(screen.queryByRole("region", { name: copy.strip_title })).toBeNull();
     expect(container.querySelector("[data-journey-card]")).toBeNull();
     expect(screen.queryAllByRole("link", { name: /^Helps with:/ })).toHaveLength(0);
   });
@@ -232,9 +283,9 @@ describe("Learn page: journeys (strip, card, chip) around an unchanged map", () 
     useProgress.setState({ course: "fr" });
     ready(stateOf("none_available_only"));
     const { container } = renderPage();
-    await screen.findByTestId("for-you-rail");
+    await settle();
     expect(container.querySelector("[data-journey-card='offer']")).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "My situations" })).toBeNull();
+    expect(screen.queryByRole("region", { name: copy.strip_title })).toBeNull();
   });
 
   it("a failed read: a retry in the card slot, no offer, no strip, no chip", async () => {
@@ -242,10 +293,10 @@ describe("Learn page: journeys (strip, card, chip) around an unchanged map", () 
     const refetch = vi.fn(async () => {});
     journeyHook.current = { status: "error", state: null, refetch };
     const { container } = renderPage();
-    await screen.findByTestId("for-you-rail");
+    await settle();
     expect(container.querySelector("[data-journey-error]")).toBeInTheDocument();
     expect(container.querySelector("[data-journey-card='offer']")).toBeNull();
-    expect(screen.queryByRole("region", { name: "My situations" })).toBeNull();
+    expect(screen.queryByRole("region", { name: copy.strip_title })).toBeNull();
     expect(screen.queryAllByRole("link", { name: /^Helps with:/ })).toHaveLength(0);
     await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalledTimes(1);
@@ -255,10 +306,94 @@ describe("Learn page: journeys (strip, card, chip) around an unchanged map", () 
     useProgress.setState({ course: "es" });
     ready(stateOf("other_course"));
     const { container } = renderPage();
-    await screen.findByTestId("for-you-rail");
+    await settle();
     expect(container.querySelector("[data-journey-card='other-course']")).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "My situations" })).toBeNull();
+    expect(screen.queryByRole("region", { name: copy.strip_title })).toBeNull();
     expect(screen.queryAllByRole("link", { name: /^Helps with:/ })).toHaveLength(0);
+  });
+
+  describe("the app-config switch gates the fetch and everything on screen", () => {
+    const nothingJourney = (container: HTMLElement) => {
+      expect(container.querySelector("[data-journey-card]")).toBeNull();
+      expect(container.querySelector("[data-journey-error]")).toBeNull();
+      expect(screen.queryByRole("region", { name: copy.strip_title })).toBeNull();
+      expect(screen.queryAllByRole("link", { name: /^Helps with:/ })).toHaveLength(0);
+    };
+
+    it("switch off: Learn never asks for the journey and shows no retry even when the hook errors", async () => {
+      useProgress.setState({ course: "fr" });
+      flag = false;
+      journeyHook.current = { status: "error", state: null, refetch: async () => {} };
+      const { container } = renderPage();
+      await settle();
+      nothingJourney(container);
+      expect(journeyHook.asked.every((e) => e === false)).toBe(true);
+      expect(urlsCalled().some((u) => u.startsWith("/api/journey"))).toBe(false);
+    });
+
+    it("switch unknown (the request has not answered): nothing, and the journey is not asked for", async () => {
+      useProgress.setState({ course: "fr" });
+      flag = "unknown";
+      journeyHook.current = { status: "error", state: null, refetch: async () => {} };
+      const { container } = renderPage();
+      await settle();
+      nothingJourney(container);
+      expect(journeyHook.asked.every((e) => e === false)).toBe(true);
+    });
+
+    it("switch on: the journey is asked for and a failed read shows the retry", async () => {
+      useProgress.setState({ course: "fr" });
+      journeyHook.current = { status: "error", state: null, refetch: async () => {} };
+      const { container } = renderPage();
+      await settle();
+      expect(container.querySelector("[data-journey-error]")).toBeInTheDocument();
+      expect(journeyHook.asked.at(-1)).toBe(true);
+    });
+
+    it("REAL hook, switch off: no /api/journey request on mount, focus or visibility", async () => {
+      useProgress.setState({ course: "fr" });
+      flag = false;
+      apiBody = stateOf("active_dated");
+      journeyHook.real = true;
+      const { container } = renderPage();
+      await settle();
+      window.dispatchEvent(new Event("focus"));
+      document.dispatchEvent(new Event("visibilitychange"));
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 30));
+      });
+      expect(urlsCalled().some((u) => u.startsWith("/api/journey"))).toBe(false);
+      nothingJourney(container);
+    });
+
+    it("REAL hook, switch on: asks for the course's journey and draws the card; focus asks again", async () => {
+      useProgress.setState({ course: "fr" });
+      apiBody = fx.active_dated;
+      journeyHook.real = true;
+      const { container } = renderPage();
+      await waitFor(() =>
+        expect(container.querySelector("[data-journey-card='active']")).toBeInTheDocument(),
+      );
+      expect(urlsCalled()).toContain("/api/journey?course=fr");
+      const before = urlsCalled().filter((u) => u.startsWith("/api/journey")).length;
+      window.dispatchEvent(new Event("focus"));
+      await waitFor(() =>
+        expect(urlsCalled().filter((u) => u.startsWith("/api/journey")).length).toBeGreaterThan(
+          before,
+        ),
+      );
+    });
+
+    it("REAL hook, switch on, the journey request fails: the retry, never the offer", async () => {
+      useProgress.setState({ course: "fr" });
+      apiBody = null; // the stub answers 500
+      journeyHook.real = true;
+      const { container } = renderPage();
+      await waitFor(() =>
+        expect(container.querySelector("[data-journey-error]")).toBeInTheDocument(),
+      );
+      expect(container.querySelector("[data-journey-card='offer']")).toBeNull();
+    });
   });
 });
 

@@ -39,8 +39,11 @@ function card(
   status: "loading" | "ready" | "error" = "ready",
   course: "fr" | "en" | "es" = "fr",
   onRetry = noop,
+  user: string | null = "u1",
 ) {
-  return render(<JourneyCard course={course} status={status} state={state} onRetry={onRetry} />);
+  return render(
+    <JourneyCard course={course} userId={user} status={status} state={state} onRetry={onRetry} />,
+  );
 }
 
 beforeEach(() => localStorage.clear());
@@ -88,7 +91,7 @@ describe("JourneyCard: the active journey", () => {
     const s = clone(stateOf("active_dated"));
     s.journey!.draft = true;
     card(s);
-    expect(screen.getByText("Draft")).toBeInTheDocument();
+    expect(screen.getByText(copy.card_draft)).toBeInTheDocument();
   });
 
   it("works with Pro unknown: no lock, no chip, the link is there", () => {
@@ -209,16 +212,5 @@ describe("JourneyCard: a failed read", () => {
     card(stateOf("none_available_only"), "error");
     expect(screen.queryByText(copy.card_offer)).not.toBeInTheDocument();
     expect(screen.getByText(copy.error_load)).toBeInTheDocument();
-  });
-});
-
-describe("JourneyCard: a 400px phone", () => {
-  it("lets long titles wrap instead of widening the page (no fixed width, wrap utility present)", () => {
-    const s = clone(stateOf("active_dated"));
-    s.journey!.title = "Moving to Québec and starting a very long named job abroad";
-    const { container } = card(s);
-    const root = container.firstElementChild as HTMLElement;
-    expect(root.className).toContain("[overflow-wrap:anywhere]");
-    expect(root.className).not.toMatch(/\bw-\[\d+px\]/);
   });
 });

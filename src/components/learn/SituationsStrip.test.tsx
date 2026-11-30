@@ -33,7 +33,7 @@ describe("SituationsStrip", () => {
   it("shows the server's situations (at most three) with their dates, each linking to its own step", () => {
     const s = stateOf("active_dated");
     render(<SituationsStrip course="fr" state={s} />);
-    const strip = screen.getByRole("region", { name: "My situations" });
+    const strip = screen.getByRole("region", { name: copy.strip_title });
     const links = within(strip).getAllByRole("link");
     // "All steps" plus one chip per situation.
     expect(links).toHaveLength(1 + 3);

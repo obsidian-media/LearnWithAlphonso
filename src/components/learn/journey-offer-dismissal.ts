@@ -1,12 +1,15 @@
-const KEY = "alphonso.journeyOffer.dismissed";
 const HIDE_DAYS = 14;
 const MAX_DISMISSALS = 2;
 
 type Stored = { count: number; until: number };
 
-function read(): Stored {
+/** One key per account and course, so one learner's "Not now" never hides the offer for another account or course. */
+export const dismissalKey = (userId: string, course: string) =>
+  `alphonso.journeyOffer.dismissed.${userId}.${course}`;
+
+function read(key: string): Stored {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return { count: 0, until: 0 };
     const v = JSON.parse(raw) as Partial<Stored>;
     return {
@@ -19,16 +22,16 @@ function read(): Stored {
 }
 
 /** "Not now" hides the offer for 14 days, twice at most; after that it never shows on Learn again. A per-device convenience. */
-export function offerHidden(now = Date.now()): boolean {
-  const s = read();
+export function offerHidden(key: string, now = Date.now()): boolean {
+  const s = read(key);
   return s.count >= MAX_DISMISSALS || now < s.until;
 }
 
-export function dismissOffer(now = Date.now()): void {
-  const s = read();
+export function dismissOffer(key: string, now = Date.now()): void {
+  const s = read(key);
   try {
     localStorage.setItem(
-      KEY,
+      key,
       JSON.stringify({ count: s.count + 1, until: now + HIDE_DAYS * 86_400_000 }),
     );
   } catch {

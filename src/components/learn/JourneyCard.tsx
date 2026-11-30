@@ -3,7 +3,7 @@ import { COURSES, type Course } from "@/data/course-meta";
 import type { UseJourney } from "@/lib/use-journey";
 import { JourneyLink } from "./JourneyLink";
 import { journeyText } from "./journey-learn-copy";
-import { dismissOffer, offerHidden } from "./journey-offer-dismissal";
+import { dismissalKey, dismissOffer, offerHidden } from "./journey-offer-dismissal";
 
 const CARD =
   "my-3 rounded-2xl border-2 border-ds-line bg-ds-card px-3.5 py-3 text-ds-ink [overflow-wrap:anywhere]";
@@ -20,16 +20,21 @@ const courseLabel = (id: Course) => COURSES.find((c) => c.id === id)?.label ?? i
  */
 export function JourneyCard({
   course,
+  userId,
   status,
   state,
   onRetry,
 }: {
   course: Course;
+  /** The signed-in account: the offer's "Not now" is remembered per account and course. */
+  userId: string | null;
   status: UseJourney["status"];
   state: UseJourney["state"];
   onRetry: () => void;
 }) {
-  const [dismissed, setDismissed] = useState(false);
+  const storageKey = dismissalKey(userId ?? "unknown", course);
+  // The key dismissed in this visit: another account or course is another key, so the card resets itself.
+  const [dismissedKey, setDismissedKey] = useState<string | null>(null);
 
   if (status === "loading") return null;
   if (status === "error" || !state) {
@@ -55,7 +60,11 @@ export function JourneyCard({
   if (j && j.course === course) {
     const next = j.next.stepKey ? j.steps.find((s) => s.key === j.next.stepKey) : undefined;
     return (
-      <section className={CARD} aria-label="Your journey" data-journey-card="active">
+      <section
+        className={CARD}
+        aria-label={journeyText("card_label_active")}
+        data-journey-card="active"
+      >
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="min-w-0 flex-1 font-display text-base font-extrabold">
             {journeyText("card_title", {
@@ -66,7 +75,7 @@ export function JourneyCard({
           </h2>
           {j.draft && (
             <span className="rounded-full bg-ds-sunk px-2 py-0.5 ds-type-overline text-ds-ink-soft">
-              Draft
+              {journeyText("card_draft")}
             </span>
           )}
         </div>
@@ -100,9 +109,14 @@ export function JourneyCard({
     );
   }
 
-  if (state.available.length === 0 || dismissed || offerHidden()) return null;
+  if (state.available.length === 0 || dismissedKey === storageKey || offerHidden(storageKey))
+    return null;
   return (
-    <section className={CARD} aria-label="Journeys" data-journey-card="offer">
+    <section
+      className={CARD}
+      aria-label={journeyText("card_label_offer")}
+      data-journey-card="offer"
+    >
       <h2 className="font-display text-base font-extrabold">
         <JourneyLink className="block min-h-11 underline decoration-ds-line underline-offset-4">
           {journeyText("card_offer")}
@@ -113,8 +127,8 @@ export function JourneyCard({
         <button
           type="button"
           onClick={() => {
-            dismissOffer();
-            setDismissed(true);
+            dismissOffer(storageKey);
+            setDismissedKey(storageKey);
           }}
           className="min-h-11 rounded-full px-3 ds-type-footnote font-semibold text-ds-ink-soft"
         >

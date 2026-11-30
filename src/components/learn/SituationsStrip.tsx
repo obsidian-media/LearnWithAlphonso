@@ -15,10 +15,10 @@ export function SituationsStrip({ course, state }: { course: Course; state: Jour
   const chips = j.situations.slice(0, 3);
   if (chips.length === 0) return null;
   return (
-    <section className="my-3" aria-label="My situations" data-situations-strip="">
+    <section className="my-3" aria-label={journeyText("strip_title")} data-situations-strip="">
       <div className="mb-1 flex items-center gap-2">
         <h2 className="min-w-0 flex-1 font-display text-base font-extrabold text-ds-ink">
-          My situations
+          {journeyText("strip_title")}
         </h2>
         <JourneyLink className="inline-flex min-h-11 items-center px-2 ds-type-footnote font-semibold text-ds-brand">
           {journeyText("strip_all_steps")}

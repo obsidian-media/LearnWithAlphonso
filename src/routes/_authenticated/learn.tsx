@@ -10,6 +10,7 @@ import { JourneyCard } from "../../components/learn/JourneyCard";
 import { SituationsStrip } from "../../components/learn/SituationsStrip";
 import { HelpsWithChip } from "../../components/learn/HelpsWithChip";
 import { useJourney } from "../../lib/use-journey";
+import { useJourneysFlag } from "../../lib/use-journeys-flag";
 import { HeartsModal } from "../../components/HeartsModal";
 import { LEVELS, type Level } from "../../data/curriculum";
 import { COURSES, getCourse } from "../../data/courses";
@@ -181,7 +182,12 @@ function LearnPage() {
   const setCefrLevelLocal = useProgress((s) => s.setCefrLevelLocal);
   const course = useProgress((s) => s.course);
   const heroPinned = useHeroPinned(course);
-  const journey = useJourney(course);
+  // Journeys are fetched, shown and retried ONLY when the server's per-account switch is known to be on; while it is
+  // unknown or off there is no /api/journey request, no listener and nothing on screen.
+  const journeysFlag = useJourneysFlag();
+  const journeysOn = journeysFlag.on === true;
+  const journey = useJourney(course, { enabled: journeysOn });
+  const journeyState = journeysOn ? journey.state : null;
   const setCourse = useProgress((s) => s.setCourse);
   const hydrate = useProgress((s) => s.hydrate);
   const setLoading = useProgress((s) => s.setLoading);
@@ -431,7 +437,7 @@ function LearnPage() {
           />
         )}
 
-        <SituationsStrip course={course} state={journey.state} />
+        <SituationsStrip course={course} state={journeyState} />
 
         {/* On the day of a rehearsed event the 2-minute warm-up TAKES the hero from the lesson map, that day only. */}
         {heroPinned && <RehearsalHero item={heroPinned} />}
@@ -463,12 +469,15 @@ function LearnPage() {
         <div className="my-4">
           <ForYouRail course={course} dueCount={dueCount} />
         </div>
-        <JourneyCard
-          course={course}
-          status={journey.status}
-          state={journey.state}
-          onRetry={() => void journey.refetch()}
-        />
+        {journeysOn && (
+          <JourneyCard
+            course={course}
+            userId={journeysFlag.userId}
+            status={journey.status}
+            state={journey.state}
+            onRetry={() => void journey.refetch()}
+          />
+        )}
 
         <div className="mb-3 flex items-center justify-between gap-3" data-learn-units-header="">
           <div className="min-w-0">
@@ -569,7 +578,7 @@ function LearnPage() {
                   label={`${unit.eyebrow} · ${unit.title}`}
                   count={`${hydrated ? row.done : 0} / ${row.total}`}
                 />
-                <HelpsWithChip unitId={unit.id} course={course} state={journey.state} />
+                <HelpsWithChip unitId={unit.id} course={course} state={journeyState} />
                 {open && (
                   <div id={id} className="grid px-3.5 pb-3">
                     <p className="pb-1 text-xs text-ds-ink-soft/80">{unit.description}</p>
