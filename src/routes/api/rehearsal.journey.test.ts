@@ -227,7 +227,7 @@ describe("create: the pre-check counts only ordinary rows", () => {
 describe("GET: the journey field and 'first active'", () => {
   it("a journey row carries journey { id, stepKey, position, total, title, defaultVoice }; an ordinary row carries null", async () => {
     h.actives = [row({ id: R_ORD }), journeyRow()];
-    const body = await (await get("?course=fr")).json();
+    const body = await (await get("?course=fr&v=4")).json();
     const byId = Object.fromEntries(
       body.actives.map((a: { rehearsal: { id: string } }) => [a.rehearsal.id, a.rehearsal]),
     );
@@ -245,7 +245,7 @@ describe("GET: the journey field and 'first active'", () => {
   it("a Spain template serves a Spain voice of the catalogue as defaultVoice", async () => {
     h.journeys = [{ id: J1, template_id: "tpl-es" }];
     h.actives = [journeyRow({ course: "es", journey_step: "doctor" })];
-    const body = await (await get("?course=es")).json();
+    const body = await (await get("?course=es&v=4")).json();
     expect(body.actives[0].rehearsal.journey).toMatchObject({
       position: 3,
       total: 4,
@@ -257,7 +257,7 @@ describe("GET: the journey field and 'first active'", () => {
   it("an unknown template id still answers 200 with an empty title, never an error", async () => {
     h.journeys = [{ id: J1, template_id: "retired-template" }];
     h.actives = [journeyRow()];
-    const res = await get("?course=fr");
+    const res = await get("?course=fr&v=4");
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.actives[0].rehearsal.journey).toMatchObject({
@@ -274,7 +274,7 @@ describe("GET: the journey field and 'first active'", () => {
       row({ id: R_ORD, event_date: "2026-12-30" }),
       row({ id: R_ORD2, event_date: null }),
     ];
-    const body = await (await get("?course=fr")).json();
+    const body = await (await get("?course=fr&v=4")).json();
     expect(body.actives.map((a: { rehearsal: { id: string } }) => a.rehearsal.id)).toEqual([
       R_ORD,
       R_ORD2,
@@ -285,7 +285,7 @@ describe("GET: the journey field and 'first active'", () => {
 
   it("a journey row alone is listed (the reminders and the Rehearse list need it)", async () => {
     h.actives = [journeyRow()];
-    const body = await (await get("?course=fr")).json();
+    const body = await (await get("?course=fr&v=4")).json();
     expect(body.actives).toHaveLength(1);
     expect(body.actives[0].rehearsal.journey.stepKey).toBe("bank");
   });
@@ -307,21 +307,46 @@ describe("GET: the journey field and 'first active'", () => {
       variety: "fr-CA",
     };
     h.actives = [journeyRow({ brief })];
-    const body = await (await get("?course=fr")).json();
+    const body = await (await get("?course=fr&v=4")).json();
     expect(body.actives[0].rehearsal.brief).toEqual(brief);
   });
 
   it("a failed journeys read is a 500, not 'an ordinary row' (unknown is not none)", async () => {
     h.journeysError = true;
     h.actives = [journeyRow()];
-    const res = await get("?course=fr");
+    const res = await get("?course=fr&v=4");
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: "failed" });
   });
 
+  it("a build that does not ask for journeys (no ?v=4) never sees a journey step: a journey-only learner has active null and no actives", async () => {
+    h.actives = [journeyRow({ event_date: "2026-12-05" })];
+    const body = await (await get("?course=fr")).json();
+    expect(body.actives).toEqual([]);
+    expect(body.active).toBeNull();
+    expect(body.progress).toBeNull();
+    expect(body.nextStage).toBeNull();
+    expect(body.runs).toEqual([]);
+    expect(body.hardModeDone).toBe(false);
+  });
+
+  it("with ?v=4 a journey-only learner still has active null (the legacy fields are ordinary rows' only), but the step is in actives", async () => {
+    h.actives = [journeyRow()];
+    const body = await (await get("?course=fr&v=4")).json();
+    expect(body.actives).toHaveLength(1);
+    expect(body.active).toBeNull();
+  });
+
+  it("an older build with ordinary + journey rows sees only the ordinary ones", async () => {
+    h.actives = [journeyRow({ event_date: "2026-12-05" }), row({ id: R_ORD })];
+    const body = await (await get("?course=fr")).json();
+    expect(body.actives.map((a: { rehearsal: { id: string } }) => a.rehearsal.id)).toEqual([R_ORD]);
+    expect(body.active.id).toBe(R_ORD);
+  });
+
   it("the web parser takes the new field in its stride (additive: an older reader loses nothing)", async () => {
     h.actives = [row({ id: R_ORD }), journeyRow()];
-    const state = parseRehearsalState(await (await get("?course=fr")).json());
+    const state = parseRehearsalState(await (await get("?course=fr&v=4")).json());
     expect(state).not.toBeNull();
     expect(state!.actives).toHaveLength(2);
     expect(state!.active?.id).toBe(R_ORD);
@@ -330,7 +355,7 @@ describe("GET: the journey field and 'first active'", () => {
   it("with no journey row the journeys table is never read", async () => {
     h.journeysError = true;
     h.actives = [row()];
-    expect((await get("?course=fr")).status).toBe(200);
+    expect((await get("?course=fr&v=4")).status).toBe(200);
   });
 });
 
@@ -461,6 +486,28 @@ describe("outcome on a journey row", () => {
     });
     expect(res.status).toBe(200);
     expect(writes()).toEqual(["move_rehearsal"]);
+  });
+
+  it("a failed journeys read AFTER the close committed is still a 200 (the journey has an empty title), not a 500", async () => {
+    h.byId = journeyRow();
+    h.rpcData = journeyRow({ status: "done" });
+    h.journeysError = true;
+    const res = await post({ action: "outcome", id: R_JOURNEY, choice: "well" });
+    expect(res.status).toBe(200);
+    expect(writes()).toEqual(["close_rehearsal"]);
+    expect((await res.json()).rehearsal.journey).toMatchObject({
+      id: J1,
+      stepKey: "bank",
+      title: "",
+    });
+  });
+
+  it("the same for cancel", async () => {
+    h.rpcData = journeyRow({ status: "cancelled" });
+    h.journeysError = true;
+    const res = await post({ action: "cancel", id: R_JOURNEY });
+    expect(res.status).toBe(200);
+    expect((await res.json()).rehearsal.journey).toMatchObject({ id: J1, title: "" });
   });
 
   it("a second 'well' on a closed journey row is 409 closed", async () => {

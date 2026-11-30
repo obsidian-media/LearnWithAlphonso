@@ -49,7 +49,9 @@ async function loadRehearsalsForPath(
     // One that ran out of time ends first, so the path never pins a rehearsal that is over.
     await closeStaleRehearsals(db, userId, timeZone);
     // In THE order (nearest event first): the path pins the first and counts the rest.
-    const rows = await loadActiveRehearsals(db, userId, course);
+    // Ordinary rows only: a journey step is not "the" rehearsal to pin (the journey has its own place).
+    const { isJourneyRow } = await import("@/lib/rehearsals.server");
+    const rows = (await loadActiveRehearsals(db, userId, course)).filter((r) => !isJourneyRow(r));
     if (rows.length === 0) return undefined;
     return await Promise.all(
       rows.map(async (row) =>

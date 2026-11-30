@@ -78,6 +78,19 @@ describe("the path's pinned rehearsal", () => {
     expect(pinned?.[0]).toMatchObject({ eventKind: "interview", eventDate: "2026-11-16" });
   });
 
+  it("never pins a journey step: a learner with only journey rows has no pinned rehearsal, and a mixed list holds only the ordinary ones", async () => {
+    const step = rehearsal({
+      id: "55555555-5555-4555-8555-555555555555",
+      journey_id: "j1",
+      journey_step: "bank",
+    });
+    expect(await pathFor({ rehearsals: [step] })).toBeUndefined();
+    const mixed = await pathFor({
+      rehearsals: [{ ...step, event_date: "2026-11-06" }, rehearsal()],
+    });
+    expect(mixed?.map((r) => r.id)).toEqual(["11111111-1111-4111-8111-111111111111"]);
+  });
+
   it("lists every active rehearsal nearest event first (undated last), however the rows come back", async () => {
     const pinned = await pathFor({
       rehearsals: [

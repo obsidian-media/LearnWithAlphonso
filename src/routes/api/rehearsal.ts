@@ -438,6 +438,8 @@ export const Route = createFileRoute("/api/rehearsal")({
               supabaseAdmin as unknown as import("@supabase/supabase-js").SupabaseClient,
               auth.userId,
               course as Course,
+              // Journey steps are for builds that ask (?v=4); older ones never see them.
+              { journeyAware: new URL(request.url).searchParams.get("v") === "4" },
             );
             // Hector is offered only with an active rehearsal and rehearsals on. One RevenueCat read per state load; the
             // run's own start (POST /api/chat) is what decides, once.

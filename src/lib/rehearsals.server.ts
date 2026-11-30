@@ -131,7 +131,13 @@ export async function toRehearsalWithJourney(
   userId: string,
   row: RehearsalRow,
 ): Promise<Rehearsal> {
-  return toRehearsal(row, await loadJourneyTemplateIds(db, userId, [row]));
+  // Used AFTER a write has committed (close, cancel): a failed read of the journey must not turn that success into an
+  // error. The row still carries its journey (empty title), so it is never mistaken for an ordinary one.
+  try {
+    return toRehearsal(row, await loadJourneyTemplateIds(db, userId, [row]));
+  } catch {
+    return toRehearsal(row);
+  }
 }
 
 /**
@@ -332,9 +338,14 @@ export type ActiveEntry = {
  * closed ones, and whether the free one is still there. `active`, `progress`, `nextStage`, `runs` and `hardModeDone`
  * are the FIRST active's, kept so builds from before several-at-once keep working (they show the nearest event).
  */
-export async function loadRehearsalState(db: Db, userId: string, course: Course) {
+export async function loadRehearsalState(
+  db: Db,
+  userId: string,
+  course: Course,
+  opts: { journeyAware?: boolean } = {},
+) {
   await closeStaleRehearsals(db, userId);
-  const [activeRows, history, used] = await Promise.all([
+  const [allRows, history, used] = await Promise.all([
     loadActiveRehearsals(db, userId, course),
     db
       .from("rehearsals")
@@ -348,6 +359,10 @@ export async function loadRehearsalState(db: Db, userId: string, course: Course)
   ]);
   if (history.error) throw new Error("rehearsals history read failed");
   const closed = (history.data ?? []) as RehearsalRow[];
+  // A build that does not know journeys (v3: it lists every entry of `actives` and offers Adjust and Moved on it) never
+  // sees a journey step: only a request that says it is journey aware (?v=4) gets them. The first-active fields below
+  // are ORDINARY rows' for everyone.
+  const activeRows = opts.journeyAware ? allRows : allRows.filter((r) => !isJourneyRow(r));
   const templates = await loadJourneyTemplateIds(db, userId, activeRows);
   // Which of the three stages are done, and which to offer next, from each rehearsal's finished runs.
   const actives: ActiveEntry[] = await Promise.all(
@@ -363,7 +378,7 @@ export async function loadRehearsalState(db: Db, userId: string, course: Course)
       };
     }),
   );
-  const first = actives[0] ?? null;
+  const first = actives.find((a) => !a.rehearsal.journey) ?? null;
   const stats = await loadSummaryStats(
     db,
     userId,
@@ -372,7 +387,7 @@ export async function loadRehearsalState(db: Db, userId: string, course: Course)
   return {
     actives,
     maxActivePro: MAX_ACTIVE_PRO,
-    // The first active's, for builds from before several-at-once.
+    // The first ORDINARY active's (never a journey step), for builds from before several-at-once.
     active: first ? first.rehearsal : null,
     progress: first ? first.progress : null,
     nextStage: first ? first.nextStage : null,
