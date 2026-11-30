@@ -1023,6 +1023,56 @@ export type Database = {
         };
         Relationships: [];
       };
+      journey_shares: {
+        Row: {
+          created_at: string;
+          expires_at: string;
+          id: string;
+          include_dates: boolean;
+          include_phrases: boolean;
+          include_stages: boolean;
+          journey_id: string;
+          label: string;
+          revoked_at: string | null;
+          token_hash: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          expires_at: string;
+          id?: string;
+          include_dates: boolean;
+          include_phrases: boolean;
+          include_stages: boolean;
+          journey_id: string;
+          label?: string;
+          revoked_at?: string | null;
+          token_hash: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          expires_at?: string;
+          id?: string;
+          include_dates?: boolean;
+          include_phrases?: boolean;
+          include_stages?: boolean;
+          journey_id?: string;
+          label?: string;
+          revoked_at?: string | null;
+          token_hash?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "journey_shares_journey_id_fkey";
+            columns: ["journey_id"];
+            isOneToOne: false;
+            referencedRelation: "journeys";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       journeys: {
         Row: {
           anchor_date: string | null;
@@ -4185,6 +4235,16 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      create_journey_share: {
+        Args: {
+          _include: Json;
+          _journey_id: string;
+          _label: string;
+          _token_hash: string;
+          _user_id: string;
+        };
+        Returns: Json;
+      };
       create_rehearsal: {
         Args: {
           _brief: Json;
@@ -4579,6 +4639,7 @@ export type Database = {
           reason: string;
         }[];
       };
+      live_journey_share: { Args: { _journey_id: string; _user_id: string }; Returns: Json };
       lose_heart: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -4685,7 +4746,9 @@ export type Database = {
         }[];
       };
       policy_social_restricted: { Args: { p_user: string }; Returns: boolean };
+      prune_journey_shares: { Args: Record<PropertyKey, never>; Returns: number };
       prune_notification_log: { Args: Record<PropertyKey, never>; Returns: number };
+      read_journey_share: { Args: { _token_hash: string }; Returns: Json };
       record_podcast_play_event: {
         Args: { _episode_id: string; _seconds_listened: number };
         Returns: undefined;
@@ -4779,6 +4842,7 @@ export type Database = {
           hearts_refill_at: string;
         }[];
       };
+      revoke_journey_share: { Args: { _journey_id: string; _user_id: string }; Returns: undefined };
       rollup_ai_cost_log: { Args: { p_keep_days?: number }; Returns: number };
       run_maintenance_sweep: { Args: Record<PropertyKey, never>; Returns: undefined };
       save_listen_progress: {

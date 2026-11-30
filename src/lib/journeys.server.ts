@@ -9,6 +9,9 @@ import {
   type StepProgress,
 } from "./journey-rules";
 import { planJourney, type PlanStep } from "./journey-plan";
+import { makeBlockedTermCheck } from "./ai-safety";
+import { validShareLabel } from "./journey-share";
+import { newShareToken, shareUrl } from "./journey-share.server";
 import {
   findJourneyTemplate,
   journeyReviewKind,
@@ -494,6 +497,16 @@ function firstStepFreeFor(pro: boolean | null, freeUsed: boolean | null): boolea
   return pro === false ? false : null;
 }
 
+/** The learner's live share link as { label, include, expiresAt } (never a token or hash), or null. THROWS when unreadable. */
+async function loadLiveShare(db: Db, userId: string, journeyId: string): Promise<unknown> {
+  const { data, error } = await db.rpc("live_journey_share", {
+    _user_id: userId,
+    _journey_id: journeyId,
+  });
+  if (error) throw new Error("share read failed");
+  return data ?? null;
+}
+
 /**
  * The state `GET /api/journey` answers. THROWS when something it needs cannot be read (the route answers 503 `retry`,
  * with no `journey` key): never `journey: null` for a read that failed. The Pro read is bounded and answers null (unknown)
@@ -514,7 +527,11 @@ export async function loadJourneyState(
   const templates = enabled ? servedTemplates(course, preview) : [];
 
   let ctx: JourneyContext | null = null;
-  if (row) ctx = await loadJourneyContext(db, userId, row, await learnerToday(db, userId));
+  let share: unknown = null;
+  if (row) {
+    ctx = await loadJourneyContext(db, userId, row, await learnerToday(db, userId));
+    share = await loadLiveShare(db, userId, row.id);
+  }
 
   // Nothing to show: no Pro read and no marker read (a RevenueCat call per idle Learn load would be waste).
   const show = templates.length > 0 || ctx !== null;
@@ -542,7 +559,7 @@ export async function loadJourneyState(
       firstStepFree: firstStepFreeFor(pro, freeUsed),
       draft: isDraft(t),
     })),
-    journey: ctx ? journeyOut(ctx, pro, freeUsed) : null,
+    journey: ctx ? journeyOut(ctx, pro, freeUsed, share) : null,
   };
 }
 
@@ -592,8 +609,18 @@ async function stateOut(db: Db, userId: string, course: Course): Promise<Out> {
   }
 }
 
-const GATED = new Set(["start", "set_date", "start_step"]);
-const ACTIONS = new Set(["start", "set_date", "start_step", "skip", "unskip", "end", "delete"]);
+const GATED = new Set(["start", "set_date", "start_step", "share_create"]);
+const ACTIONS = new Set([
+  "start",
+  "set_date",
+  "start_step",
+  "skip",
+  "unskip",
+  "end",
+  "delete",
+  "share_create",
+  "share_revoke",
+]);
 
 /**
  * `POST /api/journey`. Writes that start something (`start`, `set_date`, `start_step`) need journeys on for the account;
@@ -604,6 +631,8 @@ export async function handleJourneyAction(
   db: Db,
   userId: string,
   body: Record<string, unknown>,
+  /** The web origin the request came to; the share link is built on it. */
+  origin = "",
 ): Promise<Out> {
   const action = body.action;
   if (typeof action !== "string" || !ACTIONS.has(action)) return bad("invalid_action");
@@ -611,7 +640,7 @@ export async function handleJourneyAction(
     return out(404, { error: "not_enabled" });
   }
   try {
-    return await run(db, userId, action, body);
+    return await run(db, userId, action, body, origin);
   } catch {
     // A read that could not be answered: the learner retries, nothing is guessed.
     return RETRY;
@@ -623,6 +652,7 @@ async function run(
   userId: string,
   action: string,
   body: Record<string, unknown>,
+  origin: string,
 ): Promise<Out> {
   if (action === "start") return startJourney(db, userId, body);
 
@@ -640,7 +670,17 @@ async function run(
     return stateOut(db, userId, row.course);
   }
 
+  if (action === "share_revoke") {
+    // Always allowed, switches ignored, safe to repeat (an ended journey's links are already revoked).
+    const { error } = await db.rpc("revoke_journey_share", { _user_id: userId, _journey_id: id });
+    if (error) return out(500, { error: "failed" });
+    await recordJourneyUsage("journey_share", { action: "revoked" });
+    return stateOut(db, userId, row.course);
+  }
+
   if (row.status !== "active") return out(404, { error: "not_found" });
+
+  if (action === "share_create") return createShare(db, userId, row, body, origin);
 
   if (action === "end") {
     const { error } = await db.rpc("end_journey", { _user_id: userId, _journey_id: id });
@@ -676,6 +716,59 @@ async function run(
 
   if (action === "set_date") return setDate(db, userId, row, body);
   return startStep(db, userId, row, body);
+}
+
+const SHARE_DEFAULTS = { stages: true, phrases: true, dates: false };
+
+/**
+ * Makes the learner's share link (replacing any earlier one). The token is generated here, hashed here, and only the hash
+ * is sent to the database; the URL in the answer is the one place the token ever exists. Nothing on this path logs, records
+ * or echoes the token, the label or the hash.
+ */
+async function createShare(
+  db: Db,
+  userId: string,
+  row: JourneyRow,
+  body: Record<string, unknown>,
+  origin: string,
+): Promise<Out> {
+  const label = validShareLabel(body.label === undefined ? "" : (body.label as string));
+  if (!label.ok) return bad("invalid_label");
+  const raw = body.include;
+  if (raw !== undefined && (typeof raw !== "object" || raw === null || Array.isArray(raw))) {
+    return bad("invalid_include");
+  }
+  const given = (raw ?? {}) as Record<string, unknown>;
+  const include = { ...SHARE_DEFAULTS };
+  for (const k of ["stages", "phrases", "dates"] as const) {
+    if (given[k] === undefined) continue;
+    if (typeof given[k] !== "boolean") return bad("invalid_include");
+    include[k] = given[k] as boolean;
+  }
+  if (label.value !== "") {
+    let blocked: boolean[];
+    try {
+      blocked = await makeBlockedTermCheck(db)([label.value]);
+    } catch {
+      // The check could not answer: fail closed, the learner retries.
+      return RETRY;
+    }
+    if (blocked.length !== 1 || blocked[0] !== false) return bad("blocked_text");
+  }
+  const { token, hash } = newShareToken();
+  const { data, error } = await db.rpc("create_journey_share", {
+    _user_id: userId,
+    _journey_id: row.id,
+    _token_hash: hash,
+    _label: label.value,
+    _include: include,
+  });
+  if (isNotFound(error)) return out(404, { error: "not_found" });
+  if (error || data === null || typeof data !== "object") return out(500, { error: "failed" });
+  const expiresAt = (data as { expiresAt?: unknown }).expiresAt;
+  if (typeof expiresAt !== "string") return out(500, { error: "failed" });
+  await recordJourneyUsage("journey_share", { action: "created" });
+  return out(200, { url: shareUrl(token, origin), expiresAt });
 }
 
 /** The anchor a request asks for: a date within the allowed window, or null for "not sure yet". */
