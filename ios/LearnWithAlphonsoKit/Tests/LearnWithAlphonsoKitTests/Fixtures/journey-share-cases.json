@@ -1,0 +1,257 @@
+{
+  "_comment": "Hand-written expectations for the share-link view (spec 12): what read_journey_share returns (counts and flags only) mapped to what the public page shows, against the placeholder template 'test-journey' (rehearsal steps testa, testb, testd; lesson step testc, never shown). `neverIncluded` rows carry extra fields a leaking implementation would print; their expected view is the same as the row without them. Natives copy this file byte for byte.",
+  "template": "test-journey",
+  "cases": [
+    {
+      "name": "all on, two steps started",
+      "row": {
+        "label": "Sam",
+        "template_id": "test-journey",
+        "anchor_date": "2027-03-01",
+        "include_stages": true,
+        "include_phrases": true,
+        "steps": [
+          { "key": "testa", "stages_done": 3, "started": true },
+          { "key": "testb", "stages_done": 1, "started": true }
+        ]
+      },
+      "expected": {
+        "title": "Test journey",
+        "label": "Sam",
+        "date": "2027-03-01",
+        "steps": [
+          { "title": "Test step A", "stagesDone": 3, "stagesTotal": 3 },
+          { "title": "Test step B", "stagesDone": 1, "stagesTotal": 3 },
+          { "title": "Test step D", "stagesDone": 0, "stagesTotal": 3 }
+        ],
+        "total": null,
+        "phrases": ["Phrase 1", "Phrase 2", "Phrase 3", "Phrase 4", "Phrase 5"]
+      }
+    },
+    {
+      "name": "stages off shows only the total",
+      "row": {
+        "label": "Sam",
+        "template_id": "test-journey",
+        "anchor_date": null,
+        "include_stages": false,
+        "include_phrases": true,
+        "steps": [
+          { "key": "testa", "stages_done": 3, "started": true },
+          { "key": "testb", "stages_done": 1, "started": true }
+        ]
+      },
+      "expected": {
+        "title": "Test journey",
+        "label": "Sam",
+        "date": null,
+        "steps": null,
+        "total": { "stagesDone": 4, "stepsTouched": 2, "stepsTotal": 3 },
+        "phrases": ["Phrase 1", "Phrase 2", "Phrase 3", "Phrase 4", "Phrase 5"]
+      }
+    },
+    {
+      "name": "phrases off",
+      "row": {
+        "label": "Sam",
+        "template_id": "test-journey",
+        "anchor_date": null,
+        "include_stages": true,
+        "include_phrases": false,
+        "steps": [{ "key": "testa", "stages_done": 2, "started": true }]
+      },
+      "expected": {
+        "title": "Test journey",
+        "label": "Sam",
+        "date": null,
+        "steps": [
+          { "title": "Test step A", "stagesDone": 2, "stagesTotal": 3 },
+          { "title": "Test step B", "stagesDone": 0, "stagesTotal": 3 },
+          { "title": "Test step D", "stagesDone": 0, "stagesTotal": 3 }
+        ],
+        "total": null,
+        "phrases": []
+      }
+    },
+    {
+      "name": "everything off and nothing started",
+      "row": {
+        "label": "",
+        "template_id": "test-journey",
+        "anchor_date": null,
+        "include_stages": false,
+        "include_phrases": false,
+        "steps": []
+      },
+      "expected": {
+        "title": "Test journey",
+        "label": "A learner",
+        "date": null,
+        "steps": null,
+        "total": { "stagesDone": 0, "stepsTouched": 0, "stepsTotal": 3 },
+        "phrases": []
+      }
+    },
+    {
+      "name": "phrases only come from steps the learner started",
+      "row": {
+        "label": "Sam",
+        "template_id": "test-journey",
+        "anchor_date": null,
+        "include_stages": true,
+        "include_phrases": true,
+        "steps": []
+      },
+      "expected": {
+        "title": "Test journey",
+        "label": "Sam",
+        "date": null,
+        "steps": [
+          { "title": "Test step A", "stagesDone": 0, "stagesTotal": 3 },
+          { "title": "Test step B", "stagesDone": 0, "stagesTotal": 3 },
+          { "title": "Test step D", "stagesDone": 0, "stagesTotal": 3 }
+        ],
+        "total": null,
+        "phrases": []
+      }
+    },
+    {
+      "name": "label variants: apostrophe",
+      "row": {
+        "label": "O'Brien",
+        "template_id": "test-journey",
+        "anchor_date": null,
+        "include_stages": false,
+        "include_phrases": false,
+        "steps": []
+      },
+      "expected": {
+        "title": "Test journey",
+        "label": "O'Brien",
+        "date": null,
+        "steps": null,
+        "total": { "stagesDone": 0, "stepsTouched": 0, "stepsTotal": 3 },
+        "phrases": []
+      }
+    },
+    {
+      "name": "label variants: hyphen and 24 characters",
+      "row": {
+        "label": "Anne-Marie Louise Dupont",
+        "template_id": "test-journey",
+        "anchor_date": null,
+        "include_stages": false,
+        "include_phrases": false,
+        "steps": []
+      },
+      "expected": {
+        "title": "Test journey",
+        "label": "Anne-Marie Louise Dupont",
+        "date": null,
+        "steps": null,
+        "total": { "stagesDone": 0, "stepsTouched": 0, "stepsTotal": 3 },
+        "phrases": []
+      }
+    },
+    {
+      "name": "dates off with an anchor date present in the row: the SQL nulls it, so the row holds null",
+      "row": {
+        "label": "Sam",
+        "template_id": "test-journey",
+        "anchor_date": null,
+        "include_stages": false,
+        "include_phrases": false,
+        "steps": []
+      },
+      "expected": {
+        "title": "Test journey",
+        "label": "Sam",
+        "date": null,
+        "steps": null,
+        "total": { "stagesDone": 0, "stepsTouched": 0, "stepsTotal": 3 },
+        "phrases": []
+      }
+    },
+    {
+      "name": "never included: learner words, email, durations, streaks, outcomes and unknown step keys change nothing",
+      "row": {
+        "label": "Sam",
+        "template_id": "test-journey",
+        "anchor_date": "2027-03-01",
+        "include_stages": true,
+        "include_phrases": true,
+        "steps": [
+          {
+            "key": "testa",
+            "stages_done": 3,
+            "started": true,
+            "said": "my salary is 50k",
+            "corrections": ["secret"],
+            "durationMs": 91000,
+            "outcome": "hard"
+          },
+          { "key": "not-a-step-of-this-template", "stages_done": 3, "started": true }
+        ],
+        "said": "my salary is 50k",
+        "corrections": ["secret"],
+        "email": "learner@example.com",
+        "durationMs": 91000,
+        "streak": 12,
+        "outcome": "hard"
+      },
+      "expected": {
+        "title": "Test journey",
+        "label": "Sam",
+        "date": "2027-03-01",
+        "steps": [
+          { "title": "Test step A", "stagesDone": 3, "stagesTotal": 3 },
+          { "title": "Test step B", "stagesDone": 0, "stagesTotal": 3 },
+          { "title": "Test step D", "stagesDone": 0, "stagesTotal": 3 }
+        ],
+        "total": null,
+        "phrases": ["Phrase 1", "Phrase 2", "Phrase 3", "Phrase 4", "Phrase 5"]
+      }
+    },
+    {
+      "name": "stage counts are clamped to 0..3",
+      "row": {
+        "label": "Sam",
+        "template_id": "test-journey",
+        "anchor_date": null,
+        "include_stages": true,
+        "include_phrases": false,
+        "steps": [
+          { "key": "testa", "stages_done": 9, "started": true },
+          { "key": "testb", "stages_done": -2, "started": true }
+        ]
+      },
+      "expected": {
+        "title": "Test journey",
+        "label": "Sam",
+        "date": null,
+        "steps": [
+          { "title": "Test step A", "stagesDone": 3, "stagesTotal": 3 },
+          { "title": "Test step B", "stagesDone": 0, "stagesTotal": 3 },
+          { "title": "Test step D", "stagesDone": 0, "stagesTotal": 3 }
+        ],
+        "total": null,
+        "phrases": []
+      }
+    }
+  ],
+  "labels": {
+    "valid": ["", "Sam", "Anne-Marie", "O'Brien", "Zoë 2", "Anne-Marie Louise Dupont"],
+    "invalid": [
+      "<b>x</b>",
+      "a&lt;b",
+      "a>b",
+      "Sam!",
+      "Sam@example.com",
+      "x\"y",
+      "-Sam",
+      "Anne-Marie Louise Dupont X",
+      "line\nbreak"
+    ]
+  },
+  "labelCounts": { "24": "aaaaaaaaaaaaaaaaaaaaaaaa", "25": "aaaaaaaaaaaaaaaaaaaaaaaaa" }
+}

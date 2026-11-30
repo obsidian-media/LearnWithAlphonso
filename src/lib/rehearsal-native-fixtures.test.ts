@@ -195,3 +195,33 @@ describe("journey-copy.json as the Android core resource", () => {
     expect(shipped).toBe(source);
   });
 });
+
+/** Journeys share link (Android): the shared view cases, byte for byte in the Android core tests. */
+describe("journey-share-cases.json in the Android core tests", () => {
+  it("is a byte-for-byte copy", () => {
+    const source = readFileSync(
+      new URL("../../tests/fixtures/journey-share-cases.json", import.meta.url),
+      "utf8",
+    );
+    const shipped = readFileSync(
+      new URL(JOURNEY_ANDROID_TEST_DIR + "journey-share-cases.json", import.meta.url),
+      "utf8",
+    );
+    expect(shipped).toBe(source);
+  });
+});
+
+/** Journeys share link (iPhone): the shared view cases, byte for byte in the iOS Kit tests. */
+describe("journey-share-cases.json in the iOS Kit tests", () => {
+  it("is a byte-for-byte copy", () => {
+    const source = readFileSync(
+      new URL("../../tests/fixtures/journey-share-cases.json", import.meta.url),
+      "utf8",
+    );
+    const shipped = readFileSync(
+      new URL(JOURNEY_IOS_TEST_DIR + "journey-share-cases.json", import.meta.url),
+      "utf8",
+    );
+    expect(shipped).toBe(source);
+  });
+});
