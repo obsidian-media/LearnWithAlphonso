@@ -30,19 +30,23 @@ public struct JourneyOffer: Decodable, Equatable, Sendable, Identifiable {
     public let steps: Int
     public let variety: String?
     public let dateLabel: String
-    public let firstStepFree: Bool
+    /// true, false, or nil when the server could not tell. NEVER read nil as false.
+    public let firstStepFree: Bool?
     public let draft: Bool
 
+    /// Strict, like the web's parser: an offer that cannot be read fails the whole state (an error), it is not dropped
+    /// and not filled with "" or 0.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
         id = try c.decode(String.self, forKey: .id)
         title = try c.decode(String.self, forKey: .title)
-        blurb = (try? c.decodeIfPresent(String.self, forKey: .blurb)) ?? ""
-        steps = (try? c.decodeIfPresent(Int.self, forKey: .steps)) ?? 0
+        blurb = try c.decode(String.self, forKey: .blurb)
+        steps = try c.decode(Int.self, forKey: .steps)
         variety = (try? c.decodeIfPresent(String.self, forKey: .variety)) ?? nil
-        dateLabel = (try? c.decodeIfPresent(String.self, forKey: .dateLabel)) ?? ""
-        firstStepFree = ((try? c.decodeIfPresent(Bool.self, forKey: .firstStepFree)) ?? nil) ?? false
-        draft = ((try? c.decodeIfPresent(Bool.self, forKey: .draft)) ?? nil) ?? false
+        dateLabel = try c.decode(String.self, forKey: .dateLabel)
+        // The key must be there; its value is a boolean or null.
+        firstStepFree = try c.decode(Bool?.self, forKey: .firstStepFree)
+        draft = try c.decode(Bool.self, forKey: .draft)
     }
 
     private enum Keys: String, CodingKey { case id, title, blurb, steps, variety, dateLabel, firstStepFree, draft }
@@ -120,18 +124,29 @@ public struct JourneyStepOut: Decodable, Equatable, Sendable, Identifiable {
         key = try c.decode(String.self, forKey: .key)
         position = try c.decode(Int.self, forKey: .position)
         title = try c.decode(String.self, forKey: .title)
-        kind = (try? c.decodeIfPresent(String.self, forKey: .kind)) ?? "rehearsal"
-        statusWire = try c.decode(String.self, forKey: .status)
-        stagesDone = (try? c.decodeIfPresent(Int.self, forKey: .stagesDone)) ?? 0
-        stagesTotal = (try? c.decodeIfPresent(Int.self, forKey: .stagesTotal)) ?? 3
+        // Strict, like the web's parser: a step that cannot be read (a missing field, a status, kind or access word
+        // outside the contract) fails the whole state. Nothing is defaulted to "" or 0.
+        kind = try Self.oneOf(c, .kind, ["rehearsal", "lesson"])
+        statusWire = try Self.oneOf(c, .status, ["done", "current", "later", "skipped"])
+        accessWire = try Self.oneOf(c, .access, ["free", "pro", "open"])
+        stagesDone = try c.decode(Int.self, forKey: .stagesDone)
+        stagesTotal = try c.decode(Int.self, forKey: .stagesTotal)
+        due = try c.decode(Bool.self, forKey: .due)
+        // These keys must be there; their value is a string / object or null.
+        rehearsalId = try c.decode(String?.self, forKey: .rehearsalId)
+        preview = try c.decode(JourneyStepPreview?.self, forKey: .preview)
+        lessons = try c.decode(JourneyStepLessons?.self, forKey: .lessons)
         around = (try? c.decodeIfPresent(String.self, forKey: .around)) ?? nil
         from = (try? c.decodeIfPresent(String.self, forKey: .from)) ?? nil
-        due = ((try? c.decodeIfPresent(Bool.self, forKey: .due)) ?? nil) ?? false
-        accessWire = (try? c.decodeIfPresent(String.self, forKey: .access)) ?? "open"
-        rehearsalId = (try? c.decodeIfPresent(String.self, forKey: .rehearsalId)) ?? nil
         eventKind = (try? c.decodeIfPresent(String.self, forKey: .eventKind)) ?? nil
-        preview = (try? c.decodeIfPresent(JourneyStepPreview.self, forKey: .preview)) ?? nil
-        lessons = (try? c.decodeIfPresent(JourneyStepLessons.self, forKey: .lessons)) ?? nil
+    }
+
+    private static func oneOf(_ c: KeyedDecodingContainer<Keys>, _ key: Keys, _ allowed: Set<String>) throws -> String {
+        let value = try c.decode(String.self, forKey: key)
+        guard allowed.contains(value) else {
+            throw DecodingError.dataCorruptedError(forKey: key, in: c, debugDescription: "unknown word \(value)")
+        }
+        return value
     }
 
     private enum Keys: String, CodingKey {
@@ -204,17 +219,18 @@ public struct JourneyOut: Decodable, Equatable, Sendable, Identifiable {
         course = try c.decode(String.self, forKey: .course)
         title = try c.decode(String.self, forKey: .title)
         variety = (try? c.decodeIfPresent(String.self, forKey: .variety)) ?? nil
-        dateLabel = (try? c.decodeIfPresent(String.self, forKey: .dateLabel)) ?? ""
-        anchorDate = (try? c.decodeIfPresent(String.self, forKey: .anchorDate)) ?? nil
+        // Strict, like the web's parser: a journey that cannot be read is an error, never a half-read one.
+        dateLabel = try c.decode(String.self, forKey: .dateLabel)
+        anchorDate = try c.decode(String?.self, forKey: .anchorDate)
         today = try c.decode(String.self, forKey: .today)
-        compressed = ((try? c.decodeIfPresent(Bool.self, forKey: .compressed)) ?? nil) ?? false
+        compressed = try c.decode(Bool.self, forKey: .compressed)
         progress = try c.decode(JourneyProgress.self, forKey: .progress)
         steps = try c.decode([JourneyStepOut].self, forKey: .steps)
         next = try c.decode(JourneyNext.self, forKey: .next)
-        situations = (try? c.decodeIfPresent([JourneySituation].self, forKey: .situations)) ?? []
-        helpsWith = (try? c.decodeIfPresent([String: [String]].self, forKey: .helpsWith)) ?? [:]
-        share = (try? c.decodeIfPresent(JourneyShare.self, forKey: .share)) ?? nil
-        draft = ((try? c.decodeIfPresent(Bool.self, forKey: .draft)) ?? nil) ?? false
+        situations = try c.decode([JourneySituation].self, forKey: .situations)
+        helpsWith = try c.decode([String: [String]].self, forKey: .helpsWith)
+        share = try c.decode(JourneyShare?.self, forKey: .share)
+        draft = try c.decode(Bool.self, forKey: .draft)
     }
 
     private enum Keys: String, CodingKey {
@@ -239,18 +255,14 @@ public struct JourneyState: Decodable, Equatable, Sendable {
         // `try?` on purpose: a wrong type is "unknown", never "free".
         pro = (try? c.decodeIfPresent(Bool.self, forKey: .pro)) ?? nil
         otherCourseJourney = (try? c.decodeIfPresent(JourneyOtherCourse.self, forKey: .otherCourseJourney)) ?? nil
-        available = (try? c.decode([JourneyLossyBox<JourneyOffer>].self, forKey: .available))?.compactMap(\.value) ?? []
+        // Strict: one offer that cannot be read fails the state; it is not dropped from the list.
+        available = try c.decode([JourneyOffer].self, forKey: .available)
         journey = try c.decodeIfPresent(JourneyOut.self, forKey: .journey)
     }
 
     private enum Keys: String, CodingKey { case enabled, pro, otherCourseJourney, available, journey }
 }
 
-/// A list element that is dropped (rather than failing the whole list) when it cannot be read.
-private struct JourneyLossyBox<T: Decodable>: Decodable {
-    let value: T?
-    init(from decoder: Decoder) throws { value = try? T(from: decoder) }
-}
 
 // MARK: - Decoding
 
@@ -321,6 +333,8 @@ public enum JourneyAccess {
 // MARK: - Errors and results
 
 public enum JourneyError: String, Error, Equatable, Sendable {
+    /// A 401: the session is gone. The app asks the learner to sign in; it is not a failure to retry.
+    case auth
     case invalidDate = "invalid_date"
     case invalid
     case paywallJourneyPro = "paywall_journey_pro"
@@ -340,7 +354,9 @@ public enum JourneyError: String, Error, Equatable, Sendable {
     /// Reads a failed answer by status, error code and (for a 402) reason.
     public static func from(status: Int, code: String?, reason: String?) -> JourneyError {
         switch (status, code) {
-        case (402, "paywall"):
+        case (401, _): return .auth
+        case (402, _):
+            // Any 402 is the paywall; a reason this build does not know reads as the Pro one, as on the web.
             return reason == "journey_free_used" ? .paywallJourneyFreeUsed : .paywallJourneyPro
         case (400, "invalid_date"): return .invalidDate
         case (400, _): return .invalid

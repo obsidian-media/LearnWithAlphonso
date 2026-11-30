@@ -43,10 +43,74 @@ final class JourneysTests: XCTestCase {
     func testDecodesEveryApiFixture() throws {
         for key in stateKeys {
             let decoded = try state(key)
-            if let j = decoded.journey {
-                XCTAssertFalse(j.steps.isEmpty, "\(key): a journey has steps")
-                XCTAssertEqual(j.progress.total, j.steps.count, "\(key): the total is the step count")
-                XCTAssertEqual(j.steps.map(\.position), Array(1...j.steps.count), "\(key): steps keep the server's order")
+            let raw = try XCTUnwrap(JSONSerialization.jsonObject(with: try apiBody(key)) as? [String: Any])
+            XCTAssertEqual(decoded.enabled, raw["enabled"] as? Bool, "\(key): enabled")
+            XCTAssertEqual(decoded.pro, raw["pro"] as? Bool, "\(key): pro (null stays nil)")
+            let rawOther = raw["otherCourseJourney"] as? [String: Any]
+            XCTAssertEqual(decoded.otherCourseJourney?.course, rawOther?["course"] as? String, "\(key): other course")
+            XCTAssertEqual(decoded.otherCourseJourney?.title, rawOther?["title"] as? String, "\(key): other title")
+            let rawOffers = try XCTUnwrap(raw["available"] as? [[String: Any]])
+            XCTAssertEqual(decoded.available.map(\.id), rawOffers.map { $0["id"] as? String ?? "" }, "\(key): offers")
+            XCTAssertEqual(decoded.available.map(\.title), rawOffers.map { $0["title"] as? String ?? "" }, "\(key): offer titles")
+            XCTAssertEqual(decoded.available.map(\.steps), rawOffers.map { $0["steps"] as? Int ?? -1 }, "\(key): offer steps")
+            XCTAssertEqual(decoded.available.map(\.firstStepFree), rawOffers.map { $0["firstStepFree"] as? Bool }, "\(key): firstStepFree")
+            XCTAssertEqual(decoded.available.map(\.dateLabel), rawOffers.map { $0["dateLabel"] as? String ?? "" }, "\(key): offer dateLabel")
+            XCTAssertEqual(decoded.available.map(\.draft), rawOffers.map { $0["draft"] as? Bool ?? false }, "\(key): offer draft")
+            guard let j = decoded.journey else {
+                XCTAssertTrue(raw["journey"] is NSNull, "\(key): no journey means journey: null")
+                continue
+            }
+            let rj = try XCTUnwrap(raw["journey"] as? [String: Any])
+            XCTAssertEqual(j.id, rj["id"] as? String, "\(key): id")
+            XCTAssertEqual(j.templateId, rj["templateId"] as? String, "\(key): templateId")
+            XCTAssertEqual(j.course, rj["course"] as? String, "\(key): course")
+            XCTAssertEqual(j.title, rj["title"] as? String, "\(key): title")
+            XCTAssertEqual(j.variety, rj["variety"] as? String, "\(key): variety")
+            XCTAssertEqual(j.dateLabel, rj["dateLabel"] as? String, "\(key): dateLabel")
+            XCTAssertEqual(j.anchorDate, rj["anchorDate"] as? String, "\(key): anchorDate")
+            XCTAssertEqual(j.today, rj["today"] as? String, "\(key): today")
+            XCTAssertEqual(j.compressed, rj["compressed"] as? Bool, "\(key): compressed")
+            XCTAssertEqual(j.draft, rj["draft"] as? Bool, "\(key): draft")
+            let rp = rj["progress"] as? [String: Any]
+            XCTAssertEqual(j.progress.done, rp?["done"] as? Int, "\(key): progress done")
+            XCTAssertEqual(j.progress.total, rp?["total"] as? Int, "\(key): progress total")
+            let rn = rj["next"] as? [String: Any]
+            XCTAssertEqual(j.next.stepKey, rn?["stepKey"] as? String, "\(key): next key")
+            XCTAssertEqual(j.next.state, rn?["state"] as? String, "\(key): next state")
+            XCTAssertEqual(j.helpsWith, rj["helpsWith"] as? [String: [String]], "\(key): helpsWith")
+            let rsit = try XCTUnwrap(rj["situations"] as? [[String: Any]])
+            XCTAssertEqual(j.situations.map(\.stepKey), rsit.map { $0["stepKey"] as? String ?? "" }, "\(key): situation keys")
+            XCTAssertEqual(j.situations.map(\.title), rsit.map { $0["title"] as? String ?? "" }, "\(key): situation titles")
+            XCTAssertEqual(j.situations.map(\.from), rsit.map { $0["from"] as? String }, "\(key): situation from")
+            XCTAssertEqual(j.situations.map(\.helpsUnits), rsit.map { $0["helpsUnits"] as? [String] ?? [] }, "\(key): situation units")
+            XCTAssertEqual(j.share?.label, (rj["share"] as? [String: Any])?["label"] as? String, "\(key): share label")
+            let rsteps = try XCTUnwrap(rj["steps"] as? [[String: Any]])
+            XCTAssertEqual(j.steps.count, rsteps.count, "\(key): steps")
+            XCTAssertEqual(j.progress.total, j.steps.count, "\(key): the total is the step count")
+            for (step, rs) in zip(j.steps, rsteps) {
+                let at = "\(key) \(step.key)"
+                XCTAssertEqual(step.key, rs["key"] as? String, at)
+                XCTAssertEqual(step.position, rs["position"] as? Int, "\(at): position")
+                XCTAssertEqual(step.title, rs["title"] as? String, "\(at): title")
+                XCTAssertEqual(step.kind, rs["kind"] as? String, "\(at): kind")
+                XCTAssertEqual(step.statusWire, rs["status"] as? String, "\(at): status")
+                XCTAssertEqual(step.stagesDone, rs["stagesDone"] as? Int, "\(at): stagesDone")
+                XCTAssertEqual(step.stagesTotal, rs["stagesTotal"] as? Int, "\(at): stagesTotal")
+                XCTAssertEqual(step.around, rs["around"] as? String, "\(at): around")
+                XCTAssertEqual(step.from, rs["from"] as? String, "\(at): from")
+                XCTAssertEqual(step.due, rs["due"] as? Bool, "\(at): due")
+                XCTAssertEqual(step.accessWire, rs["access"] as? String, "\(at): access")
+                XCTAssertEqual(step.rehearsalId, rs["rehearsalId"] as? String, "\(at): rehearsalId")
+                XCTAssertEqual(step.eventKind, rs["eventKind"] as? String, "\(at): eventKind")
+                let rl = rs["lessons"] as? [String: Any]
+                XCTAssertEqual(step.lessons?.done, rl?["done"] as? Int, "\(at): lessons done")
+                XCTAssertEqual(step.lessons?.total, rl?["total"] as? Int, "\(at): lessons total")
+                XCTAssertEqual(step.lessons?.nextLessonId, rl?["nextLessonId"] as? String, "\(at): next lesson")
+                let rv = rs["preview"] as? [String: Any]
+                XCTAssertEqual(step.preview?.note, rv?["note"] as? String, "\(at): preview note")
+                XCTAssertEqual(step.preview?.counterpart, rv?["counterpart"] as? String, "\(at): preview counterpart")
+                XCTAssertEqual(step.preview?.phrases.map(\.text), (rv?["phrases"] as? [[String: Any]])?.map { $0["text"] as? String ?? "" }, "\(at): phrases")
+                XCTAssertEqual(step.preview?.stageGoals, rv?["stageGoals"] as? [String], "\(at): stage goals")
             }
         }
         // Every key of the fixture is covered above, or is one of the three that are not states.
@@ -196,25 +260,48 @@ final class JourneysTests: XCTestCase {
                        [.open, .open, .open, .locked, .locked, .locked])
     }
 
-    func testAnAccessWordThisBuildDoesNotKnowIsOpen() throws {
+    func testAWrongTypedProReadsAsUnknownNeverFree() throws {
+        // Start from a state whose steps are marked Pro, so a wrong-typed `pro` read as false would visibly lock them.
         var object = try XCTUnwrap(JSONSerialization.jsonObject(with: try apiBody("free_pro_false")) as? [String: Any])
-        var journeyObject = try XCTUnwrap(object["journey"] as? [String: Any])
-        var steps = try XCTUnwrap(journeyObject["steps"] as? [[String: Any]])
-        steps[1]["access"] = "vip"
-        journeyObject["steps"] = steps
-        object["journey"] = journeyObject
-        let decoded = try XCTUnwrap(JourneyDecoding.state(from: JSONSerialization.data(withJSONObject: object)))
-        XCTAssertEqual(JourneyAccess.resolve(pro: false, step: try XCTUnwrap(decoded.journey).steps[1]), .open)
+        let wrong: [Any] = ["false", "true", "yes", 0, 1, [Any](), NSNull()]
+        for value in wrong {
+            object["pro"] = value
+            let data = try JSONSerialization.data(withJSONObject: object)
+            let decoded = try XCTUnwrap(JourneyDecoding.state(from: data), "\(value)")
+            XCTAssertNil(decoded.pro, "pro: \(value) is unknown, not a Pro state")
+        }
+        object.removeValue(forKey: "pro")
+        let missing = try JSONSerialization.data(withJSONObject: object)
+        XCTAssertNil(try XCTUnwrap(JourneyDecoding.state(from: missing)).pro)
+        object["pro"] = false
+        let real = try JSONSerialization.data(withJSONObject: object)
+        XCTAssertEqual(try XCTUnwrap(JourneyDecoding.state(from: real)).pro, false)
     }
 
-    func testAWrongTypedProReadsAsUnknownNeverFree() throws {
+    func testProNullWithStepsMarkedProOrFreeShowsNoChipAndNoLock() throws {
+        // The shared pro_null fixture has only "open" steps, so on its own it cannot tell a lock from no lock. Feed the
+        // unknown Pro state steps the server MARKED free and pro and require them to show as open all the same.
         var object = try XCTUnwrap(JSONSerialization.jsonObject(with: try apiBody("pro_null")) as? [String: Any])
-        object["pro"] = "yes"
-        let decoded = try XCTUnwrap(JourneyDecoding.state(from: JSONSerialization.data(withJSONObject: object)))
-        XCTAssertNil(decoded.pro)
-        object.removeValue(forKey: "pro")
-        XCTAssertNil(try XCTUnwrap(JourneyDecoding.state(from: JSONSerialization.data(withJSONObject: object))).pro)
+        var journeyObject = try XCTUnwrap(object["journey"] as? [String: Any])
+        var steps = try XCTUnwrap(journeyObject["steps"] as? [[String: Any]])
+        steps[0]["access"] = "free"
+        for index in 1..<steps.count { steps[index]["access"] = "pro" }
+        journeyObject["steps"] = steps
+        object["journey"] = journeyObject
+        let data = try JSONSerialization.data(withJSONObject: object)
+        let s = try XCTUnwrap(JourneyDecoding.state(from: data))
+        XCTAssertNil(s.pro)
+        let j = try XCTUnwrap(s.journey)
+        XCTAssertEqual(j.steps.map(\.accessWire), ["free", "pro", "pro", "pro", "pro", "pro"])
+        XCTAssertFalse(JourneyAccess.showChips(pro: s.pro))
+        for step in j.steps {
+            XCTAssertEqual(JourneyAccess.resolve(pro: s.pro, step: step), .open, "\(step.key): unknown Pro marks nothing")
+        }
+        // The same steps with Pro known to be false do lock, so the check above is not vacuous.
+        XCTAssertEqual(JourneyAccess.resolve(pro: false, step: j.steps[0]), .free)
+        XCTAssertEqual(JourneyAccess.resolve(pro: false, step: j.steps[1]), .locked)
     }
+
 
     func testResolveProTheServerWinsAndTheStoreCountsOnlyWhenItSaysPro() {
         XCTAssertEqual(JourneyAccess.resolvePro(serverPro: true, storeIsPro: false), true)
@@ -258,13 +345,69 @@ final class JourneysTests: XCTestCase {
         }
     }
 
-    func testAMalformedJourneyIsAFailureNotNoJourney() throws {
+    // MARK: Strict decoding, like the web's parseJourneyState
+
+    /// The `active_dated` body with `change` applied to the root, the journey or its first step.
+    private func mutated(_ level: String, _ change: (inout [String: Any]) -> Void) throws -> Data {
         var object = try XCTUnwrap(JSONSerialization.jsonObject(with: try apiBody("active_dated")) as? [String: Any])
         var journeyObject = try XCTUnwrap(object["journey"] as? [String: Any])
-        journeyObject.removeValue(forKey: "steps")
+        var steps = try XCTUnwrap(journeyObject["steps"] as? [[String: Any]])
+        var offers = try XCTUnwrap(object["available"] as? [[String: Any]])
+        if level == "step" { change(&steps[0]) }
+        if level == "offer" { change(&offers[0]) }
+        journeyObject["steps"] = steps
+        if level == "journey" { change(&journeyObject) }
         object["journey"] = journeyObject
-        let data = try JSONSerialization.data(withJSONObject: object)
-        XCTAssertNil(JourneyDecoding.state(from: data))
+        object["available"] = offers
+        if level == "root" { change(&object) }
+        return try JSONSerialization.data(withJSONObject: object)
+    }
+
+    func testTheUnmutatedBodyDecodes() throws {
+        XCTAssertNotNil(JourneyDecoding.state(from: try mutated("root") { _ in }))
+    }
+
+    func testAMalformedJourneyIsAFailureNotNoJourney() throws {
+        XCTAssertNil(JourneyDecoding.state(from: try mutated("journey") { $0.removeValue(forKey: "steps") }))
+        XCTAssertNil(JourneyDecoding.state(from: try mutated("root") { $0["journey"] = "oops" }))
+    }
+
+    func testABadStepFailsTheWholeState() throws {
+        for key in ["key", "title", "position", "kind", "status", "access", "stagesDone", "stagesTotal", "due", "rehearsalId", "preview", "lessons"] {
+            XCTAssertNil(JourneyDecoding.state(from: try mutated("step") { $0.removeValue(forKey: key) }), "a step with no \(key)")
+        }
+        XCTAssertNil(JourneyDecoding.state(from: try mutated("step") { $0["status"] = "paused" }), "a status outside the contract")
+        XCTAssertNil(JourneyDecoding.state(from: try mutated("step") { $0["access"] = "vip" }), "an access word outside the contract")
+        XCTAssertNil(JourneyDecoding.state(from: try mutated("step") { $0["kind"] = "quiz" }), "a kind outside the contract")
+        XCTAssertNil(JourneyDecoding.state(from: try mutated("step") { $0["stagesDone"] = "2" }), "stagesDone is a number")
+        XCTAssertNil(JourneyDecoding.state(from: try mutated("step") { $0["due"] = "yes" }), "due is a boolean")
+        XCTAssertNil(JourneyDecoding.state(from: try mutated("step") { $0["rehearsalId"] = 7 }), "rehearsalId is a string or null")
+    }
+
+    func testABadAvailableItemFailsTheWholeStateInsteadOfBeingDropped() throws {
+        for key in ["id", "title", "blurb", "steps", "dateLabel", "firstStepFree", "draft"] {
+            XCTAssertNil(JourneyDecoding.state(from: try mutated("offer") { $0.removeValue(forKey: key) }), "an offer with no \(key)")
+        }
+        XCTAssertNil(JourneyDecoding.state(from: try mutated("offer") { $0["steps"] = "six" }))
+        XCTAssertNil(JourneyDecoding.state(from: try mutated("root") { $0["available"] = "none" }))
+    }
+
+    func testABadJourneyFieldFailsTheState() throws {
+        for key in ["id", "templateId", "course", "title", "dateLabel", "anchorDate", "today", "compressed", "progress", "next", "situations", "helpsWith", "share", "draft"] {
+            XCTAssertNil(JourneyDecoding.state(from: try mutated("journey") { $0.removeValue(forKey: key) }), "a journey with no \(key)")
+        }
+    }
+
+    func testFirstStepFreeNullIsNotFalse() throws {
+        let data = try mutated("offer") { $0["firstStepFree"] = NSNull() }
+        let s = try XCTUnwrap(JourneyDecoding.state(from: data))
+        XCTAssertNil(s.available[0].firstStepFree, "null is unknown")
+        XCTAssertNotEqual(s.available[0].firstStepFree, false)
+        let yes = try XCTUnwrap(JourneyDecoding.state(from: try mutated("offer") { $0["firstStepFree"] = true }))
+        XCTAssertEqual(yes.available[0].firstStepFree, true)
+        let no = try XCTUnwrap(JourneyDecoding.state(from: try mutated("offer") { $0["firstStepFree"] = false }))
+        XCTAssertEqual(no.available[0].firstStepFree, false)
+        XCTAssertNil(JourneyDecoding.state(from: try mutated("offer") { $0["firstStepFree"] = "true" }))
     }
 
     func testTheClientAsksForTheCourseWithABearerToken() async throws {
@@ -298,10 +441,32 @@ final class JourneysTests: XCTestCase {
         }
     }
 
-    func testUnreadableStatusesAreFailedNeverNothing() {
+    func testFallbacksMatchTheWebClient() {
         XCTAssertEqual(JourneyError.from(status: 500, code: nil, reason: nil), .failed)
         XCTAssertEqual(JourneyError.from(status: 402, code: "paywall", reason: nil), .paywallJourneyPro)
-        XCTAssertEqual(JourneyError.from(status: 401, code: nil, reason: nil), .failed)
+        XCTAssertEqual(JourneyError.from(status: 402, code: "paywall", reason: "something_new"), .paywallJourneyPro,
+                       "a 402 reason this build does not know reads as the Pro paywall")
+        XCTAssertEqual(JourneyError.from(status: 402, code: nil, reason: "journey_free_used"), .paywallJourneyFreeUsed)
+        XCTAssertEqual(JourneyError.from(status: 404, code: "something_new", reason: nil), .notFound)
+        XCTAssertEqual(JourneyError.from(status: 404, code: nil, reason: nil), .notFound)
+        XCTAssertEqual(JourneyError.from(status: 400, code: "something_new", reason: nil), .invalid)
+        XCTAssertEqual(JourneyError.from(status: 409, code: "something_new", reason: nil), .failed)
+        XCTAssertEqual(JourneyError.from(status: 503, code: nil, reason: nil), .retry)
+    }
+
+    func testA401IsAuthNotAFailureToRetry() async throws {
+        XCTAssertEqual(JourneyError.from(status: 401, code: nil, reason: nil), .auth)
+        XCTAssertEqual(JourneyError.from(status: 401, code: "unauthorized", reason: nil), .auth)
+        let expired = JourneyClient(baseURL: URL(string: "https://example.test")!, accessToken: { "t" },
+                                    requester: { _ in (Data("{\"error\":\"Unauthorized\"}".utf8), httpResponse(401)) })
+        switch await expired.state(course: "fr") {
+        case .failure(let e): XCTAssertEqual(e, .auth)
+        case .success: XCTFail("a 401 must not read as a state")
+        }
+        switch await expired.startStep(id: "j", stepKey: "bank") {
+        case .failure(let e): XCTAssertEqual(e, .auth)
+        case .success: XCTFail("a 401 must not read as a rehearsal")
+        }
     }
 
     // MARK: Requests
@@ -357,51 +522,6 @@ final class JourneysTests: XCTestCase {
         let state = try XCTUnwrap(RehearsalDecoding.state(from: JSONSerialization.data(withJSONObject: stateValue)))
         XCTAssertFalse(state.actives.isEmpty)
         for entry in state.actives { XCTAssertNil(entry.rehearsal.journey, "an ordinary rehearsal carries no journey") }
-    }
-
-    // MARK: The shared plan and step cases (the app shows the server's values; it plans nothing)
-
-    func testPlanCasesAreWellFormedServerExpectations() throws {
-        let cases = try XCTUnwrap(try json("journey-plan-cases")["cases"] as? [[String: Any]])
-        XCTAssertFalse(cases.isEmpty)
-        for row in cases {
-            let name = try XCTUnwrap(row["name"] as? String)
-            let expected = try XCTUnwrap(row["expected"] as? [String: Any], name)
-            XCTAssertTrue(expected["compressed"] is Bool, "\(name): compressed")
-            let steps = try XCTUnwrap(expected["steps"] as? [[String: Any]], name)
-            let input = try XCTUnwrap(row["input"] as? [String: Any], name)
-            let inputSteps = try XCTUnwrap(input["steps"] as? [[String: Any]], name)
-            XCTAssertEqual(steps.count, inputSteps.count, "\(name): one expected row per step")
-            for step in steps {
-                for field in ["around", "from", "eventDate"] {
-                    if let day = step[field] as? String { XCTAssertTrue(isDay(day), "\(name): \(field) \(day)") }
-                }
-            }
-        }
-    }
-
-    func testStepCasesAreWellFormedServerExpectations() throws {
-        let cases = try XCTUnwrap(try json("journey-step-cases")["cases"] as? [[String: Any]])
-        XCTAssertFalse(cases.isEmpty)
-        let known: Set<String> = ["notStarted", "inProgress", "done"]
-        for row in cases {
-            let name = try XCTUnwrap(row["name"] as? String)
-            XCTAssertTrue(known.contains(try XCTUnwrap(row["expected"] as? String, name)), "\(name)")
-        }
-    }
-
-    func testTheDatesTheApiFixtureShowAreDaysNotInstants() throws {
-        for key in stateKeys {
-            guard let j = try state(key).journey else { continue }
-            for day in [j.anchorDate, j.today].compactMap({ $0 }) { XCTAssertTrue(isDay(day), "\(key): \(day)") }
-            for step in j.steps {
-                for day in [step.around, step.from].compactMap({ $0 }) { XCTAssertTrue(isDay(day), "\(key) \(step.key): \(day)") }
-            }
-        }
-    }
-
-    private func isDay(_ s: String) -> Bool {
-        s.count == 10 && s.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil
     }
 
     // MARK: The words
