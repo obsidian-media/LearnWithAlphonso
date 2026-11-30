@@ -30,6 +30,9 @@ export const USER_ID_EXPORT_TABLES = [
   "friend_activity_events",
   "friendships",
   "language_progress",
+  // Journeys (20261205100000): the learner's own journey and the first-step-free marker; own-row SELECT.
+  "journeys",
+  "journey_free_used",
   // Profile data (20261107120000); own-row SELECT.
   "learner_time_zones",
   "learning_days",

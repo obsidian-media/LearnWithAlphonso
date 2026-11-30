@@ -224,7 +224,8 @@ describe("the per-learner lock (what makes the count and the insert one step)", 
   it("no other migration uses the 'rehearsals:' advisory namespace", () => {
     const dir = path.join(process.cwd(), "supabase/migrations");
     const used = readdirSync(dir)
-      .filter((f) => f.endsWith(".sql") && f !== NEW_FILE)
+      // 20261205100000_journeys.sql shares the key on purpose: its writers must serialise with create_rehearsal.
+      .filter((f) => f.endsWith(".sql") && f !== NEW_FILE && !f.includes("_journey"))
       .filter((f) => /pg_advisory\w*\(hashtextextended\('rehearsals:/.test(read(f)));
     expect(used).toEqual([]);
   });
