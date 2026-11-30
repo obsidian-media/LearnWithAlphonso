@@ -336,8 +336,17 @@ public struct RehearsalState: Decodable, Equatable, Sendable {
         return actives.first { $0.id == id }
     }
 
-    /// The nearest active rehearsal: the one Learn and the plan open by default.
-    public var nearest: RehearsalActive? { actives.first }
+    /// The nearest active rehearsal: the one Learn and the plan open by default. A journey step is never "the nearest":
+    /// it belongs to its journey and is opened by its own id (`entry(id:)`), so an ordinary rehearsal that sorts later
+    /// is still the one the list and the default plan start from.
+    public var nearest: RehearsalActive? { ordinaryActives.first }
+
+    /// The learner's own rehearsals: every active one that is not a step of a journey, in the server's order. Only a
+    /// request that asked for journey steps (`?v=4`) has any journey entries to leave out.
+    public var ordinaryActives: [RehearsalActive] { actives.filter { $0.rehearsal.journey == nil } }
+
+    /// The journey steps among the active rehearsals, in the server's order.
+    public var journeyActives: [RehearsalActive] { actives.filter { $0.rehearsal.journey != nil } }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
@@ -1008,8 +1017,13 @@ public enum RehearsalSelection {
     }
 
     public static func resolve(selected: String?, state: RehearsalState) -> Result {
-        guard let nearest = state.nearest else { return .picker }
-        guard let selected else { return .select(nearest.id) }
+        guard !state.actives.isEmpty else { return .picker }
+        guard let selected else {
+            // Nothing picked: the nearest ORDINARY rehearsal, never a journey step. With only journey steps going there
+            // is nothing to default to, so the list opens.
+            guard let nearest = state.nearest else { return .list }
+            return .select(nearest.id)
+        }
         return state.entry(id: selected) != nil ? .select(selected) : .list
     }
 }
@@ -1154,7 +1168,8 @@ public enum RehearsalList {
     public static let pastShown = 3
 
     public static func rows(state: RehearsalState, today: String) -> [RehearsalListRow] {
-        state.actives.map { (entry: RehearsalActive) -> RehearsalListRow in
+        // Ordinary rehearsals only: a journey step is shown under "Your journey", never as a plain rehearsal.
+        state.ordinaryActives.map { (entry: RehearsalActive) -> RehearsalListRow in
             let r = entry.rehearsal
             let date = RehearsalDates.line(eventDate: r.eventDate, today: today)
             let done = entry.progress?.doneCount ?? 0
@@ -1180,19 +1195,20 @@ public enum RehearsalList {
     /// "2 of 3 rehearsals going", for a Pro learner only (a free learner sees no counter).
     public static func counter(state: RehearsalState, pro: RehearsalProStatus) -> String? {
         guard pro == .pro else { return nil }
-        return "\(state.actives.count) of \(state.maxActivePro) rehearsals going"
+        // The cap counts the learner's own rehearsals only (the server leaves journey steps out of it).
+        return "\(state.ordinaryActives.count) of \(state.maxActivePro) rehearsals going"
     }
 
     /// The Add row's secondary text: "3 of 3 in use" at the cap, nothing otherwise.
     public static func addDetail(state: RehearsalState, pro: RehearsalProStatus) -> String? {
-        guard pro == .pro, state.actives.count >= state.maxActivePro else { return nil }
-        return "\(state.actives.count) of \(state.maxActivePro) in use"
+        guard pro == .pro, state.ordinaryActives.count >= state.maxActivePro else { return nil }
+        return "\(state.ordinaryActives.count) of \(state.maxActivePro) in use"
     }
 
     /// Pro ended but rehearsals made under Pro are still going: they keep working, no new ones. A learner whose only
     /// active rehearsal is the free one is not "lapsed", so no banner.
     public static func showsLapseBanner(state: RehearsalState, pro: RehearsalProStatus) -> Bool {
-        pro == .free && state.actives.contains { !$0.rehearsal.free }
+        pro == .free && state.ordinaryActives.contains { !$0.rehearsal.free }
     }
     public static let lapseBanner = "Your Pro ended. Your rehearsals keep going. You can\u{2019}t add new ones."
     public static let lapseButton = "Get Pro back"
@@ -1215,7 +1231,8 @@ public enum RehearsalAddGate {
     }
 
     public static func decide(state: RehearsalState, pro: RehearsalProStatus) -> Decision {
-        let going = state.actives.count
+        // Journey steps are not counted against either cap.
+        let going = state.ordinaryActives.count
         switch pro {
         case .pro:
             return going >= state.maxActivePro ? .proCap(limit: state.maxActivePro) : .allow
@@ -1310,9 +1327,12 @@ public final class RehearsalClient: Sendable {
         self.requester = requester
     }
 
-    public func state(course: String) async -> Result<RehearsalState, RehearsalError> {
+    /// `journeyAware` adds `v=4`, which makes the server include journey steps among `actives`. Only a screen that is
+    /// about a journey step asks for it; every other read is exactly as it was, so an ordinary list never meets one.
+    public func state(course: String, journeyAware: Bool = false) async -> Result<RehearsalState, RehearsalError> {
         var parts = URLComponents(url: baseURL.appendingPathComponent("api/rehearsal"), resolvingAgainstBaseURL: false)!
         parts.queryItems = [URLQueryItem(name: "course", value: course)]
+        if journeyAware { parts.queryItems?.append(URLQueryItem(name: "v", value: "4")) }
         var request = URLRequest(url: parts.url!)
         request.httpMethod = "GET"
         switch await send(request) {

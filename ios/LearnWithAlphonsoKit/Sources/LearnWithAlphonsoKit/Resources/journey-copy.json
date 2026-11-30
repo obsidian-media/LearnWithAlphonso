@@ -69,6 +69,9 @@
   "step_open_lesson": "Open lesson",
   "step_lessons_heading": "Three short lessons",
   "step_lessons_progress": "{n} of 3 lessons done",
+  "step_phrases_heading": "Your phrases",
+  "step_variety_note": "Some words here differ from your course lessons. That is on purpose.",
+  "step_delete_confirm": "This rehearsal belongs to your journey. Deleting it also clears this step's progress.",
   "end_action": "Change journey",
   "end_confirm": "Your steps and notes stay in your history. Your share link stops working.",
   "end_and_start": "End and start",
@@ -137,5 +140,7 @@
   "card_draft": "Draft",
   "strip_title": "My situations",
   "card_label_active": "Your journey",
-  "card_label_offer": "Journeys"
+  "card_label_offer": "Journeys",
+  "common_close": "Close",
+  "common_loading": "Loading"
 }
