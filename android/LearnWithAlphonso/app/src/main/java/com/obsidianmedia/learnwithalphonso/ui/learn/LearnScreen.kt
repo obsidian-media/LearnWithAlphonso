@@ -228,7 +228,7 @@ fun LearnScreen(
     // Rehearsals: hidden unless the server's features.rehearsals is true; the rail card reads the state to say what a tap does.
     // A read that fails (offline at launch, a slow answer) must not hide the card until the next launch: the loader allows a bounded
     // number of re-reads, one per resume, and a definite "off" from the server is never retried.
-    val rehearsalLoader = remember(container) { com.obsidianmedia.learnwithalphonso.core.rehearsal.RehearsalEntryLoader({ container.rehearsalsEnabledOrNull() }, container.rehearsalClient) }
+    val rehearsalLoader = remember(container) { com.obsidianmedia.learnwithalphonso.core.rehearsal.RehearsalEntryLoader({ container.rehearsalsEnabledOrNull() }, container.rehearsalClient, journeysOn = { container.journeysEnabledOrNull() }) }
     var rehearsalAttempt by remember { mutableIntStateOf(0) }
     androidx.lifecycle.compose.LifecycleResumeEffect(state.course) {
         if (rehearsalLoader.shouldRetryOnResume()) rehearsalAttempt++
@@ -242,7 +242,7 @@ fun LearnScreen(
         val loaded = rehearsalLoader.load(state.course.code)
         // Off is an answer (the pending rehearsal reminders go); a failed read tells the planner nothing.
         when (loaded) {
-            is com.obsidianmedia.learnwithalphonso.core.rehearsal.EntryLoad.Loaded -> container.reminders.onRehearsalsLoaded(state.course.code, loaded.state)
+            is com.obsidianmedia.learnwithalphonso.core.rehearsal.EntryLoad.Loaded -> container.reminders.onRehearsalsLoaded(state.course.code, loaded.forReminders)
             com.obsidianmedia.learnwithalphonso.core.rehearsal.EntryLoad.Off -> container.reminders.onRehearsalsFeature(false)
             com.obsidianmedia.learnwithalphonso.core.rehearsal.EntryLoad.Failed -> Unit
         }
