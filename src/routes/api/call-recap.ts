@@ -180,6 +180,8 @@ export const Route = createFileRoute("/api/call-recap")({
             stage: Stage;
             labels: string[];
             keyPhrases: string[];
+            journeyId: string | null;
+            journeyStep: string | null;
           } | null = null;
           if (row.kind === "rehearsal") {
             if ((row.replies ?? 0) < REHEARSAL_FINISH_MIN_REPLIES) return NONE();
@@ -188,7 +190,7 @@ export const Route = createFileRoute("/api/call-recap")({
               const { data: found } = await timer.time("rehearsal", async () =>
                 admin
                   .from("rehearsals")
-                  .select("brief")
+                  .select("brief,journey_id,journey_step")
                   .eq("id", rehearsalId)
                   .eq("user_id", userId)
                   .maybeSingle(),
@@ -196,6 +198,8 @@ export const Route = createFileRoute("/api/call-recap")({
               const briefOf = (
                 found as {
                   brief?: { hardMoments?: { label?: unknown }[]; keyPhrases?: unknown };
+                  journey_id?: string | null;
+                  journey_step?: string | null;
                 } | null
               )?.brief;
               const moments = briefOf?.hardMoments;
@@ -207,6 +211,8 @@ export const Route = createFileRoute("/api/call-recap")({
                     typeof m.label === "string" ? [m.label] : [],
                   ),
                   keyPhrases: keyPhraseTexts(briefOf?.keyPhrases),
+                  journeyId: (found as { journey_id?: string | null }).journey_id ?? null,
+                  journeyStep: (found as { journey_step?: string | null }).journey_step ?? null,
                 };
             }
           }
@@ -338,8 +344,14 @@ export const Route = createFileRoute("/api/call-recap")({
               await recordRehearsalUsage("rehearsal_stage_finished", { stage: runOf.stage });
               // The run that completes a journey step's last stage: one more count (position only). An ordinary
               // rehearsal counts nothing here.
-              const { recordJourneyStepFinishedIfLast } = await import("@/lib/journeys.server");
-              await recordJourneyStepFinishedIfLast(admin, userId, runOf.rehearsalId, callId);
+              if (runOf.journeyId) {
+                const { recordJourneyStepFinishedIfLast } =
+                  await import("@/lib/journey-step-usage.server");
+                await recordJourneyStepFinishedIfLast(admin, userId, runOf.rehearsalId, callId, {
+                  journey_id: runOf.journeyId,
+                  journey_step: runOf.journeyStep,
+                });
+              }
             }
             // "How you spoke": only for a run that was written. Absent for every other call.
             const speaking: RehearsalSpeaking | undefined =

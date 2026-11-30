@@ -14,7 +14,7 @@ vi.mock("./ops-events.server", () => ({
   },
 }));
 
-const { recordJourneyStepFinishedIfLast } = await import("./journeys.server");
+const { recordJourneyStepFinishedIfLast } = await import("./journey-step-usage.server");
 
 const U = "00000000-0000-4000-8000-0000000000a1";
 const call = (n: number) => `00000000-0000-4000-8000-00000000c${String(n).padStart(3, "0")}`;
@@ -25,8 +25,13 @@ function setup(step = "firstday") {
   const r = t.addRehearsal({ user_id: U, journey_id: journey.id, journey_step: step });
   return { t, r };
 }
-const finish = (t: ReturnType<typeof makeFakeDb>, rehearsalId: unknown, callId: string) =>
-  recordJourneyStepFinishedIfLast(t.db as never, U, String(rehearsalId), callId);
+const finish = (t: ReturnType<typeof makeFakeDb>, rehearsalId: unknown, callId: string) => {
+  const row = t.tables.rehearsals.find((x) => x.id === rehearsalId)!;
+  return recordJourneyStepFinishedIfLast(t.db as never, U, String(rehearsalId), callId, {
+    journey_id: String(row.journey_id),
+    journey_step: String(row.journey_step),
+  });
+};
 
 beforeEach(() => {
   h.rows = [];
@@ -57,27 +62,10 @@ describe("journey_step_finished", () => {
     expect(h.rows).toHaveLength(1);
   });
 
-  it("an ordinary rehearsal counts nothing, however many stages it has", async () => {
-    const t = makeFakeDb();
-    const r = t.addRehearsal({ user_id: U });
-    t.addRuns({
-      user_id: U,
-      rehearsal_id: r.id,
-      stages: ["warmup", "conversation", "hard_moments"],
-      callIds: [call(1), call(2), call(3)],
-    });
-    for (const n of [1, 2, 3]) await finish(t, r.id, call(n));
-    expect(h.rows).toEqual([]);
-  });
-
-  it("a hard-mode run of an already finished step counts nothing", async () => {
+  it("a hard-mode run never completes a step, and never reads as the first run of its stage", async () => {
     const { t, r } = setup();
-    t.addRuns({
-      user_id: U,
-      rehearsal_id: r.id,
-      stages: ["warmup", "conversation"],
-    });
-    // The third stage is done only in hard mode: not a stage, so the step is not finished and nothing is counted.
+    t.addRuns({ user_id: U, rehearsal_id: r.id, stages: ["warmup", "conversation"] });
+    // Case 1: the third stage was only played in hard mode. Hard-mode runs are not stages, so the step is unfinished.
     t.addRuns({
       user_id: U,
       rehearsal_id: r.id,
@@ -86,7 +74,10 @@ describe("journey_step_finished", () => {
       callIds: [call(5)],
     });
     await finish(t, r.id, call(5));
-    // A hard-mode run of a stage that has exactly one non-hard run must not read as "first run of its stage".
+    expect(h.rows).toEqual([]);
+    // Case 2: the step is now complete by an ordinary run (written earlier, not counted here). A hard-mode replay of
+    // "warmup" then has exactly one ordinary run of its stage and a complete set of stages, so only the hard_mode check
+    // keeps it from counting.
     t.addRuns({ user_id: U, rehearsal_id: r.id, stages: ["hard_moments"], callIds: [call(6)] });
     t.addRuns({
       user_id: U,
@@ -104,7 +95,10 @@ describe("journey_step_finished", () => {
     t.addRuns({ user_id: U, rehearsal_id: r.id, stages: ["warmup"], callIds: [call(1)] });
     await finish(t, r.id, call(1));
     await finish(t, r.id, call(77));
-    await recordJourneyStepFinishedIfLast(t.db as never, "someone-else", String(r.id), call(1));
+    await recordJourneyStepFinishedIfLast(t.db as never, "someone-else", String(r.id), call(1), {
+      journey_id: String(r.journey_id),
+      journey_step: String(r.journey_step),
+    });
     t.failRead.add("rehearsal_runs");
     await expect(finish(t, r.id, call(1))).resolves.toBeUndefined();
     expect(h.rows).toEqual([]);

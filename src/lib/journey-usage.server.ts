@@ -21,7 +21,7 @@ import { OPS_EVENT_SUCCESS_PATH_TIMEOUT_MS, recordOpsEvent } from "./ops-events.
  * Fire-and-forget by the ops-event rules: it never throws and a slow database adds at most the short success-path wait.
  */
 const POSITIONS = ["1", "2", "3", "4", "5", "6", "7", "8"] as const;
-const LABELS = {
+export const LABELS = {
   journey_started: { key: "course", values: ["fr", "es", "en"] },
   journey_ended: { key: "reason", values: ["changed", "finished", "deleted"] },
   journey_date: { key: "mode", values: ["set", "not_sure", "changed"] },
