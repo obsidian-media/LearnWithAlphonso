@@ -127,6 +127,8 @@ fun RehearsalScreen(
     onOpenPartnerStage: (id: String, stage: Stage, partner: RehearsalPartner, hardMode: Boolean) -> Unit = { _, _, _, _ -> },
     /** The journey home, pinned to a step KEY (null for the home). Reached from a journey step's banner and the list's "See all steps". */
     onOpenJourney: (stepKey: String?) -> Unit = {},
+    /** "Change your journey date" on a step's banner: the journey with its date sheet open. */
+    onChangeJourneyDate: (stepKey: String?) -> Unit = {},
 ) {
     val course = remember { container.activeCourse.course.value }
     val vm: RehearsalViewModel = viewModel(key = "rehearsal-${course.code}") { RehearsalViewModel(container.rehearsalClient, course.code) { container.journeysEnabledOrNull() } }
@@ -236,7 +238,7 @@ fun RehearsalScreen(
                     onOpenStage = onOpenStage, onAdjust = { screen = "adjust" }, onOpenPartnerStage = onOpenPartnerStage, onOpenPaywall = onOpenPaywall, isPro = isPro,
                     onOpenPhrases = { screen = "phrases" }, refocusPhrases = returnedFromPhrases, onRefocused = { returnedFromPhrases = false },
                     onOpenList = { backToList = true; showList() },
-                    onOpenJourney = onOpenJourney,
+                    onOpenJourney = onOpenJourney, onChangeJourneyDate = onChangeJourneyDate,
                     onDeleted = {
                         // A journey step's rehearsal goes back to its journey (its step is not done any more), never to the learner's own list.
                         if (state.active?.journey != null) { selectedId = ""; onBack() }
@@ -379,6 +381,7 @@ fun RehearsalPlan(
     onDeleted: () -> Unit = {},
     /** A journey step's plan: the journey home, pinned to a step KEY. */
     onOpenJourney: (stepKey: String?) -> Unit = {},
+    onChangeJourneyDate: (stepKey: String?) -> Unit = {},
     /** "Remind me" about the event, offered here in context and nowhere else (never the list, never launch). */
     reminderCard: @Composable () -> Unit = {},
 ) {
@@ -398,7 +401,7 @@ fun RehearsalPlan(
         DsBackBar(backLabel, onBack)
         Column(Modifier.padding(horizontal = AlphonsoTokens.Space.gutter), verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3)) {
             // A journey step's plan: the banner reads THIS rehearsal's own `journey` (never "the first active").
-            r.journey?.let { j -> com.obsidianmedia.learnwithalphonso.ui.journey.JourneyBanner(j, onBackToJourney = { onOpenJourney(j.stepKey) }, onChangeDate = { onOpenJourney(j.stepKey) }) }
+            r.journey?.let { j -> com.obsidianmedia.learnwithalphonso.ui.journey.JourneyBanner(j, onBackToJourney = { onOpenJourney(j.stepKey) }, onChangeDate = { onChangeJourneyDate(j.stepKey) }) }
             DsHeroCard {
                 Text("YOUR REHEARSAL PLAN", style = OverlineType, color = ds.onHeroKick)
                 Text(r.kind.label, style = TitleType, color = ds.onHero, modifier = Modifier.semantics { heading() })

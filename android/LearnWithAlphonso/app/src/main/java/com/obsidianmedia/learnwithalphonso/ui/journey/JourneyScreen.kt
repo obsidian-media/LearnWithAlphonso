@@ -41,11 +41,10 @@ import com.obsidianmedia.learnwithalphonso.ui.firstrun.FootnoteType
 import com.obsidianmedia.learnwithalphonso.ui.theme.AlphonsoTokens
 import com.obsidianmedia.learnwithalphonso.ui.theme.LocalAlphonsoTokens
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 /** Holds the controller across rotation; the screen reads [controller]'s state. */
-class JourneyViewModel(api: JourneyApi, course: String, enabled: suspend () -> Boolean?, text: JourneyText, step: String?) : ViewModel() {
-    val controller = JourneyController(api, course, enabled, text, step)
+class JourneyViewModel(api: JourneyApi, course: String, enabled: suspend () -> Boolean?, text: JourneyText, step: String?, openDate: Boolean = false) : ViewModel() {
+    val controller = JourneyController(api, course, enabled, text, step, openDate)
 }
 
 /**
@@ -55,14 +54,14 @@ class JourneyViewModel(api: JourneyApi, course: String, enabled: suspend () -> B
  */
 @Composable
 fun JourneyScreen(
-    container: AppContainer, step: String?, onBack: () -> Unit,
+    container: AppContainer, step: String?, openDate: Boolean, today: () -> String, onBack: () -> Unit,
     onOpenRehearsal: (id: String) -> Unit, onOpenLesson: (course: String, lessonId: String) -> Unit,
     onOpenPro: () -> Unit, onSomethingElse: () -> Unit,
 ) {
     val text = remember { JourneyText.bundled() } ?: return
     val course = remember { container.activeCourse.course.value }
-    val vm: JourneyViewModel = viewModel(key = "journey-${course.code}-${step.orEmpty()}") {
-        JourneyViewModel(container.journeyClient, course.code, { container.journeysEnabledOrNull() }, text, step)
+    val vm: JourneyViewModel = viewModel(key = "journey-${course.code}-${step.orEmpty()}-$openDate") {
+        JourneyViewModel(container.journeyClient, course.code, { container.journeysEnabledOrNull() }, text, step, openDate)
     }
     val c = vm.controller
     val ui by c.ui.collectAsState()
@@ -82,7 +81,8 @@ fun JourneyScreen(
     val ds = LocalAlphonsoTokens.current
     Column(Modifier.fillMaxSize().background(ds.surface)) {
         when (val view = ui.view(course.code)) {
-            JourneyView.Hidden -> Unit
+            // Journeys off, unconfirmed or unreadable: nothing to show here, so the learner goes back to where they came from (like the web).
+            JourneyView.Hidden -> LaunchedEffect(Unit) { onBack() }
             JourneyView.Skeleton -> JourneySkeleton(onBack, text)
             is JourneyView.Error -> JourneyError(view.error, text, onBack, onRetry = { scope.launch { c.load() } })
             is JourneyView.Home -> JourneyHome(
@@ -90,18 +90,18 @@ fun JourneyScreen(
                 onBack = onBack, onOpenRehearsal = onOpenRehearsal, onOpenLesson = { id -> onOpenLesson(course.code, id) }, onOpenPro = onOpenPro,
             )
             is JourneyView.OtherCourse -> {
-                DsBackBar("Learn", onBack)
+                DsBackBar(text.line("nav_learn"), onBack)
                 Text(
                     text.line("card_other_course", "course" to courseWord(view.course)), style = BodyType, color = ds.ink,
                     modifier = Modifier.padding(AlphonsoTokens.Space.gutter),
                 )
             }
             JourneyView.NoneAvailable -> {
-                DsBackBar("Learn", onBack)
+                DsBackBar(text.line("nav_learn"), onBack)
                 Text(text.line("error_unknown_template"), style = BodyType, color = ds.ink, modifier = Modifier.padding(AlphonsoTokens.Space.gutter))
             }
             is JourneyView.Pick -> JourneyPick(
-                view.state, JourneyAccess.pro(view.state, storeSaysPro), text, today = LocalDate.now().toString(),
+                view.state, JourneyAccess.pro(view.state, storeSaysPro), text, today = today(),
                 onBack = onBack, onSomethingElse = onSomethingElse, onStart = { id, date -> c.startJourney(id, date) },
             )
         }
@@ -113,7 +113,7 @@ private fun courseWord(code: String): String = when (code) { "fr" -> "French"; "
 @Composable
 private fun JourneySkeleton(onBack: () -> Unit, text: JourneyText) {
     val ds = LocalAlphonsoTokens.current
-    DsBackBar("Learn", onBack)
+    DsBackBar(text.line("nav_learn"), onBack)
     Column(
         Modifier.padding(horizontal = AlphonsoTokens.Space.gutter).semantics { liveRegion = LiveRegionMode.Polite },
         verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3),
@@ -125,7 +125,7 @@ private fun JourneySkeleton(onBack: () -> Unit, text: JourneyText) {
 @Composable
 private fun JourneyError(error: com.obsidianmedia.learnwithalphonso.core.journey.JourneyError, text: JourneyText, onBack: () -> Unit, onRetry: () -> Unit) {
     val ds = LocalAlphonsoTokens.current
-    DsBackBar("Learn", onBack)
+    DsBackBar(text.line("nav_learn"), onBack)
     Column(Modifier.padding(horizontal = AlphonsoTokens.Space.gutter), verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3)) {
         // A gone session is its own line (sign in again); every other failed read is "could not load, try again". Never "start a journey".
         val line = if (error == com.obsidianmedia.learnwithalphonso.core.journey.JourneyError.AUTH) text.error(com.obsidianmedia.learnwithalphonso.core.journey.JourneyError.AUTH) else text.line("error_load")

@@ -124,5 +124,11 @@
   "card_draft": "Draft",
   "strip_title": "My situations",
   "card_label_active": "Your journey",
-  "card_label_offer": "Journeys"
+  "card_label_offer": "Journeys",
+  "nav_learn": "Learn",
+  "step_expanded": "Expanded",
+  "step_collapsed": "Collapsed",
+  "ai_pill": "AI",
+  "rehearse_next": "Next: {stage}",
+  "mark_done": "✓"
 }

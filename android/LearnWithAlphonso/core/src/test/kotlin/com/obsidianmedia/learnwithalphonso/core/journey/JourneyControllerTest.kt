@@ -286,6 +286,19 @@ class JourneyControllerTest {
         assertTrue(unknown.ui.value.view("fr") is JourneyView.Home)
     }
 
+    @Test fun changeYourJourneyDateOpensTheDateSheetOnTheFirstRead() = runTest {
+        val api = Fake(JourneyResult.Ok(state("active_dated")))
+        val c = JourneyController(api, "fr", { true }, text, openDate = true)
+        c.load()
+        assertEquals(JourneySheet.DATE, c.ui.value.sheet)
+        c.closeSheet()
+        c.load()
+        assertEquals(JourneySheet.NONE, c.ui.value.sheet, "only the first read opens it")
+        val off = JourneyController(api, "fr", { null }, text, openDate = true)
+        off.load()
+        assertEquals(JourneySheet.NONE, off.ui.value.sheet)
+    }
+
     @Test fun togglingAStepOpensAndClosesItByKey() = runTest {
         val (c, _) = loaded("active_dated")
         c.load()

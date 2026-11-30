@@ -83,7 +83,7 @@ fun JourneyHome(
         scope.launch { (controller.startStep(step.key) as? StepStart.Open)?.let { onOpenRehearsal(it.rehearsalId) } }
     }
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3)) {
-        item(key = "back") { DsBackBar("Learn", onBack) }
+        item(key = "back") { DsBackBar(text.line("nav_learn"), onBack) }
         item(key = "header") { Header(journey, text, onDate = { controller.openSheet(JourneySheet.DATE) }) }
         ui.note?.let { note ->
             item(key = "note") {
@@ -136,7 +136,7 @@ private fun Header(journey: Journey, text: JourneyText, onDate: () -> Unit) {
         Text(journey.title, style = HeadlineType, color = ds.ink, modifier = Modifier.semantics { heading() })
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s2)) {
             text.varietyLabel(journey.variety)?.let { DsPill(it, DsPillTone.INFO) }
-            DsPill("AI", DsPillTone.INFO, Modifier.clearAndSetSemantics { })
+            DsPill(text.line("ai_pill"), DsPillTone.INFO, Modifier.clearAndSetSemantics { })
             Text(text.line("ai_label"), style = CaptionType, color = ds.inkSoft)
         }
         val anchor = journey.anchorDate
@@ -211,7 +211,7 @@ private fun NextToday(
                 else text.stageLine(step.stagesDone, Stage.entries[minOf(step.stagesDone, 2)].label),
                 style = FootnoteType, color = ds.onHeroSoft,
             )
-            DsPill("AI", DsPillTone.INFO, Modifier.clearAndSetSemantics { })
+            DsPill(text.line("ai_pill"), DsPillTone.INFO, Modifier.clearAndSetSemantics { })
         }
         StepAction(step, early = !due, busy = busy, text = text, primary = true, onStart = onStart, onOpenRehearsal = onOpenRehearsal, onOpenLesson = onOpenLesson)
     }
@@ -247,7 +247,7 @@ private fun StepRow(step: JourneyStep, chip: StepChip, selected: Boolean, text: 
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {
                 contentDescription = text.rowLabel(step, chip)
-                stateDescription = if (selected) "Expanded" else "Collapsed"
+                stateDescription = text.line(if (selected) "step_expanded" else "step_collapsed")
             }
             .padding(AlphonsoTokens.Space.s3),
         horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3),
@@ -256,7 +256,7 @@ private fun StepRow(step: JourneyStep, chip: StepChip, selected: Boolean, text: 
             Modifier.size(32.dp).clip(CircleShape).background(if (done) ds.right else if (step.status == "current") ds.choiceTint else ds.sunk)
                 .border(2.dp, if (done) ds.right else if (step.status == "current") ds.choice else ds.line, CircleShape),
             contentAlignment = Alignment.Center,
-        ) { Text(if (done) "✓" else step.position.toString(), style = FootnoteType, color = if (done) ds.onAction else ds.ink) }
+        ) { Text(if (done) text.line("mark_done") else step.position.toString(), style = FootnoteType, color = if (done) ds.onAction else ds.ink) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s1)) {
             Text(step.title, style = FootnoteType, color = ds.ink)
             Text(

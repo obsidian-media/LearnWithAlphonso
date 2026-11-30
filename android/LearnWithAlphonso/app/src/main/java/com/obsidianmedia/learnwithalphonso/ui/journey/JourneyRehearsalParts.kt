@@ -80,11 +80,11 @@ fun JourneyRowsSection(rows: List<ActiveRehearsal>, onOpen: (String) -> Unit, on
             val j = r.journey ?: return@forEach
             androidx.compose.runtime.key(r.id) {
                 val tag = text.rehearseTag(j)
-                val next = entry.next?.let { s -> "Next: ${s.label}" }
+                val next = entry.next?.let { s -> text.line("rehearse_next", "stage" to s.label) }
                 Column(
                     Modifier.fillMaxWidth().heightIn(min = AlphonsoTokens.Space.minTouch).clip(shape).background(ds.card).border(2.dp, ds.line, shape)
                         .clickable(role = Role.Button, onClick = { onOpen(r.id) })
-                        .semantics(mergeDescendants = true) { contentDescription = listOfNotNull(tag, "${entry.doneCount()} of 3 stages done", next).joinToString(". ") }
+                        .semantics(mergeDescendants = true) { contentDescription = listOfNotNull(tag, text.line("status_stages", "n" to entry.doneCount().toString()), next).joinToString(". ") }
                         .padding(AlphonsoTokens.Space.s3),
                     verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s1),
                 ) {
@@ -92,8 +92,8 @@ fun JourneyRowsSection(rows: List<ActiveRehearsal>, onOpen: (String) -> Unit, on
                         Text(tag, style = HeadlineType, color = ds.ink, modifier = Modifier.weight(1f))
                         DsPill(text.line("tag_rehearsal"), DsPillTone.INFO)
                     }
-                    Text("${entry.doneCount()} of 3", style = CaptionType, color = ds.inkSoft)
-                    entry.next?.let { Text(com.obsidianmedia.learnwithalphonso.core.rehearsal.RehearsalCopy.nextButton(it), style = CaptionType, color = ds.inkSoft) }
+                    Text(text.line("status_stages", "n" to entry.doneCount().toString()), style = CaptionType, color = ds.inkSoft)
+                    entry.next?.let { Text(text.line("rehearse_next", "stage" to it.label), style = CaptionType, color = ds.inkSoft) }
                 }
             }
         }

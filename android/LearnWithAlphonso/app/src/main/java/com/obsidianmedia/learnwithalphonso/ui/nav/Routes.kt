@@ -55,8 +55,9 @@ object Routes {
     const val REHEARSAL_PRO = "rehearsal/pro"
 
     /** The journey home (and the pick list): `step` is a step KEY from the link that brought the learner here, "" for none. Nothing shows unless the journeys switch is on. */
-    const val JOURNEY = "journey?step={step}"
-    fun journey(step: String? = null) = "journey?step=${step.orEmpty()}"
+    const val JOURNEY = "journey?step={step}&date={date}"
+    /** [date]: open the date sheet at once (a step's "Change your journey date"). The key is URL-encoded, so no key can break the route. */
+    fun journey(step: String? = null, date: Boolean = false) = "journey?step=${java.net.URLEncoder.encode(step.orEmpty(), "UTF-8").replace("+", "%20")}&date=$date"
 
     const val LISTEN_FOLDER = "listen/folder/{id}"
     const val STORIES = "listen/stories/{course}"

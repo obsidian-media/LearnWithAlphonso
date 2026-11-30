@@ -24,15 +24,22 @@ class JourneySourceGuardsTest {
     private val journeyUi get() = File(ui, "journey").listFiles { f -> f.extension == "kt" }!!.sortedBy { it.name }
     private val journeyCore get() = File(core, "journey").listFiles { f -> f.extension == "kt" }!!.sortedBy { it.name }
 
-    private fun firstOfAnything(): List<String> = (journeyUi + journeyCore.filter { it.name == "JourneyController.kt" || it.name == "JourneyText.kt" || it.name == "JourneyListSection.kt" }).flatMap { f ->
-        Regex("""\.(first|firstOrNull|single|singleOrNull)\(\s*\)""").findAll(code(read(f))).map { "${f.name}: ${it.value}" }.toList()
-    }
+    // Any way of taking "the first" of a list without naming it: first(), first { }, firstOrNull(), [0], take(1), minBy, last.
+    private val firstPicks = Regex("""\.(firstOrNull|singleOrNull|lastOrNull)\s*\(\s*\)|\.(first|single|last|minBy|minByOrNull|maxBy|maxByOrNull|elementAt)\s*[({]|\[0\]|\.take\(1\)|\.getOrNull\(0\)""")
+
+    private fun picks(f: File, onlyJourneyLines: Boolean): List<String> =
+        code(read(f)).lines().filter { !onlyJourneyLines || it.contains("journey", ignoreCase = true) }.flatMap { line -> firstPicks.findAll(line).map { "${f.name}: ${it.value}" }.toList() }
+
+    private fun firstOfAnything(): List<String> =
+        (journeyUi + journeyCore.filter { it.name == "JourneyController.kt" || it.name == "JourneyText.kt" || it.name == "JourneyListSection.kt" || it.name == "JourneyVoice.kt" }).flatMap { picks(it, false) } +
+            // The shared rehearsal files have their own firsts; only the lines that touch a journey are held to the rule.
+            listOf(File(ui, "rehearsal/RehearsalScreens.kt"), File(ui, "rehearsal/RehearsalCall.kt"), File(core, "rehearsal/RehearsalController.kt"), File(core, "rehearsal/RehearsalEntryLoader.kt")).flatMap { picks(it, true) }
 
     @Test fun `no journey screen picks the first of anything`() {
         assertEquals(emptyList<String>(), firstOfAnything())
     }
 
-    private fun clockProblems(): List<String> = journeyUi.filter { it.name != "JourneyScreen.kt" }.flatMap { f ->
+    private fun clockProblems(): List<String> = journeyUi.flatMap { f ->
         Regex("""LocalDate\.now|System\.currentTimeMillis|\bDate\(\)|Instant\.now|Clock\.""").findAll(code(read(f))).map { "${f.name}: ${it.value}" }.toList()
     } + journeyCore.flatMap { f -> Regex("""LocalDate\.now|System\.currentTimeMillis|Instant\.now""").findAll(code(read(f))).map { "${f.name}: ${it.value}" }.toList() }
 
@@ -48,9 +55,9 @@ class JourneySourceGuardsTest {
         }
         if (!read(File(core, "journey/JourneyController.kt")).contains("if (enabled() != true)")) out += "the journey controller reads the journey with the switch not a clear true"
         if (!read(File(core, "rehearsal/RehearsalController.kt")).contains("journeysOn() == true")) out += "the rehearsal controller asks for journey rows without a clear true"
-        // Only the rehearsal controller (and the client that sends it) knows ?v=4.
+        // Only the two rehearsal feeders (the Rehearse controller and Learn's entry loader), and the client that sends it, know ?v=4.
         val askers = File("src/main").walkTopDown().plus(core.walkTopDown()).filter { it.extension == "kt" && read(it).contains("stateWithJourneys") }.map { it.name }.toSortedSet()
-        if (askers != sortedSetOf("RehearsalClient.kt", "RehearsalController.kt")) out += "stateWithJourneys is used in $askers"
+        if (askers != sortedSetOf("RehearsalClient.kt", "RehearsalController.kt", "RehearsalEntryLoader.kt")) out += "stateWithJourneys is used in $askers"
         return out
     }
 

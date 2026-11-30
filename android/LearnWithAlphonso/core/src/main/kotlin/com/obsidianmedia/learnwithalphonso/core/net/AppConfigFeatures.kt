@@ -7,6 +7,8 @@ import io.ktor.client.plugins.timeout
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -39,10 +41,10 @@ object AppConfigFeatures {
         null
     }
 
-    /** The Journeys switch, asked like [readRehearsals]: true or false as the server says, null when it cannot be read. */
-    suspend fun readJourneys(client: HttpClient, apiBaseUrl: String, timeoutMs: Long = 5_000): Boolean? = try {
+    /** The body of `/api/app-config` (200 only), or null when it cannot be had. Every switch is read from one answer ([SharedAppConfigBody]). */
+    suspend fun readBody(client: HttpClient, apiBaseUrl: String, timeoutMs: Long = 5_000): String? = try {
         val response = client.get("${apiBaseUrl.trimEnd('/')}/api/app-config") { timeout { requestTimeoutMillis = timeoutMs } }
-        if (response.status.value == 200) journeys(response.bodyAsText()) else null
+        if (response.status.value == 200) response.bodyAsText() else null
     } catch (e: CancellationException) {
         throw e
     } catch (_: Throwable) {
@@ -65,9 +67,12 @@ class RehearsalsFlag(
     private val read: suspend () -> Boolean?,
     private val now: () -> Long = System::currentTimeMillis,
     private val ttlMs: Long = 5 * 60_000L,
+    /** After an unreadable answer, answer null for this long without asking again (0: ask every time, as the rehearsals switch does). */
+    private val unknownBackoffMs: Long = 0L,
 ) {
     private var value = false
     private var readAt: Long? = null
+    private var failedAt: Long? = null
 
     suspend fun enabled(): Boolean = enabledOrNull() == true
 
@@ -75,10 +80,35 @@ class RehearsalsFlag(
     suspend fun enabledOrNull(): Boolean? {
         val at = readAt
         if (at != null && now() - at < ttlMs) return value
+        val failed = failedAt
+        if (failed != null && now() - failed < unknownBackoffMs) return null
         val fresh = read()
-        if (fresh == null) { value = false; readAt = null; return null }
+        if (fresh == null) { value = false; readAt = null; failedAt = now(); return null }
+        failedAt = null
         value = fresh
         readAt = now()
         return fresh
+    }
+}
+
+/**
+ * One `/api/app-config` answer shared by every switch that asks within [ttlMs]: the rehearsals switch and the journeys switch read the
+ * same body, so opening Rehearse never costs a second request. An unreadable answer is not kept (the next ask reads again).
+ */
+class SharedAppConfigBody(
+    private val read: suspend () -> String?,
+    private val now: () -> Long = System::currentTimeMillis,
+    private val ttlMs: Long = 10_000L,
+) {
+    private val lock = Mutex()
+    private var body: String? = null
+    private var at = 0L
+
+    suspend fun body(): String? = lock.withLock {
+        val kept = body
+        if (kept != null && now() - at < ttlMs) return@withLock kept
+        val fresh = read()
+        if (fresh != null) { body = fresh; at = now() } else body = null
+        fresh
     }
 }

@@ -74,6 +74,9 @@ data class RehearsalUiState(
     /** The journey step rows, in the server's order; empty unless the journeys switch is on. */
     val journeyRows: List<ActiveRehearsal> get() = full?.journeyActives.orEmpty()
 
+    /** What the reminder planner is handed: the state as the server sent it (journey steps included while the switch is on). Learn's loader hands it the same. */
+    val forReminders: RehearsalState? get() = full ?: state
+
     /**
      * The state a plan or a call reads for [id]: a journey step's own row when [id] names one (found by id, never by position),
      * else the learner's rehearsal of that id (see [RehearsalState.focus]); a null id is "as the server sent it" for the
@@ -148,7 +151,7 @@ class RehearsalController(
      * cannot move it; a new call (a repeat) records its own.
      */
     fun runsBefore(callId: String, stage: Stage, rehearsalId: String? = null): Int =
-        baselines.getOrPut(callId) { _ui.value.state?.focus(rehearsalId)?.runs?.count { it.stage == stage.wire } ?: 0 }
+        baselines.getOrPut(callId) { _ui.value.stateFor(rehearsalId)?.runs?.count { it.stage == stage.wire } ?: 0 }
 
     /** Forgets the last refusal, so a stale one never shows under another preset or after going back. */
     fun clearError() = _ui.update { it.copy(error = null) }

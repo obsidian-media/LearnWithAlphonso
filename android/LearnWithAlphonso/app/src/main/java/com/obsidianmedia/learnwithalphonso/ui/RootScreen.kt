@@ -397,11 +397,22 @@ private fun SignedInApp(
                     onOpenPartnerStage = { id, stage, partner, hard -> nav.navigate(Routes.rehearsalCall(id, stage.wire, partner.wire, hard)) },
                     // Back to the journey this step belongs to: the one already underneath when there is one, else a new one pinned to the step.
                     onOpenJourney = { step -> if (!nav.popBackStack(Routes.JOURNEY, inclusive = false)) nav.navigate(Routes.journey(step)) },
+                    // "Change your journey date": the journey with its date sheet already open.
+                    onChangeJourneyDate = { step -> nav.navigate(Routes.journey(step, date = true)) },
                 )
             }
-            composable(Routes.JOURNEY, arguments = listOf(androidx.navigation.navArgument("step") { defaultValue = "" })) { entry ->
+            composable(
+                Routes.JOURNEY,
+                arguments = listOf(
+                    androidx.navigation.navArgument("step") { defaultValue = "" },
+                    androidx.navigation.navArgument("date") { type = androidx.navigation.NavType.BoolType; defaultValue = false },
+                ),
+            ) { entry ->
                 com.obsidianmedia.learnwithalphonso.ui.journey.JourneyScreen(
                     container, step = entry.arguments?.getString("step")?.takeIf { it.isNotBlank() }, onBack = { nav.popBackStack() },
+                    openDate = entry.arguments?.getBoolean("date") ?: false,
+                    // The pick list has no journey yet, so no server day: the day comes from here (the one clock read, outside the journey screens).
+                    today = { java.time.LocalDate.now().toString() },
                     // A step's rehearsal opens by ITS id (the plan of that rehearsal, never "the first active").
                     onOpenRehearsal = { id -> nav.navigate(Routes.rehearsal(":$id")) },
                     onOpenLesson = { course, id -> nav.navigate(Routes.lesson(course, id)) },

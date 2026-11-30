@@ -96,6 +96,8 @@ class JourneyController(
     private val text: JourneyText,
     /** A step KEY from the link that brought the learner here; one that is not in the journey opens the home and nothing else. */
     private val pinnedStep: String? = null,
+    /** Opens the date sheet once, on the first read ("Change your journey date" from a step's banner). */
+    private val openDate: Boolean = false,
 ) {
     private val _ui = MutableStateFlow(JourneyUi())
     val ui: StateFlow<JourneyUi> = _ui.asStateFlow()
@@ -127,7 +129,10 @@ class JourneyController(
                 first -> pinnedStep?.takeIf { key -> journey?.step(key) != null }
                 else -> cur.selectedKey?.takeIf { key -> journey?.step(key) != null }
             }
-            cur.copy(load = JourneyLoad.Loaded(state), note = if (keepNote) cur.note else null, selectedKey = selected)
+            cur.copy(
+                load = JourneyLoad.Loaded(state), note = if (keepNote) cur.note else null, selectedKey = selected,
+                sheet = if (first && openDate && journey != null) JourneySheet.DATE else cur.sheet,
+            )
         }
     }
 

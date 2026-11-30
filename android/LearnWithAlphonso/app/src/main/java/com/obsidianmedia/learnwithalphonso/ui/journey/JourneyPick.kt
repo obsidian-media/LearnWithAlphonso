@@ -56,13 +56,13 @@ fun JourneyPick(
     var pickedId by rememberSaveable { mutableStateOf<String?>(null) }
     val chosen = state.available.firstOrNull { it.id == pickedId }
     Column(Modifier.verticalScroll(rememberScrollState())) {
-        DsBackBar("Learn", onBack)
+        DsBackBar(text.line("nav_learn"), onBack)
         Column(Modifier.padding(horizontal = AlphonsoTokens.Space.gutter).padding(bottom = AlphonsoTokens.Space.s6), verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3)) {
             DsHeroCard {
                 Text(text.line("pick_title"), style = TitleType, color = ds.onHero, modifier = Modifier.semantics { heading() })
                 Text(text.line("pick_blurb"), style = FootnoteType, color = ds.onHeroSoft)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s2)) {
-                    DsPill("AI", DsPillTone.INFO, Modifier.clearAndSetSemantics { })
+                    DsPill(text.line("ai_pill"), DsPillTone.INFO, Modifier.clearAndSetSemantics { })
                     Text(text.line("ai_label"), style = CaptionType, color = ds.onHeroSoft)
                 }
             }

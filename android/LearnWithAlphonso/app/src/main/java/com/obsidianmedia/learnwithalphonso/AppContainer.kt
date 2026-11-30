@@ -190,14 +190,16 @@ class AppContainer(context: Context) {
     /** Rehearsals (/api/rehearsal). Shown only while the server's `features.rehearsals` is true ([rehearsalsEnabled]). */
     val rehearsalClient = com.obsidianmedia.learnwithalphonso.core.net.RehearsalClient(apiHttp)
     private val configClient by lazy { io.ktor.client.HttpClient(engine) { expectSuccess = false; install(io.ktor.client.plugins.HttpTimeout) } }
-    private val rehearsalsFlag = com.obsidianmedia.learnwithalphonso.core.net.RehearsalsFlag({ com.obsidianmedia.learnwithalphonso.core.net.AppConfigFeatures.readRehearsals(configClient, BuildConfig.API_BASE_URL) })
+    /** One app-config answer for every switch (rehearsals, journeys): reading both costs one request, not two. */
+    private val appConfigBody = com.obsidianmedia.learnwithalphonso.core.net.SharedAppConfigBody({ com.obsidianmedia.learnwithalphonso.core.net.AppConfigFeatures.readBody(configClient, BuildConfig.API_BASE_URL) })
+    private val rehearsalsFlag = com.obsidianmedia.learnwithalphonso.core.net.RehearsalsFlag({ appConfigBody.body()?.let { com.obsidianmedia.learnwithalphonso.core.net.AppConfigFeatures.rehearsals(it) } })
     /** The server switch, re-read every few minutes so turning it off takes effect; unreadable means hidden. */
     suspend fun rehearsalsEnabled(): Boolean = rehearsalsFlag.enabled()
     /** Like [rehearsalsEnabled], but null when the switch could not be read, so Learn can try again on resume instead of hiding the entry for good. */
     suspend fun rehearsalsEnabledOrNull(): Boolean? = rehearsalsFlag.enabledOrNull()
     /** Journeys (/api/journey). Nothing is asked and nothing is shown unless the server's `features.journeys` is a clear true ([journeysEnabledOrNull]). */
     val journeyClient = com.obsidianmedia.learnwithalphonso.core.net.JourneyClient(apiHttp)
-    private val journeysFlag = com.obsidianmedia.learnwithalphonso.core.net.RehearsalsFlag({ com.obsidianmedia.learnwithalphonso.core.net.AppConfigFeatures.readJourneys(configClient, BuildConfig.API_BASE_URL) })
+    private val journeysFlag = com.obsidianmedia.learnwithalphonso.core.net.RehearsalsFlag({ appConfigBody.body()?.let { com.obsidianmedia.learnwithalphonso.core.net.AppConfigFeatures.journeys(it) } }, unknownBackoffMs = 60_000L)
     /** True or false as the server says, null when the switch could not be read: only a true goes further, and null is never an error row. */
     suspend fun journeysEnabledOrNull(): Boolean? = journeysFlag.enabledOrNull()
     /** The personalised learning path (/api/learning-path): one server-computed plan for web, iOS and Android. */
