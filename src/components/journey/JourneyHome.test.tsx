@@ -348,10 +348,10 @@ describe("Journey home: accessibility", () => {
     expect(change).toHaveFocus();
   });
 
-  it("no tab and no Share button is added here: the home has its own header only", () => {
+  it("no tab is added here, and the one Share entry is the header's (the sheet itself is tested in ShareSheet.test.tsx)", () => {
     show("active_dated");
     expect(screen.queryByRole("tab")).toBeNull();
-    expect(screen.queryByRole("button", { name: /share/i })).toBeNull();
+    expect(screen.getAllByRole("button", { name: /share/i })).toHaveLength(1);
   });
 });
 

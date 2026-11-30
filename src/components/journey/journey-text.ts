@@ -13,6 +13,8 @@ export function journeyText(key: CopyKey, vars: Record<string, string | number> 
 const ERROR_KEY: Record<JourneyError, CopyKey> = {
   auth: "error_signin",
   invalid_date: "error_invalid_date",
+  invalid_label: "error_invalid_label",
+  blocked_text: "error_blocked_text",
   invalid: "error_retry",
   paywall_journey_pro: "error_retry",
   paywall_journey_free_used: "error_retry",

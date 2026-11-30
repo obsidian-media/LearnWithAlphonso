@@ -15,7 +15,7 @@ type Json = any;
 const U = "u1";
 const J = "00000000-0000-4000-8000-0000000000a1";
 const TODAY = "2026-12-01";
-const TOKEN_URL = /^https:\/\/learn\.test\/j\/([A-Za-z0-9_-]{43})$/;
+const TOKEN_URL = /^https:\/\/learnwithalphonso\.com\/j\/([A-Za-z0-9_-]{43})$/;
 
 const h = vi.hoisted(() => ({
   fake: null as unknown as FakeDb,
@@ -149,6 +149,29 @@ describe("share_create", () => {
     expect(Object.keys(r.body).sort()).toEqual(["expiresAt", "url"]);
     expect(r.body.url).toMatch(TOKEN_URL);
     expect(new Date(r.body.expiresAt).toISOString()).toBe("2026-12-31T12:00:00.000Z");
+  });
+
+  it("the link is on the fixed canonical origin whatever host or forwarded host the request came to", async () => {
+    const res = await handlers.POST({
+      request: new Request("https://evil.test/api/journey", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer t",
+          Host: "evil.test",
+          "X-Forwarded-Host": "evil.test",
+          Origin: "https://evil.test",
+        },
+        body: JSON.stringify({
+          action: "share_create",
+          id: J,
+          label: "Sam",
+          include: { stages: true, phrases: true, dates: false },
+        }),
+      }),
+    });
+    const body = (await res.json()) as { url: string };
+    expect(body.url).toMatch(TOKEN_URL);
+    expect(body.url).not.toContain("evil");
   });
 
   it("a second create gives a different url and the first link no longer reads", async () => {

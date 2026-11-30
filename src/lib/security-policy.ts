@@ -94,13 +94,23 @@ export function addSecurityHeaders(response: Response, request: Request, nonce: 
   const headers = new Headers(response.headers);
   headers.set("x-content-type-options", "nosniff");
   headers.set("x-frame-options", "DENY");
-  headers.set("referrer-policy", "strict-origin-when-cross-origin");
+  // A route that sets its own Referrer-Policy keeps it: the public journey link page sends `no-referrer`, so the token in
+  // its address never reaches another site. Every other response gets the default.
+  if (!headers.has("referrer-policy")) {
+    headers.set("referrer-policy", "strict-origin-when-cross-origin");
+  }
   headers.set(
     "permissions-policy",
     "camera=(), geolocation=(), microphone=(self), payment=(), usb=()",
   );
   if (process.env.NODE_ENV === "production") {
-    headers.set("content-security-policy", contentSecurityPolicy(nonce, process.env.SUPABASE_URL));
+    // A route's own, stricter policy is kept (the public journey link page allows no script, font or image at all).
+    if (!headers.has("content-security-policy")) {
+      headers.set(
+        "content-security-policy",
+        contentSecurityPolicy(nonce, process.env.SUPABASE_URL),
+      );
+    }
     if (new URL(request.url).protocol === "https:") {
       // Same value as the static files (static-headers.ts / vercel.json). Sent from the apex learnwithalphonso.com,
       // includeSubDomains covers every *.learnwithalphonso.com host (admin, api, www), which must all stay HTTPS-only.

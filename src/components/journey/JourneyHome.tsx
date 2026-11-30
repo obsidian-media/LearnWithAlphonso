@@ -21,6 +21,7 @@ import { JourneyDateSheet } from "./JourneyDateSheet";
 import { JourneyPaywallSheet, type JourneyPaywallReason } from "./JourneyPaywallSheet";
 import { NextToday } from "./NextToday";
 import { StepAction } from "./StepAction";
+import { ShareSheet } from "./ShareSheet";
 import { StepRow, type StepChip } from "./StepRow";
 import { errorText, journeyText, varietyLabel } from "./journey-text";
 
@@ -28,7 +29,7 @@ const CARD = "rounded-2xl border border-ds-line bg-ds-card p-3.5";
 const LINK_BTN =
   "inline-flex min-h-11 items-center rounded-full px-3 ds-type-footnote font-bold text-ds-brand underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-choice";
 
-type Sheet = "date" | "end" | "delete" | null;
+type Sheet = "date" | "end" | "delete" | "share" | null;
 
 /**
  * The Journey home: where the learner stands in one journey. Everything it shows (status, dates, access, which step
@@ -127,6 +128,14 @@ export function JourneyHome({
           ) : null}
           <AiLabel />
           <span>{journeyText("ai_label")}</span>
+          <button
+            type="button"
+            data-share-open=""
+            onClick={() => setSheet("share")}
+            className={`${LINK_BTN} ml-auto`}
+          >
+            {journeyText("home_share")}
+          </button>
         </p>
 
         <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2">
@@ -282,6 +291,9 @@ export function JourneyHome({
             return null;
           }}
         />
+      ) : null}
+      {sheet === "share" ? (
+        <ShareSheet journey={journey} refetch={refetch} onClose={() => setSheet(null)} />
       ) : null}
       {sheet === "end" ? (
         <JourneyConfirm
