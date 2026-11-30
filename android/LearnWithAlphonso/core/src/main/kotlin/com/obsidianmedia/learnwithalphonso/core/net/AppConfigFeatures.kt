@@ -23,6 +23,12 @@ object AppConfigFeatures {
         return (features["rehearsals"] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull == true
     }
 
+    /** Journeys (JOURNEYS_ENABLED): on only when the server says a real `true`, like [rehearsals]. */
+    fun journeys(body: String): Boolean {
+        val features = runCatching { (Json.parseToJsonElement(body) as? JsonObject)?.get("features") as? JsonObject }.getOrNull() ?: return false
+        return (features["journeys"] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull == true
+    }
+
     /** Asks the server with a client that outlives the call. True or false as the server says; null when it cannot be read. */
     suspend fun readRehearsals(client: HttpClient, apiBaseUrl: String, timeoutMs: Long = 5_000): Boolean? = try {
         val response = client.get("${apiBaseUrl.trimEnd('/')}/api/app-config") { timeout { requestTimeoutMillis = timeoutMs } }

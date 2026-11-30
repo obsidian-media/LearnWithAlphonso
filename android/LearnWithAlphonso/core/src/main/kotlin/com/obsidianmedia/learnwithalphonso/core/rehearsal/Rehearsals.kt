@@ -90,6 +90,8 @@ data class Rehearsal(
     val outcome: JsonElement? = null,
     val createdAt: String,
     val closedAt: String? = null,
+    /** Set only on a journey's step rehearsal (the server sends it with `?v=4`); null on every ordinary one. */
+    val journey: com.obsidianmedia.learnwithalphonso.core.journey.RehearsalJourney? = null,
 ) {
     val kind: EventKind get() = EventKind.fromWire(eventKind) ?: EventKind.OTHER
 }
