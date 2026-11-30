@@ -86,7 +86,7 @@ Journeys (OPEN-ITEMS 108) sit on top of Rehearsals. A learner has journeys only 
 
 Before the owner switches journeys on for everyone (every step is owner-only or needs the owner's approval; none is done by a code change):
 
-1. All three platforms' journey screens (and the Learn card on each) are merged (web, iPhone #838/#839, Android #842/#843) and shipped in a build. Native share sheets do not exist yet; only the web can make a link. Check OPEN-ITEMS 108 for what is left.
+1. All three platforms' journey screens (and the Learn card on each) are merged (web, iPhone #838/#839, Android #842/#843) and shipped in a build. Check OPEN-ITEMS 108 for what is left.
 2. A Vercel Firewall rate-limit rule on `/j/*` (the public share page is the one journey route a stranger can hit; a token is 43 random characters, so the rule is about load and probing, not about guessing). No rule exists yet.
 3. Log retention and a log filter for the `/j/` paths: the token is in the URL, so request logs for `/j/*` must not be kept longer than needed or exported to a drain without the path being dropped or masked. Decide and set this in Vercel before the page is public. (The handler itself logs one fixed line on a failure and never the path or token; the platform request log still names the path.)
 4. The AI panel review is run (`scripts/content-panel/run.ts --journeys --run`), its report is committed, and both journeys carry `review: { kind: "ai-panel", report, date }` and `status: "approved"` (docs/CONTENT-PLAYBOOK.md). Until then only preview accounts see them.
