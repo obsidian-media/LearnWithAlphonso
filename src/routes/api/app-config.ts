@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { appUpdateConfigFromEnv } from "@/lib/app-update-gate";
+import { journeysEnabledFor } from "@/lib/journeys-flag";
 import { rehearsalsEnabled, rehearsalsEnabledFor } from "@/lib/rehearsals-flag";
 
 /**
@@ -19,6 +20,9 @@ export const Route = createFileRoute("/api/app-config")({
         // answer for THAT account (the per-account switch), so it is never cached or shared.
         const signedIn = /^Bearer\s+\S/i.test(request.headers.get("Authorization") ?? "");
         let rehearsals = rehearsalsEnabled();
+        // Journeys need a signed-in account (the preview list and the per-account rehearsals switch are per account), so
+        // an anonymous caller always reads false here. Fail closed: any doubt is false.
+        let journeys = false;
         if (signedIn && rehearsals) {
           try {
             const { verifyAuth } = await import("@/lib/ai-quota.server");
@@ -26,6 +30,7 @@ export const Route = createFileRoute("/api/app-config")({
             if (auth.ok) {
               const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
               rehearsals = await rehearsalsEnabledFor(supabaseAdmin, auth.userId);
+              journeys = await journeysEnabledFor(supabaseAdmin, auth.userId);
             }
           } catch {
             // The token could not be checked: the global answer, as an anonymous caller gets.
@@ -36,7 +41,7 @@ export const Route = createFileRoute("/api/app-config")({
             ...appUpdateConfigFromEnv(),
             limits: { hectorDaily: DAILY_LIMITS.hector },
             // Server switches the clients read before showing a feature (web and native switch together).
-            features: { rehearsals },
+            features: { rehearsals, journeys },
           },
           {
             headers: {

@@ -56,6 +56,7 @@ import { Route as ApiGradeTranslationRouteImport } from './routes/api/grade-tran
 import { Route as ApiHectorCallEndRouteImport } from './routes/api/hector-call-end'
 import { Route as ApiHectorGreetingRouteImport } from './routes/api/hector-greeting'
 import { Route as ApiHectorRespondRouteImport } from './routes/api/hector-respond'
+import { Route as ApiJourneyRouteImport } from './routes/api/journey'
 import { Route as ApiLearnerProfileRouteImport } from './routes/api/learner-profile'
 import { Route as ApiLearningGoalRouteImport } from './routes/api/learning-goal'
 import { Route as ApiLearningPathRouteImport } from './routes/api/learning-path'
@@ -328,6 +329,11 @@ const ApiHectorRespondRoute = ApiHectorRespondRouteImport.update({
   path: '/api/hector-respond',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiJourneyRoute = ApiJourneyRouteImport.update({
+  id: '/api/journey',
+  path: '/api/journey',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiLearnerProfileRoute = ApiLearnerProfileRouteImport.update({
   id: '/api/learner-profile',
   path: '/api/learner-profile',
@@ -562,6 +568,7 @@ export interface FileRoutesByFullPath {
   '/api/hector-call-end': typeof ApiHectorCallEndRoute
   '/api/hector-greeting': typeof ApiHectorGreetingRoute
   '/api/hector-respond': typeof ApiHectorRespondRoute
+  '/api/journey': typeof ApiJourneyRoute
   '/api/learner-profile': typeof ApiLearnerProfileRoute
   '/api/learning-goal': typeof ApiLearningGoalRoute
   '/api/learning-path': typeof ApiLearningPathRoute
@@ -645,6 +652,7 @@ export interface FileRoutesByTo {
   '/api/hector-call-end': typeof ApiHectorCallEndRoute
   '/api/hector-greeting': typeof ApiHectorGreetingRoute
   '/api/hector-respond': typeof ApiHectorRespondRoute
+  '/api/journey': typeof ApiJourneyRoute
   '/api/learner-profile': typeof ApiLearnerProfileRoute
   '/api/learning-goal': typeof ApiLearningGoalRoute
   '/api/learning-path': typeof ApiLearningPathRoute
@@ -730,6 +738,7 @@ export interface FileRoutesById {
   '/api/hector-call-end': typeof ApiHectorCallEndRoute
   '/api/hector-greeting': typeof ApiHectorGreetingRoute
   '/api/hector-respond': typeof ApiHectorRespondRoute
+  '/api/journey': typeof ApiJourneyRoute
   '/api/learner-profile': typeof ApiLearnerProfileRoute
   '/api/learning-goal': typeof ApiLearningGoalRoute
   '/api/learning-path': typeof ApiLearningPathRoute
@@ -815,6 +824,7 @@ export interface FileRouteTypes {
     | '/api/hector-call-end'
     | '/api/hector-greeting'
     | '/api/hector-respond'
+    | '/api/journey'
     | '/api/learner-profile'
     | '/api/learning-goal'
     | '/api/learning-path'
@@ -898,6 +908,7 @@ export interface FileRouteTypes {
     | '/api/hector-call-end'
     | '/api/hector-greeting'
     | '/api/hector-respond'
+    | '/api/journey'
     | '/api/learner-profile'
     | '/api/learning-goal'
     | '/api/learning-path'
@@ -982,6 +993,7 @@ export interface FileRouteTypes {
     | '/api/hector-call-end'
     | '/api/hector-greeting'
     | '/api/hector-respond'
+    | '/api/journey'
     | '/api/learner-profile'
     | '/api/learning-goal'
     | '/api/learning-path'
@@ -1050,6 +1062,7 @@ export interface RootRouteChildren {
   ApiHectorCallEndRoute: typeof ApiHectorCallEndRoute
   ApiHectorGreetingRoute: typeof ApiHectorGreetingRoute
   ApiHectorRespondRoute: typeof ApiHectorRespondRoute
+  ApiJourneyRoute: typeof ApiJourneyRoute
   ApiLearnerProfileRoute: typeof ApiLearnerProfileRoute
   ApiLearningGoalRoute: typeof ApiLearningGoalRoute
   ApiLearningPathRoute: typeof ApiLearningPathRoute
@@ -1401,6 +1414,13 @@ declare module '@tanstack/react-router' {
       path: '/api/hector-respond'
       fullPath: '/api/hector-respond'
       preLoaderRoute: typeof ApiHectorRespondRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/journey': {
+      id: '/api/journey'
+      path: '/api/journey'
+      fullPath: '/api/journey'
+      preLoaderRoute: typeof ApiJourneyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/learner-profile': {
@@ -1765,6 +1785,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiHectorCallEndRoute: ApiHectorCallEndRoute,
   ApiHectorGreetingRoute: ApiHectorGreetingRoute,
   ApiHectorRespondRoute: ApiHectorRespondRoute,
+  ApiJourneyRoute: ApiJourneyRoute,
   ApiLearnerProfileRoute: ApiLearnerProfileRoute,
   ApiLearningGoalRoute: ApiLearningGoalRoute,
   ApiLearningPathRoute: ApiLearningPathRoute,
