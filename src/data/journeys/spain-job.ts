@@ -1,13 +1,13 @@
 import type { JourneyTemplate } from "@/lib/journey-templates";
 
 /**
- * "New job in Spain": DRAFT, hand-written, for native review. Spain Spanish on purpose (piso, cita previa, coger,
+ * "New job in Spain": DRAFT, hand-written, for the AI panel review. Spain Spanish on purpose (piso, cita previa, coger,
  * vosotros with the team), so some words differ from the Latin American Spanish of the course lessons.
  *
  * Rules every string follows (spec 13.2): the learner practises asking and saying, never a rule or a fact about a
  * system; no real organisation, address, price or date; the counterpart is a role; the tutor is an AI. Address forms
  * are fixed inside each step: tú with the flatmate, manager and team (vosotros for the team as a group), usted with
- * the bank adviser and the desk clerk. `status: "draft"` and `review: null` until a native reviewer is named.
+ * the bank adviser and the desk clerk. `status: "draft"` and `review: null` until a review is recorded.
  */
 export const spainJob: JourneyTemplate = {
   id: "spain-job",

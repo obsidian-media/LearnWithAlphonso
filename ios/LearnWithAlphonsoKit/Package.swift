@@ -49,6 +49,7 @@ let package = Package(
                 .copy("Resources/mascot-poses-available.json"),
                 .copy("Resources/notification-copy.json"),
                 .copy("Resources/rehearsal-reminder-copy.json"),
+                .copy("Resources/journey-copy.json"),
             ]
         ),
         .testTarget(

@@ -1,12 +1,12 @@
 import type { JourneyTemplate } from "@/lib/journey-templates";
 
 /**
- * "Moving to Québec": DRAFT, hand-written, for native review. Québec French on purpose (c'est chauffé, dîner for the
+ * "Moving to Québec": DRAFT, hand-written, for the AI panel review. Québec French on purpose (c'est chauffé, dîner for the
  * midday meal, bonne journée), so some words differ from the European French of the course lessons.
  *
  * Rules every string follows (spec 13.2): the learner practises asking and saying, never a rule or a fact about a
  * system; no real organisation, address, price or date; the counterpart is a role; vous with the landlord, bank adviser, clerk and clinic, tu with the manager and
- * colleagues (Québec workplaces tutoient), fixed inside each step; the tutor is an AI. `status: "draft"` and `review: null` until a native reviewer is named.
+ * colleagues (Québec workplaces tutoient), fixed inside each step; the tutor is an AI. `status: "draft"` and `review: null` until a review is recorded.
  */
 export const quebecMove: JourneyTemplate = {
   id: "quebec-move",

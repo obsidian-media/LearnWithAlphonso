@@ -1,0 +1,2533 @@
+{
+  "_about": "The shared contract of GET and POST /api/journey for the web, iOS and Android decoders. Every case is a full response body. Logic values (status, dates, due, access, counts) are written by hand and pinned against the server code by journey-api.fixture.test.ts; the wording is the template's own.",
+  "appConfig": {
+    "features": {
+      "rehearsals": true,
+      "journeys": true
+    }
+  },
+  "none_available_only": {
+    "enabled": true,
+    "pro": false,
+    "otherCourseJourney": null,
+    "available": [
+      {
+        "id": "quebec-move",
+        "title": "Moving to Québec",
+        "blurb": "Practise the conversations of your first weeks in Québec, in Québec French. Some words differ from your course lessons. That is on purpose.",
+        "steps": 6,
+        "variety": "fr-CA",
+        "dateLabel": "Move date",
+        "firstStepFree": true,
+        "draft": true
+      }
+    ],
+    "journey": null
+  },
+  "active_dated": {
+    "enabled": true,
+    "pro": true,
+    "otherCourseJourney": null,
+    "available": [
+      {
+        "id": "quebec-move",
+        "title": "Moving to Québec",
+        "blurb": "Practise the conversations of your first weeks in Québec, in Québec French. Some words differ from your course lessons. That is on purpose.",
+        "steps": 6,
+        "variety": "fr-CA",
+        "dateLabel": "Move date",
+        "firstStepFree": true,
+        "draft": true
+      }
+    ],
+    "journey": {
+      "id": "00000000-0000-4000-8000-0000000000a1",
+      "templateId": "quebec-move",
+      "course": "fr",
+      "title": "Moving to Québec",
+      "variety": "fr-CA",
+      "dateLabel": "Move date",
+      "anchorDate": "2026-12-20",
+      "today": "2026-12-01",
+      "compressed": false,
+      "progress": {
+        "done": 2,
+        "total": 6
+      },
+      "steps": [
+        {
+          "key": "place",
+          "position": 1,
+          "title": "Find a place to live",
+          "kind": "rehearsal",
+          "status": "done",
+          "stagesDone": 3,
+          "stagesTotal": 3,
+          "around": "2026-11-20",
+          "from": "2026-11-13",
+          "due": false,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "housing",
+          "preview": null,
+          "lessons": null
+        },
+        {
+          "key": "bank",
+          "position": 2,
+          "title": "Open a bank account",
+          "kind": "rehearsal",
+          "status": "done",
+          "stagesDone": 3,
+          "stagesTotal": 3,
+          "around": "2026-12-22",
+          "from": "2026-12-15",
+          "due": false,
+          "access": "open",
+          "rehearsalId": "00000000-0000-4000-8000-0000000000b2",
+          "eventKind": "appointment",
+          "preview": null,
+          "lessons": null
+        },
+        {
+          "key": "counter",
+          "position": 3,
+          "title": "Visit a service counter",
+          "kind": "rehearsal",
+          "status": "current",
+          "stagesDone": 1,
+          "stagesTotal": 3,
+          "around": "2026-12-24",
+          "from": "2026-12-17",
+          "due": false,
+          "access": "open",
+          "rehearsalId": "00000000-0000-4000-8000-0000000000b3",
+          "eventKind": "appointment",
+          "preview": null,
+          "lessons": null
+        },
+        {
+          "key": "clinic",
+          "position": 4,
+          "title": "Book a clinic appointment",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": "2027-01-01",
+          "from": "2026-12-25",
+          "due": false,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "appointment",
+          "preview": {
+            "note": "Book a visit, say how you feel in simple words, and ask about the time.",
+            "counterpart": "a clinic receptionist",
+            "phrases": [
+              {
+                "text": "Bonjour, je voudrais prendre un rendez-vous.",
+                "meaning": "You would like to book a visit."
+              },
+              {
+                "text": "Je ne me sens pas bien.",
+                "meaning": "You do not feel well."
+              },
+              {
+                "text": "J'ai mal à la gorge depuis deux jours.",
+                "meaning": "You have had a sore throat for two days."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "firstday",
+          "position": 5,
+          "title": "First day at work",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": "2027-01-07",
+          "from": "2026-12-31",
+          "due": false,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "first_day",
+          "preview": {
+            "note": "Say hello, ask where to sit, ask about the lunch break and who to work with.",
+            "counterpart": "your new manager",
+            "phrases": [
+              {
+                "text": "Salut, c'est ma première journée ici.",
+                "meaning": "Say it is your first day."
+              },
+              {
+                "text": "Où est-ce que je peux m'asseoir?",
+                "meaning": "Ask where you can sit."
+              },
+              {
+                "text": "À quelle heure est la pause du dîner?",
+                "meaning": "Ask the lunch break time (in Québec, dîner is lunch)."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "chat",
+          "position": 6,
+          "title": "Small talk with colleagues",
+          "kind": "lesson",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": "2027-01-10",
+          "from": "2027-01-03",
+          "due": false,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": null,
+          "preview": null,
+          "lessons": {
+            "done": 1,
+            "total": 3,
+            "nextLessonId": "fra1p1l3"
+          }
+        }
+      ],
+      "next": {
+        "stepKey": "counter",
+        "state": "not_due"
+      },
+      "situations": [
+        {
+          "stepKey": "counter",
+          "title": "Visit a service counter",
+          "from": "2026-12-17",
+          "helpsUnits": ["fra2p3u1", "fra2p16u1"]
+        },
+        {
+          "stepKey": "clinic",
+          "title": "Book a clinic appointment",
+          "from": "2026-12-25",
+          "helpsUnits": ["fra2p8u1", "fra1p13u1"]
+        },
+        {
+          "stepKey": "firstday",
+          "title": "First day at work",
+          "from": "2026-12-31",
+          "helpsUnits": ["fra2p19u1", "fra1p10u1"]
+        }
+      ],
+      "helpsWith": {
+        "fra2p3u1": ["Visit a service counter"],
+        "fra2p16u1": ["Visit a service counter"],
+        "fra2p8u1": ["Book a clinic appointment"],
+        "fra1p13u1": ["Book a clinic appointment"],
+        "fra2p19u1": ["First day at work", "Small talk with colleagues"],
+        "fra1p10u1": ["First day at work"],
+        "fra1p1u1": ["Small talk with colleagues"]
+      },
+      "share": null,
+      "draft": true
+    }
+  },
+  "not_sure_yet": {
+    "enabled": true,
+    "pro": true,
+    "otherCourseJourney": null,
+    "available": [
+      {
+        "id": "quebec-move",
+        "title": "Moving to Québec",
+        "blurb": "Practise the conversations of your first weeks in Québec, in Québec French. Some words differ from your course lessons. That is on purpose.",
+        "steps": 6,
+        "variety": "fr-CA",
+        "dateLabel": "Move date",
+        "firstStepFree": true,
+        "draft": true
+      }
+    ],
+    "journey": {
+      "id": "00000000-0000-4000-8000-0000000000a1",
+      "templateId": "quebec-move",
+      "course": "fr",
+      "title": "Moving to Québec",
+      "variety": "fr-CA",
+      "dateLabel": "Move date",
+      "anchorDate": null,
+      "today": "2026-12-01",
+      "compressed": false,
+      "progress": {
+        "done": 0,
+        "total": 6
+      },
+      "steps": [
+        {
+          "key": "place",
+          "position": 1,
+          "title": "Find a place to live",
+          "kind": "rehearsal",
+          "status": "current",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": null,
+          "from": null,
+          "due": true,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "housing",
+          "preview": {
+            "note": "Visit a flat and ask simple questions: heating, move-in time, pets, the monthly price, how big.",
+            "counterpart": "a landlord or leasing agent",
+            "phrases": [
+              {
+                "text": "Bonjour, je viens pour la visite.",
+                "meaning": "You are here to see the flat."
+              },
+              {
+                "text": "Est-ce que c'est chauffé?",
+                "meaning": "Ask if heating is included (Québec usage)."
+              },
+              {
+                "text": "Quand est-ce que je peux emménager?",
+                "meaning": "Ask when you can move in."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "bank",
+          "position": 2,
+          "title": "Open a bank account",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": null,
+          "from": null,
+          "due": true,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "appointment",
+          "preview": {
+            "note": "Say what you would like, ask about monthly fees, and ask them to repeat.",
+            "counterpart": "a bank adviser",
+            "phrases": [
+              {
+                "text": "Bonjour, je voudrais ouvrir un compte.",
+                "meaning": "You would like a new account."
+              },
+              {
+                "text": "Est-ce qu'il y a des frais mensuels?",
+                "meaning": "Ask if the account costs money each month."
+              },
+              {
+                "text": "Comment fonctionne la carte?",
+                "meaning": "Ask for a simple explanation of the card."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "counter",
+          "position": 3,
+          "title": "Visit a service counter",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": null,
+          "from": null,
+          "due": true,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "appointment",
+          "preview": {
+            "note": "Take a number, say why you came, ask for help with a form, ask them to speak slowly.",
+            "counterpart": "a counter clerk",
+            "phrases": [
+              {
+                "text": "Bonjour, je prends un numéro?",
+                "meaning": "Ask if you take a number."
+              },
+              {
+                "text": "J'ai un rendez-vous à dix heures.",
+                "meaning": "Say you have an appointment at ten."
+              },
+              {
+                "text": "Je voudrais remplir ce formulaire.",
+                "meaning": "Say you would like to fill in this form."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "clinic",
+          "position": 4,
+          "title": "Book a clinic appointment",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": null,
+          "from": null,
+          "due": true,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "appointment",
+          "preview": {
+            "note": "Book a visit, say how you feel in simple words, and ask about the time.",
+            "counterpart": "a clinic receptionist",
+            "phrases": [
+              {
+                "text": "Bonjour, je voudrais prendre un rendez-vous.",
+                "meaning": "You would like to book a visit."
+              },
+              {
+                "text": "Je ne me sens pas bien.",
+                "meaning": "You do not feel well."
+              },
+              {
+                "text": "J'ai mal à la gorge depuis deux jours.",
+                "meaning": "You have had a sore throat for two days."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "firstday",
+          "position": 5,
+          "title": "First day at work",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": null,
+          "from": null,
+          "due": true,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "first_day",
+          "preview": {
+            "note": "Say hello, ask where to sit, ask about the lunch break and who to work with.",
+            "counterpart": "your new manager",
+            "phrases": [
+              {
+                "text": "Salut, c'est ma première journée ici.",
+                "meaning": "Say it is your first day."
+              },
+              {
+                "text": "Où est-ce que je peux m'asseoir?",
+                "meaning": "Ask where you can sit."
+              },
+              {
+                "text": "À quelle heure est la pause du dîner?",
+                "meaning": "Ask the lunch break time (in Québec, dîner is lunch)."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "chat",
+          "position": 6,
+          "title": "Small talk with colleagues",
+          "kind": "lesson",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": null,
+          "from": null,
+          "due": true,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": null,
+          "preview": null,
+          "lessons": {
+            "done": 0,
+            "total": 3,
+            "nextLessonId": "fra1p1l2"
+          }
+        }
+      ],
+      "next": {
+        "stepKey": "place",
+        "state": "due"
+      },
+      "situations": [
+        {
+          "stepKey": "place",
+          "title": "Find a place to live",
+          "from": null,
+          "helpsUnits": ["frb1p16u1", "fra1p2u1"]
+        },
+        {
+          "stepKey": "bank",
+          "title": "Open a bank account",
+          "from": null,
+          "helpsUnits": ["fra2p11u1", "fra1p14u1", "fra1p2u1"]
+        },
+        {
+          "stepKey": "counter",
+          "title": "Visit a service counter",
+          "from": null,
+          "helpsUnits": ["fra2p3u1", "fra2p16u1"]
+        }
+      ],
+      "helpsWith": {
+        "frb1p16u1": ["Find a place to live"],
+        "fra1p2u1": ["Find a place to live", "Open a bank account"],
+        "fra2p11u1": ["Open a bank account"],
+        "fra1p14u1": ["Open a bank account"],
+        "fra2p3u1": ["Visit a service counter"],
+        "fra2p16u1": ["Visit a service counter"],
+        "fra2p8u1": ["Book a clinic appointment"],
+        "fra1p13u1": ["Book a clinic appointment"],
+        "fra2p19u1": ["First day at work", "Small talk with colleagues"],
+        "fra1p10u1": ["First day at work"],
+        "fra1p1u1": ["Small talk with colleagues"]
+      },
+      "share": null,
+      "draft": true
+    }
+  },
+  "compressed": {
+    "enabled": true,
+    "pro": true,
+    "otherCourseJourney": null,
+    "available": [
+      {
+        "id": "quebec-move",
+        "title": "Moving to Québec",
+        "blurb": "Practise the conversations of your first weeks in Québec, in Québec French. Some words differ from your course lessons. That is on purpose.",
+        "steps": 6,
+        "variety": "fr-CA",
+        "dateLabel": "Move date",
+        "firstStepFree": true,
+        "draft": true
+      }
+    ],
+    "journey": {
+      "id": "00000000-0000-4000-8000-0000000000a1",
+      "templateId": "quebec-move",
+      "course": "fr",
+      "title": "Moving to Québec",
+      "variety": "fr-CA",
+      "dateLabel": "Move date",
+      "anchorDate": "2026-12-05",
+      "today": "2026-12-01",
+      "compressed": true,
+      "progress": {
+        "done": 0,
+        "total": 6
+      },
+      "steps": [
+        {
+          "key": "place",
+          "position": 1,
+          "title": "Find a place to live",
+          "kind": "rehearsal",
+          "status": "current",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": "2026-11-05",
+          "from": "2026-12-01",
+          "due": true,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "housing",
+          "preview": {
+            "note": "Visit a flat and ask simple questions: heating, move-in time, pets, the monthly price, how big.",
+            "counterpart": "a landlord or leasing agent",
+            "phrases": [
+              {
+                "text": "Bonjour, je viens pour la visite.",
+                "meaning": "You are here to see the flat."
+              },
+              {
+                "text": "Est-ce que c'est chauffé?",
+                "meaning": "Ask if heating is included (Québec usage)."
+              },
+              {
+                "text": "Quand est-ce que je peux emménager?",
+                "meaning": "Ask when you can move in."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "bank",
+          "position": 2,
+          "title": "Open a bank account",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": "2026-12-07",
+          "from": "2026-12-03",
+          "due": false,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "appointment",
+          "preview": {
+            "note": "Say what you would like, ask about monthly fees, and ask them to repeat.",
+            "counterpart": "a bank adviser",
+            "phrases": [
+              {
+                "text": "Bonjour, je voudrais ouvrir un compte.",
+                "meaning": "You would like a new account."
+              },
+              {
+                "text": "Est-ce qu'il y a des frais mensuels?",
+                "meaning": "Ask if the account costs money each month."
+              },
+              {
+                "text": "Comment fonctionne la carte?",
+                "meaning": "Ask for a simple explanation of the card."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "counter",
+          "position": 3,
+          "title": "Visit a service counter",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": "2026-12-09",
+          "from": "2026-12-03",
+          "due": false,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "appointment",
+          "preview": {
+            "note": "Take a number, say why you came, ask for help with a form, ask them to speak slowly.",
+            "counterpart": "a counter clerk",
+            "phrases": [
+              {
+                "text": "Bonjour, je prends un numéro?",
+                "meaning": "Ask if you take a number."
+              },
+              {
+                "text": "J'ai un rendez-vous à dix heures.",
+                "meaning": "Say you have an appointment at ten."
+              },
+              {
+                "text": "Je voudrais remplir ce formulaire.",
+                "meaning": "Say you would like to fill in this form."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "clinic",
+          "position": 4,
+          "title": "Book a clinic appointment",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": "2026-12-17",
+          "from": "2026-12-10",
+          "due": false,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "appointment",
+          "preview": {
+            "note": "Book a visit, say how you feel in simple words, and ask about the time.",
+            "counterpart": "a clinic receptionist",
+            "phrases": [
+              {
+                "text": "Bonjour, je voudrais prendre un rendez-vous.",
+                "meaning": "You would like to book a visit."
+              },
+              {
+                "text": "Je ne me sens pas bien.",
+                "meaning": "You do not feel well."
+              },
+              {
+                "text": "J'ai mal à la gorge depuis deux jours.",
+                "meaning": "You have had a sore throat for two days."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "firstday",
+          "position": 5,
+          "title": "First day at work",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": "2026-12-23",
+          "from": "2026-12-16",
+          "due": false,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "first_day",
+          "preview": {
+            "note": "Say hello, ask where to sit, ask about the lunch break and who to work with.",
+            "counterpart": "your new manager",
+            "phrases": [
+              {
+                "text": "Salut, c'est ma première journée ici.",
+                "meaning": "Say it is your first day."
+              },
+              {
+                "text": "Où est-ce que je peux m'asseoir?",
+                "meaning": "Ask where you can sit."
+              },
+              {
+                "text": "À quelle heure est la pause du dîner?",
+                "meaning": "Ask the lunch break time (in Québec, dîner is lunch)."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "chat",
+          "position": 6,
+          "title": "Small talk with colleagues",
+          "kind": "lesson",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": "2026-12-26",
+          "from": "2026-12-19",
+          "due": false,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": null,
+          "preview": null,
+          "lessons": {
+            "done": 0,
+            "total": 3,
+            "nextLessonId": "fra1p1l2"
+          }
+        }
+      ],
+      "next": {
+        "stepKey": "place",
+        "state": "due"
+      },
+      "situations": [
+        {
+          "stepKey": "place",
+          "title": "Find a place to live",
+          "from": "2026-12-01",
+          "helpsUnits": ["frb1p16u1", "fra1p2u1"]
+        },
+        {
+          "stepKey": "bank",
+          "title": "Open a bank account",
+          "from": "2026-12-03",
+          "helpsUnits": ["fra2p11u1", "fra1p14u1", "fra1p2u1"]
+        },
+        {
+          "stepKey": "counter",
+          "title": "Visit a service counter",
+          "from": "2026-12-03",
+          "helpsUnits": ["fra2p3u1", "fra2p16u1"]
+        }
+      ],
+      "helpsWith": {
+        "frb1p16u1": ["Find a place to live"],
+        "fra1p2u1": ["Find a place to live", "Open a bank account"],
+        "fra2p11u1": ["Open a bank account"],
+        "fra1p14u1": ["Open a bank account"],
+        "fra2p3u1": ["Visit a service counter"],
+        "fra2p16u1": ["Visit a service counter"],
+        "fra2p8u1": ["Book a clinic appointment"],
+        "fra1p13u1": ["Book a clinic appointment"],
+        "fra2p19u1": ["First day at work", "Small talk with colleagues"],
+        "fra1p10u1": ["First day at work"],
+        "fra1p1u1": ["Small talk with colleagues"]
+      },
+      "share": null,
+      "draft": true
+    }
+  },
+  "free_pro_false": {
+    "enabled": true,
+    "pro": false,
+    "otherCourseJourney": null,
+    "available": [
+      {
+        "id": "quebec-move",
+        "title": "Moving to Québec",
+        "blurb": "Practise the conversations of your first weeks in Québec, in Québec French. Some words differ from your course lessons. That is on purpose.",
+        "steps": 6,
+        "variety": "fr-CA",
+        "dateLabel": "Move date",
+        "firstStepFree": true,
+        "draft": true
+      }
+    ],
+    "journey": {
+      "id": "00000000-0000-4000-8000-0000000000a1",
+      "templateId": "quebec-move",
+      "course": "fr",
+      "title": "Moving to Québec",
+      "variety": "fr-CA",
+      "dateLabel": "Move date",
+      "anchorDate": "2027-03-01",
+      "today": "2026-12-01",
+      "compressed": false,
+      "progress": {
+        "done": 0,
+        "total": 6
+      },
+      "steps": [
+        {
+          "key": "place",
+          "position": 1,
+          "title": "Find a place to live",
+          "kind": "rehearsal",
+          "status": "current",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": "2027-01-30",
+          "from": "2027-01-23",
+          "due": false,
+          "access": "free",
+          "rehearsalId": null,
+          "eventKind": "housing",
+          "preview": {
+            "note": "Visit a flat and ask simple questions: heating, move-in time, pets, the monthly price, how big.",
+            "counterpart": "a landlord or leasing agent",
+            "phrases": [
+              {
+                "text": "Bonjour, je viens pour la visite.",
+                "meaning": "You are here to see the flat."
+              },
+              {
+                "text": "Est-ce que c'est chauffé?",
+                "meaning": "Ask if heating is included (Québec usage)."
+              },
+              {
+                "text": "Quand est-ce que je peux emménager?",
+                "meaning": "Ask when you can move in."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "bank",
+          "position": 2,
+          "title": "Open a bank account",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": "2027-03-03",
+          "from": "2027-02-24",
+          "due": false,
+          "access": "pro",
+          "rehearsalId": null,
+          "eventKind": "appointment",
+          "preview": {
+            "note": "Say what you would like, ask about monthly fees, and ask them to repeat.",
+            "counterpart": "a bank adviser",
+            "phrases": [
+              {
+                "text": "Bonjour, je voudrais ouvrir un compte.",
+                "meaning": "You would like a new account."
+              },
+              {
+                "text": "Est-ce qu'il y a des frais mensuels?",
+                "meaning": "Ask if the account costs money each month."
+              },
+              {
+                "text": "Comment fonctionne la carte?",
+                "meaning": "Ask for a simple explanation of the card."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "counter",
+          "position": 3,
+          "title": "Visit a service counter",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": "2027-03-05",
+          "from": "2027-02-26",
+          "due": false,
+          "access": "pro",
+          "rehearsalId": null,
+          "eventKind": "appointment",
+          "preview": {
+            "note": "Take a number, say why you came, ask for help with a form, ask them to speak slowly.",
+            "counterpart": "a counter clerk",
+            "phrases": [
+              {
+                "text": "Bonjour, je prends un numéro?",
+                "meaning": "Ask if you take a number."
+              },
+              {
+                "text": "J'ai un rendez-vous à dix heures.",
+                "meaning": "Say you have an appointment at ten."
+              },
+              {
+                "text": "Je voudrais remplir ce formulaire.",
+                "meaning": "Say you would like to fill in this form."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "clinic",
+          "position": 4,
+          "title": "Book a clinic appointment",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": "2027-03-13",
+          "from": "2027-03-06",
+          "due": false,
+          "access": "pro",
+          "rehearsalId": null,
+          "eventKind": "appointment",
+          "preview": {
+            "note": "Book a visit, say how you feel in simple words, and ask about the time.",
+            "counterpart": "a clinic receptionist",
+            "phrases": [
+              {
+                "text": "Bonjour, je voudrais prendre un rendez-vous.",
+                "meaning": "You would like to book a visit."
+              },
+              {
+                "text": "Je ne me sens pas bien.",
+                "meaning": "You do not feel well."
+              },
+              {
+                "text": "J'ai mal à la gorge depuis deux jours.",
+                "meaning": "You have had a sore throat for two days."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "firstday",
+          "position": 5,
+          "title": "First day at work",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": "2027-03-19",
+          "from": "2027-03-12",
+          "due": false,
+          "access": "pro",
+          "rehearsalId": null,
+          "eventKind": "first_day",
+          "preview": {
+            "note": "Say hello, ask where to sit, ask about the lunch break and who to work with.",
+            "counterpart": "your new manager",
+            "phrases": [
+              {
+                "text": "Salut, c'est ma première journée ici.",
+                "meaning": "Say it is your first day."
+              },
+              {
+                "text": "Où est-ce que je peux m'asseoir?",
+                "meaning": "Ask where you can sit."
+              },
+              {
+                "text": "À quelle heure est la pause du dîner?",
+                "meaning": "Ask the lunch break time (in Québec, dîner is lunch)."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "chat",
+          "position": 6,
+          "title": "Small talk with colleagues",
+          "kind": "lesson",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": "2027-03-22",
+          "from": "2027-03-15",
+          "due": false,
+          "access": "pro",
+          "rehearsalId": null,
+          "eventKind": null,
+          "preview": null,
+          "lessons": {
+            "done": 0,
+            "total": 3,
+            "nextLessonId": "fra1p1l2"
+          }
+        }
+      ],
+      "next": {
+        "stepKey": "place",
+        "state": "not_due"
+      },
+      "situations": [
+        {
+          "stepKey": "place",
+          "title": "Find a place to live",
+          "from": "2027-01-23",
+          "helpsUnits": ["frb1p16u1", "fra1p2u1"]
+        },
+        {
+          "stepKey": "bank",
+          "title": "Open a bank account",
+          "from": "2027-02-24",
+          "helpsUnits": ["fra2p11u1", "fra1p14u1", "fra1p2u1"]
+        },
+        {
+          "stepKey": "counter",
+          "title": "Visit a service counter",
+          "from": "2027-02-26",
+          "helpsUnits": ["fra2p3u1", "fra2p16u1"]
+        }
+      ],
+      "helpsWith": {
+        "frb1p16u1": ["Find a place to live"],
+        "fra1p2u1": ["Find a place to live", "Open a bank account"],
+        "fra2p11u1": ["Open a bank account"],
+        "fra1p14u1": ["Open a bank account"],
+        "fra2p3u1": ["Visit a service counter"],
+        "fra2p16u1": ["Visit a service counter"],
+        "fra2p8u1": ["Book a clinic appointment"],
+        "fra1p13u1": ["Book a clinic appointment"],
+        "fra2p19u1": ["First day at work", "Small talk with colleagues"],
+        "fra1p10u1": ["First day at work"],
+        "fra1p1u1": ["Small talk with colleagues"]
+      },
+      "share": null,
+      "draft": true
+    }
+  },
+  "pro_null": {
+    "enabled": true,
+    "pro": null,
+    "otherCourseJourney": null,
+    "available": [
+      {
+        "id": "quebec-move",
+        "title": "Moving to Québec",
+        "blurb": "Practise the conversations of your first weeks in Québec, in Québec French. Some words differ from your course lessons. That is on purpose.",
+        "steps": 6,
+        "variety": "fr-CA",
+        "dateLabel": "Move date",
+        "firstStepFree": true,
+        "draft": true
+      }
+    ],
+    "journey": {
+      "id": "00000000-0000-4000-8000-0000000000a1",
+      "templateId": "quebec-move",
+      "course": "fr",
+      "title": "Moving to Québec",
+      "variety": "fr-CA",
+      "dateLabel": "Move date",
+      "anchorDate": "2027-03-01",
+      "today": "2026-12-01",
+      "compressed": false,
+      "progress": {
+        "done": 0,
+        "total": 6
+      },
+      "steps": [
+        {
+          "key": "place",
+          "position": 1,
+          "title": "Find a place to live",
+          "kind": "rehearsal",
+          "status": "current",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": "2027-01-30",
+          "from": "2027-01-23",
+          "due": false,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "housing",
+          "preview": {
+            "note": "Visit a flat and ask simple questions: heating, move-in time, pets, the monthly price, how big.",
+            "counterpart": "a landlord or leasing agent",
+            "phrases": [
+              {
+                "text": "Bonjour, je viens pour la visite.",
+                "meaning": "You are here to see the flat."
+              },
+              {
+                "text": "Est-ce que c'est chauffé?",
+                "meaning": "Ask if heating is included (Québec usage)."
+              },
+              {
+                "text": "Quand est-ce que je peux emménager?",
+                "meaning": "Ask when you can move in."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "bank",
+          "position": 2,
+          "title": "Open a bank account",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": "2027-03-03",
+          "from": "2027-02-24",
+          "due": false,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "appointment",
+          "preview": {
+            "note": "Say what you would like, ask about monthly fees, and ask them to repeat.",
+            "counterpart": "a bank adviser",
+            "phrases": [
+              {
+                "text": "Bonjour, je voudrais ouvrir un compte.",
+                "meaning": "You would like a new account."
+              },
+              {
+                "text": "Est-ce qu'il y a des frais mensuels?",
+                "meaning": "Ask if the account costs money each month."
+              },
+              {
+                "text": "Comment fonctionne la carte?",
+                "meaning": "Ask for a simple explanation of the card."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "counter",
+          "position": 3,
+          "title": "Visit a service counter",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": "2027-03-05",
+          "from": "2027-02-26",
+          "due": false,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "appointment",
+          "preview": {
+            "note": "Take a number, say why you came, ask for help with a form, ask them to speak slowly.",
+            "counterpart": "a counter clerk",
+            "phrases": [
+              {
+                "text": "Bonjour, je prends un numéro?",
+                "meaning": "Ask if you take a number."
+              },
+              {
+                "text": "J'ai un rendez-vous à dix heures.",
+                "meaning": "Say you have an appointment at ten."
+              },
+              {
+                "text": "Je voudrais remplir ce formulaire.",
+                "meaning": "Say you would like to fill in this form."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "clinic",
+          "position": 4,
+          "title": "Book a clinic appointment",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": "2027-03-13",
+          "from": "2027-03-06",
+          "due": false,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "appointment",
+          "preview": {
+            "note": "Book a visit, say how you feel in simple words, and ask about the time.",
+            "counterpart": "a clinic receptionist",
+            "phrases": [
+              {
+                "text": "Bonjour, je voudrais prendre un rendez-vous.",
+                "meaning": "You would like to book a visit."
+              },
+              {
+                "text": "Je ne me sens pas bien.",
+                "meaning": "You do not feel well."
+              },
+              {
+                "text": "J'ai mal à la gorge depuis deux jours.",
+                "meaning": "You have had a sore throat for two days."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "firstday",
+          "position": 5,
+          "title": "First day at work",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": "2027-03-19",
+          "from": "2027-03-12",
+          "due": false,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "first_day",
+          "preview": {
+            "note": "Say hello, ask where to sit, ask about the lunch break and who to work with.",
+            "counterpart": "your new manager",
+            "phrases": [
+              {
+                "text": "Salut, c'est ma première journée ici.",
+                "meaning": "Say it is your first day."
+              },
+              {
+                "text": "Où est-ce que je peux m'asseoir?",
+                "meaning": "Ask where you can sit."
+              },
+              {
+                "text": "À quelle heure est la pause du dîner?",
+                "meaning": "Ask the lunch break time (in Québec, dîner is lunch)."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "chat",
+          "position": 6,
+          "title": "Small talk with colleagues",
+          "kind": "lesson",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": "2027-03-22",
+          "from": "2027-03-15",
+          "due": false,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": null,
+          "preview": null,
+          "lessons": {
+            "done": 0,
+            "total": 3,
+            "nextLessonId": "fra1p1l2"
+          }
+        }
+      ],
+      "next": {
+        "stepKey": "place",
+        "state": "not_due"
+      },
+      "situations": [
+        {
+          "stepKey": "place",
+          "title": "Find a place to live",
+          "from": "2027-01-23",
+          "helpsUnits": ["frb1p16u1", "fra1p2u1"]
+        },
+        {
+          "stepKey": "bank",
+          "title": "Open a bank account",
+          "from": "2027-02-24",
+          "helpsUnits": ["fra2p11u1", "fra1p14u1", "fra1p2u1"]
+        },
+        {
+          "stepKey": "counter",
+          "title": "Visit a service counter",
+          "from": "2027-02-26",
+          "helpsUnits": ["fra2p3u1", "fra2p16u1"]
+        }
+      ],
+      "helpsWith": {
+        "frb1p16u1": ["Find a place to live"],
+        "fra1p2u1": ["Find a place to live", "Open a bank account"],
+        "fra2p11u1": ["Open a bank account"],
+        "fra1p14u1": ["Open a bank account"],
+        "fra2p3u1": ["Visit a service counter"],
+        "fra2p16u1": ["Visit a service counter"],
+        "fra2p8u1": ["Book a clinic appointment"],
+        "fra1p13u1": ["Book a clinic appointment"],
+        "fra2p19u1": ["First day at work", "Small talk with colleagues"],
+        "fra1p10u1": ["First day at work"],
+        "fra1p1u1": ["Small talk with colleagues"]
+      },
+      "share": null,
+      "draft": true
+    }
+  },
+  "lapsed_step3_started": {
+    "enabled": true,
+    "pro": false,
+    "otherCourseJourney": null,
+    "available": [
+      {
+        "id": "quebec-move",
+        "title": "Moving to Québec",
+        "blurb": "Practise the conversations of your first weeks in Québec, in Québec French. Some words differ from your course lessons. That is on purpose.",
+        "steps": 6,
+        "variety": "fr-CA",
+        "dateLabel": "Move date",
+        "firstStepFree": false,
+        "draft": true
+      }
+    ],
+    "journey": {
+      "id": "00000000-0000-4000-8000-0000000000a1",
+      "templateId": "quebec-move",
+      "course": "fr",
+      "title": "Moving to Québec",
+      "variety": "fr-CA",
+      "dateLabel": "Move date",
+      "anchorDate": "2027-03-01",
+      "today": "2026-12-01",
+      "compressed": false,
+      "progress": {
+        "done": 2,
+        "total": 6
+      },
+      "steps": [
+        {
+          "key": "place",
+          "position": 1,
+          "title": "Find a place to live",
+          "kind": "rehearsal",
+          "status": "done",
+          "stagesDone": 3,
+          "stagesTotal": 3,
+          "around": "2027-01-30",
+          "from": "2027-01-23",
+          "due": false,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "housing",
+          "preview": null,
+          "lessons": null
+        },
+        {
+          "key": "bank",
+          "position": 2,
+          "title": "Open a bank account",
+          "kind": "rehearsal",
+          "status": "done",
+          "stagesDone": 3,
+          "stagesTotal": 3,
+          "around": "2027-03-03",
+          "from": "2027-02-24",
+          "due": false,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "appointment",
+          "preview": null,
+          "lessons": null
+        },
+        {
+          "key": "counter",
+          "position": 3,
+          "title": "Visit a service counter",
+          "kind": "rehearsal",
+          "status": "current",
+          "stagesDone": 1,
+          "stagesTotal": 3,
+          "around": "2027-03-05",
+          "from": "2027-02-26",
+          "due": false,
+          "access": "open",
+          "rehearsalId": "00000000-0000-4000-8000-0000000000b3",
+          "eventKind": "appointment",
+          "preview": null,
+          "lessons": null
+        },
+        {
+          "key": "clinic",
+          "position": 4,
+          "title": "Book a clinic appointment",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": "2027-03-13",
+          "from": "2027-03-06",
+          "due": false,
+          "access": "pro",
+          "rehearsalId": null,
+          "eventKind": "appointment",
+          "preview": {
+            "note": "Book a visit, say how you feel in simple words, and ask about the time.",
+            "counterpart": "a clinic receptionist",
+            "phrases": [
+              {
+                "text": "Bonjour, je voudrais prendre un rendez-vous.",
+                "meaning": "You would like to book a visit."
+              },
+              {
+                "text": "Je ne me sens pas bien.",
+                "meaning": "You do not feel well."
+              },
+              {
+                "text": "J'ai mal à la gorge depuis deux jours.",
+                "meaning": "You have had a sore throat for two days."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "firstday",
+          "position": 5,
+          "title": "First day at work",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": "2027-03-19",
+          "from": "2027-03-12",
+          "due": false,
+          "access": "pro",
+          "rehearsalId": null,
+          "eventKind": "first_day",
+          "preview": {
+            "note": "Say hello, ask where to sit, ask about the lunch break and who to work with.",
+            "counterpart": "your new manager",
+            "phrases": [
+              {
+                "text": "Salut, c'est ma première journée ici.",
+                "meaning": "Say it is your first day."
+              },
+              {
+                "text": "Où est-ce que je peux m'asseoir?",
+                "meaning": "Ask where you can sit."
+              },
+              {
+                "text": "À quelle heure est la pause du dîner?",
+                "meaning": "Ask the lunch break time (in Québec, dîner is lunch)."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "chat",
+          "position": 6,
+          "title": "Small talk with colleagues",
+          "kind": "lesson",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": "2027-03-22",
+          "from": "2027-03-15",
+          "due": false,
+          "access": "pro",
+          "rehearsalId": null,
+          "eventKind": null,
+          "preview": null,
+          "lessons": {
+            "done": 0,
+            "total": 3,
+            "nextLessonId": "fra1p1l2"
+          }
+        }
+      ],
+      "next": {
+        "stepKey": "counter",
+        "state": "not_due"
+      },
+      "situations": [
+        {
+          "stepKey": "counter",
+          "title": "Visit a service counter",
+          "from": "2027-02-26",
+          "helpsUnits": ["fra2p3u1", "fra2p16u1"]
+        },
+        {
+          "stepKey": "clinic",
+          "title": "Book a clinic appointment",
+          "from": "2027-03-06",
+          "helpsUnits": ["fra2p8u1", "fra1p13u1"]
+        },
+        {
+          "stepKey": "firstday",
+          "title": "First day at work",
+          "from": "2027-03-12",
+          "helpsUnits": ["fra2p19u1", "fra1p10u1"]
+        }
+      ],
+      "helpsWith": {
+        "fra2p3u1": ["Visit a service counter"],
+        "fra2p16u1": ["Visit a service counter"],
+        "fra2p8u1": ["Book a clinic appointment"],
+        "fra1p13u1": ["Book a clinic appointment"],
+        "fra2p19u1": ["First day at work", "Small talk with colleagues"],
+        "fra1p10u1": ["First day at work"],
+        "fra1p1u1": ["Small talk with colleagues"]
+      },
+      "share": null,
+      "draft": true
+    }
+  },
+  "complete": {
+    "enabled": true,
+    "pro": true,
+    "otherCourseJourney": null,
+    "available": [
+      {
+        "id": "quebec-move",
+        "title": "Moving to Québec",
+        "blurb": "Practise the conversations of your first weeks in Québec, in Québec French. Some words differ from your course lessons. That is on purpose.",
+        "steps": 6,
+        "variety": "fr-CA",
+        "dateLabel": "Move date",
+        "firstStepFree": true,
+        "draft": true
+      }
+    ],
+    "journey": {
+      "id": "00000000-0000-4000-8000-0000000000a1",
+      "templateId": "quebec-move",
+      "course": "fr",
+      "title": "Moving to Québec",
+      "variety": "fr-CA",
+      "dateLabel": "Move date",
+      "anchorDate": "2026-12-20",
+      "today": "2026-12-01",
+      "compressed": false,
+      "progress": {
+        "done": 5,
+        "total": 6
+      },
+      "steps": [
+        {
+          "key": "place",
+          "position": 1,
+          "title": "Find a place to live",
+          "kind": "rehearsal",
+          "status": "done",
+          "stagesDone": 3,
+          "stagesTotal": 3,
+          "around": "2026-11-20",
+          "from": "2026-11-13",
+          "due": false,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "housing",
+          "preview": null,
+          "lessons": null
+        },
+        {
+          "key": "bank",
+          "position": 2,
+          "title": "Open a bank account",
+          "kind": "rehearsal",
+          "status": "done",
+          "stagesDone": 3,
+          "stagesTotal": 3,
+          "around": "2026-12-22",
+          "from": "2026-12-15",
+          "due": false,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "appointment",
+          "preview": null,
+          "lessons": null
+        },
+        {
+          "key": "counter",
+          "position": 3,
+          "title": "Visit a service counter",
+          "kind": "rehearsal",
+          "status": "done",
+          "stagesDone": 3,
+          "stagesTotal": 3,
+          "around": "2026-12-24",
+          "from": "2026-12-17",
+          "due": false,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "appointment",
+          "preview": null,
+          "lessons": null
+        },
+        {
+          "key": "clinic",
+          "position": 4,
+          "title": "Book a clinic appointment",
+          "kind": "rehearsal",
+          "status": "skipped",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": "2027-01-01",
+          "from": "2026-12-25",
+          "due": false,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "appointment",
+          "preview": null,
+          "lessons": null
+        },
+        {
+          "key": "firstday",
+          "position": 5,
+          "title": "First day at work",
+          "kind": "rehearsal",
+          "status": "done",
+          "stagesDone": 3,
+          "stagesTotal": 3,
+          "around": "2027-01-07",
+          "from": "2026-12-31",
+          "due": false,
+          "access": "open",
+          "rehearsalId": "00000000-0000-4000-8000-0000000000b5",
+          "eventKind": "first_day",
+          "preview": null,
+          "lessons": null
+        },
+        {
+          "key": "chat",
+          "position": 6,
+          "title": "Small talk with colleagues",
+          "kind": "lesson",
+          "status": "done",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": "2027-01-10",
+          "from": "2027-01-03",
+          "due": false,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": null,
+          "preview": null,
+          "lessons": {
+            "done": 3,
+            "total": 3,
+            "nextLessonId": null
+          }
+        }
+      ],
+      "next": {
+        "stepKey": null,
+        "state": "complete"
+      },
+      "situations": [],
+      "helpsWith": {},
+      "share": null,
+      "draft": true
+    }
+  },
+  "other_course": {
+    "enabled": true,
+    "pro": true,
+    "otherCourseJourney": {
+      "course": "fr",
+      "title": "Moving to Québec"
+    },
+    "available": [],
+    "journey": {
+      "id": "00000000-0000-4000-8000-0000000000a1",
+      "templateId": "quebec-move",
+      "course": "fr",
+      "title": "Moving to Québec",
+      "variety": "fr-CA",
+      "dateLabel": "Move date",
+      "anchorDate": null,
+      "today": "2026-12-01",
+      "compressed": false,
+      "progress": {
+        "done": 0,
+        "total": 6
+      },
+      "steps": [
+        {
+          "key": "place",
+          "position": 1,
+          "title": "Find a place to live",
+          "kind": "rehearsal",
+          "status": "current",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": null,
+          "from": null,
+          "due": true,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "housing",
+          "preview": {
+            "note": "Visit a flat and ask simple questions: heating, move-in time, pets, the monthly price, how big.",
+            "counterpart": "a landlord or leasing agent",
+            "phrases": [
+              {
+                "text": "Bonjour, je viens pour la visite.",
+                "meaning": "You are here to see the flat."
+              },
+              {
+                "text": "Est-ce que c'est chauffé?",
+                "meaning": "Ask if heating is included (Québec usage)."
+              },
+              {
+                "text": "Quand est-ce que je peux emménager?",
+                "meaning": "Ask when you can move in."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "bank",
+          "position": 2,
+          "title": "Open a bank account",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": null,
+          "from": null,
+          "due": true,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "appointment",
+          "preview": {
+            "note": "Say what you would like, ask about monthly fees, and ask them to repeat.",
+            "counterpart": "a bank adviser",
+            "phrases": [
+              {
+                "text": "Bonjour, je voudrais ouvrir un compte.",
+                "meaning": "You would like a new account."
+              },
+              {
+                "text": "Est-ce qu'il y a des frais mensuels?",
+                "meaning": "Ask if the account costs money each month."
+              },
+              {
+                "text": "Comment fonctionne la carte?",
+                "meaning": "Ask for a simple explanation of the card."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "counter",
+          "position": 3,
+          "title": "Visit a service counter",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": null,
+          "from": null,
+          "due": true,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "appointment",
+          "preview": {
+            "note": "Take a number, say why you came, ask for help with a form, ask them to speak slowly.",
+            "counterpart": "a counter clerk",
+            "phrases": [
+              {
+                "text": "Bonjour, je prends un numéro?",
+                "meaning": "Ask if you take a number."
+              },
+              {
+                "text": "J'ai un rendez-vous à dix heures.",
+                "meaning": "Say you have an appointment at ten."
+              },
+              {
+                "text": "Je voudrais remplir ce formulaire.",
+                "meaning": "Say you would like to fill in this form."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "clinic",
+          "position": 4,
+          "title": "Book a clinic appointment",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": null,
+          "from": null,
+          "due": true,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "appointment",
+          "preview": {
+            "note": "Book a visit, say how you feel in simple words, and ask about the time.",
+            "counterpart": "a clinic receptionist",
+            "phrases": [
+              {
+                "text": "Bonjour, je voudrais prendre un rendez-vous.",
+                "meaning": "You would like to book a visit."
+              },
+              {
+                "text": "Je ne me sens pas bien.",
+                "meaning": "You do not feel well."
+              },
+              {
+                "text": "J'ai mal à la gorge depuis deux jours.",
+                "meaning": "You have had a sore throat for two days."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "firstday",
+          "position": 5,
+          "title": "First day at work",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": null,
+          "from": null,
+          "due": true,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "first_day",
+          "preview": {
+            "note": "Say hello, ask where to sit, ask about the lunch break and who to work with.",
+            "counterpart": "your new manager",
+            "phrases": [
+              {
+                "text": "Salut, c'est ma première journée ici.",
+                "meaning": "Say it is your first day."
+              },
+              {
+                "text": "Où est-ce que je peux m'asseoir?",
+                "meaning": "Ask where you can sit."
+              },
+              {
+                "text": "À quelle heure est la pause du dîner?",
+                "meaning": "Ask the lunch break time (in Québec, dîner is lunch)."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "chat",
+          "position": 6,
+          "title": "Small talk with colleagues",
+          "kind": "lesson",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": null,
+          "from": null,
+          "due": true,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": null,
+          "preview": null,
+          "lessons": {
+            "done": 0,
+            "total": 3,
+            "nextLessonId": "fra1p1l2"
+          }
+        }
+      ],
+      "next": {
+        "stepKey": "place",
+        "state": "due"
+      },
+      "situations": [
+        {
+          "stepKey": "place",
+          "title": "Find a place to live",
+          "from": null,
+          "helpsUnits": ["frb1p16u1", "fra1p2u1"]
+        },
+        {
+          "stepKey": "bank",
+          "title": "Open a bank account",
+          "from": null,
+          "helpsUnits": ["fra2p11u1", "fra1p14u1", "fra1p2u1"]
+        },
+        {
+          "stepKey": "counter",
+          "title": "Visit a service counter",
+          "from": null,
+          "helpsUnits": ["fra2p3u1", "fra2p16u1"]
+        }
+      ],
+      "helpsWith": {
+        "frb1p16u1": ["Find a place to live"],
+        "fra1p2u1": ["Find a place to live", "Open a bank account"],
+        "fra2p11u1": ["Open a bank account"],
+        "fra1p14u1": ["Open a bank account"],
+        "fra2p3u1": ["Visit a service counter"],
+        "fra2p16u1": ["Visit a service counter"],
+        "fra2p8u1": ["Book a clinic appointment"],
+        "fra1p13u1": ["Book a clinic appointment"],
+        "fra2p19u1": ["First day at work", "Small talk with colleagues"],
+        "fra1p10u1": ["First day at work"],
+        "fra1p1u1": ["Small talk with colleagues"]
+      },
+      "share": null,
+      "draft": true
+    }
+  },
+  "share_active": {
+    "enabled": true,
+    "pro": true,
+    "otherCourseJourney": null,
+    "available": [
+      {
+        "id": "quebec-move",
+        "title": "Moving to Québec",
+        "blurb": "Practise the conversations of your first weeks in Québec, in Québec French. Some words differ from your course lessons. That is on purpose.",
+        "steps": 6,
+        "variety": "fr-CA",
+        "dateLabel": "Move date",
+        "firstStepFree": true,
+        "draft": true
+      }
+    ],
+    "journey": {
+      "id": "00000000-0000-4000-8000-0000000000a1",
+      "templateId": "quebec-move",
+      "course": "fr",
+      "title": "Moving to Québec",
+      "variety": "fr-CA",
+      "dateLabel": "Move date",
+      "anchorDate": null,
+      "today": "2026-12-01",
+      "compressed": false,
+      "progress": {
+        "done": 0,
+        "total": 6
+      },
+      "steps": [
+        {
+          "key": "place",
+          "position": 1,
+          "title": "Find a place to live",
+          "kind": "rehearsal",
+          "status": "current",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": null,
+          "from": null,
+          "due": true,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "housing",
+          "preview": {
+            "note": "Visit a flat and ask simple questions: heating, move-in time, pets, the monthly price, how big.",
+            "counterpart": "a landlord or leasing agent",
+            "phrases": [
+              {
+                "text": "Bonjour, je viens pour la visite.",
+                "meaning": "You are here to see the flat."
+              },
+              {
+                "text": "Est-ce que c'est chauffé?",
+                "meaning": "Ask if heating is included (Québec usage)."
+              },
+              {
+                "text": "Quand est-ce que je peux emménager?",
+                "meaning": "Ask when you can move in."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "bank",
+          "position": 2,
+          "title": "Open a bank account",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": null,
+          "from": null,
+          "due": true,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "appointment",
+          "preview": {
+            "note": "Say what you would like, ask about monthly fees, and ask them to repeat.",
+            "counterpart": "a bank adviser",
+            "phrases": [
+              {
+                "text": "Bonjour, je voudrais ouvrir un compte.",
+                "meaning": "You would like a new account."
+              },
+              {
+                "text": "Est-ce qu'il y a des frais mensuels?",
+                "meaning": "Ask if the account costs money each month."
+              },
+              {
+                "text": "Comment fonctionne la carte?",
+                "meaning": "Ask for a simple explanation of the card."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "counter",
+          "position": 3,
+          "title": "Visit a service counter",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": null,
+          "from": null,
+          "due": true,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "appointment",
+          "preview": {
+            "note": "Take a number, say why you came, ask for help with a form, ask them to speak slowly.",
+            "counterpart": "a counter clerk",
+            "phrases": [
+              {
+                "text": "Bonjour, je prends un numéro?",
+                "meaning": "Ask if you take a number."
+              },
+              {
+                "text": "J'ai un rendez-vous à dix heures.",
+                "meaning": "Say you have an appointment at ten."
+              },
+              {
+                "text": "Je voudrais remplir ce formulaire.",
+                "meaning": "Say you would like to fill in this form."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "clinic",
+          "position": 4,
+          "title": "Book a clinic appointment",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": null,
+          "from": null,
+          "due": true,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "appointment",
+          "preview": {
+            "note": "Book a visit, say how you feel in simple words, and ask about the time.",
+            "counterpart": "a clinic receptionist",
+            "phrases": [
+              {
+                "text": "Bonjour, je voudrais prendre un rendez-vous.",
+                "meaning": "You would like to book a visit."
+              },
+              {
+                "text": "Je ne me sens pas bien.",
+                "meaning": "You do not feel well."
+              },
+              {
+                "text": "J'ai mal à la gorge depuis deux jours.",
+                "meaning": "You have had a sore throat for two days."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "firstday",
+          "position": 5,
+          "title": "First day at work",
+          "kind": "rehearsal",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": null,
+          "from": null,
+          "due": true,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": "first_day",
+          "preview": {
+            "note": "Say hello, ask where to sit, ask about the lunch break and who to work with.",
+            "counterpart": "your new manager",
+            "phrases": [
+              {
+                "text": "Salut, c'est ma première journée ici.",
+                "meaning": "Say it is your first day."
+              },
+              {
+                "text": "Où est-ce que je peux m'asseoir?",
+                "meaning": "Ask where you can sit."
+              },
+              {
+                "text": "À quelle heure est la pause du dîner?",
+                "meaning": "Ask the lunch break time (in Québec, dîner is lunch)."
+              }
+            ],
+            "stageGoals": [
+              "The key phrases, in short exchanges.",
+              "The whole conversation, start to finish.",
+              "The tough question, a misunderstanding, being interrupted."
+            ]
+          },
+          "lessons": null
+        },
+        {
+          "key": "chat",
+          "position": 6,
+          "title": "Small talk with colleagues",
+          "kind": "lesson",
+          "status": "later",
+          "stagesDone": 0,
+          "stagesTotal": 3,
+          "around": null,
+          "from": null,
+          "due": true,
+          "access": "open",
+          "rehearsalId": null,
+          "eventKind": null,
+          "preview": null,
+          "lessons": {
+            "done": 0,
+            "total": 3,
+            "nextLessonId": "fra1p1l2"
+          }
+        }
+      ],
+      "next": {
+        "stepKey": "place",
+        "state": "due"
+      },
+      "situations": [
+        {
+          "stepKey": "place",
+          "title": "Find a place to live",
+          "from": null,
+          "helpsUnits": ["frb1p16u1", "fra1p2u1"]
+        },
+        {
+          "stepKey": "bank",
+          "title": "Open a bank account",
+          "from": null,
+          "helpsUnits": ["fra2p11u1", "fra1p14u1", "fra1p2u1"]
+        },
+        {
+          "stepKey": "counter",
+          "title": "Visit a service counter",
+          "from": null,
+          "helpsUnits": ["fra2p3u1", "fra2p16u1"]
+        }
+      ],
+      "helpsWith": {
+        "frb1p16u1": ["Find a place to live"],
+        "fra1p2u1": ["Find a place to live", "Open a bank account"],
+        "fra2p11u1": ["Open a bank account"],
+        "fra1p14u1": ["Open a bank account"],
+        "fra2p3u1": ["Visit a service counter"],
+        "fra2p16u1": ["Visit a service counter"],
+        "fra2p8u1": ["Book a clinic appointment"],
+        "fra1p13u1": ["Book a clinic appointment"],
+        "fra2p19u1": ["First day at work", "Small talk with colleagues"],
+        "fra1p10u1": ["First day at work"],
+        "fra1p1u1": ["Small talk with colleagues"]
+      },
+      "share": {
+        "label": "Mum",
+        "include": {
+          "stages": true,
+          "phrases": true,
+          "dates": false
+        },
+        "expiresAt": "2026-12-30T10:00:00Z"
+      },
+      "draft": true
+    }
+  },
+  "journeys_off": {
+    "enabled": false,
+    "pro": null,
+    "otherCourseJourney": null,
+    "available": [],
+    "journey": null
+  },
+  "startStep": {
+    "rehearsal": {
+      "id": "00000000-0000-4000-8000-0000000000b1",
+      "course": "fr",
+      "eventKind": "housing",
+      "eventDate": "2027-01-30",
+      "counterpart": "a landlord or leasing agent",
+      "worries": null,
+      "brief": {
+        "setting": "A visit to a flat for rent, with the landlord or leasing agent showing you around.",
+        "persona": {
+          "role": "a landlord or leasing agent",
+          "tone": "friendly, a little busy and patient. Speak Québec French. Use vous."
+        },
+        "keyPhrases": [
+          "Bonjour, je viens pour la visite.",
+          "Est-ce que c'est chauffé?",
+          "Quand est-ce que je peux emménager?",
+          "C'est combien par mois?",
+          "Est-ce que les animaux sont acceptés?",
+          "C'est un 4 et demi?",
+          "Pouvez-vous répéter, s'il vous plaît?",
+          "Merci, je vais y penser."
+        ],
+        "coreExchanges": [
+          "Greeting at the door, and the learner says they are here for the visit",
+          "The landlord shows a room and the learner asks if heating is included",
+          "The learner asks the monthly price and how big the flat is",
+          "The learner asks about pets and when they can move in",
+          "The learner says thank you and that they will think about it"
+        ],
+        "hardMoments": [
+          {
+            "id": "h1",
+            "label": "A word you do not know",
+            "prompt": "Use one slightly harder word about the flat. If the learner asks, explain it simply. Never give legal advice."
+          },
+          {
+            "id": "h2",
+            "label": "Asked to repeat",
+            "prompt": "Say one answer quickly. Let the learner ask you to repeat, then say it again, slowly."
+          },
+          {
+            "id": "h3",
+            "label": "A question you cannot answer yet",
+            "prompt": "Ask the learner a question they may not be able to answer yet, such as the exact day they arrive. Let them say they are not sure yet."
+          }
+        ],
+        "preset": "journey:quebec-move:place",
+        "opener": "Bonjour! Entrez, je vous fais visiter le logement.",
+        "keyPhraseMeanings": [
+          "You are here to see the flat.",
+          "Ask if heating is included (Québec usage).",
+          "Ask when you can move in.",
+          "Ask the price each month.",
+          "Ask if pets are allowed.",
+          "Ask about the size, the Québec way of naming rooms.",
+          "Ask them to say it again.",
+          "Thank them and say you will think about it."
+        ],
+        "variety": "fr-CA"
+      },
+      "status": "active",
+      "free": true,
+      "outcome": null,
+      "createdAt": "2026-12-01T10:00:00Z",
+      "closedAt": null,
+      "journey": {
+        "id": "00000000-0000-4000-8000-0000000000a1",
+        "stepKey": "place",
+        "position": 1,
+        "total": 6,
+        "title": "Moving to Québec",
+        "defaultVoice": null
+      }
+    }
+  },
+  "errors": [
+    {
+      "status": 400,
+      "body": {
+        "error": "invalid_date"
+      },
+      "means": "invalid_date"
+    },
+    {
+      "status": 400,
+      "body": {
+        "error": "invalid_id"
+      },
+      "means": "invalid"
+    },
+    {
+      "status": 400,
+      "body": {
+        "error": "invalid_step"
+      },
+      "means": "invalid"
+    },
+    {
+      "status": 400,
+      "body": {
+        "error": "invalid_action"
+      },
+      "means": "invalid"
+    },
+    {
+      "status": 402,
+      "body": {
+        "error": "paywall",
+        "reason": "journey_pro"
+      },
+      "means": "paywall_journey_pro"
+    },
+    {
+      "status": 402,
+      "body": {
+        "error": "paywall",
+        "reason": "journey_free_used"
+      },
+      "means": "paywall_journey_free_used"
+    },
+    {
+      "status": 404,
+      "body": {
+        "error": "unknown_template"
+      },
+      "means": "unknown_template"
+    },
+    {
+      "status": 404,
+      "body": {
+        "error": "not_found"
+      },
+      "means": "not_found"
+    },
+    {
+      "status": 404,
+      "body": {
+        "error": "not_enabled"
+      },
+      "means": "not_enabled"
+    },
+    {
+      "status": 409,
+      "body": {
+        "error": "journey_exists"
+      },
+      "means": "journey_exists"
+    },
+    {
+      "status": 409,
+      "body": {
+        "error": "step_not_next"
+      },
+      "means": "step_not_next"
+    },
+    {
+      "status": 409,
+      "body": {
+        "error": "step_already_open"
+      },
+      "means": "step_already_open"
+    },
+    {
+      "status": 409,
+      "body": {
+        "error": "unfinished_step"
+      },
+      "means": "unfinished_step"
+    },
+    {
+      "status": 503,
+      "body": {
+        "error": "retry"
+      },
+      "means": "retry"
+    }
+  ]
+}
