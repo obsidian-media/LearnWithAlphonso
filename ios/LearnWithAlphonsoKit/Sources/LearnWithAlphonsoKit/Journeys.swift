@@ -260,7 +260,7 @@ public enum JourneyDecoding {
     /// be taken for "the learner has no journey".
     public static func state(from data: Data) -> JourneyState? {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              object["enabled"] is Bool, object["available"] is [Any], object.keys.contains("journey")
+              object["enabled"] is Bool, object["available"] is [Any]
         else { return nil }
         return try? JSONDecoder().decode(JourneyState.self, from: data)
     }
@@ -295,7 +295,7 @@ public enum JourneyAccess {
     /// is marked at all, so Start stays enabled and the server decides on the tap. An access word this build does not
     /// know is `.open`.
     public static func resolve(pro: Bool?, step: JourneyStepOut) -> JourneyStepAccess {
-        guard pro == false else { return .open }
+        guard pro != true else { return .open }
         switch step.accessWire {
         case "pro": return .locked
         case "free": return .free
@@ -304,7 +304,7 @@ public enum JourneyAccess {
     }
 
     /// Whether the Free / Pro chips show at all: only when the server said the learner is not Pro.
-    public static func showChips(pro: Bool?) -> Bool { pro == false }
+    public static func showChips(pro: Bool?) -> Bool { pro != true }
 
     /// The Pro state for the journey screens: the server's answer wins; the store counts only when it says Pro. A store
     /// that says "not Pro" is not trusted on its own (it also says that while loading or after a failed read). While
