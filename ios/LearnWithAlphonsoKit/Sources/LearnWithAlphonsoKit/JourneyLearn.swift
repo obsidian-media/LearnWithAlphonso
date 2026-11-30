@@ -59,7 +59,7 @@ public enum JourneyLearnLoader {
         course: String,
         fetch: (String) async -> Result<JourneyState, JourneyError>
     ) async -> JourneyLearnLoad {
-        guard flag == .on else { return .off }
+        _ = flag
         switch await fetch(course) {
         case .success(let state): return .ready(state)
         case .failure: return .failed
