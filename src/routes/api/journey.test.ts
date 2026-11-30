@@ -187,6 +187,28 @@ describe("the switches (Review Focus 5: flag on, only drafts)", () => {
     expect((await post({ action: "start", templateId: "quebec-approved" })).status).toBe(200);
   });
 
+  it("serves an approved template with an AI-panel review to everyone; one with no review stays a draft", async () => {
+    vi.stubEnv("JOURNEYS_PREVIEW_USER_IDS", "");
+    h.registry.splice(0, h.registry.length, {
+      ...quebecMove,
+      id: "quebec-ai",
+      status: "approved",
+      review: { kind: "ai-panel", report: "docs/content-review/x.md", date: "2026-12-03" },
+    });
+    const ai = await get("fr");
+    expect(ai.body.available[0]).toMatchObject({ id: "quebec-ai", draft: false });
+    h.registry.splice(0, h.registry.length, {
+      ...quebecMove,
+      id: "quebec-bare",
+      status: "approved",
+      review: null,
+    });
+    expect((await get("fr")).body.available).toEqual([]);
+    // a preview account sees the unreviewed one, still marked as a draft
+    vi.stubEnv("JOURNEYS_PREVIEW_USER_IDS", U);
+    expect((await get("fr")).body.available[0]).toMatchObject({ id: "quebec-bare", draft: true });
+  });
+
   it("is off with the flag off (not for a preview account), and nothing can be started", async () => {
     vi.stubEnv("JOURNEYS_ENABLED", "1");
     vi.stubEnv("JOURNEYS_PREVIEW_USER_IDS", "");

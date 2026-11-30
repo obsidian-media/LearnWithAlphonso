@@ -6,7 +6,13 @@ import { systemPrompt } from "./content-panel/panel";
 import { LANGUAGE_CHECKLIST, rubric } from "./content-review/rubric";
 import { VARIETY_RULES } from "./content-review/variety";
 import { adviceFindings } from "./journey-advice-guard";
-import { validateTemplate, type JourneyTemplate } from "./journey-templates";
+import {
+  AI_PANEL_REPORT_PATTERN,
+  aiPanelReportProblems,
+  validateTemplate,
+  type JourneyTemplate,
+} from "./journey-templates";
+import { existsSync } from "node:fs";
 
 const RES = "ios/LearnWithAlphonsoKit/Sources/LearnWithAlphonsoKit/Resources";
 function curriculum(course: "fr" | "es") {
@@ -71,7 +77,61 @@ describe("the real registry", () => {
   });
 });
 
-describe("the native-review gate", () => {
+describe("the review gate (a named native reviewer, or an AI-panel report)", () => {
+  it.each(JOURNEYS.map((t) => [t.id, t] as const))(
+    "%s: approved with an AI-panel review is valid, and its report must exist when the registry uses one",
+    (_id, t) => {
+      const panel: JourneyTemplate = {
+        ...structuredClone(t),
+        status: "approved",
+        review: { kind: "ai-panel", report: "docs/content-review/x.md", date: "2026-12-03" },
+      };
+      expect(validateTemplate(panel)).toEqual([]);
+      if (t.review?.kind === "ai-panel") {
+        expect(existsSync(t.review.report)).toBe(true);
+        expect(aiPanelReportProblems(readFileSync(t.review.report, "utf8"), t.id)).toEqual([]);
+      }
+    },
+  );
+
+  // Run for every build, not only when a registry journey is ai-panel: a record may not point at any other file.
+  it("a record pointing at another markdown file, or one that escapes docs/, is rejected", () => {
+    const playbook = readFileSync("docs/CONTENT-PLAYBOOK.md", "utf8");
+    expect(aiPanelReportProblems(playbook, "quebec-move")).toContain(
+      "not an AI review panel report",
+    );
+    for (const bad of [
+      "docs/../README.md",
+      "docs/a/../../x.md",
+      "docs/./x.md",
+      "docs/a..b.md",
+      "docs//x.md",
+      "/docs/x.md",
+      "docs/x.txt",
+    ]) {
+      expect(AI_PANEL_REPORT_PATTERN.test(bad), bad).toBe(false);
+    }
+    for (const good of [
+      "docs/CONTENT-PLAYBOOK.md",
+      "docs/content-review/journeys-notification-ai-panel.md",
+    ]) {
+      expect(AI_PANEL_REPORT_PATTERN.test(good), good).toBe(true);
+    }
+    const bad = {
+      ...structuredClone(JOURNEYS[0]!),
+      status: "approved" as const,
+      review: { kind: "ai-panel" as const, report: "docs/../README.md", date: "2026-12-03" },
+    };
+    expect(validateTemplate(bad)).not.toEqual([]);
+  });
+
+  it("a report of another journey is rejected, and a real panel report for this journey passes", () => {
+    const report =
+      "# AI review panel: journeys (2026-12-03)\n\n## Items reviewed\n\n- `fr:journey:quebec-move/header`\n";
+    expect(aiPanelReportProblems(report, "quebec-move")).toEqual([]);
+    expect(aiPanelReportProblems(report, "spain-job")).toContain("does not list journey spain-job");
+  });
+
   it.each(JOURNEYS.map((t) => [t.id, t] as const))(
     "%s: approved with a named native reviewer and a date is valid",
     (_id, t) => {
@@ -83,7 +143,7 @@ describe("the native-review gate", () => {
     "%s: approved without a native reviewer fails",
     (_id, t) => {
       expect(validateTemplate(approvedWith(t, null))).toContain(
-        "approved needs a native reviewer with a name and a date",
+        "approved needs a recorded review: a named native reviewer with a date, or an AI-panel review",
       );
     },
   );
