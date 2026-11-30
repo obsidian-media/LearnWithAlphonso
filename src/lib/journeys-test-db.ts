@@ -9,6 +9,46 @@ export type Row = Record<string, unknown>;
 
 export type Call = { fn: string; args: Record<string, unknown> };
 
+import { isCalendarDay } from "./journey-rules";
+
+/** The columns each table has, so a read of a typo'd column fails as it does in the database. */
+const COLUMNS: Record<string, string[]> = {
+  journeys: [
+    "id",
+    "user_id",
+    "template_id",
+    "course",
+    "anchor_date",
+    "skipped_steps",
+    "status",
+    "created_at",
+    "ended_at",
+  ],
+  rehearsals: [
+    "id",
+    "user_id",
+    "course",
+    "event_kind",
+    "event_date",
+    "counterpart",
+    "worries",
+    "brief",
+    "status",
+    "free",
+    "outcome",
+    "created_at",
+    "closed_at",
+    "journey_id",
+    "journey_step",
+  ],
+  rehearsal_runs: ["rehearsal_id", "user_id", "stage", "hard_mode", "corrections"],
+  lesson_completions: ["user_id", "language", "lesson_id"],
+  journey_free_used: ["user_id", "used_at"],
+  rehearsals_off: ["user_id"],
+  learner_time_zones: ["user_id", "time_zone"],
+  tutor_memory: ["user_id", "memory_key"],
+};
+
 const NOW = "2026-12-01T10:00:00Z";
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
@@ -41,30 +81,57 @@ export function makeFakeDb() {
   function from(table: string) {
     const filters: ((r: Row) => boolean)[] = [];
     const eqs: Record<string, unknown> = {};
-    const run = (): { data: Row[] | null; error: { message: string } | null } => {
+    const used = new Set<string>();
+    let selected: string[] | null = null;
+    const run = (): {
+      data: Row[] | null;
+      error: { message: string; code?: string } | null;
+    } => {
       reads.push({ table, eq: { ...eqs } });
       if (failRead.has(table)) return { data: null, error: { message: "down" } };
+      // Like the database: a column that does not exist is an error, and a select returns only what it names.
+      const known = COLUMNS[table];
+      for (const c of [...used, ...(selected ?? [])]) {
+        if (known && !known.includes(c)) {
+          return { data: null, error: { code: "42703", message: `column ${c} does not exist` } };
+        }
+      }
       return {
         data: (tables[table] ?? [])
           .filter((r) => filters.every((f) => f(r)))
-          .map((r) => ({ ...r })),
+          .map((r) => {
+            if (!selected) return { ...r };
+            return Object.fromEntries(selected.map((c) => [c, r[c] ?? null]));
+          }),
         error: null,
       };
     };
     const b: Record<string, unknown> = {};
-    b.select = () => b;
+    b.select = (cols?: string) => {
+      selected =
+        !cols || cols.trim() === "*"
+          ? null
+          : cols
+              .split(",")
+              .map((c) => c.trim())
+              .filter(Boolean);
+      return b;
+    };
     b.order = () => b;
     b.limit = () => b;
     b.eq = (col: string, v: unknown) => {
       eqs[col] = v;
+      used.add(col);
       filters.push((r) => r[col] === v);
       return b;
     };
     b.neq = (col: string, v: unknown) => {
+      used.add(col);
       filters.push((r) => r[col] !== v);
       return b;
     };
     b.in = (col: string, vs: unknown[]) => {
+      used.add(col);
       filters.push((r) => vs.includes(r[col]));
       return b;
     };
@@ -136,18 +203,45 @@ export function makeFakeDb() {
         return { data: null, error: null };
       }
       case "skip_journey_step": {
+        const key = args._step_key as string;
+        if (user == null || args._journey_id == null || key == null || args._skip == null) {
+          return err("22023", "skip_journey_step: missing argument");
+        }
+        if (!/^[a-z][a-z0-9_]{0,23}$/.test(key)) {
+          return err("22023", "skip_journey_step: bad step key");
+        }
         const j = journeyOf(user, args._journey_id);
         if (!j || j.status !== "active") return err("P0002", "journey_not_found");
         const list = j.skipped_steps as string[];
-        const key = args._step_key as string;
-        j.skipped_steps = args._skip
+        const next = args._skip
           ? list.includes(key)
             ? list
             : [...list, key]
           : list.filter((k) => k !== key);
+        // journeys_skipped_steps_ok: at most 8 keys.
+        if (next.length > 8)
+          return err("23514", "violates check constraint journeys_skipped_steps_ok");
+        j.skipped_steps = next;
         return { data: { ...j }, error: null };
       }
       case "set_journey_date": {
+        const eventDates = args._event_dates;
+        if (
+          user == null ||
+          args._journey_id == null ||
+          eventDates == null ||
+          typeof eventDates !== "object" ||
+          Array.isArray(eventDates)
+        ) {
+          return err("22023", "set_journey_date: missing argument");
+        }
+        const a = args._anchor;
+        if (a != null && !/^\d{4}-\d{2}-\d{2}$/.test(a as string)) {
+          return err("22007", "invalid input syntax for type date");
+        }
+        if (a != null && !isCalendarDay(a)) {
+          return err("22008", "date/time field value out of range");
+        }
         const j = journeyOf(user, args._journey_id);
         if (!j || j.status !== "active") return err("P0002", "journey_not_found");
         j.anchor_date = args._anchor ?? null;

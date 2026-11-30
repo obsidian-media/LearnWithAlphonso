@@ -500,6 +500,26 @@ describe("POST start", () => {
     expect(h.usage[0].detail).toEqual({ reason: "finished" });
   });
 
+  it("when creating fails after the finished journey was ended, it is a clear retry (not a bare 500) and the retry starts cleanly", async () => {
+    seedJourney({ skipped_steps: ["place", "bank", "counter", "clinic", "firstday", "chat"] });
+    const real = (h.fake.db as any).rpc;
+    let failOnce = true;
+    (h.fake.db as any).rpc = async (fn: string, args: unknown) => {
+      if (fn === "create_journey" && failOnce) {
+        failOnce = false;
+        return { data: null, error: { code: "08006", message: "connection lost" } };
+      }
+      return real(fn, args);
+    };
+    const first = await post({ action: "start", templateId: "spain-job" });
+    expect(first.status).toBe(503);
+    expect(first.body).toEqual({ error: "retry" });
+    expect(h.fake.tables.journeys.map((j) => j.status)).toEqual(["ended"]);
+    const again = await post({ action: "start", templateId: "spain-job" });
+    expect(again.status).toBe(200);
+    expect(h.fake.tables.journeys.map((j) => j.status).sort()).toEqual(["active", "ended"]);
+  });
+
   it("answers 409 journey_exists when the database loses the race on the one-active index", async () => {
     const real = (h.fake.db as any).rpc;
     (h.fake.db as any).rpc = async (fn: string, args: unknown) =>
@@ -736,6 +756,18 @@ describe("POST start_step", () => {
     h.fake.addJourney({ id: OTHER_J, user_id: OTHER, template_id: "quebec-move", course: "fr" });
     expect((await post({ action: "start_step", id: OTHER_J, stepKey: "place" })).status).toBe(404);
     expect(h.fake.tables.rehearsals).toHaveLength(0);
+  });
+
+  it("a learner who left the preview list opens nothing new from a draft (JOURNEYS_ENABLED on), but keeps reading and tidying", async () => {
+    seedJourney();
+    vi.stubEnv("JOURNEYS_PREVIEW_USER_IDS", "somebody-else");
+    const r = await post({ action: "start_step", id: J, stepKey: "place" });
+    expect(r.status).toBe(404);
+    expect(r.body).toEqual({ error: "unknown_template" });
+    expect(h.fake.tables.rehearsals).toHaveLength(0);
+    expect(h.fake.tables.journey_free_used).toHaveLength(0);
+    expect((await get("fr")).body.journey.id).toBe(J);
+    expect((await post({ action: "skip", id: J, stepKey: "bank" })).status).toBe(200);
   });
 
   it("a journey that has ended cannot start a step", async () => {

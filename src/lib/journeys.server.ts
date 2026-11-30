@@ -667,6 +667,8 @@ async function run(
       _skip: action === "skip",
     });
     if (isNotFound(error)) return out(404, { error: "not_found" });
+    // A ninth skipped key (the table's CHECK) cannot come from a valid step key, but it is never a raw 500.
+    if (error?.code === "23514") return bad("invalid_step");
     if (error) return out(500, { error: "failed" });
     return stateOut(db, userId, row.course);
   }
@@ -716,7 +718,15 @@ async function startJourney(db: Db, userId: string, body: Record<string, unknown
     _anchor: anchor.value,
   });
   if (isUnique(error)) return out(409, { error: "journey_exists" });
-  if (error) return out(500, { error: "failed" });
+  if (error) {
+    // The finished journey was already ended (it was complete, so nothing was lost) and the new one was not made: say
+    // "try again" (the retry finds no active journey and starts cleanly), never a bare 500 with nothing started.
+    if (replaced) {
+      console.error(JSON.stringify({ event: "journey_start_after_end_failed" }));
+      return RETRY;
+    }
+    return out(500, { error: "failed" });
+  }
   if (replaced) await recordJourneyUsage("journey_ended", { reason: "finished" });
   await recordJourneyUsage("journey_started", { course: template.course });
   await recordJourneyUsage("journey_date", { mode: anchor.value === null ? "not_sure" : "set" });
@@ -764,6 +774,11 @@ async function startStep(
   if (typeof key !== "string" || !JOURNEY_KEY_PATTERN.test(key)) return bad("invalid_step");
   const template = findJourneyTemplate(row.template_id);
   if (!template) return out(404, { error: "unknown_template" });
+  // A draft is startable only by a preview account: a learner who left the preview list keeps what they have (reading,
+  // skipping, ending) but opens nothing new, even with JOURNEYS_ENABLED on (the same filter as `start`).
+  if (!servedTemplates(template.course, journeyPreviewFor(userId)).includes(template)) {
+    return out(404, { error: "unknown_template" });
+  }
   const step = visibleSteps(template).find((s) => s.key === key);
   // A lesson step has no Start (it opens a lesson through the normal lesson start).
   if (!step || step.kind !== "rehearsal") return bad("invalid_step");
