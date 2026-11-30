@@ -4,13 +4,25 @@ import { JOURNEYS } from "@/data/journeys/journeys";
 import { testJourney } from "@/data/journeys/test-journey";
 import {
   findJourneyTemplate,
+  journeyReviewKind,
+  journeyReviewLabel,
   servedTemplates,
   validateTemplate,
   type JourneyTemplate,
+  type NativeReview,
 } from "./journey-templates";
 
 const clone = (t: JourneyTemplate = testJourney): JourneyTemplate => structuredClone(t);
 const draft = (): JourneyTemplate => ({ ...clone(), status: "draft", review: null });
+const aiPanel = (): JourneyTemplate => ({
+  ...clone(),
+  status: "approved",
+  review: {
+    kind: "ai-panel",
+    report: "docs/content-review/journeys-ai-panel.md",
+    date: "2026-12-03",
+  },
+});
 const approved = (): JourneyTemplate => ({
   ...clone(),
   status: "approved",
@@ -32,11 +44,11 @@ describe("every template in the registry and the test placeholder is well formed
     expect(JOURNEYS.map((t) => t.id)).not.toContain(testJourney.id);
   });
 
-  it("registry ids are unique and every journey is a draft until a native has reviewed it", () => {
+  it("registry ids are unique and every journey is a draft until a review is recorded", () => {
     const ids = JOURNEYS.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const t of JOURNEYS) {
-      if (t.status === "approved") expect(t.review?.native).toBeTruthy();
+      if (t.status === "approved") expect(journeyReviewKind(t.review)).not.toBeNull();
     }
   });
 
@@ -161,15 +173,31 @@ describe("validateTemplate refuses what the authoring rules forbid", () => {
     fails(en, "course");
   });
 
-  it("approved without a native reviewer and a date", () => {
+  it("approved with an AI-panel review passes; without a report path or a date it fails", () => {
+    expect(validateTemplate(aiPanel())).toEqual([]);
+    const noReport = aiPanel();
+    noReport.review = { kind: "ai-panel", report: "", date: "2026-12-03" };
+    fails(noReport, "report");
+    const outsideDocs = aiPanel();
+    outsideDocs.review = { kind: "ai-panel", report: "../secret.md", date: "2026-12-03" };
+    fails(outsideDocs, "report");
+    const noDate = aiPanel();
+    noDate.review = { kind: "ai-panel", report: "docs/x.md", date: " " };
+    fails(noDate, "date");
+    const bogus = approved();
+    (bogus.review as { kind?: string }).kind = "rubber-stamp";
+    fails(bogus, "kind");
+  });
+
+  it("approved without a recorded review: no record, a native with no name or date", () => {
     const none = { ...approved(), review: null };
     fails(none, "review");
     const noNative = approved();
-    noNative.review = { ...noNative.review!, native: null };
-    fails(noNative, "native");
+    noNative.review = { ...(noNative.review as NativeReview), native: null };
+    fails(noNative, "recorded review");
     const noDate = approved();
-    noDate.review = { ...noDate.review!, native: { name: "A. Native", date: "" } };
-    fails(noDate, "native");
+    noDate.review = { ...(noDate.review as NativeReview), native: { name: "A. Native", date: "" } };
+    fails(noDate, "recorded review");
     expect(validateTemplate(approved())).toEqual([]);
   });
 
@@ -216,17 +244,36 @@ describe("servedTemplates (Review Focus 5: flag on, only drafts exist)", () => {
     expect(servedTemplates("en", true, [approved(), draft(), es])).toEqual([]);
   });
 
-  it("an approved-looking template without a native review is not served as approved", () => {
+  it("an approved-looking template with neither review kind is not served as approved", () => {
     const sneaky = { ...approved(), review: null };
     expect(servedTemplates("fr", false, [sneaky])).toEqual([]);
     expect(servedTemplates("fr", true, [sneaky]).length).toBe(1);
+    const noNative = approved();
+    noNative.review = { ...(noNative.review as NativeReview), native: null };
+    const hollowPanel = aiPanel();
+    hollowPanel.review = { kind: "ai-panel", report: "", date: "" };
+    expect(servedTemplates("fr", false, [noNative, hollowPanel])).toEqual([]);
+  });
+
+  it("an approved template with an AI-panel review is served to everyone, and is labelled AI-reviewed", () => {
+    expect(servedTemplates("fr", false, [aiPanel()]).map((t) => t.id)).toEqual([testJourney.id]);
+    expect(journeyReviewLabel(aiPanel().review)).toBe("AI-reviewed");
+    expect(journeyReviewLabel(approved().review)).toBe("Reviewed by a native speaker");
+    expect(journeyReviewLabel(null)).toBeNull();
+    expect(journeyReviewLabel(draft().review)).toBeNull();
+  });
+
+  it("a draft is never served to a non-preview learner, even one carrying an AI-panel review", () => {
+    const d = { ...aiPanel(), status: "draft" as const };
+    expect(servedTemplates("fr", false, [d])).toEqual([]);
+    expect(servedTemplates("fr", true, [d]).length).toBe(1);
   });
 
   it("the live registry never serves a non-preview learner a draft or an unreviewed template", () => {
     for (const course of ["en", "fr", "es"] as const) {
       for (const t of servedTemplates(course, false)) {
         expect(t.status).toBe("approved");
-        expect(t.review?.native).toBeTruthy();
+        expect(journeyReviewKind(t.review)).not.toBeNull();
       }
     }
     // flag on, only drafts exist: the default list serves an ordinary learner nothing

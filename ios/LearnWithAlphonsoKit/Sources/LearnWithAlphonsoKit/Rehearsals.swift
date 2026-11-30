@@ -171,10 +171,24 @@ public struct Rehearsal: Decodable, Equatable, Sendable {
     public let free: Bool
     public let createdAt: String
     public let closedAt: String?
+    /// Present only when this rehearsal is a step of a journey (Rehearsals v4); absent on an ordinary one and on an
+    /// older server's answer. A journey step's date and brief belong to its journey.
+    public let journey: RehearsalJourney?
 
     public var kind: RehearsalEventKind? { RehearsalEventKind(wire: eventKind) }
     /// The event's name for headings; an event kind this build does not know reads as the generic one.
     public var eventLabel: String { kind?.label ?? RehearsalEventKind.other.label }
+}
+
+/// Which journey step a rehearsal is (`journey` on a rehearsal, Rehearsals v4). `title` is the journey's (empty for a
+/// template that has been retired). `defaultVoice` is the voice the call uses when the learner has no choice of their own.
+public struct RehearsalJourney: Decodable, Equatable, Sendable {
+    public let id: String
+    public let stepKey: String
+    public let position: Int
+    public let total: Int
+    public let title: String
+    public let defaultVoice: String?
 }
 
 /// A closed rehearsal in the history list: no brief, no words of the learner's.

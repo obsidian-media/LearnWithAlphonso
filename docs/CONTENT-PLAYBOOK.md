@@ -109,8 +109,18 @@ The full review and the per-PR check give these lines to the reviewing models wo
 `es-ES` (Spain Spanish), on purpose, so the two lines above do not apply to it. It is reviewed with the variety rubric:
 `rubric(course, role, { variety })` and `systemPrompt(lang, { variety })` replace the course's "Variety:" line with the
 journey's accepted forms and the forms of another variety to flag (`src/lib/content-review/variety.ts`); the AI partner
-is told to speak the variety by one fixed prompt line (`VARIETY_LINES`). A journey is `approved` only with a named native
-reviewer and a date, and no journey string may state a rule or fact (`src/lib/journey-advice-guard.ts`).
+is told to speak the variety by one fixed prompt line (`VARIETY_LINES`). A journey is `approved` only with a recorded review: a named native
+reviewer and a date, or an AI-panel review (`review: { kind: "ai-panel", report: "docs/...md", date }`, shown as
+"AI-reviewed", never "native-reviewed"). No journey string may state a rule or fact (`src/lib/journey-advice-guard.ts`).
+
+**AI panel for journeys and notification copy** (owner decision, 2026-11-29: the French and Spanish review is done "like the
+other reviews", by the panel, not by a named person). `scripts/content-panel/run.ts` takes `--journeys` (every
+learner-facing line of each journey, judged in the journey's own variety) and `--notification-copy` (the FR/ES
+notification and rehearsal-reminder copy), alone or together. They replace the lesson sample; the modes
+(dry run, `--check-models`, `--run`), the reviewers and the report are the same, and the dry run and
+`--check-models` need no key. `--report <docs path>` also writes the summary there. The key comes from
+`OPENROUTER_API_KEY_FILE`, read at the point of use. After the run: fix or answer every row, commit the report, then in the
+same PR record `review: { kind: "ai-panel", report, date }` on each journey and flip it to `approved`.
 
 ## 5. The gates, and how to run them
 

@@ -18,7 +18,7 @@ import { PLACEMENT_QUESTIONS_FR } from "../../data/placement-fr";
 import { VARIETY_RULES, type Variety } from "../content-review/variety";
 
 export type PanelLang = "fr" | "es";
-export type PanelSource = "lesson" | "campaign" | "placement";
+export type PanelSource = "lesson" | "campaign" | "placement" | "journey" | "notification";
 
 export type PanelItem = {
   /** Stable id the reviewers echo back: "fr:lesson:fra2p6q3", "es:placement:ep6". */
@@ -28,6 +28,8 @@ export type PanelItem = {
   level: string;
   /** What the reviewer reads: the item exactly as a learner meets it, with the key marked. */
   text: string;
+  /** A journey item is judged in its own variety (fr-CA, es-ES), not the course's. */
+  variety?: Variety;
   /** Why the item was put in the sample on purpose (an earlier PR asked for a native check). */
   flagged?: string;
 };
@@ -309,14 +311,23 @@ export function batchMessage(items: PanelItem[]): string {
 
 export function batches(items: PanelItem[], size: Record<PanelSource, number>): PanelItem[][] {
   const out: PanelItem[][] = [];
-  for (const source of ["lesson", "placement", "campaign"] as const) {
+  for (const source of ["lesson", "placement", "campaign", "journey", "notification"] as const) {
     const group = items.filter((it) => it.source === source);
     for (let i = 0; i < group.length; i += size[source]) out.push(group.slice(i, i + size[source]));
   }
   return out;
 }
 
-export const BATCH_SIZE: Record<PanelSource, number> = { lesson: 15, placement: 10, campaign: 4 };
+export const BATCH_SIZE: Record<PanelSource, number> = {
+  lesson: 15,
+  placement: 10,
+  campaign: 4,
+  journey: 2,
+  notification: 12,
+};
+
+/** The variety a batch is judged in: the one its items carry (a batch never mixes varieties), or none. */
+export const batchVariety = (batch: PanelItem[]): Variety | undefined => batch[0]?.variety;
 
 // ---- Reading the answers ------------------------------------------------------------------------
 
@@ -441,7 +452,8 @@ export const OUTPUT_TOKENS_PER_ITEM = 120;
 
 export function estimateBatchTokens(lang: PanelLang, batch: PanelItem[]) {
   const prompt = Math.ceil(
-    (systemPrompt(lang).length + batchMessage(batch).length) / CHARS_PER_TOKEN,
+    (systemPrompt(lang, { variety: batchVariety(batch) }).length + batchMessage(batch).length) /
+      CHARS_PER_TOKEN,
   );
   return { prompt, completion: batch.length * OUTPUT_TOKENS_PER_ITEM };
 }
@@ -518,6 +530,10 @@ function categoryCounts(
 const cell = (s: string | undefined) => (s ?? "").replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
 
 export function summaryMarkdown(params: {
+  /** The report's heading; the default is the lesson-sample run. */
+  title?: string;
+  /** Lines under the heading, for a run on named content (what was reviewed, and that it is AI-reviewed). */
+  intro?: string[];
   date: string;
   seed: string;
   reviewers: [ReviewerInfo, ReviewerInfo];
@@ -525,6 +541,8 @@ export function summaryMarkdown(params: {
   combined: Combined;
   costUsd: number;
   textOf: (key: string) => string;
+  /** Every key reviewed, listed at the end so a report names what it covered (a journey record checks this). */
+  reviewedKeys?: string[];
 }): string {
   const {
     combined: c,
@@ -532,8 +550,9 @@ export function summaryMarkdown(params: {
   } = params;
   const counts = categoryCounts(c);
   const lines: string[] = [
-    `# FR/ES review panel, first run (${params.date})`,
+    params.title ?? `# FR/ES review panel, first run (${params.date})`,
     "",
+    ...(params.intro ? [...params.intro, ""] : []),
     `Two reviewers, seed \`${params.seed}\`: **${ra.label}** \`${ra.model}\` (served by ${ra.providers.join(", ") || "unknown"}) and **${rb.label}** \`${rb.model}\` (served by ${rb.providers.join(", ") || "unknown"}).`,
     `Items: ${params.itemsByLang.fr} French, ${params.itemsByLang.es} Spanish. Cost: US$${params.costUsd.toFixed(2)} (OpenRouter's reported cost, or under BYOK, where it reports $0, the tokens at the model's list price).`,
     "",
@@ -573,5 +592,7 @@ export function summaryMarkdown(params: {
   ];
   if (c.missing.length)
     lines.push("## No usable verdict", "", ...c.missing.map((k) => `- \`${k}\``), "");
+  if (params.reviewedKeys)
+    lines.push("## Items reviewed", "", ...params.reviewedKeys.map((k) => `- \`${k}\``), "");
   return lines.join("\n");
 }
