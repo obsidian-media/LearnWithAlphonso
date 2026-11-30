@@ -24,6 +24,10 @@ const FILES: [string, string][] = [
     "JourneyShareSheet.kt",
     read("app/src/main/java/com/obsidianmedia/learnwithalphonso/ui/journey/JourneyShareSheet.kt"),
   ],
+  [
+    "JourneySheets.kt",
+    read("app/src/main/java/com/obsidianmedia/learnwithalphonso/ui/journey/JourneySheets.kt"),
+  ],
 ];
 /** One left-to-right pass: a block comment, a line comment or a string literal (whichever starts first) is removed. */
 const code = (s: string) =>
@@ -51,6 +55,26 @@ const BANNED: RegExp[] = [
   /Crashlytics/,
   /@Entity|RoomDatabase/,
   /HttpCache/,
+  // Saved state under another name: a Saver keeps a value across process death.
+  /\b(Saver|mapSaver|listSaver|autoSaver)\b/,
+  /\bLogger\b|System\.(out|err)\b/,
+];
+
+/** Imports are not stripped by code(): an alias (`import android.util.Log as L`) would hide `L.d(...)` from the word checks. */
+const importLines = (s: string) => s.split("\n").filter((l) => /^\s*import\s/.test(l));
+const BANNED_IMPORTS: RegExp[] = [
+  /\bimport\s+android\.util\.Log\b/,
+  /\bimport\s+timber\b/,
+  /\bimport\s+\S+\s+as\s+\w+/,
+];
+
+/** The files that hold or show the address (the controller, the value and the two sheets): no serialisation, no intent, no trim(). */
+const HOLDERS = [FILES[0], FILES[4], FILES[5]];
+const HOLDER_BANNED: RegExp[] = [
+  /@Serializable/,
+  /\bIntent\b|putExtra|\bnavigate\(/,
+  /\.(trim|trimStart|trimEnd|trimIndent|trimMargin|strip\w*)\b/,
+  /\.(isBlank|isNotBlank)\(/,
 ];
 
 describe("journey share link on Android never persists or reports the link", () => {
@@ -64,7 +88,43 @@ describe("journey share link on Android never persists or reports the link", () 
     },
   );
 
+  it.each(FILES.map(([n, s]) => [n, s] as [string, string]))(
+    "%s: no aliased or logging imports",
+    (_n, src) => {
+      for (const line of importLines(src)) {
+        for (const banned of BANNED_IMPORTS) expect(banned.test(line), line).toBe(false);
+      }
+    },
+  );
+
+  it.each(HOLDERS.map(([n, s]) => [n, s] as [string, string]))(
+    "%s: no serialisation, intent, navigation argument or Kotlin trim()",
+    (_n, src) => {
+      for (const banned of HOLDER_BANNED) {
+        expect(banned.test(code(src)), String(banned)).toBe(false);
+      }
+    },
+  );
+
+  it("the link holder is not serialisable, wherever it is declared", () => {
+    for (const [name, src] of FILES) {
+      expect(/@Serializable[^\n]*\n[^\n]*class JourneyShareMade/.test(src), name).toBe(false);
+    }
+  });
+
   it("the guard can fail: a banned word in code is found, one in a string or a comment is not", () => {
+    expect(BANNED_IMPORTS[2].test("import android.util.Log as L")).toBe(true);
+    expect(BANNED_IMPORTS[0].test("import android.util.Log")).toBe(true);
+    expect(HOLDER_BANNED[2].test(code("val x = label.trim { it == ' ' }"))).toBe(true);
+    expect(HOLDER_BANNED[2].test(code("val x = jsTrim(label)"))).toBe(false);
+    expect(
+      BANNED[BANNED.length - 2].test(code("val s = listSaver<A, B>(save = { }, restore = { })")),
+    ).toBe(true);
+    expect(
+      /@Serializable[^\n]*\n[^\n]*class JourneyShareMade/.test(
+        "@Serializable\nclass JourneyShareMade(",
+      ),
+    ).toBe(true);
     expect(/\bLog\./.test(code("Log.d(TAG, url)"))).toBe(true);
     expect(/rememberSaveable/.test(code("val x = rememberSaveable { 1 }"))).toBe(true);
     expect(/\bLog\./.test(code('val x = "Log.d" // Log.d(\n/* Log.d( */'))).toBe(false);
@@ -73,7 +133,8 @@ describe("journey share link on Android never persists or reports the link", () 
 
   it("the clipboard is written in one place only, marked sensitive", () => {
     expect(SHARE.includes("setPrimaryClip")).toBe(false);
-    expect(SHEET.match(/setPrimaryClip/g)?.length).toBe(1);
+    // Two calls: the copy itself, and an empty clip that stands in for clearPrimaryClip() before API 28.
+    expect(SHEET.match(/setPrimaryClip/g)?.length).toBe(2);
     expect(FILES[4][1]).toContain("android.content.extra.IS_SENSITIVE");
     expect(SHEET).toMatch(/putBoolean\(\s*"?[^)]*,\s*true\s*\)/);
   });
@@ -103,12 +164,31 @@ describe("journey share link on Android never persists or reports the link", () 
     expect(SHEET.match(/made\.url/g)?.length).toBe(2);
   });
 
-  it("the window is secure while the address is on screen, and the flag comes off with the sheet", () => {
+  it("the sheet's own window is secure for its whole life (the sheet is not a DialogWindowProvider)", () => {
+    expect(SHEET).toMatch(
+      /ModalBottomSheet\([\s\S]*?properties = ModalBottomSheetProperties\(securePolicy = SecureFlagPolicy\.SecureOn\)/,
+    );
+    expect(SHEET.includes("DialogWindowProvider")).toBe(false);
+    // The app's own window is secure too while an address is on screen, and the flag comes off with the sheet.
     expect(SHEET).toContain("FLAG_SECURE");
     expect(SHEET).toMatch(/SecureWhile\(ui\.made != null\)/);
     expect(SHEET).toMatch(
       /onDispose\s*\{[^}]*clearFlags\(WindowManager\.LayoutParams\.FLAG_SECURE\)/,
     );
+  });
+
+  it("the clipboard copy is tagged, cleared after two minutes, on close and on Stop sharing, only while it is still ours", () => {
+    expect(FILES[4][1]).toMatch(/CLIP_LIFETIME_MS = 120_000L/);
+    expect(SHEET).toMatch(/delay\(CLIP_LIFETIME_MS\);\s*clearOurClip\(context\)/);
+    expect(SHEET).toMatch(/onDispose\s*\{\s*share\.close\(\);\s*clearOurClip\(context\)/);
+    expect(SHEET).toMatch(
+      /LaunchedEffect\(ui\.made == null\)\s*\{\s*if \(ui\.made == null\) clearOurClip/,
+    );
+    expect(SHEET).toMatch(/primaryClipDescription\?\.label\?\.toString\(\) != CLIP_TAG\) return/);
+    expect(SHEET).toMatch(/ClipData\.newPlainText\(CLIP_TAG, address\)/);
+    expect(SHEET).toContain("clearPrimaryClip()");
+    // Only the one copy of the address, and the empty clip that stands in for a clear before API 28.
+    expect(SHEET.match(/setPrimaryClip\(clip\)/g)?.length).toBe(1);
   });
 
   it("a swipe down, the back key and the button all reach close()", () => {
@@ -128,7 +208,7 @@ describe("journey share link on Android never persists or reports the link", () 
   });
 
   it("the label is trimmed the way JavaScript trims, never with Kotlin's trim()", () => {
-    expect(/\.trim(Start|End)?\(|\.isBlank\(|\.isNotBlank\(/.test(SHARE)).toBe(false);
+    expect(HOLDER_BANNED[2].test(SHARE)).toBe(false);
     expect(SHARE).toContain("0xFEFF");
     expect(SHARE).not.toMatch(/0x0?085\b/);
   });

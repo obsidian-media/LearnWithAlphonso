@@ -7,7 +7,11 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -50,6 +54,64 @@ class JourneyShareTest {
         val counts = cases.getValue("labelCounts").jsonObject
         assertTrue(JourneyShareLabel.check(counts.getValue("24").jsonPrimitive.content) is JourneyShareLabel.Check.Valid)
         assertEquals(JourneyShareLabel.Check.Invalid, JourneyShareLabel.check(counts.getValue("25").jsonPrimitive.content))
+    }
+
+    // ---------------------------------------------------------------- the shared view cases, through the Android preview
+
+    /** The placeholder template the shared cases are written against: three rehearsal steps (six phrases each) and one lesson, never shown. */
+    private val template = listOf(
+        Triple("testa", "Test step A", "rehearsal"), Triple("testb", "Test step B", "rehearsal"),
+        Triple("testc", "Test step C", "lesson"), Triple("testd", "Test step D", "rehearsal"),
+    )
+
+    @Test fun everySharedCaseGivesTheSameViewOnAndroid() {
+        val list = cases.getValue("cases").jsonArray.map { it.jsonObject }
+        assertTrue(list.size >= 10, "the cases were not read")
+        for (case in list) {
+            val name = case.getValue("name").jsonPrimitive.content
+            val row = case.getValue("row").jsonObject
+            val expected = case.getValue("expected").jsonObject
+            fun flag(key: String) = (row[key] as? JsonPrimitive)?.booleanOrNull == true
+            val rowSteps = row.getValue("steps").jsonArray.map { it.jsonObject }.associateBy { it.getValue("key").jsonPrimitive.content }
+            val anchor = (row["anchor_date"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+            val steps = template.mapIndexed { i, (key, title, kind) ->
+                val got = rowSteps[key]
+                val stages = (got?.get("stages_done") as? JsonPrimitive)?.intOrNull ?: 0
+                val started = (got?.get("started") as? JsonPrimitive)?.booleanOrNull == true
+                JourneyStep(
+                    key = key, position = i + 1, title = title, kind = kind, status = "later", stagesDone = stages, access = "open",
+                    rehearsalId = if (started) "00000000-0000-4000-8000-00000000000$i" else null,
+                )
+            }
+            // What the server lists with phrases on: the phrases of the steps that were touched, in plan order, five at most.
+            val touched = steps.filter { !it.isLesson && (it.rehearsalId != null || it.stagesDone > 0) }
+            val phrases = touched.flatMap { s -> (1..6).map { "Phrase $it" } }.take(5)
+            val journey = Journey(
+                id = "j", templateId = "test-journey", course = "fr", title = "Test journey", variety = "fr-CA", dateLabel = "x", anchorDate = anchor,
+                today = "2027-01-01", compressed = false, progress = JourneyProgress(0, 4), steps = steps, next = JourneyNext(null, "not_due"),
+                sharePhrases = phrases, draft = false,
+            )
+            val view = JourneySharePreview.of(
+                journey, (row["label"] as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty(),
+                ShareInclude(stages = flag("include_stages"), phrases = flag("include_phrases"), dates = anchor != null), "A learner",
+            )
+
+            assertEquals(expected.getValue("title").jsonPrimitive.content, view.title, name)
+            assertEquals(expected.getValue("label").jsonPrimitive.content, view.label, name)
+            assertEquals((expected["date"] as? JsonPrimitive)?.takeIf { it.isString }?.content, view.date, name)
+            val bars = (expected["steps"] as? JsonArray)?.map { it.jsonObject }
+            assertEquals(
+                bars?.map { Triple(it.getValue("title").jsonPrimitive.content, it.getValue("stagesDone").jsonPrimitive.int, it.getValue("stagesTotal").jsonPrimitive.int) },
+                view.steps?.map { Triple(it.title, it.stagesDone, it.stagesTotal) }, name,
+            )
+            val total = expected["total"] as? JsonObject
+            assertEquals(
+                total?.let { Triple(it.getValue("stagesDone").jsonPrimitive.int, it.getValue("stepsTouched").jsonPrimitive.int, it.getValue("stepsTotal").jsonPrimitive.int) },
+                view.total?.let { Triple(it.stagesDone, it.stepsTouched, it.stepsTotal) }, name,
+            )
+            assertEquals(expected.getValue("phrases").jsonArray.map { it.jsonPrimitive.content }, view.phrases, name)
+        }
     }
 
     @Test fun labelLengthCountsCharactersNotUtf16Units() {
