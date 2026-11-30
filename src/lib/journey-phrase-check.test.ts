@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { JOURNEYS } from "@/data/journeys/journeys";
-import { checkPhrase } from "./phrase-check";
+import { checkPhrase, phraseTokens } from "./phrase-check";
 
 /**
  * Spec 13.3, speech checking: the phrase check compares what was heard with the EXPECTED phrase, token by token, and
@@ -20,7 +20,11 @@ describe("every journey key phrase is understood clearly when said as written", 
     expect(phrases.length).toBeGreaterThanOrEqual(80);
   });
   it.each(phrases)("%s", (_name, text) => {
+    expect(phraseTokens(text).length).toBeGreaterThan(0);
     expect(checkPhrase(text, text, null).result).toBe("clear");
+    // Not vacuous: the same phrase heard as something else is NOT clear (a check that always said "clear" fails here).
+    expect(checkPhrase(text, "xqzv", null).result).toBe("not_yet");
+    expect(checkPhrase(text, "", null).result).toBe("not_yet");
   });
 });
 

@@ -88,7 +88,9 @@ export function rubric(
   const languageLines = variety
     ? [
         ...varietyChecklist(variety),
-        ...LANGUAGE_CHECKLIST[course].filter((l) => !l.startsWith("Variety:")),
+        ...LANGUAGE_CHECKLIST[course]
+          .filter((l) => !l.startsWith("Variety:"))
+          .map((l) => (l.startsWith("Listening:") ? (VARIETY_RULES[variety].listening ?? l) : l)),
       ]
     : LANGUAGE_CHECKLIST[course];
   return [

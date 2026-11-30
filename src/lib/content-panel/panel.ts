@@ -273,7 +273,7 @@ export function systemPrompt(lang: PanelLang, opts: { variety?: Variety } = {}):
     throw new Error(`variety ${opts.variety} does not belong to the ${lang} course`);
   }
   const variety = jv
-    ? `this item is a journey written in ${jv.name}, on purpose, and is NOT judged against the course's variety. Accepted local forms (correct here, never flag them): ${jv.accept.join("; ")}. Flag a form that belongs to another variety, for example: ${jv.flag.join("; ")}.`
+    ? `this item is a journey written in ${jv.name}, on purpose, and is NOT judged against the course's variety. Accepted local forms (correct here, never flag them): ${jv.accept.join("; ")}. Flag a form that belongs to another variety, for example: ${jv.flag.join("; ")}.${jv.prefer ? ` Never flag a mere preference as 'regional' (${jv.prefer.join("; ")}).` : ""}`
     : lang === "es"
       ? "The course teaches Latin American Spanish (seseo, no vosotros); flag Spain-only usage as 'regional' only when a Latin American learner would be misled."
       : "The course teaches standard European French; flag Quebec-only or very regional usage as 'regional'.";

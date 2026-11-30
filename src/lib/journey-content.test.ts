@@ -104,14 +104,30 @@ describe("the variety rubric", () => {
     const lines = text.split("\n");
     const accept = lines.find((l) => l.includes("Accepted local forms"))!;
     const flag = lines.find((l) => l.includes("Flag as 'regional'"))!;
-    for (const f of ["fin de semaine", "dépanneur", "courriel", "souper"]) {
+    for (const f of [
+      "fin de semaine",
+      "dépanneur",
+      "courriel",
+      "souper",
+      "déjeuner (breakfast)",
+      "dîner",
+      "chauffé",
+      "4 et demi",
+      "cellulaire",
+      "bonne journée",
+    ]) {
       expect(accept).toContain(f);
       expect(flag).not.toContain(f);
     }
-    for (const f of ["week-end", "parking"]) {
+    for (const f of ["petit-déjeuner", "e-mail"]) {
       expect(flag).toContain(f);
       expect(accept).not.toContain(f);
     }
+    // week-end and parking are common in Québec: a preference, never a flag.
+    for (const f of ["week-end", "parking"]) expect(flag).not.toContain(f);
+    const soft = lines.find((l) => l.startsWith("- Soft note only"))!;
+    expect(soft).toContain("week-end");
+    expect(soft).toContain("never a 'regional' defect");
     expect(text).not.toContain("standard European French");
   });
 
@@ -123,27 +139,57 @@ describe("the variety rubric", () => {
     expect(accept).toContain("vosotros");
     expect(accept).toContain("piso");
     expect(accept).toContain("cita previa");
-    for (const f of ["celular", "computadora"]) expect(flag).toContain(f);
-    expect(flag).not.toContain("vosotros");
+    expect(accept).toContain("coger (Spain only");
+    for (const f of [
+      "celular",
+      "computadora",
+      "ustedes for a group of peers (use vosotros)",
+      "jugo",
+      "papa (potato)",
+      "ahorita",
+      "frijoles",
+      "manejar (to drive)",
+    ]) {
+      expect(flag).toContain(f);
+      expect(accept).not.toContain(f);
+    }
     expect(text).not.toContain("never vosotros or vos");
+    // Spain has distinción: the course's seseo/yeísmo listening line must not reach a Spain journey.
+    expect(text).not.toMatch(/seseo|yeísmo/);
+    expect(text).toContain("distinción");
   });
 
   it("keeps every other line of the course checklist (register, agreement, accents)", () => {
     for (const course of ["fr", "es"] as const) {
       const variety = course === "fr" ? "fr-CA" : "es-ES";
       const text = rubric(course, "review", { variety });
-      for (const l of LANGUAGE_CHECKLIST[course].filter((x) => !x.startsWith("Variety:"))) {
+      for (const l of LANGUAGE_CHECKLIST[course].filter(
+        (x) => !x.startsWith("Variety:") && !(course === "es" && x.startsWith("Listening:")),
+      )) {
         expect(text).toContain(l);
       }
     }
   });
 
-  it("the course rubric, with no variety, is unchanged and still holds the course's variety lines", () => {
-    expect(rubric("fr")).toBe(rubric("fr", "review", {}));
-    expect(rubric("fr")).toContain("standard European French; Quebec-only");
-    expect(rubric("fr")).not.toContain("Accepted local forms");
-    expect(rubric("es")).toContain("never vosotros or vos");
-    expect(rubric("es")).not.toContain("Accepted local forms");
+  // golden: tests/fixtures/course-rubric-golden.json was computed by running main's rubric.ts and panel.ts (before the
+  // variety parameter existed). Mutation: edit any course checklist line, or leak a variety line into the course
+  // prompt, and these go red.
+  const golden = JSON.parse(
+    readFileSync(
+      new URL("../../tests/fixtures/course-rubric-golden.json", import.meta.url),
+      "utf8",
+    ),
+  ) as Record<string, string>;
+
+  it("the course rubric and panel prompt, with no variety, are byte-for-byte what main produced", () => {
+    expect(Object.keys(golden)).toHaveLength(6);
+    expect(rubric("en")).toBe(golden["rubric en review"]);
+    expect(rubric("fr")).toBe(golden["rubric fr review"]);
+    expect(rubric("es")).toBe(golden["rubric es review"]);
+    expect(rubric("fr", "verify")).toBe(golden["rubric fr verify"]);
+    expect(rubric("fr", "review", { variety: undefined })).toBe(golden["rubric fr review"]);
+    expect(systemPrompt("fr")).toBe(golden["panel fr"]);
+    expect(systemPrompt("es")).toBe(golden["panel es"]);
   });
 
   it("a variety of the other course is refused", () => {
@@ -155,9 +201,9 @@ describe("the variety rubric", () => {
     expect(systemPrompt("fr", { variety: "fr-CA" })).toContain("fin de semaine");
     expect(systemPrompt("fr", { variety: "fr-CA" })).not.toContain("standard European French");
     expect(systemPrompt("es", { variety: "es-ES" })).toContain("vosotros");
-    expect(systemPrompt("fr")).toBe(systemPrompt("fr", {}));
-    expect(systemPrompt("fr")).toContain("standard European French");
-    expect(systemPrompt("es")).toContain("no vosotros");
+    expect(systemPrompt("fr", { variety: "fr-CA" })).toContain(
+      "Never flag a mere preference as 'regional'",
+    );
   });
 
   it("each journey's variety belongs to its course", () => {

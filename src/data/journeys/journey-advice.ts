@@ -24,5 +24,7 @@ export function templateStrings(t: JourneyTemplate): string[] {
  * both are scanned with the course language's list.
  */
 export function adviceFindings(t: JourneyTemplate): string[] {
-  return findInStrings(templateStrings(t), t.course as AdviceLang);
+  const lang: AdviceLang | undefined =
+    t.course === "fr" || t.course === "es" ? t.course : undefined;
+  return findInStrings(templateStrings(t), lang);
 }
