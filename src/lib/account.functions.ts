@@ -136,6 +136,14 @@ export const SERVICE_SCOPED_EXPORT_TABLES = [
     column: "user_id",
     columns: "id, conversation_id, author_kind, body, created_at",
   },
+  // The learner's journey share links (20261205110000): the label, what each includes and when it lapsed, with EXPLICIT
+  // columns so token_hash (the only thing that opens a link) is never exported. No client read.
+  {
+    table: "journey_shares",
+    column: "user_id",
+    columns:
+      "id, journey_id, label, include_stages, include_phrases, include_dates, created_at, expires_at, revoked_at",
+  },
 ] as const;
 
 // Tables with no user column of their own (rows belong to a buddy pair). They are read WHOLE as the caller; each one's

@@ -14,9 +14,11 @@ import { timedRoute } from "@/lib/stage-timer.server";
  *   its hash. A read that cannot be answered is 503 `retry` with NO `journey` key: it is never `journey: null`.
  * POST /api/journey { action, ... }: start { templateId, anchorDate? } | set_date { id, anchorDate } | start_step { id,
  *   stepKey } | skip / unskip { id, stepKey } | end { id } | delete { id }. 200 state (start_step: { rehearsal }).
- *   400 invalid_action | invalid_id | invalid_step | invalid_date, 402 { error: "paywall", reason: journey_pro |
+ *   | share_create { id, label, include: { stages, phrases, dates } } -> 200 { url, expiresAt } (the ONLY response that
+ *   ever holds the share token) | share_revoke { id }.
+ *   400 invalid_action | invalid_id | invalid_step | invalid_date | invalid_label | invalid_include | blocked_text, 402 { error: "paywall", reason: journey_pro |
  *   journey_free_used }, 404 not_enabled | unknown_template | not_found, 409 journey_exists | step_not_next |
- *   step_already_open | unfinished_step, 503 retry. `end`, `delete`, `skip` and `unskip` ignore the switches.
+ *   step_already_open | unfinished_step, 503 retry. `end`, `delete`, `skip`, `unskip` and `share_revoke` ignore the switches.
  *
  * No AI call is made here (a step's brief is hand-written content), so there is no consent or quota gate; the session
  * check is the existing one.
@@ -45,6 +47,7 @@ async function handlePost(
     supabaseAdmin as unknown as import("@supabase/supabase-js").SupabaseClient,
     auth.userId,
     body,
+    new URL(request.url).origin,
   );
   return noStoreJson(result.body, { status: result.status });
 }
