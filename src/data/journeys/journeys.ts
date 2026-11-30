@@ -1,8 +1,10 @@
 import type { JourneyTemplate } from "@/lib/journey-templates";
+import { quebecMove } from "./quebec-move";
+import { spainJob } from "./spain-job";
 
 /**
- * The journeys a learner can be offered. One file per journey, listed here. Empty until the content tasks add the two
- * real journeys as drafts; nothing is `approved` without a named native reviewer (see `servedTemplates`).
+ * The journeys a learner can be offered. One file per journey, listed here. Both are drafts (no native reviewer named
+ * yet), so `servedTemplates` shows them only to preview accounts; nothing is `approved` without a named native reviewer.
  * `test-journey.ts` is a placeholder for the tests and is deliberately NOT in this list.
  */
-export const JOURNEYS: readonly JourneyTemplate[] = [];
+export const JOURNEYS: readonly JourneyTemplate[] = [quebecMove, spainJob];
