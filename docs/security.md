@@ -67,6 +67,14 @@ issue.
   are settled once per token. Rows older than 7 days are pruned by the maintenance sweep.
 - **A Hector turn token speaks one reply, at most twice per part (#717).** `/api/tts?turn=<token>&part=<n>` verifies an HMAC over `hector-turn:v1|userId|sha256(text)|expiry` (key `LESSON_SESSION_SECRET`, 2 minute window, `src/lib/hector-turn-token.server.ts`): another user, another text, an expired token or a lesson-session or recap token is refused (403 `turn-invalid`). Because the token is stateless, uses are counted in `hector_turn_token_uses` through `consume_hector_turn_use` (service role only); the third use of a (token, part) is 429 `turn-replay-limit` and an unreadable count is 503 `turn-unavailable` (fail closed, it is paid speech); the client then uses the device voice. The route still runs the auth, AI-switch and consent gates; only the second quota charge is skipped. Rows past expiry are pruned by the maintenance sweep.
 
+## Journey share links
+
+- **The token exists in one place.** `share_create` makes 32 random bytes (base64url, 43 characters, `src/lib/journey-share.server.ts`), stores only the SHA-256 in `journey_shares.token_hash` and returns the URL once. It is not logged, not recorded in usage counts, not in `GET /api/journey` and not in the export. A database read never yields a working link.
+- **One answer for every dead link.** `read_journey_share(hash)` returns the same NULL for a malformed, unknown, expired, revoked or ended-journey token (a malformed token never reaches the database), so the response cannot tell a guesser which case it hit. A database that cannot answer throws ("try again"), which is not the same as "not available".
+- **Only counts leave.** The view is built field by field from counts and flags plus the template's own text, with a label the learner typed (letters, numbers, spaces, hyphen, apostrophe, 24 characters at most, blocked-term checked) and up to 5 plan phrases; nothing the learner said, no account id. `journey_shares` and `read_journey_share` are service-role only (docs/database-privileges.md).
+- **Lapse and cleanup.** 30 days, fixed at creation; revoked by Stop sharing, a new link, ending or deleting the journey, or deleting the account; expired rows are deleted 60 days after expiry by the `journey-shares-prune` job.
+- **Not done yet (owner or ops, docs/operations.md).** A Vercel Firewall rate-limit rule on `/j/*` and log retention for those paths (the token is in the URL) are owner-only settings that do not exist yet; the `/j/<token>` page itself is still open as #846.
+
 ## Push notifications
 
 `send-push` accepts the database trigger's call only with `SEND_PUSH_SECRET` (a Vault secret read by the trigger and a
