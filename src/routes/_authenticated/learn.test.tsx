@@ -128,6 +128,7 @@ const { parseJourneyState } = await import("../../lib/journey-api");
 const { default: journeyFixtures } = await import("../../../tests/fixtures/journey-api.json");
 const { Route } = await import("./learn");
 const { useProgress } = await import("../../lib/progress");
+const { resetJourneysFlagCache } = await import("../../lib/use-journeys-flag");
 const { getCourse } = await import("../../data/courses");
 const { LEVELS } = await import("../../data/curriculum");
 
@@ -145,6 +146,7 @@ const firstLesson = a1Lessons[0];
 const secondLesson = a1Lessons[1];
 
 beforeEach(() => {
+  resetJourneysFlagCache();
   setCefrLevel.mockReset();
   setCefrLevel.mockResolvedValue({ cefrLevel: "A1" });
   fetchProgress.mockReset();

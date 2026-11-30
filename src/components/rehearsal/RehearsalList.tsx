@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LazyJourneyListSection } from "./journey-lazy";
 import type { ActiveRehearsal, RehearsalState, RehearsalSummary } from "@/lib/rehearsal-api";
 import { PRO_LAPSE_BANNER, addRowAtCap, goingCounter } from "@/lib/rehearsal-copy";
 import { daysToGoText, localToday, shortDay } from "@/lib/rehearsal-dates";
@@ -52,10 +53,62 @@ export function RehearsalList({
 }) {
   const [allPast, setAllPast] = useState(false);
   const { actives, maxActivePro, history } = state;
-  // A journey step is outside the cap: only ordinary rehearsals count toward "n of 3".
-  const going = actives.filter((a) => !a.rehearsal.journey).length;
+  // A journey step is never a plain rehearsal: it sits in its own section below, is outside the cap, and only ordinary
+  // rehearsals count toward "n of 3". (They are in `actives` only when the page asked for journey rows.)
+  const ordinary = actives.filter((a) => !a.rehearsal.journey);
+  const journeyRows = actives.filter((a) => a.rehearsal.journey);
+  const going = ordinary.length;
   const atCap = isPro && going >= maxActivePro;
   const past = allPast ? history : history.slice(0, PAST_SHOWN);
+
+  const card = (a: ActiveRehearsal, tag: string | null) => {
+    const r = a.rehearsal;
+    const done = doneCount(a.progress);
+    const when = whenText(a, today);
+    const overdue = r.eventDate !== null && today > r.eventDate;
+    return (
+      <li key={r.id} className="flex flex-col gap-2">
+        <button
+          type="button"
+          onClick={() => onOpen(r.id)}
+          aria-label={`${EVENT_KIND_LABELS[r.eventKind]}, ${when}, ${done} of ${STAGES.length} stages done`}
+          className="flex min-h-11 flex-col gap-1 rounded-2xl border border-ds-line bg-ds-card p-4 text-left"
+        >
+          <span className="flex items-center justify-between gap-3">
+            <span className="ds-type-headline font-semibold text-ds-ink">
+              {EVENT_KIND_LABELS[r.eventKind]}
+            </span>
+            <span aria-hidden="true" className="flex shrink-0 gap-1">
+              {STAGES.map((s) => (
+                <span
+                  key={s}
+                  className={`size-2.5 rounded-full ${
+                    a.progress?.[s] === "done" ? "bg-ds-right" : "bg-ds-line"
+                  }`}
+                />
+              ))}
+            </span>
+          </span>
+          {tag ? <span className="ds-type-caption font-semibold text-ds-choice">{tag}</span> : null}
+          <span className="ds-type-caption text-ds-ink-soft">{when}</span>
+          <span className="ds-type-caption text-ds-ink-soft">
+            {overdue ? "Waiting for you" : `Next: ${STAGE_LABELS[a.nextStage]}`}
+          </span>
+          <span className="ds-type-caption text-ds-ink-soft">Partner: an AI tutor</span>
+        </button>
+        {overdue && (
+          <button
+            type="button"
+            onClick={() => onOpen(r.id)}
+            aria-label={`How did it go? ${EVENT_KIND_LABELS[r.eventKind]}`}
+            className="min-h-11 self-start rounded-full bg-ds-brand px-5 font-semibold text-ds-card"
+          >
+            How did it go?
+          </button>
+        )}
+      </li>
+    );
+  };
 
   return (
     <section className="flex flex-col gap-4 px-5 py-6" aria-label="Your rehearsals">
@@ -78,55 +131,7 @@ export function RehearsalList({
         </p>
       )}
 
-      <ul className="flex flex-col gap-3">
-        {actives.map((a) => {
-          const r = a.rehearsal;
-          const done = doneCount(a.progress);
-          const when = whenText(a, today);
-          const overdue = r.eventDate !== null && today > r.eventDate;
-          return (
-            <li key={r.id} className="flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={() => onOpen(r.id)}
-                aria-label={`${EVENT_KIND_LABELS[r.eventKind]}, ${when}, ${done} of ${STAGES.length} stages done`}
-                className="flex min-h-11 flex-col gap-1 rounded-2xl border border-ds-line bg-ds-card p-4 text-left"
-              >
-                <span className="flex items-center justify-between gap-3">
-                  <span className="ds-type-headline font-semibold text-ds-ink">
-                    {EVENT_KIND_LABELS[r.eventKind]}
-                  </span>
-                  <span aria-hidden="true" className="flex shrink-0 gap-1">
-                    {STAGES.map((s) => (
-                      <span
-                        key={s}
-                        className={`size-2.5 rounded-full ${
-                          a.progress?.[s] === "done" ? "bg-ds-right" : "bg-ds-line"
-                        }`}
-                      />
-                    ))}
-                  </span>
-                </span>
-                <span className="ds-type-caption text-ds-ink-soft">{when}</span>
-                <span className="ds-type-caption text-ds-ink-soft">
-                  {overdue ? "Waiting for you" : `Next: ${STAGE_LABELS[a.nextStage]}`}
-                </span>
-                <span className="ds-type-caption text-ds-ink-soft">Partner: an AI tutor</span>
-              </button>
-              {overdue && (
-                <button
-                  type="button"
-                  onClick={() => onOpen(r.id)}
-                  aria-label={`How did it go? ${EVENT_KIND_LABELS[r.eventKind]}`}
-                  className="min-h-11 self-start rounded-full bg-ds-brand px-5 font-semibold text-ds-card"
-                >
-                  How did it go?
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      <ul className="flex flex-col gap-3">{ordinary.map((a) => card(a, null))}</ul>
 
       <button
         type="button"
@@ -141,6 +146,9 @@ export function RehearsalList({
           </span>
         )}
       </button>
+
+      {/* Loaded only when there is a journey row (its words and section are not in the ordinary list's code). */}
+      {journeyRows.length > 0 && <LazyJourneyListSection rows={journeyRows} renderCard={card} />}
 
       {history.length > 0 && (
         <section aria-label="Past rehearsals" className="flex flex-col gap-2">

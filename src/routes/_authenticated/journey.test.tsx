@@ -31,6 +31,7 @@ vi.mock("../../components/AppShell", () => ({
 
 const { Route } = await import("./journey");
 const { useProgress } = await import("../../lib/progress");
+const { resetJourneysFlagCache } = await import("../../lib/use-journeys-flag");
 
 const search: { current: { step?: string } } = { current: {} };
 // @ts-expect-error -- the router-bound hook needs a RouterProvider this test does not set up.
@@ -72,6 +73,7 @@ const journeyCalls = () => calls.filter((c) => c.url.startsWith("/api/journey"))
 const configCalls = () => calls.filter((c) => c.url === "/api/app-config");
 
 beforeEach(() => {
+  resetJourneysFlagCache();
   account.id = "u1";
   account.token = "tok-u1";
   search.current = {};

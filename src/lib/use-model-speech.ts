@@ -4,11 +4,18 @@ import { voicePlayback } from "./voice-playback";
 import { localeForCourse, type Course } from "@/data/course-meta";
 import { authHeaders } from "./auth-headers";
 import { canSpeak, speak } from "./speech";
-import { voiceFor } from "./voice-prefs";
+import { voiceFor, voiceForStep } from "./voice-prefs";
 
 /** The existing /api/tts voice (the learner's chosen Alphonso voice) for `text`, as an audio blob. Throws on failure. */
-export async function fetchModelSpeech(text: string, course: Course): Promise<Blob> {
-  const voice = await voiceFor("alphonso", course);
+export async function fetchModelSpeech(
+  text: string,
+  course: Course,
+  /** A journey step's own default voice (used only when the learner has chosen none); absent for everything else. */
+  defaultVoice?: string | null,
+): Promise<Blob> {
+  const voice = defaultVoice
+    ? await voiceForStep("alphonso", course, defaultVoice)
+    : await voiceFor("alphonso", course);
   const resp = await fetch("/api/tts", {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(await authHeaders()) },
