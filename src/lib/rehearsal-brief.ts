@@ -25,6 +25,11 @@ export type RehearsalBrief = {
   preset?: string;
   opener?: string;
   keyPhraseMeanings?: string[];
+  /**
+   * Only on a journey step's brief (hand-written, src/data/journeys): the variety of the language it is written in.
+   * Like the fields above, parseBrief never lets a model-written brief carry it.
+   */
+  variety?: "fr-CA" | "es-ES";
 };
 
 export const BRIEF_LIMITS = {

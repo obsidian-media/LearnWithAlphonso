@@ -71,6 +71,7 @@ type RunRow = {
   moments_shown: string[] | null;
   went_well: string[] | null;
   corrections: string[] | null;
+  hard_mode?: boolean | null;
 };
 
 export async function resolveRehearsalChat(
@@ -121,7 +122,7 @@ export async function resolveRehearsalChat(
   // Finished runs, oldest first. The free cap and "what the earlier runs taught" both come from here.
   const runsRead = await db
     .from("rehearsal_runs")
-    .select("practice_call_id,stage,finished_at,moments_shown,went_well,corrections")
+    .select("practice_call_id,stage,finished_at,moments_shown,went_well,corrections,hard_mode")
     .eq("rehearsal_id", id)
     .eq("user_id", args.userId)
     .order("finished_at", { ascending: true });
@@ -134,7 +135,13 @@ export async function resolveRehearsalChat(
   const lastRunAt = runRows.length > 0 ? runRows[runRows.length - 1]!.finished_at : null;
   if (
     rehearsalTimedOut(
-      { eventDate: row.event_date, createdAt: row.created_at },
+      {
+        eventDate: row.event_date,
+        createdAt: row.created_at,
+        journeyId: row.journey_id ?? null,
+        // Hard-mode runs are not stages (as in close_stale_rehearsals).
+        stagesDone: new Set(runRows.filter((x) => x.hard_mode !== true).map((x) => x.stage)).size,
+      },
       lastRunAt,
       nowMs,
       localDay(nowMs - 86_400_000, null),

@@ -28,6 +28,22 @@ export type Rehearsal = {
   outcome: unknown;
   createdAt: string;
   closedAt: string | null;
+  /**
+   * Present only when this rehearsal is a step of a journey (rehearsals v4): additive and optional, so a build that does
+   * not know it ignores it. Absent (or null) on every ordinary rehearsal.
+   */
+  journey?: RehearsalJourney | null;
+};
+
+/** Which journey step a rehearsal is. `title` is the journey's (empty for a template that has been retired). */
+export type RehearsalJourney = {
+  id: string;
+  stepKey: string;
+  position: number;
+  total: number;
+  title: string;
+  /** A voice id of the catalogue the call should use when the learner has no choice of their own, or null. */
+  defaultVoice: string | null;
 };
 
 /** A closed rehearsal in the history list: no brief, no words of the learner's. */

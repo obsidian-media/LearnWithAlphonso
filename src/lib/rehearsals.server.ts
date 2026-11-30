@@ -11,7 +11,9 @@ import {
   parseBrief,
   type RehearsalBrief,
 } from "./rehearsal-brief";
-import type { Rehearsal, RehearsalSummary } from "./rehearsal-api";
+import type { Rehearsal, RehearsalJourney, RehearsalSummary } from "./rehearsal-api";
+import { findJourneyTemplate } from "./journey-templates";
+import { VOICE_CATALOG } from "./voice-catalog";
 import {
   hardModeDone,
   isPersona,
@@ -50,9 +52,93 @@ export type RehearsalRow = {
   outcome: unknown;
   created_at: string;
   closed_at: string | null;
+  /** Both set when the row is a step of a journey (rehearsals v4), both null otherwise (a CHECK holds them together). */
+  journey_id?: string | null;
+  journey_step?: string | null;
 };
 
-export function toRehearsal(row: RehearsalRow): Rehearsal {
+/** Is this row a journey step? Journey rows sit outside the active cap and are never the default "first active". */
+export const isJourneyRow = (row: Pick<RehearsalRow, "journey_id">): boolean =>
+  typeof row.journey_id === "string" && row.journey_id !== "";
+
+/**
+ * How many of these active rows count against the learner's cap (3 for Pro, 1 otherwise): the ordinary ones. A
+ * journey step is outside the cap, here and in create_rehearsal (20261205100000); the two must agree.
+ */
+export const countsAgainstCap = (rows: Pick<RehearsalRow, "journey_id">[]): number =>
+  rows.filter((r) => !isJourneyRow(r)).length;
+
+/**
+ * The voice a journey's template asks for (`voiceHint.accent`), as an id of the catalogue: the first MALE voice of the
+ * template's course with that accent (Alphonso is a man), else the first voice with it, else null. Never a voice
+ * outside the catalogue.
+ */
+function voiceFor(course: string, accent: string | undefined): string | null {
+  if (!accent) return null;
+  const same = VOICE_CATALOG.filter((v) => v.course === course && v.accent === accent);
+  return (same.find((v) => v.gender === "male") ?? same[0])?.id ?? null;
+}
+
+/**
+ * The `journey` field of a journey step's rehearsal. The template comes from the registry by id; an unknown or retired
+ * template (or step) still yields a journey (empty title, position 0) and never throws, so a retired template cannot
+ * break the Rehearse list. Never null for a journey row: null means "ordinary".
+ */
+export function journeyFieldFor(
+  row: Pick<RehearsalRow, "journey_id" | "journey_step">,
+  templateId: string | null,
+): RehearsalJourney | null {
+  if (!row.journey_id) return null;
+  const stepKey = row.journey_step ?? "";
+  const template = templateId ? findJourneyTemplate(templateId) : null;
+  const index = template ? template.steps.findIndex((s) => s.key === stepKey) : -1;
+  return {
+    id: row.journey_id,
+    stepKey,
+    position: index >= 0 ? index + 1 : 0,
+    total: template && index >= 0 ? template.steps.length : 0,
+    title: template?.title ?? "",
+    defaultVoice: template ? voiceFor(template.course, template.voiceHint?.accent) : null,
+  };
+}
+
+/**
+ * journey id -> template id for the journey rows among `rows` (one read; none when there are none). A failed read
+ * THROWS: an unknown journey is not "no journey" (the row would look ordinary and reach ordinary flows).
+ */
+export async function loadJourneyTemplateIds(
+  db: Db,
+  userId: string,
+  rows: Pick<RehearsalRow, "journey_id">[],
+): Promise<Map<string, string>> {
+  const ids = [...new Set(rows.filter(isJourneyRow).map((r) => r.journey_id as string))];
+  const out = new Map<string, string>();
+  if (ids.length === 0) return out;
+  const { data, error } = await db
+    .from("journeys")
+    .select("id,template_id")
+    .eq("user_id", userId)
+    .in("id", ids);
+  if (error) throw new Error("journeys read failed");
+  for (const j of (data ?? []) as { id: string; template_id: string }[])
+    out.set(j.id, j.template_id);
+  return out;
+}
+
+/** toRehearsal for a row that may be a journey step (what a route answers with after a write). */
+export async function toRehearsalWithJourney(
+  db: Db,
+  userId: string,
+  row: RehearsalRow,
+): Promise<Rehearsal> {
+  return toRehearsal(row, await loadJourneyTemplateIds(db, userId, [row]));
+}
+
+/**
+ * `templates` is the journey id -> template id map of loadJourneyTemplateIds. A journey row converted WITHOUT it still
+ * carries a `journey` (never null), so it can never be mistaken for an ordinary rehearsal.
+ */
+export function toRehearsal(row: RehearsalRow, templates?: ReadonlyMap<string, string>): Rehearsal {
   return {
     id: row.id,
     course: row.course,
@@ -66,6 +152,11 @@ export function toRehearsal(row: RehearsalRow): Rehearsal {
     outcome: row.outcome ?? null,
     createdAt: row.created_at,
     closedAt: row.closed_at,
+    // Only a journey step has the key at all (an ordinary row's JSON is byte-for-byte what v3 served, which the native
+    // fixtures pin); to every reader, an absent `journey` is "not a journey step".
+    ...(isJourneyRow(row)
+      ? { journey: journeyFieldFor(row, templates?.get(row.journey_id as string) ?? null) }
+      : {}),
   };
 }
 
@@ -138,7 +229,10 @@ export async function loadActiveRehearsals(
       rows.map((r) => ({ id: r.id, eventDate: r.event_date, createdAt: r.created_at })),
     ).map((x, i) => [x.id, i]),
   );
-  return [...rows].sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+  const sorted = [...rows].sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+  // A journey step never becomes the "first active" (the pinned item, the rail card, the older builds' `active`):
+  // ordinary rows first, journey rows after them, each group in THE order.
+  return [...sorted.filter((r) => !isJourneyRow(r)), ...sorted.filter(isJourneyRow)];
 }
 
 /** One of the learner's own rehearsals by id, whatever its status; null for an unknown id or someone else's. */
@@ -253,13 +347,15 @@ export async function loadRehearsalState(db: Db, userId: string, course: Course)
     hasUsedFreeRehearsal(db, userId),
   ]);
   if (history.error) throw new Error("rehearsals history read failed");
+  const closed = (history.data ?? []) as RehearsalRow[];
+  const templates = await loadJourneyTemplateIds(db, userId, activeRows);
   // Which of the three stages are done, and which to offer next, from each rehearsal's finished runs.
   const actives: ActiveEntry[] = await Promise.all(
     activeRows.map(async (row) => {
       const runs = await loadRuns(db, userId, row.id);
       const progress = stageProgress(runs);
       return {
-        rehearsal: toRehearsal(row),
+        rehearsal: toRehearsal(row, templates),
         progress,
         nextStage: nextStage(progress, runs),
         runs,
@@ -268,7 +364,6 @@ export async function loadRehearsalState(db: Db, userId: string, course: Course)
     }),
   );
   const first = actives[0] ?? null;
-  const closed = (history.data ?? []) as RehearsalRow[];
   const stats = await loadSummaryStats(
     db,
     userId,

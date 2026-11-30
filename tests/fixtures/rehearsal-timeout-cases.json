@@ -1,0 +1,110 @@
+[
+  {
+    "name": "ordinary dated, 7 days past the event",
+    "dated": true,
+    "journey": false,
+    "stagesDone": 0,
+    "ageDays": 40,
+    "daysPastEvent": 7,
+    "expectedClosed": true
+  },
+  {
+    "name": "ordinary dated, 6 days past the event",
+    "dated": true,
+    "journey": false,
+    "stagesDone": 0,
+    "ageDays": 40,
+    "daysPastEvent": 6,
+    "expectedClosed": false
+  },
+  {
+    "name": "ordinary undated, 31 days old, no runs",
+    "dated": false,
+    "journey": false,
+    "stagesDone": 0,
+    "ageDays": 31,
+    "daysPastEvent": 0,
+    "expectedClosed": true
+  },
+  {
+    "name": "ordinary undated, 29 days old, no runs",
+    "dated": false,
+    "journey": false,
+    "stagesDone": 0,
+    "ageDays": 29,
+    "daysPastEvent": 0,
+    "expectedClosed": false
+  },
+  {
+    "name": "journey dated, 10 days past, no stage done",
+    "dated": true,
+    "journey": true,
+    "stagesDone": 0,
+    "ageDays": 40,
+    "daysPastEvent": 10,
+    "expectedClosed": false
+  },
+  {
+    "name": "journey dated, 10 days past, two stages done",
+    "dated": true,
+    "journey": true,
+    "stagesDone": 2,
+    "ageDays": 40,
+    "daysPastEvent": 10,
+    "expectedClosed": false
+  },
+  {
+    "name": "journey dated, 10 days past, three stages done",
+    "dated": true,
+    "journey": true,
+    "stagesDone": 3,
+    "ageDays": 40,
+    "daysPastEvent": 10,
+    "expectedClosed": true
+  },
+  {
+    "name": "journey dated, 6 days past, three stages done",
+    "dated": true,
+    "journey": true,
+    "stagesDone": 3,
+    "ageDays": 40,
+    "daysPastEvent": 6,
+    "expectedClosed": false
+  },
+  {
+    "name": "journey undated, 40 days old, no stage done",
+    "dated": false,
+    "journey": true,
+    "stagesDone": 0,
+    "ageDays": 40,
+    "daysPastEvent": 0,
+    "expectedClosed": false
+  },
+  {
+    "name": "journey undated, 40 days old, two stages done",
+    "dated": false,
+    "journey": true,
+    "stagesDone": 2,
+    "ageDays": 40,
+    "daysPastEvent": 0,
+    "expectedClosed": false
+  },
+  {
+    "name": "journey undated, 40 days old, three stages done",
+    "dated": false,
+    "journey": true,
+    "stagesDone": 3,
+    "ageDays": 40,
+    "daysPastEvent": 0,
+    "expectedClosed": true
+  },
+  {
+    "name": "journey undated, 29 days old, three stages done",
+    "dated": false,
+    "journey": true,
+    "stagesDone": 3,
+    "ageDays": 29,
+    "daysPastEvent": 0,
+    "expectedClosed": false
+  }
+]

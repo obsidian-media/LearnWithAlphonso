@@ -39,6 +39,12 @@ import { timedRoute } from "@/lib/stage-timer.server";
  * outcome { id, choice: "well" | "ok" | "hard" | "moved", newDate? } is "How did it go?": taps only. The first three
  *   close the rehearsal with one fixed memory line; moved needs a date after the learner's local today.
  *
+ * A rehearsal that is a step of a journey (rehearsals v4) carries `journey: { id, stepKey, position, total, title,
+ * defaultVoice }` (absent on every other one; additive, older builds ignore it). It sits outside the cap, is listed after
+ * the ordinary ones in `actives` (so it is never the "first active"), and its date and brief belong to the journey:
+ * any adjust answers 409 journey_owned, a date-only adjust and the "moved" outcome answer 409 journey_dated; well, ok,
+ * hard, cancel and delete work as for any rehearsal.
+ *
  * The free rule is enforced here and in the database: one free rehearsal per account, ever, recorded in
  * rehearsal_free_used (which outlives the rehearsal). Pro state "unavailable" refuses creation with "retry" and never
  * uses the free one up. The learner's own words are filtered, then reach the model only as fenced, quoted data.
@@ -107,6 +113,9 @@ async function handlePost(
       return noStoreJson({ error: "failed" }, { status: 500 });
     }
     if (!row) return noStoreJson({ error: "not_found" }, { status: 404 });
+    // The date belongs to the journey: "moved" is refused for a journey step (the app opens the journey's date sheet).
+    if (body.choice === "moved" && server.isJourneyRow(row))
+      return noStoreJson({ error: "journey_dated" }, { status: 409 });
     // "Future" is the learner's own calendar day, not the server's UTC one.
     const { readLearnerTimeZone } = await import("@/lib/learner-time-zone.server");
     const { localDay } = await import("@/lib/local-day");
@@ -140,7 +149,13 @@ async function handlePost(
     if (error) return noStoreJson({ error: "failed" }, { status: 500 });
     const { recordRehearsalUsage } = await import("@/lib/rehearsal-usage.server");
     await recordRehearsalUsage("rehearsal_outcome", { choice: body.choice as OutcomeChoice });
-    return noStoreJson({ rehearsal: server.toRehearsal(data as never) });
+    try {
+      return noStoreJson({
+        rehearsal: await server.toRehearsalWithJourney(admin, auth.userId, data as never),
+      });
+    } catch {
+      return noStoreJson({ error: "failed" }, { status: 500 });
+    }
   }
 
   // "Add a date" after creation: an adjust that carries only { id, eventDate } (a date or null) moves the date and
@@ -163,6 +178,16 @@ async function handlePost(
     const { localDay } = await import("@/lib/local-day");
     const today = localDay(Date.now(), await readLearnerTimeZone(admin, auth.userId));
     if (date !== null && date < today) return bad("invalid_event_date");
+    // A journey step's date belongs to the journey: refused, whatever the date (nothing is written).
+    const { loadRehearsalById, isJourneyRow } = await import("@/lib/rehearsals.server");
+    try {
+      const current = await loadRehearsalById(admin, auth.userId, body.id);
+      if (current && isJourneyRow(current))
+        return noStoreJson({ error: "journey_dated" }, { status: 409 });
+    } catch {
+      // A failed read is not "an ordinary row": nothing is written.
+      return noStoreJson({ error: "failed" }, { status: 500 });
+    }
     // An overdue active rehearsal ends first, so moving its date cannot bring it back: move_rehearsal then finds
     // nothing active and the answer is 404.
     const { closeStaleRehearsals } = await import("@/lib/rehearsals.server");
@@ -192,8 +217,14 @@ async function handlePost(
       });
       if (isNotFound(error)) return noStoreJson({ error: "not_found" }, { status: 404 });
       if (error) return noStoreJson({ error: "failed" }, { status: 500 });
-      const { toRehearsal } = await import("@/lib/rehearsals.server");
-      return noStoreJson({ rehearsal: toRehearsal(data as never) });
+      const { toRehearsalWithJourney } = await import("@/lib/rehearsals.server");
+      try {
+        return noStoreJson({
+          rehearsal: await toRehearsalWithJourney(admin, auth.userId, data as never),
+        });
+      } catch {
+        return noStoreJson({ error: "failed" }, { status: 500 });
+      }
     }
     // The one memory line "How did it go?" left for it goes first (its key is `rehearsal:<id>`; scoped to the caller,
     // so it is a no-op for an id that is not theirs). A failure here leaves the rehearsal in place to be retried.
@@ -225,6 +256,18 @@ async function handlePost(
   if (!(await rehearsalsEnabledFor(admin, userId))) return NOT_ENABLED();
 
   if (action === "adjust" && !isRehearsalId(body.id)) return bad("invalid_id");
+  // A journey step's brief is hand-written and belongs to its journey: no adjust of any kind reaches the model, the
+  // quota or the database (an adjust would replace the brief with a model-written one). Refused before any of them.
+  if (action === "adjust") {
+    const { loadRehearsalById, isJourneyRow } = await import("@/lib/rehearsals.server");
+    try {
+      const current = await loadRehearsalById(admin, userId, body.id as string);
+      if (current && isJourneyRow(current))
+        return noStoreJson({ error: "journey_owned" }, { status: 409 });
+    } catch {
+      return noStoreJson({ error: "failed" }, { status: 500 });
+    }
+  }
   // A quick-start names a preset instead of carrying intake text: its kind, counterpart and brief are all fixed content.
   const quickStart = action === "create" && body.preset !== undefined && body.preset !== null;
   let presetId: PresetId | null = null;
@@ -282,7 +325,10 @@ async function handlePost(
     // database (create_rehearsal's count under a per-learner lock) stays the authority.
     let activeCount: number;
     try {
-      activeCount = (await server.loadActiveRehearsals(admin, userId, intake.course)).length;
+      // Journey steps sit outside the cap (create_rehearsal does the same count under its lock): only ordinary rows.
+      activeCount = server.countsAgainstCap(
+        await server.loadActiveRehearsals(admin, userId, intake.course),
+      );
     } catch {
       return noStoreJson({ error: "failed" }, { status: 500 });
     }
