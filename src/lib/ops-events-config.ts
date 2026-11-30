@@ -16,6 +16,17 @@ export const REHEARSAL_USAGE_EVENT_NAMES = [
   "rehearsal_limit_reached",
 ] as const;
 
+/** The usage counts of Journeys; the same names as JOURNEY_USAGE_EVENTS (a test pins the two). */
+export const JOURNEY_USAGE_EVENT_NAMES = [
+  "journey_started",
+  "journey_ended",
+  "journey_date",
+  "journey_step_started",
+  "journey_step_finished",
+  "journey_paywall",
+  "journey_share",
+] as const;
+
 export type OpsThreshold = { amberAt: number; redAt: number; alertPerHour: number };
 
 const USAGE_ONLY: OpsThreshold = {
@@ -40,6 +51,8 @@ export const OPS_EVENT_THRESHOLDS: Record<string, OpsThreshold> = {
   // Rehearsals usage counts (src/lib/rehearsal-usage.server.ts). These are COUNTS, not failures: the thresholds are out of
   // reach on purpose, so they always read green and never email the owner, and the page shows how many happened.
   ...Object.fromEntries(REHEARSAL_USAGE_EVENT_NAMES.map((e) => [e, USAGE_ONLY] as const)),
+  // Journeys usage counts (src/lib/journey-usage.server.ts): counts again, never failures.
+  ...Object.fromEntries(JOURNEY_USAGE_EVENT_NAMES.map((e) => [e, USAGE_ONLY] as const)),
 };
 
 /**
@@ -58,6 +71,13 @@ export const OPS_EVENT_LABELS: Record<string, string> = {
   rehearsal_outcome: "Rehearsal outcomes tapped (count)",
   rehearsal_paywall: "Rehearsal paywall shown (count)",
   rehearsal_limit_reached: "Rehearsal limit reached (count)",
+  journey_started: "Journeys started (count)",
+  journey_ended: "Journeys ended (count)",
+  journey_date: "Journey dates set or changed (count)",
+  journey_step_started: "Journey steps started (count)",
+  journey_step_finished: "Journey steps finished (count)",
+  journey_paywall: "Journey paywall shown (count)",
+  journey_share: "Journey share links (count)",
 };
 
 /** A readable label for an event: the table above, else the name with spaces ("some_new_event" to "Some new event"). */

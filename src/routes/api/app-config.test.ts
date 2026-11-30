@@ -125,4 +125,56 @@ describe("GET /api/app-config", () => {
       });
     });
   });
+
+  describe("features.journeys (true only for a signed-in account journeys are on for)", () => {
+    afterEach(() => vi.unstubAllEnvs());
+    const AUTH = { Authorization: "Bearer t" };
+    const read = async (headers: Record<string, string> = {}) =>
+      (
+        (await (await GET(headers)).json()) as {
+          features: { rehearsals: boolean; journeys: boolean };
+        }
+      ).features;
+    beforeEach(() => {
+      vi.stubEnv("REHEARSALS_ENABLED", "true");
+      h.verify.mockResolvedValue({ ok: true, userId: "u-on", supabase: {} });
+    });
+
+    it("is false for a signed-in account while JOURNEYS_ENABLED is unset or not exactly 'true'", async () => {
+      expect((await read(AUTH)).journeys).toBe(false);
+      vi.stubEnv("JOURNEYS_ENABLED", "1");
+      expect((await read(AUTH)).journeys).toBe(false);
+    });
+
+    it("is true for a signed-in account when the flag is on, and an anonymous caller never gets true", async () => {
+      vi.stubEnv("JOURNEYS_ENABLED", "true");
+      expect((await read(AUTH)).journeys).toBe(true);
+      expect((await read()).journeys).toBe(false);
+    });
+
+    it("is true for a preview account while the flag is off, and false for any other", async () => {
+      vi.stubEnv("JOURNEYS_PREVIEW_USER_IDS", "u-on");
+      expect((await read(AUTH)).journeys).toBe(true);
+      h.verify.mockResolvedValue({ ok: true, userId: "u-other", supabase: {} });
+      expect((await read(AUTH)).journeys).toBe(false);
+    });
+
+    it("is false where rehearsals are off for the account, even on the preview list, and fails closed", async () => {
+      vi.stubEnv("JOURNEYS_ENABLED", "true");
+      h.off = true;
+      h.verify.mockResolvedValue({ ok: true, userId: "u-off", supabase: {} });
+      expect(await read(AUTH)).toEqual({ rehearsals: false, journeys: false });
+      h.off = false;
+      h.verify.mockResolvedValue({ ok: true, userId: "u-on", supabase: {} });
+      h.offReadError = true;
+      expect((await read(AUTH)).journeys).toBe(false);
+    });
+
+    it("leaves features.rehearsals exactly as it was", async () => {
+      vi.stubEnv("JOURNEYS_ENABLED", "true");
+      expect((await read(AUTH)).rehearsals).toBe(true);
+      vi.stubEnv("REHEARSALS_ENABLED", "false");
+      expect(await read(AUTH)).toEqual({ rehearsals: false, journeys: false });
+    });
+  });
 });
