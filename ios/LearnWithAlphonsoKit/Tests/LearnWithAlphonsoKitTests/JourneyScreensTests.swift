@@ -49,7 +49,10 @@ final class JourneyScreensTests: XCTestCase {
             clientProvider: {
                 JourneyClient(baseURL: base, accessToken: { "t" }, requester: { try wire.respond($0) })
             },
-            flagProbe: { await JourneyFeature.probe(baseURL: base, requester: { try wire.respond($0) }) })
+            flagProbe: {
+                JourneyFlag(await JourneysFeature.probe(
+                    baseURL: base, accessToken: { "t" }, requester: { try wire.respond($0) }))
+            })
     }
 
     /// A wire that says journeys are on and answers every GET with this fixture body.
@@ -116,6 +119,70 @@ final class JourneyScreensTests: XCTestCase {
         await second.start()
         XCTAssertEqual(second.content, .hidden)
         XCTAssertEqual(errored.journeyRequests.count, 0)
+    }
+
+    func testTheProbeSendsTheLearnersTokenAndNoTokenIsUnknown() async throws {
+        let wire = try onWire()
+        let model = makeModel(wire)
+        await model.start()
+        let ask = try XCTUnwrap(wire.requests.first { $0.url?.path == "/api/app-config" })
+        XCTAssertEqual(ask.value(forHTTPHeaderField: "Authorization"), "Bearer t")
+        XCTAssertEqual(model.flag, .on, "the server answers true only for a signed-in caller")
+
+        // No token: unknown, and no request is made at all.
+        let none = Wire()
+        none.appConfig = appConfigOn
+        let answer = await JourneysFeature.probe(baseURL: base, accessToken: { nil }, requester: { try none.respond($0) })
+        XCTAssertEqual(answer, .unknown)
+        let empty = await JourneysFeature.probe(baseURL: base, accessToken: { "" }, requester: { try none.respond($0) })
+        XCTAssertEqual(empty, .unknown)
+        XCTAssertEqual(none.requests.count, 0)
+        XCTAssertEqual(JourneyFlag(.unknown), .unknown)
+        XCTAssertEqual(JourneyFlag(.cancelled), .unknown)
+    }
+
+    func testTheSwitchAnswerIsKeptTenMinutesPerAccount() async throws {
+        let wire = try onWire()
+        let cache = JourneyFlagCache()
+        var clock = Date(timeIntervalSince1970: 1_000_000)
+        let base = self.base
+        func make(_ key: String, _ at: Date) -> JourneyModel {
+            JourneyModel(
+                course: "fr", flagKey: key, flagCache: cache, now: { at },
+                clientProvider: { JourneyClient(baseURL: base, accessToken: { "t" }, requester: { try wire.respond($0) }) },
+                flagProbe: {
+                    JourneyFlag(await JourneysFeature.probe(
+                        baseURL: base, accessToken: { "t" }, requester: { try wire.respond($0) }))
+                })
+        }
+        func asks() -> Int { wire.requests.filter { $0.url?.path == "/api/app-config" }.count }
+        await make("u1", clock).start()
+        await make("u1", clock.addingTimeInterval(120)).start()
+        XCTAssertEqual(asks(), 1, "opening the list again does not ask again")
+        await make("u2", clock.addingTimeInterval(120)).start()
+        XCTAssertEqual(asks(), 2, "another account's answer is never reused")
+        clock = clock.addingTimeInterval(JourneyFlagCache.answerSeconds + 1)
+        await make("u1", clock).start()
+        XCTAssertEqual(asks(), 3, "after ten minutes it asks again")
+
+        // A failed ask is held for a short while only.
+        let offline = Wire()
+        offline.appConfig = nil
+        let failing = JourneyFlagCache()
+        func makeFailing(_ at: Date) -> JourneyModel {
+            JourneyModel(
+                course: "fr", flagKey: "u", flagCache: failing, now: { at },
+                clientProvider: { nil },
+                flagProbe: {
+                    JourneyFlag(await JourneysFeature.probe(
+                        baseURL: base, accessToken: { "t" }, requester: { try offline.respond($0) }))
+                })
+        }
+        await makeFailing(clock).start()
+        await makeFailing(clock.addingTimeInterval(10)).start()
+        XCTAssertEqual(offline.requests.count, 1)
+        await makeFailing(clock.addingTimeInterval(JourneyFlagCache.failureSeconds + 1)).start()
+        XCTAssertEqual(offline.requests.count, 2)
     }
 
     func testFlagOnReadsTheCourseOnce() async throws {
@@ -760,14 +827,30 @@ final class JourneyScreensTests: XCTestCase {
     func testNoJourneySourceFindsItsStepAsTheFirstOfAnything() throws {
         let kit = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let files = [
+        let app = kit.deletingLastPathComponent().appendingPathComponent("LearnWithAlphonso/Sources")
+        let strict = [
             kit.appendingPathComponent("Sources/LearnWithAlphonsoKit/JourneyScreens.swift"),
-            kit.deletingLastPathComponent().appendingPathComponent("LearnWithAlphonso/Sources/JourneyViews.swift"),
+            app.appendingPathComponent("JourneyViews.swift"),
         ]
-        for file in files {
+        for file in strict {
             let text = try String(contentsOf: file, encoding: .utf8)
             XCTAssertNil(text.range(of: #"\.first\b|\.first\("#, options: .regularExpression), "\(file.lastPathComponent) takes a first")
             XCTAssertNil(text.range(of: #"actives\[0\]|steps\[0\]\.key"#, options: .regularExpression), file.lastPathComponent)
+        }
+        // The rehearsal sources may look an entry up BY ID, never pick one by position.
+        let rehearsal = [
+            kit.appendingPathComponent("Sources/LearnWithAlphonsoKit/Rehearsals.swift"),
+            app.appendingPathComponent("RehearsalViews.swift"),
+        ]
+        let pattern = try NSRegularExpression(
+            pattern: #"\bactives\.(first|last|min|max|sorted|randomElement)\b|\bactives\[0\]"#)
+        for file in rehearsal {
+            let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
+            for (number, line) in lines.enumerated() {
+                let range = NSRange(line.startIndex..., in: line)
+                guard pattern.firstMatch(in: line, range: range) != nil else { continue }
+                XCTAssertTrue(line.contains("$0.id == id"), "\(file.lastPathComponent):\(number + 1) picks an active by position: \(line)")
+            }
         }
     }
 
@@ -846,6 +929,10 @@ private final class Wire: @unchecked Sendable {
         log.add(request)
         if request.url?.path == "/api/app-config" {
             guard let appConfig else { throw URLError(.notConnectedToInternet) }
+            // Like the server: the switch is worked out for the signed-in caller, so no Bearer token reads as off.
+            if request.value(forHTTPHeaderField: "Authorization") != "Bearer t" {
+                return (Data("{\"features\":{\"rehearsals\":true,\"journeys\":false}}".utf8), http(appConfigStatus))
+            }
             return (appConfig, http(appConfigStatus))
         }
         if failJourney { throw URLError(.notConnectedToInternet) }

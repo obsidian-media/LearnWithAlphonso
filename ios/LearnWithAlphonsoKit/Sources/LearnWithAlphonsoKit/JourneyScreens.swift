@@ -47,19 +47,63 @@ public enum JourneyFlag: Equatable, Sendable {
     case unknown
 }
 
-public enum JourneyFeature {
-    /// `features.journeys` from `GET /api/app-config`. Anything but a clear `true` is not `.on`. Never throws.
+/// `features.journeys` from `GET /api/app-config`, read WITH the learner's token: the server works the switch out for the
+/// signed-in caller (the preview list and the rehearsals switch both feed it), so a read with no token is always off.
+/// Only a body that says exactly `true` is `.on`; no token, a failure, a bad body or a non-200 is `.unknown`, which no
+/// screen treats as on. This is the one probe for every journey surface (the Learn card uses the same one).
+public enum JourneysFeature {
     public static func probe(
         baseURL: URL,
+        accessToken: @Sendable () async -> String?,
         timeout: TimeInterval = 5,
-        requester: RehearsalClient.Requester = { try await URLSession.shared.data(for: $0) }
-    ) async -> JourneyFlag {
+        requester: JourneyClient.Requester = { try await URLSession.shared.data(for: $0) }
+    ) async -> RehearsalFeature.Probe {
+        guard let token = await accessToken(), !token.isEmpty else { return .unknown }
         var request = URLRequest(url: baseURL.appendingPathComponent("api/app-config"))
         request.timeoutInterval = timeout
-        guard let (data, response) = try? await requester(request) else { return .unknown }
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        guard let (data, response) = try? await requester(request) else { return Task.isCancelled ? .cancelled : .unknown }
         guard (response as? HTTPURLResponse)?.statusCode == 200,
               (try? JSONSerialization.jsonObject(with: data)) is [String: Any] else { return .unknown }
         return JourneyDecoding.journeysEnabled(inAppConfig: data) ? .on : .off
+    }
+}
+
+public extension JourneyFlag {
+    /// A probe's answer as the screens hold it. A look that was cut short says nothing, so it is unknown.
+    init(_ probe: RehearsalFeature.Probe) {
+        switch probe {
+        case .on: self = .on
+        case .off: self = .off
+        case .unknown, .cancelled: self = .unknown
+        }
+    }
+}
+
+/// What the switch said last, per account, so opening the Rehearse list over and over does not ask again each time. An
+/// answer holds for ten minutes (the same wait as the rehearsals switch); a failed ask holds for thirty seconds so a
+/// down server is not hammered. Keyed by account, so one learner's answer is never another's.
+public final class JourneyFlagCache: @unchecked Sendable {
+    public static let shared = JourneyFlagCache()
+    public static let answerSeconds: TimeInterval = 600
+    public static let failureSeconds: TimeInterval = 30
+
+    private let lock = NSLock()
+    private var entries: [String: (flag: JourneyFlag, at: Date)] = [:]
+
+    public init() {}
+
+    public func get(key: String, now: Date) -> JourneyFlag? {
+        lock.lock(); defer { lock.unlock() }
+        guard let entry = entries[key] else { return nil }
+        let hold = entry.flag == .unknown ? Self.failureSeconds : Self.answerSeconds
+        return now.timeIntervalSince(entry.at) < hold ? entry.flag : nil
+    }
+
+    public func set(_ flag: JourneyFlag, key: String, now: Date) {
+        guard flag != .checking else { return }
+        lock.lock(); defer { lock.unlock() }
+        entries[key] = (flag, now)
     }
 }
 
@@ -153,6 +197,8 @@ public enum JourneyKey: String, CaseIterable, Sendable {
     case errorLoad = "error_load"
     case errorOff = "error_off"
     case retry = "retry"
+    case commonClose = "common_close"
+    case commonLoading = "common_loading"
 }
 
 /// The words of the journey screens. Only journey-copy.json (the shared, reviewed table) is read, never a literal here.
@@ -602,8 +648,20 @@ public final class JourneyModel {
     /// A checkout just finished: a server "not Pro" is stale and reads as unknown.
     public var justPaid = false { willSet { notifyWillChange() } }
 
-    public init(course: String, clientProvider: @escaping ClientProvider, flagProbe: @escaping FlagProbe) {
+    private let flagKey: String
+    private let flagCache: JourneyFlagCache
+    private let now: () -> Date
+
+    /// `flagKey` names the account the switch answer belongs to (its answer is kept ten minutes, so opening a list over
+    /// and over does not ask again). An empty key is never cached.
+    public init(
+        course: String, flagKey: String = "", flagCache: JourneyFlagCache = .shared, now: @escaping () -> Date = Date.init,
+        clientProvider: @escaping ClientProvider, flagProbe: @escaping FlagProbe
+    ) {
         self.course = course
+        self.flagKey = flagKey
+        self.flagCache = flagCache
+        self.now = now
         self.clientProvider = clientProvider
         self.flagProbe = flagProbe
     }
@@ -631,7 +689,14 @@ public final class JourneyModel {
 
     /// Asks whether journeys are on, and only then reads the state. Off, unknown or failed: nothing else happens.
     public func start() async {
-        if flag != .on { flag = await flagProbe() }
+        if flag != .on {
+            if !flagKey.isEmpty, let known = flagCache.get(key: flagKey, now: now()) {
+                flag = known
+            } else {
+                flag = await flagProbe()
+                if !flagKey.isEmpty { flagCache.set(flag, key: flagKey, now: now()) }
+            }
+        }
         guard flag == .on else { return }
         await refresh()
     }

@@ -124,5 +124,7 @@
   "card_draft": "Draft",
   "strip_title": "My situations",
   "card_label_active": "Your journey",
-  "card_label_offer": "Journeys"
+  "card_label_offer": "Journeys",
+  "common_close": "Close",
+  "common_loading": "Loading"
 }

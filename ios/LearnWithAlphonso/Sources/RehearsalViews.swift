@@ -41,9 +41,9 @@ final class RehearsalModel {
         switch await client.state(course: courseCode, journeyAware: journeyAware) {
         case .success(let value):
             state = value; error = nil
-            // Kept so the phrasebook still opens with no connection. Only the learner's own rehearsals: the copy is read
-            // back as "the first saved", which must never be a journey step.
-            RehearsalPhraseStore().save(actives: value.ordinaryActives)
+            // Kept so the phrasebook still opens with no connection. A journey-aware model never writes it: the copy is
+            // read back as "the first saved", and only the ordinary Learn model keeps it current.
+            if !journeyAware { RehearsalPhraseStore().save(actives: value.actives) }
         case .failure(let e): error = e
         }
     }
@@ -210,6 +210,28 @@ struct RehearsalFlowView: View {
     var journeyReturn: (() -> Void)? = nil
     /// A journey's "Open lesson" goes through the Learn tab (the same hand-off a path stop uses), so this flow closes.
     @Environment(PathDeepLink.self) private var deepLink
+    /// The learner's journeys for this course. It reads nothing until `start()` has asked app-config, and the ordinary
+    /// Rehearse flow is the only place that asks (a journey step's own plan never does).
+    @StateObject private var journeys: JourneyModel
+    @State private var journeyLaunch: JourneyLaunch?
+    /// "Something else" on the pick list closes the journey sheet first, then opens the Rehearsals picker.
+    @State private var openPickerAfterJourney = false
+
+    init(
+        model: RehearsalModel, course: Course, session: Session, entitlementStore: EntitlementStore?,
+        notificationScheduler: NotificationScheduler, start: RehearsalStart, onClose: @escaping () -> Void,
+        journeyReturn: (() -> Void)? = nil
+    ) {
+        self.model = model
+        self.course = course
+        self.session = session
+        self.entitlementStore = entitlementStore
+        self.notificationScheduler = notificationScheduler
+        self.start = start
+        self.onClose = onClose
+        self.journeyReturn = journeyReturn
+        _journeys = StateObject(wrappedValue: JourneyModel.live(session: session, course: course))
+    }
 
     private enum Screen: Equatable {
         case loading
@@ -270,12 +292,13 @@ struct RehearsalFlowView: View {
                             onOutcome: { selectedId = $0; screen = .outcome },
                             onAdd: { addTapped() },
                             onGetPro: { showHectorPaywall = true },
-                            journeys: journeySlot)
+                            journeyEntry: journeyReturn == nil ? journeys.listEntry : .hidden,
+                            onOpenJourney: { journeyLaunch = JourneyLaunch(stepKey: $0) })
                     } else { Color.clear.task { await open() } }
                 case .picker:
                     RehearsalPresetPickerView(model: model, onPick: { screen = .preview($0) },
                                               onSomethingElse: { screen = .intake(adjusting: false) },
-                                              onCancel: { if model.state?.actives.isEmpty == false { screen = .list } else { onClose() } })
+                                              onCancel: { if model.state?.ordinaryActives.isEmpty == false { screen = .list } else { onClose() } })
                 case .preview(let preset):
                     RehearsalPresetPreviewView(model: model, preset: preset, onRefused: { handleRefusal($0) },
                                                onStarted: { selectedId = model.lastCreatedId; screen = .plan },
@@ -345,6 +368,29 @@ struct RehearsalFlowView: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .task { await open() }
+        // Journeys: asked once the flow is up, and only by the ordinary Rehearse flow.
+        .task { if journeyReturn == nil { await journeys.start() } }
+        .sheet(item: $journeyLaunch, onDismiss: {
+            Task { await journeys.refresh() }
+            if openPickerAfterJourney {
+                openPickerAfterJourney = false
+                addTapped()
+            }
+        }) { launch in
+            JourneyFlowView(
+                model: journeys, course: course, session: session, entitlementStore: entitlementStore,
+                notificationScheduler: notificationScheduler, pinnedStepKey: launch.stepKey,
+                onOpenLesson: { id in
+                    journeyLaunch = nil
+                    deepLink.open(.lesson(id))
+                    onClose()
+                },
+                onSomethingElse: {
+                    openPickerAfterJourney = true
+                    journeyLaunch = nil
+                },
+                onClose: { journeyLaunch = nil })
+        }
         .sheet(isPresented: $showPaywall) {
             RehearsalPaywallSheet(
                 copy: RehearsalPaywallCopy.make(history: model.state?.history ?? []),
@@ -408,20 +454,6 @@ struct RehearsalFlowView: View {
         screen = (model.state?.ordinaryActives.isEmpty ?? true) ? .picker : .list
     }
 
-    /// The journey part of the Rehearse list: nothing unless journeys are known to be on (it asks app-config itself, and
-    /// reads nothing otherwise). Not shown inside a journey step's own plan, which already is the journey.
-    private var journeySlot: AnyView {
-        guard journeyReturn == nil else { return AnyView(EmptyView()) }
-        return AnyView(JourneyListSlot(
-            session: session, course: course, entitlementStore: entitlementStore,
-            notificationScheduler: notificationScheduler,
-            onOpenLesson: { id in
-                deepLink.open(.lesson(id))
-                onClose()
-            },
-            onSomethingElse: { addTapped() }))
-    }
-
     /// The phrasebook's phrases: live from the loaded state, else the copy kept on the device (offline).
     private var phrasesSnapshot: RehearsalPhraseSnapshot? {
         let live = currentEntry.flatMap { RehearsalPhraseSnapshot(rehearsal: $0.rehearsal, progress: $0.progress) }
@@ -449,6 +481,8 @@ struct RehearsalFlowView: View {
         // plan or a call in progress must not switch to a different rehearsal.
         switch RehearsalSelection.resolve(selected: selectedId, state: state) {
         case .picker:
+            // Nothing is going at all. For a journey step that means it is gone: back to the journey, never the picker.
+            if let back = journeyReturn { back(); return }
             selectedId = nil
             screen = .picker
         case .list:
@@ -910,8 +944,10 @@ struct RehearsalPlanView: View {
                     Button(RehearsalPlan.nextButton(next)) { onStart(next) }
                         .buttonStyle(.alphonsoPrimary(fullWidth: true))
                 }
-                Button(RehearsalList.allRehearsalsButton) { onOpenList() }
-                    .buttonStyle(.alphonsoSecondary(fullWidth: true))
+                if journeyBanner == nil {
+                    Button(RehearsalList.allRehearsalsButton) { onOpenList() }
+                        .buttonStyle(.alphonsoSecondary(fullWidth: true))
+                }
                 RehearsalErrorLine(error: error)
                 HStack {
                     if let banner = journeyBanner {
@@ -1448,8 +1484,9 @@ struct RehearsalListView: View {
     let onOutcome: (String) -> Void
     let onAdd: () -> Void
     let onGetPro: () -> Void
-    /// The journey part of the list: a section below the learner's own rehearsals, or nothing.
-    var journeys: AnyView = AnyView(EmptyView())
+    /// The journey part of the list: a section below the learner's own rehearsals, or nothing (`.hidden`).
+    var journeyEntry: JourneyListEntry = .hidden
+    var onOpenJourney: (String?) -> Void = { _ in }
     @Environment(\.alphonsoDS) private var ds
 
     var body: some View {
@@ -1462,7 +1499,8 @@ struct RehearsalListView: View {
                 }
                 if RehearsalList.showsLapseBanner(state: state, pro: pro) { lapseBanner }
                 ForEach(RehearsalList.rows(state: state, today: today)) { row in card(row) }
-                journeys
+                // Structurally absent unless journeys are known to be on: the list is then exactly what it was.
+                if journeyEntry != .hidden { JourneyListBlock(entry: journeyEntry, onOpen: onOpenJourney) }
                 addRow
                 if let notice {
                     Text(notice).dsText(.footnote).foregroundStyle(ds.wrongInk).accessibilityAddTraits(.updatesFrequently)

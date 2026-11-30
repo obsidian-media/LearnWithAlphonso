@@ -16,18 +16,23 @@ import LearnWithAlphonsoKit
 // MARK: - The live model
 
 extension JourneyModel {
-    /// A model wired to this app's session and server. Reads nothing until `start()` has asked app-config.
+    /// A model wired to this app's session and server. Reads nothing until `start()` has asked app-config (with the
+    /// learner's token; no token is "unknown"), and keeps that answer for ten minutes per account.
     @MainActor
     static func live(session: Session, course: Course) -> JourneyModel {
         JourneyModel(
             course: course.wireCode,
+            flagKey: session.userID ?? "",
             clientProvider: {
                 guard let token = await session.freshAccessToken() else { return nil }
                 return JourneyClient(
                     baseURL: AppConfig.apiBaseURL, accessToken: { token },
                     refreshAccessToken: { await session.freshAccessToken(forceRefresh: true) })
             },
-            flagProbe: { await JourneyFeature.probe(baseURL: AppConfig.apiBaseURL) })
+            flagProbe: {
+                JourneyFlag(await JourneysFeature.probe(
+                    baseURL: AppConfig.apiBaseURL, accessToken: { await session.freshAccessToken() }))
+            })
     }
 }
 
@@ -101,44 +106,23 @@ private struct JourneyNotice: View {
 
 // MARK: - The Rehearse list: the journey part
 
-/// The journey part of the Rehearse list. It reads nothing and draws nothing unless journeys are known to be on; then it
-/// is a "Your journey" section (at most two steps and "See all steps"), or one offer row when there is no journey. A
-/// failed read draws nothing here: the journey screen is where an error and its retry live.
-struct JourneyListSlot: View {
-    let session: Session
-    let course: Course
-    let entitlementStore: EntitlementStore?
-    let notificationScheduler: NotificationScheduler
-    let onOpenLesson: (String) -> Void
-    let onSomethingElse: () -> Void
-
-    @StateObject private var model: JourneyModel
-    @State private var launch: JourneyLaunch?
+/// The journey part of the Rehearse list: a "Your journey" section (at most two steps and "See all steps"), or one offer
+/// row when there is no journey. The list puts it in ONLY when `JourneyListEntry` is not `.hidden`, so with journeys off
+/// (or not known to be on) the list has exactly the views it had before. A failed read draws nothing here: the journey
+/// screen is where an error and its retry live.
+struct JourneyListBlock: View {
+    let entry: JourneyListEntry
+    /// A step KEY to pin, or nil for the home / pick list.
+    let onOpen: (String?) -> Void
     @Environment(\.alphonsoDS) private var ds
-
-    init(
-        session: Session, course: Course, entitlementStore: EntitlementStore?, notificationScheduler: NotificationScheduler,
-        onOpenLesson: @escaping (String) -> Void, onSomethingElse: @escaping () -> Void
-    ) {
-        self.session = session
-        self.course = course
-        self.entitlementStore = entitlementStore
-        self.notificationScheduler = notificationScheduler
-        self.onOpenLesson = onOpenLesson
-        self.onSomethingElse = onSomethingElse
-        _model = StateObject(wrappedValue: JourneyModel.live(session: session, course: course))
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: AlphonsoDS.Space.s2) {
-            // Always there, so the `.task` fires even while the list below it is empty.
-            Color.clear.frame(height: 0).accessibilityHidden(true)
-                .task { await model.start() }
-            switch model.listEntry {
+            switch entry {
             case .hidden:
                 EmptyView()
             case .offer(let text):
-                Button { launch = JourneyLaunch(stepKey: nil) } label: {
+                Button { onOpen(nil) } label: {
                     HStack {
                         Text(text).dsText(.headline).foregroundStyle(ds.actionText).multilineTextAlignment(.leading)
                         Spacer(minLength: 0)
@@ -157,7 +141,7 @@ struct JourneyListSlot: View {
                     AILabelView()
                 }
                 ForEach(rows) { row in
-                    Button { launch = JourneyLaunch(stepKey: row.id) } label: {
+                    Button { onOpen(row.id) } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(row.tag).dsText(.caption).foregroundStyle(ds.inkSoft)
                             Text(row.title).dsText(.headline).foregroundStyle(ds.ink)
@@ -172,17 +156,9 @@ struct JourneyListSlot: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(row.spoken)
                 }
-                Button(seeAll) { launch = JourneyLaunch(stepKey: nil) }
+                Button(seeAll) { onOpen(nil) }
                     .buttonStyle(.alphonsoSecondary)
             }
-        }
-        .sheet(item: $launch, onDismiss: { Task { await model.refresh() } }) { item in
-            JourneyFlowView(
-                model: model, course: course, session: session, entitlementStore: entitlementStore,
-                notificationScheduler: notificationScheduler, pinnedStepKey: item.stepKey,
-                onOpenLesson: { id in launch = nil; onOpenLesson(id) },
-                onSomethingElse: { launch = nil; onSomethingElse() },
-                onClose: { launch = nil })
         }
     }
 }
@@ -231,7 +207,7 @@ struct JourneyFlowView: View {
             .background(ds.surface)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Close") { onClose() }.tint(ds.choice)
+                    Button(JourneyText.text(.commonClose)) { onClose() }.tint(ds.choice)
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
@@ -285,7 +261,7 @@ struct JourneyFlowView: View {
             }
             .padding(AlphonsoDS.Space.gutter)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Loading")
+            .accessibilityLabel(JourneyText.text(.commonLoading))
         case .signIn:
             // The session is gone: say so. Not a retry (it would fail the same way) and never the pick list.
             Text(JourneyText.signIn).dsText(.footnote).foregroundStyle(ds.wrongInk)
