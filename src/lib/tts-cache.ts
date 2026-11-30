@@ -2,6 +2,7 @@ import { SCENARIOS, CONTENT_COURSES } from "@/data/scenarios";
 import { CAMPAIGNS } from "@/data/campaigns";
 import { namelessHectorGreetings } from "./hector-greeting";
 import { presetSpokenLines } from "./rehearsal-presets";
+import { journeySpokenLines } from "./journey-voice";
 
 /**
  * Which spoken lines /api/tts may keep, and the key they are kept under. Pure: the storage side is
@@ -46,6 +47,8 @@ export function fixedSpokenLines(): ReadonlySet<string> {
   }
   // Quick-start rehearsals (rehearsal-presets.ts): the counterpart's opener and the key phrases, hand-written and fixed.
   for (const line of presetSpokenLines()) lines.add(normalizeSpokenLine(line));
+  // Journey steps (journey-voice.ts): the counterpart's opener and the key phrases of every registered template.
+  for (const line of journeySpokenLines()) lines.add(normalizeSpokenLine(line));
   for (const greeting of namelessHectorGreetings()) lines.add(normalizeSpokenLine(greeting));
   lines.delete("");
   fixed = lines;
