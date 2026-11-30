@@ -73,7 +73,7 @@ issue.
 - **One answer for every dead link.** `read_journey_share(hash)` returns the same NULL for a malformed, unknown, expired, revoked or ended-journey token (a malformed token never reaches the database), so the response cannot tell a guesser which case it hit. A database that cannot answer throws ("try again"), which is not the same as "not available".
 - **Only counts leave.** The view is built field by field from counts and flags plus the template's own text, with a label the learner typed (letters, numbers, spaces, hyphen, apostrophe, 24 characters at most, blocked-term checked) and up to 5 plan phrases; nothing the learner said, no account id. `journey_shares` and `read_journey_share` are service-role only (docs/database-privileges.md).
 - **Lapse and cleanup.** 30 days, fixed at creation; revoked by Stop sharing, a new link, ending or deleting the journey, or deleting the account; expired rows are deleted 60 days after expiry by the `journey-shares-prune` job.
-- **Not done yet (owner or ops, docs/operations.md).** A Vercel Firewall rate-limit rule on `/j/*` and log retention for those paths (the token is in the URL) are owner-only settings that do not exist yet; the `/j/<token>` page itself is still open as #846.
+- **Not done yet (owner or ops, docs/operations.md).** A Vercel Firewall rate-limit rule on `/j/*` and log retention for those paths (the token is in the URL) are owner-only settings that do not exist yet; the page `/j/<token>` (#846) has only a per-instance in-memory limit of 60 requests a minute per address (`public-read-limit.ts`), which is a brake, not the shared limit.
 
 ## Push notifications
 
