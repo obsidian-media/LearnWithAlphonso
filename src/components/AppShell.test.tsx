@@ -168,6 +168,31 @@ describe("BottomTabs", () => {
     expect(screen.getByLabelText("Hector").firstElementChild).not.toHaveClass("text-ds-choice");
   });
 
+  it("keeps Learn lit on /journey (journeys live inside Learn, no tab of their own) and on nothing near it", () => {
+    const litTabs = () =>
+      screen
+        .getAllByRole("link")
+        .filter((l) => l.getAttribute("aria-current") === "page")
+        .map((l) => l.getAttribute("aria-label"));
+    for (const path of ["/journey", "/journey/anything"]) {
+      mockPathname = path;
+      const { unmount } = render(<BottomTabs />);
+      expect(litTabs()).toEqual(["Learn"]);
+      unmount();
+    }
+    // A path that only starts with the same letters is not the journey screen.
+    for (const path of ["/journeys-foo", "/journeyman"]) {
+      mockPathname = path;
+      const { unmount } = render(<BottomTabs />);
+      expect(litTabs()).toEqual([]);
+      unmount();
+    }
+    // Still five tabs: journeys add none.
+    mockPathname = "/journey";
+    render(<BottomTabs />);
+    expect(within(screen.getByRole("navigation")).getAllByRole("link")).toHaveLength(5);
+  });
+
   it("lights Hector on /hector", () => {
     mockPathname = "/hector";
     render(<BottomTabs />);
