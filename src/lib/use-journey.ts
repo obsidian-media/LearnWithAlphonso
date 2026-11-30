@@ -9,8 +9,12 @@ export type UseJourney = {
   refetch(): Promise<void>;
 };
 
-/** The learner's journey state for a course; refetched on mount, on window focus and when the tab becomes visible. */
-export function useJourney(course: Course): UseJourney {
+/**
+ * The learner's journey state for a course; refetched on mount, on window focus and when the tab becomes visible.
+ * `enabled: false` makes no request at all (a screen passes the app-config switch here); the default is on.
+ */
+export function useJourney(course: Course, opts: { enabled?: boolean } = {}): UseJourney {
+  const enabled = opts.enabled ?? true;
   const [status, setStatus] = useState<UseJourney["status"]>("loading");
   const [state, setState] = useState<JourneyState | null>(null);
   const seq = useRef(0);
@@ -30,6 +34,9 @@ export function useJourney(course: Course): UseJourney {
   useEffect(() => {
     setStatus("loading");
     setState(null);
+    // Switched off (or the switch is not known yet): no request and no listeners, so a learner who does not have
+    // journeys never causes a /api/journey call.
+    if (!enabled) return;
     void refetch();
     const counter = seq;
     const onFocus = () => void refetch();
@@ -43,7 +50,7 @@ export function useJourney(course: Course): UseJourney {
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [course, refetch]);
+  }, [course, refetch, enabled]);
 
   return { status, state, refetch };
 }
