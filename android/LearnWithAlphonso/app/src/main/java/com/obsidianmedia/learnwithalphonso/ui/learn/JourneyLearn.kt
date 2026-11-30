@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -44,7 +45,7 @@ import com.obsidianmedia.learnwithalphonso.ui.theme.LocalAlphonsoTokens
 internal fun JourneyLearnCard(model: JourneyCardModel, onOpen: (stepKey: String?) -> Unit, onNotNow: () -> Unit, onRetry: () -> Unit) {
     val ds = LocalAlphonsoTokens.current
     when (model) {
-        is JourneyCardModel.Active -> DsCard(padding = AlphonsoTokens.Space.s3, spacing = AlphonsoTokens.Space.s1) {
+        is JourneyCardModel.Active -> DsCard(Modifier.semantics { contentDescription = model.label }, padding = AlphonsoTokens.Space.s3, spacing = AlphonsoTokens.Space.s1) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s2)) {
                 Text(model.title, style = HeadlineType, color = ds.ink, modifier = Modifier.weight(1f).semantics { heading() })
                 model.draftChip?.let { Text(it, style = OverlineType, color = ds.inkSoft, modifier = Modifier.clip(RoundedCornerShape(AlphonsoTokens.Radius.pill)).background(ds.sunk).padding(horizontal = 8.dp, vertical = 2.dp)) }
@@ -56,7 +57,7 @@ internal fun JourneyLearnCard(model: JourneyCardModel, onOpen: (stepKey: String?
             }
         }
         is JourneyCardModel.OtherCourse -> DsCard(padding = AlphonsoTokens.Space.s3) { Text(model.line, style = FootnoteType, color = ds.ink) }
-        is JourneyCardModel.Offer -> DsCard(padding = AlphonsoTokens.Space.s3, spacing = AlphonsoTokens.Space.s1) {
+        is JourneyCardModel.Offer -> DsCard(Modifier.semantics { contentDescription = model.label }, padding = AlphonsoTokens.Space.s3, spacing = AlphonsoTokens.Space.s1) {
             Text(
                 model.title, style = HeadlineType, color = ds.ink,
                 modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = AlphonsoTokens.Space.minTouch)
@@ -82,7 +83,7 @@ internal fun JourneyLearnCard(model: JourneyCardModel, onOpen: (stepKey: String?
 @Composable
 internal fun JourneySituationsStrip(model: SituationsModel, onOpen: (stepKey: String?) -> Unit) {
     val ds = LocalAlphonsoTokens.current
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s1)) {
+    Column(Modifier.fillMaxWidth().semantics { contentDescription = model.title }, verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s1)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(model.title, style = HeadlineType, color = ds.ink, modifier = Modifier.weight(1f).semantics { heading() })
             Text(

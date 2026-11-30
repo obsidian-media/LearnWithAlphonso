@@ -68,6 +68,41 @@ class JourneyLearnLogicTest {
         assertNull(JourneyLearn.helpsWith(off, "fr", "fra2p3u1", copy))
     }
 
+    @Test fun unknownFlagIsReReadOnResumeAndOnlyATrueAnswerCallsTheJourneyApi() = runTest {
+        val api = FakeApi { JourneyResult.Ok(state("active_dated")) }
+        var answer: Boolean? = null
+        var reads = 0
+        val loader = JourneyLearnLoader({ reads++; answer }, api)
+        // Offline at launch: nothing shown, nothing requested, but a resume may ask the switch again.
+        assertEquals(JourneyLearnLoad.Off, loader.load("fr"))
+        assertTrue(loader.shouldReloadOnResume())
+        assertEquals(JourneyLearnLoad.Off, loader.load("fr"))
+        assertEquals(0, api.stateCalls)
+        // Still unknown: bounded, so it never loops.
+        assertTrue(loader.shouldReloadOnResume())
+        assertTrue(loader.shouldReloadOnResume())
+        assertFalse(loader.shouldReloadOnResume())
+        assertEquals(0, api.stateCalls)
+        // The read comes back true: now (and only now) the journey is asked for.
+        answer = true
+        assertTrue(loader.load("fr") is JourneyLearnLoad.Ready)
+        assertEquals(1, api.stateCalls)
+        assertTrue(loader.shouldReloadOnResume())
+        // A definite "off" is never retried.
+        val off = JourneyLearnLoader({ false }, api)
+        off.load("fr")
+        assertFalse(off.shouldReloadOnResume())
+        assertEquals(1, api.stateCalls)
+    }
+
+    @Test fun sectionLabelsAreTheReviewedWordsForScreenReaders() {
+        val active = JourneyLearn.card(ready("active_dated"), "fr", false, copy) as JourneyCardModel.Active
+        assertEquals("Your journey", active.label)
+        val offer = JourneyLearn.card(ready("none_available_only"), "fr", false, copy) as JourneyCardModel.Offer
+        assertEquals("Journeys", offer.label)
+        assertEquals("My situations", JourneyLearn.strip(ready("active_dated"), "fr", copy)!!.title)
+    }
+
     @Test fun flagOnReadsTheStateForThatCourse() = runTest {
         val api = FakeApi { JourneyResult.Ok(state("active_dated")) }
         val loader = JourneyLearnLoader({ true }, api)

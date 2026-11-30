@@ -30,9 +30,15 @@ class JourneyLearnLoader(
     var flagOn: Boolean = false
         private set
 
+    /** The switch could not be read (offline, a failed answer) and a re-read on resume is still allowed (at most [MAX_FLAG_RETRIES] in a row). */
+    private var flagRetries = 0
+    private var flagUnknown = false
+
     suspend fun load(course: String): JourneyLearnLoad {
         val on = flag()
         flagOn = on == true
+        flagUnknown = on == null
+        if (on != null) flagRetries = 0
         if (on != true) return JourneyLearnLoad.Off
         return when (val r = api.state(course)) {
             is JourneyResult.Ok -> if (r.value.enabled) JourneyLearnLoad.Ready(r.value) else JourneyLearnLoad.Off
@@ -40,8 +46,20 @@ class JourneyLearnLoader(
         }
     }
 
-    /** Call on every resume: true only when the switch was known on (so a learner without journeys never causes a request). */
-    fun shouldReloadOnResume(): Boolean = flagOn
+    /**
+     * Call on every resume: true when the switch was known on (a step may have moved on), or when the switch itself could not be read
+     * (offline at launch must not hide journeys until a relaunch; bounded retries). Reading again only re-asks the SWITCH: /api/journey
+     * is still called only if that read comes back true, so a learner without journeys never causes a journey request.
+     */
+    fun shouldReloadOnResume(): Boolean {
+        if (flagOn) return true
+        if (flagUnknown && flagRetries < MAX_FLAG_RETRIES) { flagRetries++; return true }
+        return false
+    }
+
+    companion object {
+        const val MAX_FLAG_RETRIES = 3
+    }
 }
 
 /** What the "Your journey" slot draws. */
