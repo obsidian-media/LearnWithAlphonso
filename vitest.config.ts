@@ -3,9 +3,14 @@ import path from "node:path";
 
 export default defineConfig({
   resolve: {
-    alias: {
-      "@": path.resolve(import.meta.dirname, "./src"),
-    },
+    alias: [
+      // Every PGlite test database pins its session time zone to UTC; see the wrapper for why.
+      {
+        find: /^@electric-sql\/pglite$/,
+        replacement: path.resolve(import.meta.dirname, "./src/lib/__testutils__/pglite-utc.ts"),
+      },
+      { find: /^@\//, replacement: path.resolve(import.meta.dirname, "./src") + "/" },
+    ],
   },
   test: {
     environment: "node",
