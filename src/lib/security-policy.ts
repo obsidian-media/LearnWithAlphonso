@@ -90,13 +90,21 @@ export function contentSecurityPolicy(nonce: string, supabaseUrl?: string): stri
   ].join("; ");
 }
 
+/**
+ * The one address whose response may carry its own Referrer-Policy and CSP: the public journey link page, `/j/<token>`.
+ * An allow-list by path on purpose: a route that sets a weaker header (by mistake or after a change) still gets the
+ * app's default, because only this page is trusted to be stricter.
+ */
+const OWN_HEADERS_PATH = /^\/j\/[^/]+\/?$/;
+
 export function addSecurityHeaders(response: Response, request: Request, nonce: string): Response {
   const headers = new Headers(response.headers);
+  const keepOwn = OWN_HEADERS_PATH.test(new URL(request.url).pathname);
   headers.set("x-content-type-options", "nosniff");
   headers.set("x-frame-options", "DENY");
-  // A route that sets its own Referrer-Policy keeps it: the public journey link page sends `no-referrer`, so the token in
-  // its address never reaches another site. Every other response gets the default.
-  if (!headers.has("referrer-policy")) {
+  // The public journey link page sends `no-referrer` so the token in its address never reaches another site; it keeps
+  // it. Every other response gets the default, whatever it set.
+  if (!(keepOwn && headers.has("referrer-policy"))) {
     headers.set("referrer-policy", "strict-origin-when-cross-origin");
   }
   headers.set(
@@ -104,8 +112,8 @@ export function addSecurityHeaders(response: Response, request: Request, nonce: 
     "camera=(), geolocation=(), microphone=(self), payment=(), usb=()",
   );
   if (process.env.NODE_ENV === "production") {
-    // A route's own, stricter policy is kept (the public journey link page allows no script, font or image at all).
-    if (!headers.has("content-security-policy")) {
+    // The link page's own, stricter policy is kept (it allows no script, font or image at all); no other route's is.
+    if (!(keepOwn && headers.has("content-security-policy"))) {
       headers.set(
         "content-security-policy",
         contentSecurityPolicy(nonce, process.env.SUPABASE_URL),

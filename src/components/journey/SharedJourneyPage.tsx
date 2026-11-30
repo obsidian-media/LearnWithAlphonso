@@ -38,13 +38,18 @@ function Document({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-const fullDate = (day: string): string =>
-  new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+/** "1 March 2027"; a date that does not parse gives "" (the line is then left out, never "Invalid Date"). */
+export const fullDate = (day: string): string => {
+  const d = new Date(`${day}T00:00:00Z`);
+  return Number.isNaN(d.getTime())
+    ? ""
+    : d.toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      });
+};
 
 function Footer({ learnMore = true }: { learnMore?: boolean }) {
   return (
@@ -65,7 +70,7 @@ function LivePage({ view }: { view: JourneyShareView }) {
   return (
     <Document title={journeyText("share_title")}>
       <h1>{journeyText("share_view_working_on", { label: view.label, title: view.title })}</h1>
-      {view.date ? (
+      {view.date && fullDate(view.date) ? (
         <p className="soft">{journeyText("share_view_date", { date: fullDate(view.date) })}</p>
       ) : null}
       <section className="card" aria-label={journeyText("share_title")}>

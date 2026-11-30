@@ -239,32 +239,36 @@ describe("the live page", () => {
 });
 
 describe("a link that is not live gets one answer", () => {
+  /** One response for each way a link can be dead, keyed by the way. */
   async function deadAnswers() {
-    const live = await create();
-    const revoked = live;
-    await revoke();
-    const expiring = await create();
-    const ended = await create();
-    // `ended` replaced `expiring`; use two journeys' worth of states in turn:
     const answers: Record<string, Response> = {};
-    answers.malformed_empty = await open("x");
-    answers.malformed_long = await open("x".repeat(44));
-    answers.malformed_chars = await open("!".repeat(43));
-    answers.unknown = await open("x".repeat(43));
-    answers.revoked = await open(revoked);
-    answers.replaced = await open(expiring);
+    // Malformed and never-issued tokens.
+    answers.malformed_too_short = await open("x");
+    answers.malformed_too_long = await open("x".repeat(44));
+    answers.malformed_bad_characters = await open("!".repeat(43));
+    answers.unknown_well_formed = await open("x".repeat(43));
+    // A link the learner stopped.
+    const stopped = await create();
+    await revoke();
+    answers.stopped_by_learner = await open(stopped);
+    // A link replaced by a newer one, and that newer one lapsing after 30 days.
+    const replaced = await create();
+    const lapsing = await create();
+    answers.replaced_by_new_link = await open(replaced);
     vi.setSystemTime(new Date("2027-02-01T12:00:00Z"));
-    answers.expired = await open(ended);
+    answers.expired_after_30_days = await open(lapsing);
     vi.setSystemTime(new Date(`${TODAY}T12:00:00Z`));
-    const again = await create();
+    // A link whose journey the learner ended.
+    const ending = await create();
     await handleJourneyAction(adminDb() as never, U, { action: "end", id: J });
-    answers.ended = await open(again);
+    answers.journey_ended = await open(ending);
     return answers;
   }
 
   it("unknown, malformed, stopped, replaced, expired and ended links answer with the same status and the same bytes", async () => {
     const answers = await deadAnswers();
-    const reference = answers.unknown!;
+    expect(Object.keys(answers)).toHaveLength(8);
+    const reference = answers.unknown_well_formed!;
     const refBody = await reference.clone().text();
     expect(reference.status).toBe(404);
     expect(refBody).toContain("This link is not available.");
@@ -314,6 +318,19 @@ describe("a link that is not live gets one answer", () => {
     expect(h.fake.calls.length).toBe(before);
   });
 
+  it("with rehearsals switched off (the master switch) the page is the same answer and never calls the database, even with journeys on", async () => {
+    const token = await create();
+    const unknown = await (await open("x".repeat(43))).text();
+    expect((await open(token)).status).toBe(200);
+    vi.stubEnv("REHEARSALS_ENABLED", "false");
+    expect(journeysInUse()).toBe(false);
+    const before = h.fake.calls.length;
+    const res = await open(token);
+    expect(res.status).toBe(404);
+    expect(await res.text()).toBe(unknown);
+    expect(h.fake.calls.length).toBe(before);
+  });
+
   it("a database that cannot answer is 503 try-again, which is not the not-available page", async () => {
     const res = await handleSharePage(req("t".repeat(43)), "t".repeat(43), {
       db: async () => ({ rpc: async () => ({ data: null, error: { message: "down" } }) }) as never,
@@ -357,10 +374,25 @@ describe("headers, cookies and what the page loads", () => {
     expect(PUBLIC_PAGE_HEADERS["Referrer-Policy"]).toBe("no-referrer");
   });
 
-  it("the live and the not-available page have meta robots noindex, no script, no external request", async () => {
+  it("the live, not-available, too-many-requests and try-again pages have meta robots noindex, no script, no external request", async () => {
     const token = await create();
-    for (const t of [token, "x".repeat(43)]) {
-      const html = await (await open(t)).text();
+    const down = await handleSharePage(req(token), token, {
+      db: async () => ({ rpc: async () => ({ data: null, error: { message: "x" } }) }) as never,
+      limiter: createWindowLimiter({ max: 9, windowMs: 1000 }),
+    });
+    const busyLimiter = createWindowLimiter({ max: 1, windowMs: 60_000 });
+    await handleSharePage(req(token, { "x-real-ip": "7.7.7.7" }), token, { limiter: busyLimiter });
+    const busy = await handleSharePage(req(token, { "x-real-ip": "7.7.7.7" }), token, {
+      limiter: busyLimiter,
+    });
+    expect([down.status, busy.status]).toEqual([503, 429]);
+    const pages = [
+      await (await open(token)).text(),
+      await (await open("x".repeat(43))).text(),
+      await down.text(),
+      await busy.text(),
+    ];
+    for (const html of pages) {
       expect(html.startsWith("<!doctype html>")).toBe(true);
       expect(html).toMatch(/<meta name="robots" content="noindex, nofollow"\/>/);
       expect(html).toContain('<meta name="referrer" content="no-referrer"/>');
@@ -404,6 +436,46 @@ describe("headers, cookies and what the page loads", () => {
     const other = await server.fetch(new Request("https://learnwithalphonso.com/"), {}, {});
     expect(other.headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
     expect(other.headers.get("content-security-policy")).toContain("script-src");
+  });
+
+  it("through the real server entry the 404 and 429 answers keep the strict headers too", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("SUPABASE_URL", "https://project.supabase.co");
+    const limiter = createWindowLimiter({ max: 1, windowMs: 60_000 });
+    const token = "x".repeat(43);
+    entry.fetch.mockImplementation((request: Request) =>
+      handleSharePage(request, token, { limiter }),
+    );
+    const ok404 = await server.fetch(req(token, { "x-real-ip": "8.8.8.8" }), {}, {});
+    const busy429 = await server.fetch(req(token, { "x-real-ip": "8.8.8.8" }), {}, {});
+    expect([ok404.status, busy429.status]).toEqual([404, 429]);
+    for (const res of [ok404, busy429]) {
+      expect(res.headers.get("referrer-policy")).toBe("no-referrer");
+      expect(res.headers.get("content-security-policy")).toBe(
+        PUBLIC_PAGE_HEADERS["Content-Security-Policy"],
+      );
+    }
+  });
+
+  it("no other route can keep a weaker policy: a response that sets one anywhere else still gets the default", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("SUPABASE_URL", "https://project.supabase.co");
+    entry.fetch.mockImplementation(
+      async () =>
+        new Response("<html></html>", {
+          headers: {
+            "content-type": "text/html",
+            "referrer-policy": "unsafe-url",
+            "content-security-policy": "default-src *",
+          },
+        }),
+    );
+    for (const p of ["/", "/privacy", "/api/journey", "/jx/abc", "/j", "/j/abc/def", "/x/j/abc"]) {
+      const res = await server.fetch(new Request(`https://learnwithalphonso.com${p}`), {}, {});
+      expect(res.headers.get("referrer-policy"), p).toBe("strict-origin-when-cross-origin");
+      expect(res.headers.get("content-security-policy"), p).toContain("script-src");
+      expect(res.headers.get("content-security-policy"), p).not.toContain("default-src *");
+    }
   });
 });
 
@@ -474,5 +546,15 @@ describe("the rate limit", () => {
   it("the default allowance is well above a person and well below a flood", () => {
     expect(SHARE_PAGE_LIMIT.max).toBeGreaterThanOrEqual(30);
     expect(SHARE_PAGE_LIMIT.max).toBeLessThanOrEqual(120);
+  });
+});
+
+describe("the date line", () => {
+  it("a date that does not parse renders nothing, never Invalid Date", async () => {
+    const { fullDate } = await import("@/components/journey/SharedJourneyPage");
+    expect(fullDate("2027-03-01")).toBe("1 March 2027");
+    for (const bad of ["", "not-a-date", "2027-13-45", "2027-02-30x"]) {
+      expect(fullDate(bad), bad).toBe("");
+    }
   });
 });

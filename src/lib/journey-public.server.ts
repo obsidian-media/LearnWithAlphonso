@@ -5,6 +5,7 @@ import {
   renderSharedJourney,
   renderUnavailablePage,
 } from "@/components/journey/SharedJourneyPage";
+import { rehearsalsEnabled } from "./rehearsals-flag";
 import { JOURNEYS_PREVIEW_FLAG, journeysFlagOn } from "./journeys-flag";
 import { SHARE_TOKEN_PATTERN, readSharedJourney } from "./journey-share.server";
 import { clientKey, createWindowLimiter, type WindowLimiter } from "./public-read-limit";
@@ -52,6 +53,8 @@ export const SHARE_PAGE_LIMIT = { max: 60, windowMs: 60_000 } as const;
 const defaultLimiter = createWindowLimiter(SHARE_PAGE_LIMIT);
 
 export function journeysInUse(): boolean {
+  // Rehearsals are the master switch (a journey step is a rehearsal), as for the API: off takes every link down.
+  if (!rehearsalsEnabled()) return false;
   if (journeysFlagOn()) return true;
   return (process.env[JOURNEYS_PREVIEW_FLAG] ?? "").split(",").some((s) => s.trim() !== "");
 }
