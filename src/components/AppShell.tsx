@@ -92,7 +92,8 @@ const NAV_ITEMS: NavItem[] = [
   {
     to: "/learn",
     label: "Learn",
-    active: (p) => p === "/learn",
+    // Journeys live inside Learn (no tab of their own), so Learn stays lit on /journey, and only there: "/journeys-foo" is not it.
+    active: (p) => p === "/learn" || p === "/journey" || p.startsWith("/journey/"),
     icon: (c) => (
       <svg viewBox="0 0 24 24" className={c} fill="none" aria-hidden="true">
         <path
