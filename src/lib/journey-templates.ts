@@ -68,7 +68,25 @@ export type JourneyTemplate = {
   steps: JourneyStepTemplate[];
 };
 
-export const AI_PANEL_REPORT_PATTERN = /^docs\/[A-Za-z0-9_./-]+\.md$/;
+/** A report is a markdown file under docs/, with no `..` or `.` segment and no empty one. */
+export const AI_PANEL_REPORT_PATTERN =
+  /^docs\/(?!.*\.\.)(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*\/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.md$/;
+
+/** The heading every panel report written by `scripts/content-panel/run.ts --journeys` starts with. */
+export const AI_PANEL_REPORT_HEADING = "# AI review panel";
+
+/**
+ * Problems with the file an ai-panel review points at (empty = it is a panel report that reviewed this journey). Pure:
+ * the caller reads the file. The report lists every item it reviewed (`fr:journey:<id>/<step>`), so a report of another
+ * journey, or any other markdown file, is rejected.
+ */
+export function aiPanelReportProblems(content: string, journeyId: string): string[] {
+  const problems: string[] = [];
+  if (!content.startsWith(AI_PANEL_REPORT_HEADING)) problems.push("not an AI review panel report");
+  if (!content.includes(`:journey:${journeyId}/`))
+    problems.push(`does not list journey ${journeyId}`);
+  return problems;
+}
 
 const nonEmpty = (x: unknown): x is string => typeof x === "string" && x.trim() !== "";
 const namedAndDated = (x: unknown) =>

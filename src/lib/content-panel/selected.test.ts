@@ -5,6 +5,7 @@ import { BATCH_SIZE, batchVariety, batches, estimateCost, systemPrompt } from ".
 import {
   journeyItems,
   notificationItems,
+  shippedCopyKeys,
   selectedItems,
   selectorsFromArgv,
   SELECTORS,
@@ -55,6 +56,22 @@ describe("the --notification-copy selector", () => {
       expect(keys).toContain(`${lang}:notification:reminder/interview`);
       expect(new Set(keys).size).toBe(keys.length);
       expect(items.every((i) => i.variety === undefined)).toBe(true);
+    }
+  });
+
+  it("has an item for EVERY shipped key: the fixture, the friends table and the server-only keys", () => {
+    const shipped = shippedCopyKeys();
+    expect(shipped).toContain("product.support.title");
+    expect(shipped).toContain("product.support.body");
+    expect(shipped).toContain("friends.gift.title");
+    for (const lang of ["fr", "es"] as const) {
+      const keys = new Set(notificationItems(lang).map((i) => i.key));
+      for (const k of shipped)
+        expect(keys.has(`${lang}:notification:${k}`), `${lang} ${k}`).toBe(true);
+      const support = notificationItems(lang).find((i) => i.key.endsWith("product.support.body"))!;
+      expect(support.text).toContain(
+        lang === "fr" ? "Tu as une réponse dans l'aide" : "Tienes una respuesta en Ayuda",
+      );
     }
   });
 

@@ -14,8 +14,9 @@
  * Options: --seed (default 20261106), --claude <id|auto>, --mistral <id|auto>, --out <dir>
  * (default .content-panel/, git-ignored: raw replies stay out of git), --max-usd (default 5).
  *
- * The key is read from OPENROUTER_API_KEY, or from the file named by OPENROUTER_API_KEY_FILE (read at the point of
- * use; the file may hold the bare key or an OPENROUTER_API_KEY=... line). It is never printed, logged or written: requests
+ * The key is read from the file named by OPENROUTER_API_KEY_FILE (read at the point of use: its first non-empty line,
+ * a bare token or an OPENROUTER_API_KEY=... line), else from OPENROUTER_API_KEY. It is never printed, logged or written
+ * (src/lib/content-panel/key.ts redacts it from any error and reply before they are printed or saved to raw-*.json): requests
  * carry it in a header, and errors print the status and the body, which does not echo it.
  * Calls are not pinned to a provider, so the owner's own Anthropic and Mistral keys in OpenRouter
  * (BYOK) are used when they are set, and OpenRouter's capacity otherwise. Each reply's serving
@@ -45,6 +46,7 @@ import {
   type Pricing,
   type Verdict,
 } from "../../src/lib/content-panel/panel";
+import { parseKeyFile, redact } from "../../src/lib/content-panel/key";
 import { selectedItems, selectorsFromArgv } from "../../src/lib/content-panel/selected";
 
 const API = "https://openrouter.ai/api/v1";
@@ -167,18 +169,19 @@ async function review(
   }
 }
 
-/** The key, from the environment or from OPENROUTER_API_KEY_FILE. Never printed. */
+/** The key: OPENROUTER_API_KEY_FILE when set (the playbook's form), else OPENROUTER_API_KEY. Never printed. */
 function readKey(): string {
-  const direct = process.env.OPENROUTER_API_KEY?.trim();
-  if (direct) return direct;
   const file = process.env.OPENROUTER_API_KEY_FILE;
-  if (!file) return "";
-  if (!fs.existsSync(file)) return "";
-  const raw = fs.readFileSync(file, "utf8").trim();
-  return raw
-    .replace(/^OPENROUTER_API_KEY\s*=\s*/, "")
-    .replace(/^["']|["']$/g, "")
-    .trim();
+  if (file) {
+    if (!fs.existsSync(file)) return "";
+    const parsed = parseKeyFile(fs.readFileSync(file, "utf8"));
+    if ("error" in parsed) {
+      console.error(`OPENROUTER_API_KEY_FILE: ${parsed.error}.`);
+      process.exit(1);
+    }
+    return parsed.key;
+  }
+  return process.env.OPENROUTER_API_KEY?.trim() ?? "";
 }
 
 const items: Record<PanelLang, PanelItem[]> = selectors.length
@@ -311,14 +314,15 @@ for (const [i, w] of work.entries()) {
         provider: call.provider,
         cost: call.cost,
         errors: parsed.errors,
-        text: call.text,
+        text: redact(call.text, key),
       });
       console.log(
         `batch ${i + 1}/${work.length} ${who}: ${parsed.verdicts.length}/${keys.length} verdicts, served by ${call.provider}, $${call.cost.toFixed(4)} (total $${spent.toFixed(2)})`,
       );
     } catch (e) {
-      log.push({ batch: i, who, model: models[who], error: (e as Error).message });
-      console.error(`batch ${i + 1} ${who}: ${(e as Error).message}`);
+      const message = redact((e as Error).message, key);
+      log.push({ batch: i, who, model: models[who], error: message });
+      console.error(`batch ${i + 1} ${who}: ${message}`);
     }
     // A free-tier Mistral account allows about one request a second (scripts/benchmark-llm.ts).
     if (who === "mistral") await new Promise((r) => setTimeout(r, 2500));
@@ -357,6 +361,7 @@ const md = summaryMarkdown({
   itemsByLang: { fr: items.fr.length, es: items.es.length },
   combined,
   costUsd: spentBy.claude + spentBy.mistral,
+  reviewedKeys: all.map((it) => it.key),
   textOf: (k) => textOf.get(k) ?? "",
 });
 fs.writeFileSync(path.join(outDir, `summary-${tag}.md`), md);

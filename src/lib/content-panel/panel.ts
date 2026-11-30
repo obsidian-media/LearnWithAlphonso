@@ -541,6 +541,8 @@ export function summaryMarkdown(params: {
   combined: Combined;
   costUsd: number;
   textOf: (key: string) => string;
+  /** Every key reviewed, listed at the end so a report names what it covered (a journey record checks this). */
+  reviewedKeys?: string[];
 }): string {
   const {
     combined: c,
@@ -590,5 +592,7 @@ export function summaryMarkdown(params: {
   ];
   if (c.missing.length)
     lines.push("## No usable verdict", "", ...c.missing.map((k) => `- \`${k}\``), "");
+  if (params.reviewedKeys)
+    lines.push("## Items reviewed", "", ...params.reviewedKeys.map((k) => `- \`${k}\``), "");
   return lines.join("\n");
 }

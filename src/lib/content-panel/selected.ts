@@ -7,6 +7,10 @@
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { JOURNEYS } from "../../data/journeys/journeys";
+import {
+  FRIEND_COPY,
+  SERVER_ONLY_COPY,
+} from "../../../supabase/functions/_shared/notification-copy";
 import type { JourneyTemplate } from "../journey-templates";
 import type { PanelItem, PanelLang } from "./panel";
 
@@ -106,18 +110,26 @@ const text = (v: unknown) => (typeof v === "string" ? v : "");
 export function notificationItems(lang: PanelLang): PanelItem[] {
   const copy = fixture<NotificationCopy>("notification-copy.json");
   const reminders = fixture<ReminderCopy>("rehearsal-reminder-copy.json");
-  const items: PanelItem[] = Object.entries(copy.keys).map(([k, v]) => ({
+  const label = lang === "fr" ? "French" : "Spanish";
+  const item = (k: string, params: string[], en: string, local: string): PanelItem => ({
     key: `${lang}:notification:${k}`,
     lang,
     source: "notification",
     level: "A1",
     text: [
       NOTIFICATION_NOTE,
-      `key: ${k} (${k.endsWith(".title") ? "title" : "body"}), parameters: ${v.params.join(", ") || "none"}`,
-      `English source: ${text(v.en)}`,
-      `${lang === "fr" ? "French" : "Spanish"} text: ${text(v[lang])}`,
+      `key: ${k} (${k.endsWith(".title") ? "title" : "body"}), parameters: ${params.join(", ") || "none"}`,
+      `English source: ${en}`,
+      `${label} text: ${local}`,
     ].join("\n"),
-  }));
+  });
+  const items: PanelItem[] = Object.entries(copy.keys).map(([k, v]) =>
+    item(k, v.params, text(v.en), text(v[lang])),
+  );
+  // Keys the server sends that the shared fixture does not hold (the support-reply push), and the friends table.
+  const have = new Set(Object.keys(copy.keys));
+  for (const [k, v] of Object.entries({ ...FRIEND_COPY, ...SERVER_ONLY_COPY }))
+    if (!have.has(k)) items.push(item(k, [], v.en, v[lang]));
   const phrases = (name: string, table: Record<string, Record<string, string>>) =>
     items.push({
       key: `${lang}:notification:${name}`,
@@ -146,6 +158,17 @@ export function notificationItems(lang: PanelLang): PanelItem[] {
     });
   }
   return items;
+}
+
+/** Every notification key the app ships: the shared fixture, the friends table and the server-only keys. */
+export function shippedCopyKeys(): string[] {
+  return [
+    ...new Set([
+      ...Object.keys(fixture<NotificationCopy>("notification-copy.json").keys),
+      ...Object.keys(FRIEND_COPY),
+      ...Object.keys(SERVER_ONLY_COPY),
+    ]),
+  ];
 }
 
 /** The items of the chosen selectors for one language, in a stable order. */
