@@ -1,6 +1,6 @@
 # Privacy and data: what the build 62 features keep
 
-Written 2026-11-13 for main at #498; checked against code and production on 2026-11-22 (main d8350542, #705) and brought up to date. The learner-facing policy is `src/routes/privacy.tsx` (and `cookies.tsx`; last updated 19 November 2026); this file is the engineering inventory behind it, for the features added since build 61: what is kept, why, for how long, whether it is in the data export, and what happens when the learner deletes the account. The export is `src/lib/account.functions.ts` (every table with a `user_id` column must be listed there or in the `NOT_PERSONAL_DATA` set in `src/lib/account.functions.test.ts`, and that test fails if a table is missing); deletion relies on `ON DELETE CASCADE` on every user-scoped table.
+Written 2026-11-13 for main at #498; checked against code and production on 2026-11-22 (main d8350542, #705) and brought up to date. The learner-facing policy is `src/routes/privacy.tsx` (and `cookies.tsx`; last updated 29 November 2026); this file is the engineering inventory behind it, for the features added since build 61: what is kept, why, for how long, whether it is in the data export, and what happens when the learner deletes the account. The export is `src/lib/account.functions.ts` (every table with a `user_id` column must be listed there or in the `NOT_PERSONAL_DATA` set in `src/lib/account.functions.test.ts`, and that test fails if a table is missing); deletion relies on `ON DELETE CASCADE` on every user-scoped table.
 
 Where this file and the code disagree, the code wins; fix this file.
 
@@ -89,7 +89,7 @@ A missed podcast question is stored as a `review_items` row (prompt, choices, an
 | **Export** | `support_conversations` and `support_messages` are in the export with explicit columns that leave out `assigned_to`, `ai_summary`, `handoff_reason`, `ai_facts`, `author_id` and `client_id`. `support_notes` is never exported (internal). |
 | **Deletion** | `ON DELETE CASCADE` from the account removes conversations, messages and notes. |
 | **Logs** | The server logs an event name, outcome, hand-off reason, status code, quota result and message length only: no user id, no conversation id, no text. A failing provider is logged by status only. |
-| **Policy text** | `src/routes/privacy.tsx` has a Help chat section (what is stored, who reads it, what Miya sees, reply notices, retention, export and deletion), a collected-data bullet, a legal-basis bullet and the Resend and Anthropic processor entries; the page's last-updated date is 19 November 2026 (`UPDATED` in `privacy.tsx`, shared by all four legal pages). `src/routes/privacy-current-uses.test.ts` pins the key sentences. |
+| **Policy text** | `src/routes/privacy.tsx` has a Help chat section (what is stored, who reads it, what Miya sees, reply notices, retention, export and deletion), a collected-data bullet, a legal-basis bullet and the Resend and Anthropic processor entries; the page's last-updated date is 29 November 2026 (`UPDATED` in `privacy.tsx`, shared by all four legal pages). `src/routes/privacy-current-uses.test.ts` pins the key sentences. |
 
 
 ## Call recap and What Alphonso remembers
@@ -117,6 +117,18 @@ A missed podcast question is stored as a `review_items` row (prompt, choices, an
 | **Who gets it** | Switched on by the server env var `REHEARSALS_ENABLED` (currently off). First rehearsal free, more with Pro (up to 3 active at once per course), decided on the server; the cap is enforced in the database (`create_rehearsal`, migration `20261204100000`), which adds no table and no data category. |
 | **Delete** | Delete this rehearsal removes the `rehearsals` row, its `rehearsal_runs` and the single `rehearsal:<id>` outcome line in `tutor_memory`. It does NOT remove (a) the per-run `tutor_memory` lines and `weakness_events` that `finish_call_recap` wrote for each stage call; they stay until the learner clears Alphonso's memory (`forget_tutor_memory`) or deletes the account, and (b) the `practice_calls` rows of the stage calls (`rehearsal_runs.practice_call_id` is ON DELETE SET NULL). `rehearsal_free_used` also stays, so the free rehearsal cannot be reused, until the account is deleted; all three rehearsal tables and `practice_calls` cascade from `auth.users`. |
 | **Export** | `rehearsals`, `rehearsal_runs` and `rehearsal_free_used` are in `USER_ID_EXPORT_TABLES` (`src/lib/account.functions.ts`). |
+
+## Journeys and shared summaries (v4, not live: ships behind JOURNEYS_ENABLED)
+
+| | |
+|---|---|
+| **What** | `journeys` keeps one row per journey a learner picked: template id, course, the optional move or start date, skipped steps, active or ended. A journey step is an ordinary rehearsal with a journey id and step key on it (see Rehearsals above). `journey_free_used` is one row per account recording that the free first step was used. `journey_shares` keeps, per share link: the SHA-256 of the token (never the token), an optional label of 1 to 24 characters the learner typed, three toggles (stages, phrases, dates; dates default off), when it was made, when it expires (made at + 30 days, fixed) and when it was revoked. |
+| **Written by** | Only the server (service role). `journey_shares` has no client privileges at all. |
+| **Who gets it** | Anyone holding the link `/j/<token>` can read a summary built from counts and flags only (label, template title, stages done per step, up to 5 phrases from the plan, the date if switched on). It is never recordings, transcripts, anything said or typed, mistakes, scores, time or frequency of practice, streaks, counterpart or worries text, outcomes, per-step dates, or the learner's id, email, name, avatar or location. The page is `noindex`, `no-store`, sets no cookies and is not in the sitemap, the AASA file or the Android manifest. Unknown, expired, revoked and ended links answer identically. |
+| **Lapse and stop** | 30 days from creation, or earlier when the learner chooses Stop sharing, makes a new link (one active link per journey), ends or deletes the journey, or deletes the account. Expired shares are deleted by a daily job 60 days after expiry. |
+| **Delete** | Delete a journey's data removes the journey, its rehearsals and runs, their `rehearsal:<id>` outcome lines and its shares; `journey_free_used` stays until the account is deleted. All three tables cascade from `auth.users`. |
+| **Export** | `journeys` and `journey_free_used` are in the export; `journey_shares` is exported without the token hash. |
+| **Policy text** | `src/routes/privacy.tsx` has a Journeys section (kept data, the link, lapse, stopping, no account, never included); `src/routes/terms.tsx` has one line about shared links under "Our content and your content". Both are pinned by `legal-required-phrases.ts` and `privacy-current-uses.test.ts`. The marketing site may carry its own copy of the legal pages; that is not in this repo. |
 
 ## Notification settings (#795, #797, #798, #803)
 

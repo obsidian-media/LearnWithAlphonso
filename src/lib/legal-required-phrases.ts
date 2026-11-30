@@ -55,6 +55,7 @@ export const LEGAL_REQUIRED_PHRASES: Readonly<Record<LegalPath, readonly string[
     "you must be at least that age",
     "In the iOS app, every screen that shows another learner",
     "Billing: Payment is charged",
+    "anyone with the link can read it until the link lapses after 30 days or you stop sharing.",
   ],
   "/privacy": [
     "Shayan Salimi",
@@ -94,6 +95,9 @@ export const LEGAL_REQUIRED_PHRASES: Readonly<Record<LegalPath, readonly string[
     "only if you turn on Show my flag on leaderboards",
     "you cannot upload a photo",
     "Cloudflare (Turnstile):",
+    "Anyone with the link can read the summary. They do not need an account",
+    "The link stops working 30 days after you make it",
+    "Never included: recordings, transcripts",
   ],
   "/cookies": [
     SUPPORT_EMAIL,
