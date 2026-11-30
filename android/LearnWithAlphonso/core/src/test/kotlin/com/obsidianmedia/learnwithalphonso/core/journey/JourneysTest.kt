@@ -82,8 +82,23 @@ class JourneysTest {
             assertEquals(jo.getValue("progress").jsonObject.getValue("done").jsonPrimitive.intOrNull, v.progress.done, case)
             assertEquals(str(jo.getValue("next").jsonObject, "stepKey"), v.next.stepKey, case)
             assertEquals(str(jo.getValue("next").jsonObject, "state"), v.next.state, case)
+            assertEquals(str(jo, "templateId"), v.templateId, case)
+            assertEquals(str(jo, "title"), v.title, case)
+            assertEquals(str(jo, "variety"), v.variety, case)
+            assertEquals(str(jo, "dateLabel"), v.dateLabel, case)
+            assertEquals(jo.getValue("progress").jsonObject.getValue("total").jsonPrimitive.intOrNull, v.progress.total, case)
             assertEquals(jo.getValue("helpsWith").jsonObject.keys, v.helpsWith.keys, case)
+            for ((unit, titles) in jo.getValue("helpsWith").jsonObject) {
+                assertEquals(titles.jsonArray.map { it.jsonPrimitive.content }, v.helpsWith[unit], "$case helpsWith $unit")
+            }
             assertEquals(jo.getValue("situations").jsonArray.size, v.situations.size, case)
+            jo.getValue("situations").jsonArray.forEachIndexed { i, sit ->
+                val so = sit.jsonObject
+                assertEquals(str(so, "stepKey"), v.situations[i].stepKey, case)
+                assertEquals(str(so, "title"), v.situations[i].title, case)
+                assertEquals(str(so, "from"), v.situations[i].from, case)
+                assertEquals(so.getValue("helpsUnits").jsonArray.map { it.jsonPrimitive.content }, v.situations[i].helpsUnits, case)
+            }
             val steps = jo.getValue("steps").jsonArray
             assertEquals(steps.size, v.steps.size, case)
             steps.forEachIndexed { i, st ->
@@ -102,6 +117,22 @@ class JourneysTest {
                 assertEquals(str(so, "eventKind"), d.eventKind, "$case step $i")
                 assertEquals(so.getValue("preview") !is JsonNull, d.preview != null, "$case step $i")
                 assertEquals(so.getValue("lessons") !is JsonNull, d.lessons != null, "$case step $i")
+                assertEquals(so.getValue("stagesTotal").jsonPrimitive.intOrNull, d.stagesTotal, "$case step $i")
+                val p = so.getValue("preview")
+                if (p is JsonObject) {
+                    val dp = d.preview!!
+                    assertEquals(str(p, "note"), dp.note, "$case step $i")
+                    assertEquals(str(p, "counterpart"), dp.counterpart, "$case step $i")
+                    assertEquals(p.getValue("phrases").jsonArray.map { str(it.jsonObject, "text") to str(it.jsonObject, "meaning") }, dp.phrases.map { it.text to it.meaning }, "$case step $i")
+                    assertEquals(p.getValue("stageGoals").jsonArray.map { it.jsonPrimitive.content }, dp.stageGoals, "$case step $i")
+                }
+                val l = so.getValue("lessons")
+                if (l is JsonObject) {
+                    val dl = d.lessons!!
+                    assertEquals(l.getValue("done").jsonPrimitive.intOrNull, dl.done, "$case step $i")
+                    assertEquals(l.getValue("total").jsonPrimitive.intOrNull, dl.total, "$case step $i")
+                    assertEquals(str(l, "nextLessonId"), dl.nextLessonId, "$case step $i")
+                }
             }
         }
     }
@@ -158,6 +189,17 @@ class JourneysTest {
         assertEquals(StepGate.OPEN, JourneyGate.of(steps[1], ProState.PRO))
     }
 
+    @Test fun justPaidMakesAServerFalseUnknown() {
+        val free = state("free_pro_false")
+        assertEquals(ProState.FREE, free.resolvePro(justPaid = false))
+        // Back from checkout, the entitlement not landed: a server false is unknown, so nothing locks and no chip shows.
+        assertEquals(ProState.UNKNOWN, free.resolvePro(justPaid = true))
+        for (step in free.journey!!.steps) assertEquals(StepGate.OPEN, JourneyGate.of(step, free.resolvePro(justPaid = true)), step.key)
+        // justPaid never turns a true or an unknown into anything else.
+        assertEquals(ProState.PRO, state("active_dated").resolvePro(justPaid = true))
+        assertEquals(ProState.UNKNOWN, state("pro_null").resolvePro(justPaid = true))
+    }
+
     @Test fun aLapsedLearnerKeepsTheStepTheyStarted() {
         val s = state("lapsed_step3_started")
         val steps = s.journey!!.steps
@@ -182,8 +224,12 @@ class JourneysTest {
         assertEquals(JourneyResult.Failed(JourneyError.FAILED), client(HttpStatusCode.OK, """{"enabled":true,"pro":true,"available":[]}""").state("fr"))
         assertNull(JourneyDecoding.state("""{"enabled":true,"available":[]}"""))
         assertNull(JourneyDecoding.state("[]"))
-        // A string where Pro should be a boolean is unreadable, never "free".
-        assertNull(JourneyDecoding.state("""{"enabled":true,"pro":"false","available":[],"journey":null}"""))
+        // A wrong-typed Pro ("false", 0, 1) is UNKNOWN, never free, and the state still loads (the web and iOS read it the same way).
+        for (bad in listOf(""""false"""", "0", "1", """"true"""")) {
+            val s = JourneyDecoding.state("""{"enabled":true,"pro":$bad,"available":[],"journey":null}""")!!
+            assertNull(s.pro, bad)
+            assertEquals(ProState.UNKNOWN, s.proState, bad)
+        }
         // And the real answers are Ok.
         val ok = client(HttpStatusCode.OK, raw("active_dated").toString()).state("fr")
         assertNotNull((ok as JourneyResult.Ok).value.journey)
@@ -200,7 +246,12 @@ class JourneysTest {
         }
         // A code nobody knows is a plain failure, and a 402 without its reason is never a Pro paywall by guess.
         assertEquals(JourneyResult.Failed(JourneyError.FAILED), client(HttpStatusCode.Conflict, """{"error":"other"}""").end("x"))
-        assertEquals(JourneyResult.Failed(JourneyError.FAILED), client(HttpStatusCode.PaymentRequired, """{"error":"paywall"}""").end("x"))
+        // The web's fallbacks: 402 with an unknown reason is the Pro paywall, 404 with an unknown code is not_found, 401 is its own AUTH.
+        assertEquals(JourneyResult.Failed(JourneyError.PAYWALL_JOURNEY_PRO), client(HttpStatusCode.PaymentRequired, """{"error":"paywall"}""").end("x"))
+        assertEquals(JourneyResult.Failed(JourneyError.PAYWALL_JOURNEY_PRO), client(HttpStatusCode.PaymentRequired, """{"error":"paywall","reason":"other"}""").end("x"))
+        assertEquals(JourneyResult.Failed(JourneyError.PAYWALL_JOURNEY_FREE_USED), client(HttpStatusCode.PaymentRequired, """{"reason":"journey_free_used"}""").end("x"))
+        assertEquals(JourneyResult.Failed(JourneyError.NOT_FOUND), client(HttpStatusCode.NotFound, """{"error":"something_new"}""").end("x"))
+        assertEquals(JourneyResult.Failed(JourneyError.AUTH), client(HttpStatusCode.Unauthorized, """{"error":"unauthorized"}""").state("fr"))
         assertEquals(JourneyResult.Failed(JourneyError.FAILED), client(HttpStatusCode.InternalServerError, "").end("x"))
     }
 
@@ -244,6 +295,28 @@ class JourneysTest {
         // The same row without its `journey` key is an ordinary rehearsal.
         val plain = JsonObject(journeyRow - "journey")
         assertNull(RehearsalDecoding.rehearsal("""{"rehearsal":$plain}""")!!.journey)
+    }
+
+    @Test fun aMalformedJourneyOnOneRowDoesNotFailTheRehearsal() {
+        val row = fixture.getValue("startStep").jsonObject.getValue("rehearsal").jsonObject
+        for (bad in listOf(JsonPrimitive("oops"), JsonArray(emptyList()), buildJsonObject { put("id", "x") }, buildJsonObject { put("stepKey", JsonNull) })) {
+            val r = RehearsalDecoding.rehearsal("""{"rehearsal":${JsonObject(row + ("journey" to bad))}}""")
+            assertNotNull(r, bad.toString())
+            assertNull(r!!.journey, bad.toString())
+            assertEquals("00000000-0000-4000-8000-0000000000b1", r.id)
+        }
+        // One bad row does not take the list with it, and a good row beside it keeps its journey.
+        val ordinary = ContentJson.json.parseToJsonElement(resource("/rehearsal-api.json")).jsonObject.getValue("state").jsonObject
+        val rows = JsonArray(
+            listOf(
+                buildJsonObject { put("rehearsal", JsonObject(row + ("journey" to JsonPrimitive("oops")))) },
+                buildJsonObject { put("rehearsal", row) },
+            ),
+        )
+        val s = RehearsalDecoding.state(JsonObject(ordinary + ("actives" to rows)).toString())!!
+        assertEquals(2, s.actives.size)
+        assertNull(s.actives[0].rehearsal.journey)
+        assertEquals("place", s.actives[1].rehearsal.journey?.stepKey)
     }
 
     // ---------------------------------------------------------------- the share, the switch, the bodies

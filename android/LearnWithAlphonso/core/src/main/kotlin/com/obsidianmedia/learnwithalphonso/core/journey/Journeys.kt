@@ -4,7 +4,13 @@ import com.obsidianmedia.learnwithalphonso.core.content.ContentJson
 import com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState
 import com.obsidianmedia.learnwithalphonso.core.rehearsal.Rehearsal
 import com.obsidianmedia.learnwithalphonso.core.rehearsal.RehearsalDecoding
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.nullable
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -136,7 +142,17 @@ data class JourneyState(
     val available: List<JourneyAvailable> = emptyList(),
     val journey: Journey? = null,
 ) {
-    val proState: ProState get() = when (pro) { true -> ProState.PRO; false -> ProState.FREE; null -> ProState.UNKNOWN }
+    val proState: ProState get() = resolvePro(justPaid = false)
+
+    /**
+     * What the phone may believe about Pro. A server `false` right after checkout (`justPaid`: the entitlement has not landed yet)
+     * is unknown too, so nobody is locked out of what they just paid for. Unknown is never free (web `journeyProKnown`).
+     */
+    fun resolvePro(justPaid: Boolean): ProState = when (pro) {
+        true -> ProState.PRO
+        false -> if (justPaid) ProState.UNKNOWN else ProState.FREE
+        null -> ProState.UNKNOWN
+    }
 
     /** The pick-a-journey offer: only with nothing going, nothing in another course, and something to offer. */
     val showsOffer: Boolean get() = enabled && journey == null && otherCourseJourney == null && available.isNotEmpty()
@@ -153,6 +169,22 @@ data class RehearsalJourney(
     /** The partner voice the journey asks for ("alphonso" or "hector"); null leaves the learner's own choice. */
     val defaultVoice: String? = null,
 )
+
+/**
+ * Reads a rehearsal's `journey` leniently: one that cannot be read is null (an ordinary rehearsal), so a malformed journey on one
+ * row never fails that rehearsal or the list around it.
+ */
+object LossyRehearsalJourney : KSerializer<RehearsalJourney?> {
+    private val inner = RehearsalJourney.serializer().nullable
+    override val descriptor: SerialDescriptor = inner.descriptor
+
+    override fun deserialize(decoder: Decoder): RehearsalJourney? {
+        val element = (decoder as? JsonDecoder)?.decodeJsonElement() ?: return inner.deserialize(decoder)
+        return runCatching { decoder.json.decodeFromJsonElement(inner, element) }.getOrNull()
+    }
+
+    override fun serialize(encoder: Encoder, value: RehearsalJourney?) = inner.serialize(encoder, value)
+}
 
 /** What a step's chip and Start do for the learner's Pro state. */
 enum class StepGate {
@@ -180,6 +212,8 @@ object JourneyGate {
 
 /** What a refused journey request means to the learner (the same table as the fixture's `errors[].means`). */
 enum class JourneyError(val means: String) {
+    /** 401: the session is gone. The app asks the learner to sign in; it is not a failure to retry. */
+    AUTH("auth"),
     INVALID_DATE("invalid_date"),
     INVALID("invalid"),
     PAYWALL_JOURNEY_PRO("paywall_journey_pro"),
@@ -196,14 +230,12 @@ enum class JourneyError(val means: String) {
     FAILED("failed");
 
     companion object {
+        /** The same table as the web's `errorOf` (src/lib/journey-api.ts). */
         fun of(status: Int, code: String?, reason: String?): JourneyError = when (status) {
+            401 -> AUTH
             400 -> if (code == "invalid_date") INVALID_DATE else INVALID
-            402 -> when (reason) {
-                "journey_pro" -> PAYWALL_JOURNEY_PRO
-                "journey_free_used" -> PAYWALL_JOURNEY_FREE_USED
-                else -> FAILED
-            }
-            404 -> when (code) { "unknown_template" -> UNKNOWN_TEMPLATE; "not_enabled" -> NOT_ENABLED; "not_found" -> NOT_FOUND; else -> FAILED }
+            402 -> if (reason == "journey_free_used") PAYWALL_JOURNEY_FREE_USED else PAYWALL_JOURNEY_PRO
+            404 -> when (code) { "unknown_template" -> UNKNOWN_TEMPLATE; "not_enabled" -> NOT_ENABLED; else -> NOT_FOUND }
             409 -> when (code) {
                 "journey_exists" -> JOURNEY_EXISTS
                 "step_not_next" -> STEP_NOT_NEXT
@@ -226,6 +258,7 @@ enum class JourneyError(val means: String) {
             STEP_ALREADY_OPEN -> "error_step_already_open"
             UNFINISHED_STEP -> "error_unfinished_step"
             RETRY, INVALID, FAILED -> "error_retry"
+            AUTH -> null
             PAYWALL_JOURNEY_PRO, PAYWALL_JOURNEY_FREE_USED -> null
         }
     }
@@ -257,10 +290,12 @@ object JourneyDecoding {
     fun state(text: String): JourneyState? = runCatching {
         val root = ContentJson.json.parseToJsonElement(text) as? JsonObject ?: return null
         if (!root.containsKey("enabled") || !root.containsKey("available") || !root.containsKey("journey")) return null
-        // Only a real boolean or null says anything about Pro. A quoted "false" or a number is not an answer, and is never free.
+        // Only a real boolean says anything about Pro. A quoted "false", 0 or 1 is not an answer: Pro is UNKNOWN (null), never
+        // free, and the state still loads (the web and iOS read it the same way).
         val pro = root["pro"]
-        if (pro != null && pro !is JsonNull && (pro !is JsonPrimitive || pro.isString || pro.booleanOrNull == null)) return null
-        ContentJson.json.decodeFromJsonElement(JourneyState.serializer(), root)
+        val real = pro is JsonPrimitive && !pro.isString && pro.booleanOrNull != null
+        val body = if (real || pro == null) root else JsonObject(root + ("pro" to JsonNull))
+        ContentJson.json.decodeFromJsonElement(JourneyState.serializer(), body)
     }.getOrNull()
 
     /** `{ rehearsal }` from `start_step`. */
