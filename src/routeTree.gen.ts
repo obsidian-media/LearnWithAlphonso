@@ -29,6 +29,7 @@ import { Route as AuthenticatedDuelsRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedHectorRouteImport } from './routes/_authenticated/hector'
 import { Route as AuthenticatedHelloRouteImport } from './routes/_authenticated/hello'
 import { Route as AuthenticatedHelpRouteImport } from './routes/_authenticated/help'
+import { Route as AuthenticatedJourneyRouteImport } from './routes/_authenticated/journey'
 import { Route as AuthenticatedLeagueRouteImport } from './routes/_authenticated/league'
 import { Route as AuthenticatedLearnRouteImport } from './routes/_authenticated/learn'
 import { Route as AuthenticatedListenRouteImport } from './routes/_authenticated/listen'
@@ -192,6 +193,11 @@ const AuthenticatedHelloRoute = AuthenticatedHelloRouteImport.update({
 const AuthenticatedHelpRoute = AuthenticatedHelpRouteImport.update({
   id: '/help',
   path: '/help',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedJourneyRoute = AuthenticatedJourneyRouteImport.update({
+  id: '/journey',
+  path: '/journey',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedLeagueRoute = AuthenticatedLeagueRouteImport.update({
@@ -541,6 +547,7 @@ export interface FileRoutesByFullPath {
   '/hector': typeof AuthenticatedHectorRoute
   '/hello': typeof AuthenticatedHelloRoute
   '/help': typeof AuthenticatedHelpRoute
+  '/journey': typeof AuthenticatedJourneyRoute
   '/league': typeof AuthenticatedLeagueRoute
   '/learn': typeof AuthenticatedLearnRoute
   '/listen': typeof AuthenticatedListenRouteWithChildren
@@ -625,6 +632,7 @@ export interface FileRoutesByTo {
   '/hector': typeof AuthenticatedHectorRoute
   '/hello': typeof AuthenticatedHelloRoute
   '/help': typeof AuthenticatedHelpRoute
+  '/journey': typeof AuthenticatedJourneyRoute
   '/league': typeof AuthenticatedLeagueRoute
   '/learn': typeof AuthenticatedLearnRoute
   '/listen': typeof AuthenticatedListenRouteWithChildren
@@ -711,6 +719,7 @@ export interface FileRoutesById {
   '/_authenticated/hector': typeof AuthenticatedHectorRoute
   '/_authenticated/hello': typeof AuthenticatedHelloRoute
   '/_authenticated/help': typeof AuthenticatedHelpRoute
+  '/_authenticated/journey': typeof AuthenticatedJourneyRoute
   '/_authenticated/league': typeof AuthenticatedLeagueRoute
   '/_authenticated/learn': typeof AuthenticatedLearnRoute
   '/_authenticated/listen': typeof AuthenticatedListenRouteWithChildren
@@ -797,6 +806,7 @@ export interface FileRouteTypes {
     | '/hector'
     | '/hello'
     | '/help'
+    | '/journey'
     | '/league'
     | '/learn'
     | '/listen'
@@ -881,6 +891,7 @@ export interface FileRouteTypes {
     | '/hector'
     | '/hello'
     | '/help'
+    | '/journey'
     | '/league'
     | '/learn'
     | '/listen'
@@ -966,6 +977,7 @@ export interface FileRouteTypes {
     | '/_authenticated/hector'
     | '/_authenticated/hello'
     | '/_authenticated/help'
+    | '/_authenticated/journey'
     | '/_authenticated/league'
     | '/_authenticated/learn'
     | '/_authenticated/listen'
@@ -1225,6 +1237,13 @@ declare module '@tanstack/react-router' {
       path: '/help'
       fullPath: '/help'
       preLoaderRoute: typeof AuthenticatedHelpRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/journey': {
+      id: '/_authenticated/journey'
+      path: '/journey'
+      fullPath: '/journey'
+      preLoaderRoute: typeof AuthenticatedJourneyRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/league': {
@@ -1689,6 +1708,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedHectorRoute: typeof AuthenticatedHectorRoute
   AuthenticatedHelloRoute: typeof AuthenticatedHelloRoute
   AuthenticatedHelpRoute: typeof AuthenticatedHelpRoute
+  AuthenticatedJourneyRoute: typeof AuthenticatedJourneyRoute
   AuthenticatedLeagueRoute: typeof AuthenticatedLeagueRoute
   AuthenticatedLearnRoute: typeof AuthenticatedLearnRoute
   AuthenticatedListenRoute: typeof AuthenticatedListenRouteWithChildren
@@ -1723,6 +1743,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedHectorRoute: AuthenticatedHectorRoute,
   AuthenticatedHelloRoute: AuthenticatedHelloRoute,
   AuthenticatedHelpRoute: AuthenticatedHelpRoute,
+  AuthenticatedJourneyRoute: AuthenticatedJourneyRoute,
   AuthenticatedLeagueRoute: AuthenticatedLeagueRoute,
   AuthenticatedLearnRoute: AuthenticatedLearnRoute,
   AuthenticatedListenRoute: AuthenticatedListenRouteWithChildren,
