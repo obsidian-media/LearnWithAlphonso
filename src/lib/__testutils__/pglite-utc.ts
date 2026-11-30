@@ -25,6 +25,20 @@ export class PGlite extends RealPGlite {
       ],
     });
   }
+
+  // The inherited `create` builds the REAL class, which would skip the pin, so it is rebuilt on this one.
+  static override async create(
+    dataDirOrOptions?: string | Options,
+    maybeOptions?: Options,
+  ): Promise<PGlite> {
+    const options =
+      typeof dataDirOrOptions === "string"
+        ? { ...maybeOptions, dataDir: dataDirOrOptions }
+        : dataDirOrOptions;
+    const db = new PGlite(options);
+    await db.waitReady;
+    return db;
+  }
 }
 
 export * from "../../../node_modules/@electric-sql/pglite/dist/index.js";
