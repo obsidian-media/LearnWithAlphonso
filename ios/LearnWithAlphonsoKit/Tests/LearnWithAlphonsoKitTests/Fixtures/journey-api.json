@@ -240,6 +240,13 @@
         "fra1p1u1": ["Small talk with colleagues"]
       },
       "share": null,
+      "sharePhrases": [
+        "Bonjour, je viens pour la visite.",
+        "Est-ce que c'est chauffé?",
+        "Quand est-ce que je peux emménager?",
+        "C'est combien par mois?",
+        "Est-ce que les animaux sont acceptés?"
+      ],
       "draft": true
     }
   },
@@ -529,6 +536,7 @@
         "fra1p1u1": ["Small talk with colleagues"]
       },
       "share": null,
+      "sharePhrases": [],
       "draft": true
     }
   },
@@ -818,6 +826,7 @@
         "fra1p1u1": ["Small talk with colleagues"]
       },
       "share": null,
+      "sharePhrases": [],
       "draft": true
     }
   },
@@ -1107,6 +1116,7 @@
         "fra1p1u1": ["Small talk with colleagues"]
       },
       "share": null,
+      "sharePhrases": [],
       "draft": true
     }
   },
@@ -1396,6 +1406,7 @@
         "fra1p1u1": ["Small talk with colleagues"]
       },
       "share": null,
+      "sharePhrases": [],
       "draft": true
     }
   },
@@ -1615,6 +1626,13 @@
         "fra1p1u1": ["Small talk with colleagues"]
       },
       "share": null,
+      "sharePhrases": [
+        "Bonjour, je viens pour la visite.",
+        "Est-ce que c'est chauffé?",
+        "Quand est-ce que je peux emménager?",
+        "C'est combien par mois?",
+        "Est-ce que les animaux sont acceptés?"
+      ],
       "draft": true
     }
   },
@@ -1763,6 +1781,13 @@
       "situations": [],
       "helpsWith": {},
       "share": null,
+      "sharePhrases": [
+        "Bonjour, je viens pour la visite.",
+        "Est-ce que c'est chauffé?",
+        "Quand est-ce que je peux emménager?",
+        "C'est combien par mois?",
+        "Est-ce que les animaux sont acceptés?"
+      ],
       "draft": true
     }
   },
@@ -2044,6 +2069,7 @@
         "fra1p1u1": ["Small talk with colleagues"]
       },
       "share": null,
+      "sharePhrases": [],
       "draft": true
     }
   },
@@ -2341,6 +2367,7 @@
         },
         "expiresAt": "2026-12-30T10:00:00Z"
       },
+      "sharePhrases": [],
       "draft": true
     }
   },

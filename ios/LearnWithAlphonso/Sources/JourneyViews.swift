@@ -168,12 +168,14 @@ struct JourneyListBlock: View {
 /// Which sheet is open on the home. Item-driven: each case carries what its sheet shows.
 private enum JourneySheet: Identifiable {
     case date(JourneyOut)
+    case share(JourneyOut)
     case end
     case delete
 
     var id: String {
         switch self {
         case .date: return "date"
+        case .share: return "share"
         case .end: return "end"
         case .delete: return "delete"
         }
@@ -280,7 +282,7 @@ struct JourneyFlowView: View {
         case .home(let journey):
             JourneyHomeView(
                 model: model, journey: journey, pinnedStepKey: pinnedStepKey,
-                onChangeDate: { sheet = .date(journey) }, onEnd: { sheet = .end }, onDelete: { sheet = .delete },
+                onChangeDate: { sheet = .date(journey) }, onShare: { sheet = .share(journey) }, onEnd: { sheet = .end }, onDelete: { sheet = .delete },
                 onOpenLesson: onOpenLesson)
         case .otherCourse(let other, _):
             Text(JourneyText.text(.cardOtherCourse, ["course": JourneyText.courseLabel(other)]))
@@ -308,6 +310,8 @@ struct JourneyFlowView: View {
                     return failure
                 },
                 onClose: { sheet = nil })
+        case .share(let journey):
+            JourneyShareSheet(journeyModel: model, journey: journey, onClose: { sheet = nil })
         case .end:
             JourneyConfirmSheet(
                 title: JourneyText.text(.endAction), message: JourneyText.text(.endConfirm),
@@ -373,6 +377,7 @@ private struct JourneyHomeView: View {
     @ObservedObject var model: JourneyModel
     let journey: JourneyOut
     let onChangeDate: () -> Void
+    let onShare: () -> Void
     let onEnd: () -> Void
     let onDelete: () -> Void
     let onOpenLesson: (String) -> Void
@@ -384,11 +389,12 @@ private struct JourneyHomeView: View {
 
     init(
         model: JourneyModel, journey: JourneyOut, pinnedStepKey: String?, onChangeDate: @escaping () -> Void,
-        onEnd: @escaping () -> Void, onDelete: @escaping () -> Void, onOpenLesson: @escaping (String) -> Void
+        onShare: @escaping () -> Void, onEnd: @escaping () -> Void, onDelete: @escaping () -> Void, onOpenLesson: @escaping (String) -> Void
     ) {
         self.model = model
         self.journey = journey
         self.onChangeDate = onChangeDate
+        self.onShare = onShare
         self.onEnd = onEnd
         self.onDelete = onDelete
         self.onOpenLesson = onOpenLesson
@@ -429,6 +435,11 @@ private struct JourneyHomeView: View {
                 }
                 AILabelView()
                 Text(JourneyText.text(.aiLabel)).dsText(.caption).foregroundStyle(ds.inkSoft)
+                Spacer(minLength: 0)
+                // The only way into the share sheet: this home is drawn only while journeys are on.
+                Button(JourneyText.text(.homeShare)) { onShare() }
+                    .dsText(.footnote).foregroundStyle(ds.actionText)
+                    .frame(minHeight: AlphonsoDS.Space.minTouch)
             }
             Text(JourneyHeader.dateLine(journey: journey)).dsText(.footnote).foregroundStyle(ds.inkSoft)
             Button(JourneyHeader.dateButton(journey: journey)) { onChangeDate() }

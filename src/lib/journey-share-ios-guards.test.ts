@@ -1,0 +1,74 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+/**
+ * The iPhone share link is shown once and kept nowhere. These read the Swift sources: none of the files that touch the
+ * link may write to storage, log, dump, cache or report anything, and the pasteboard is touched in exactly one place (the
+ * Copy button), device-local and with an expiry. Comments and string literals are stripped first, so a word in a comment
+ * or a message cannot satisfy or trip a check.
+ */
+const read = (p: string) => readFileSync(new URL(`../../ios/${p}`, import.meta.url), "utf8");
+const KIT_DIR = "LearnWithAlphonsoKit/Sources/LearnWithAlphonsoKit/";
+const FILES: [string, string][] = [
+  ["JourneyShare.swift", read(`${KIT_DIR}JourneyShare.swift`)],
+  ["Journeys.swift", read(`${KIT_DIR}Journeys.swift`)],
+  ["JourneyShareSheet.swift", read("LearnWithAlphonso/Sources/JourneyShareSheet.swift")],
+];
+/** One left-to-right pass: a comment or a string literal (whichever starts first) is removed. */
+const code = (s: string) => s.replace(/\/\/.*$|"(?:[^"\\\n]|\\.)*"/gm, "");
+const SHEET = code(FILES[2][1]);
+const KIT = code(FILES[0][1]);
+
+const BANNED = [
+  "UserDefaults",
+  "Keychain",
+  "@AppStorage",
+  "@SceneStorage",
+  "NSUbiquitousKeyValueStore",
+  "NSUserActivity",
+  "FileManager",
+  "URLCache",
+  "write(to",
+  "print(",
+  "debugPrint(",
+  "dump(",
+  "NSLog",
+  "os_log",
+  "Logger(",
+  "Analytics",
+  "Sentry",
+  "PostHog",
+  "Crashlytics",
+];
+
+describe("journey share link on iPhone never persists or reports the link", () => {
+  it.each(FILES)(
+    "%s: no storage, caching, logging, dumping, analytics or crash reporting",
+    (_n, src) => {
+      for (const banned of BANNED) {
+        expect(code(src).includes(banned), banned).toBe(false);
+      }
+    },
+  );
+
+  it("the guard can fail: a banned word in code is found, one in a string or a comment is not", () => {
+    expect(code("let x = UserDefaults.standard").includes("UserDefaults")).toBe(true);
+    expect(code('let x = "UserDefaults" // print(').includes("UserDefaults")).toBe(false);
+    expect(code('let x = "UserDefaults" // print(').includes("print(")).toBe(false);
+  });
+
+  it("the pasteboard is written in one place only, device-local and expiring", () => {
+    expect(KIT.includes("UIPasteboard")).toBe(false);
+    expect(SHEET.match(/UIPasteboard/g)?.length).toBe(1);
+    expect(SHEET).toContain(".localOnly: true");
+    expect(SHEET).toContain(".expirationDate");
+  });
+
+  it("the link text cannot be selected (Copy is the one way out)", () => {
+    expect(SHEET.includes("textSelection")).toBe(false);
+  });
+
+  it("a swipe down or the button both reach close() through onDisappear", () => {
+    expect(SHEET).toMatch(/\.onDisappear\s*\{[^}]*share\.close\(\)/);
+  });
+});

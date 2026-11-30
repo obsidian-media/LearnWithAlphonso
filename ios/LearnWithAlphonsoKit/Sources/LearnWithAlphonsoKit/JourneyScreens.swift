@@ -199,6 +199,38 @@ public enum JourneyKey: String, CaseIterable, Sendable {
     case retry = "retry"
     case commonClose = "common_close"
     case commonLoading = "common_loading"
+    // The share sheet (words shared with the web's ShareSheet).
+    case homeShare = "home_share"
+    case shareTitle = "share_title"
+    case shareIntro = "share_intro"
+    case shareChoose = "share_choose"
+    case shareLabelTitle = "share_label_title"
+    case shareLabelHint = "share_label_hint"
+    case shareDefaultLabel = "share_default_label"
+    case shareIncludeStages = "share_include_stages"
+    case shareIncludePhrases = "share_include_phrases"
+    case shareIncludeDates = "share_include_dates"
+    case sharePhrasesNote = "share_phrases_note"
+    case shareNeverIncluded = "share_never_included"
+    case shareAnyone = "share_anyone"
+    case shareLapse = "share_lapse"
+    case shareStop = "share_stop"
+    case shareStopNote = "share_stop_note"
+    case shareCreate = "share_create"
+    case shareCopy = "share_copy"
+    case shareOnce = "share_once"
+    case shareViewWorkingOn = "share_view_working_on"
+    case shareViewTotal = "share_view_total"
+    case sharePreviewHeading = "share_preview_heading"
+    case shareSend = "share_send"
+    case shareNewLink = "share_new_link"
+    case shareCopied = "share_copied"
+    case shareActive = "share_active"
+    case sharePhrasesHeading = "share_phrases_heading"
+    case shareViewDate = "share_view_date"
+    case shareViewStageCount = "share_view_stage_count"
+    case errorInvalidLabel = "error_invalid_label"
+    case errorBlockedText = "error_blocked_text"
 }
 
 /// The words of the journey screens. Only journey-copy.json (the shared, reviewed table) is read, never a literal here.
@@ -217,6 +249,8 @@ public enum JourneyText {
         switch e {
         case .auth: return text(.errorRetry)
         case .invalidDate: return text(.errorInvalidDate)
+        case .invalidLabel: return text(.errorInvalidLabel)
+        case .blockedText: return text(.errorBlockedText)
         case .invalid, .retry, .failed, .paywallJourneyPro, .paywallJourneyFreeUsed: return text(.errorRetry)
         case .unknownTemplate: return text(.errorUnknownTemplate)
         case .notFound: return text(.errorNotFound)
@@ -815,6 +849,14 @@ public final class JourneyModel {
     }
 
     public func dismissPaywall() { paywall = nil }
+
+    /// A share sheet's model for this journey, wired to the same session and server. Its actions run only while journeys
+    /// are on; each time the sheet opens it gets a new one, so a link never outlives the sheet it was shown in.
+    public func makeShareModel(journey: JourneyOut) -> JourneyShareModel {
+        JourneyShareModel(
+            journeyID: journey.id, existing: journey.share, clientProvider: clientProvider,
+            isOn: { [weak self] in self?.flag == .on }, refresh: { [weak self] in await self?.refresh() })
+    }
 
     /// Back from a step's plan: the stages it finished tick the journey, so read it again.
     public func closeOpened() async {

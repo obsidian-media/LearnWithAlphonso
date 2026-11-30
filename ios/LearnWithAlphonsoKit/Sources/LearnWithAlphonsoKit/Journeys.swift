@@ -201,6 +201,9 @@ public struct JourneyOut: Decodable, Equatable, Sendable, Identifiable {
     /// Unit id -> the titles of the steps it helps with.
     public let helpsWith: [String: [String]]
     public let share: JourneyShare?
+    /// What a share link would list with phrases on: the server's own choice (the page's builder), five at most. Empty from
+    /// an older server.
+    public let sharePhrases: [String]
     public let draft: Bool
 
     /// The step with this key, or nil. There is no "first step" accessor on purpose.
@@ -230,12 +233,13 @@ public struct JourneyOut: Decodable, Equatable, Sendable, Identifiable {
         situations = try c.decode([JourneySituation].self, forKey: .situations)
         helpsWith = try c.decode([String: [String]].self, forKey: .helpsWith)
         share = try c.decode(JourneyShare?.self, forKey: .share)
+        sharePhrases = (try? c.decodeIfPresent([String].self, forKey: .sharePhrases)) ?? []
         draft = try c.decode(Bool.self, forKey: .draft)
     }
 
     private enum Keys: String, CodingKey {
         case id, templateId, course, title, variety, dateLabel, anchorDate, today, compressed, progress, steps
-        case next, situations, helpsWith, share, draft
+        case next, situations, helpsWith, share, sharePhrases, draft
     }
 }
 
@@ -336,6 +340,10 @@ public enum JourneyError: String, Error, Equatable, Sendable {
     /// A 401: the session is gone. The app asks the learner to sign in; it is not a failure to retry.
     case auth
     case invalidDate = "invalid_date"
+    /// A share label the rule refuses (400 `invalid_label`).
+    case invalidLabel = "invalid_label"
+    /// A share label the server's blocked-term check refuses (400 `blocked_text`).
+    case blockedText = "blocked_text"
     case invalid
     case paywallJourneyPro = "paywall_journey_pro"
     case paywallJourneyFreeUsed = "paywall_journey_free_used"
@@ -359,6 +367,8 @@ public enum JourneyError: String, Error, Equatable, Sendable {
             // Any 402 is the paywall; a reason this build does not know reads as the Pro one, as on the web.
             return reason == "journey_free_used" ? .paywallJourneyFreeUsed : .paywallJourneyPro
         case (400, "invalid_date"): return .invalidDate
+        case (400, "invalid_label"): return .invalidLabel
+        case (400, "blocked_text"): return .blockedText
         case (400, _): return .invalid
         case (404, "unknown_template"): return .unknownTemplate
         case (404, "not_enabled"): return .notEnabled
@@ -503,7 +513,7 @@ public final class JourneyClient: Sendable {
         }
     }
 
-    private func action(_ body: [String: Any]) async -> Result<JourneyState, JourneyError> {
+    func action(_ body: [String: Any]) async -> Result<JourneyState, JourneyError> {
         switch await post(body) {
         case .failure(let e): return .failure(e)
         case .success(let data):
@@ -512,9 +522,11 @@ public final class JourneyClient: Sendable {
         }
     }
 
-    private func post(_ body: [String: Any]) async -> Result<Data, JourneyError> {
+    /// `noStore` is for an answer that holds a secret (the share link): it is never read from or kept in a URL cache.
+    func post(_ body: [String: Any], noStore: Bool = false) async -> Result<Data, JourneyError> {
         var request = URLRequest(url: baseURL.appendingPathComponent("api/journey"))
         request.httpMethod = "POST"
+        if noStore { request.cachePolicy = .reloadIgnoringLocalCacheData }
         request.httpBody = try? JSONSerialization.data(withJSONObject: body)
         return await send(request)
     }

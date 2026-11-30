@@ -10,7 +10,7 @@ import {
 } from "./journey-rules";
 import { planJourney, type PlanStep } from "./journey-plan";
 import { makeBlockedTermCheck } from "./ai-safety";
-import { validShareLabel } from "./journey-share";
+import { buildShareView, validShareLabel } from "./journey-share";
 import { newShareToken, shareUrl } from "./journey-share.server";
 import {
   findJourneyTemplate,
@@ -104,6 +104,12 @@ export type JourneyOut = {
     include: { stages: boolean; phrases: boolean; dates: boolean };
     expiresAt: string;
   };
+  /**
+   * The phrase texts a share link would publish if the learner switched phrases on: plan order, the first five across
+   * the steps they have started, texts only (never meanings). Computed by `buildShareView`, the function the public
+   * page uses, so the apps' preview cannot drift from the page. The app applies the learner's phrases switch itself.
+   */
+  sharePhrases: string[];
   draft: boolean;
 };
 
@@ -413,6 +419,40 @@ export function shareOut(raw: unknown): JourneyOut["share"] {
   };
 }
 
+/**
+ * What `buildShareView` lists with phrases switched on, for these rows: the one place the apps' preview phrases come from.
+ * `started` is true once a step has a rehearsal, has stages, or is done (the same facts the share read uses).
+ */
+export function sharePhrasesOf(
+  template: JourneyTemplate,
+  rows: { key: string; stagesDone: number; started: boolean }[],
+): string[] {
+  return buildShareView(
+    {
+      label: "",
+      template_id: template.id,
+      anchor_date: null,
+      include_stages: false,
+      include_phrases: true,
+      steps: rows.map((r) => ({ key: r.key, stages_done: r.stagesDone, started: r.started })),
+    },
+    template,
+  ).phrases;
+}
+
+function sharePhrasesFor(ctx: JourneyContext, template: JourneyTemplate): string[] {
+  return sharePhrasesOf(
+    template,
+    ctx.steps
+      .filter((s) => s.step.kind === "rehearsal")
+      .map((s) => ({
+        key: s.step.key,
+        stagesDone: s.stagesDone,
+        started: s.rehearsalId !== null || s.stagesDone > 0 || s.progress === "done",
+      })),
+  );
+}
+
 /** The journey as the screens render it. Pure given a context. `share` is the learner's share link (a later task). */
 export function journeyOut(
   ctx: JourneyContext,
@@ -439,6 +479,7 @@ export function journeyOut(
       situations: [],
       helpsWith: {},
       share: null,
+      sharePhrases: [],
       draft: false,
     };
   }
@@ -485,6 +526,7 @@ export function journeyOut(
     })),
     helpsWith,
     share: shareOut(share),
+    sharePhrases: sharePhrasesFor(ctx, template),
     draft: isDraft(template),
   };
 }

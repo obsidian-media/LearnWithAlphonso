@@ -17,7 +17,10 @@ vi.mock("./ops-events.server", () => ({
   recordOpsEvent: async () => {},
 }));
 
-const { handleJourneyAction, loadJourneyState, shareOut } = await import("./journeys.server");
+const { handleJourneyAction, loadJourneyState, shareOut, sharePhrasesOf } =
+  await import("./journeys.server");
+const { buildShareView } = await import("./journey-share");
+const { testJourney } = await import("@/data/journeys/test-journey");
 
 /**
  * The shared contract of /api/journey: tests/fixtures/journey-api.json is what GET and POST answer. The Swift Kit and the
@@ -125,6 +128,7 @@ function isJourney(j: Json): boolean {
       "situations",
       "helpsWith",
       "share",
+      "sharePhrases",
       "draft",
     ]) &&
     isStr(j.id) &&
@@ -159,6 +163,9 @@ function isJourney(j: Json): boolean {
         isStr(j.share.label) &&
         only(j.share.include, ["stages", "phrases", "dates"]) &&
         isStr(j.share.expiresAt))) &&
+    Array.isArray(j.sharePhrases) &&
+    j.sharePhrases.length <= 5 &&
+    j.sharePhrases.every(isStr) &&
     typeof j.draft === "boolean"
   );
 }
@@ -307,6 +314,33 @@ describe("the share block carries only a label, what it includes and when it lap
     expect(JSON.stringify(out)).not.toMatch(/token|secret|abcdef|journey_id/);
     expect(shareOut(null)).toBeNull();
     expect(shareOut({ label: 5 })).toBeNull();
+  });
+});
+
+describe("sharePhrases is what the public page would list (the apps preview it from here)", () => {
+  const shareCases = JSON.parse(
+    readFileSync(new URL("../../tests/fixtures/journey-share-cases.json", import.meta.url), "utf8"),
+  ) as Json;
+
+  it.each(shareCases.cases.map((c: Json) => [c.name, c]) as [string, Json][])(
+    "equals buildShareView's phrases (phrases on): %s",
+    (_name, c: Json) => {
+      const rows = (c.row.steps as Json[]).map((s) => ({
+        key: s.key,
+        stagesDone: s.stages_done,
+        started: s.started === true,
+      }));
+      expect(sharePhrasesOf(testJourney, rows)).toEqual(
+        buildShareView({ ...c.row, include_phrases: true }, testJourney).phrases,
+      );
+    },
+  );
+
+  it("is at most five texts, never a meaning", () => {
+    const rows = ["testa", "testb", "testd"].map((key) => ({ key, stagesDone: 1, started: true }));
+    const phrases = sharePhrasesOf(testJourney, rows);
+    expect(phrases).toHaveLength(5);
+    expect(JSON.stringify(phrases)).not.toContain("Meaning");
   });
 });
 
