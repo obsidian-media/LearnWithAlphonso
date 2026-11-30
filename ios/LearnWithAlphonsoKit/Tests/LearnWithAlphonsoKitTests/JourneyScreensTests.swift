@@ -221,7 +221,7 @@ final class JourneyScreensTests: XCTestCase {
         XCTAssertEqual(model.content, .signIn)
         XCTAssertNotEqual(model.content, .error(.auth))
         XCTAssertNotEqual(model.content, .error(.failed))
-        XCTAssertFalse(JourneyText.signIn.isEmpty)
+        XCTAssertEqual(JourneyText.signIn, "Please sign in again to see your journey.")
 
         // No client at all (signed out) is the same answer.
         let signedOut = JourneyModel(

@@ -147,6 +147,7 @@ public enum JourneyKey: String, CaseIterable, Sendable {
     case errorStepAlreadyOpen = "error_step_already_open"
     case errorUnfinishedStep = "error_unfinished_step"
     case errorRetry = "error_retry"
+    case errorSignin = "error_signin"
     case errorNotFound = "error_not_found"
     case errorLoad = "error_load"
     case errorOff = "error_off"
@@ -180,9 +181,8 @@ public enum JourneyText {
         }
     }
 
-    /// The one line that is not in the shared table (it has no key there): the session is gone, so the answer is to sign
-    /// in again, not to retry. Plain, no urgency.
-    public static let signIn = "Please sign in again to see your journey."
+    /// The session is gone (a 401), so the answer is to sign in again, not to retry. From the shared table.
+    public static var signIn: String { text(.errorSignin) }
 
     /// "French" for a course's wire code, for the "Your journey is in French" line.
     public static func courseLabel(_ code: String) -> String { RehearsalSpeaking.languageName(courseCode: code) }
