@@ -263,7 +263,8 @@ final class JourneysTests: XCTestCase {
         var journeyObject = try XCTUnwrap(object["journey"] as? [String: Any])
         journeyObject.removeValue(forKey: "steps")
         object["journey"] = journeyObject
-        XCTAssertNil(JourneyDecoding.state(from: JSONSerialization.data(withJSONObject: object)))
+        let data = try JSONSerialization.data(withJSONObject: object)
+        XCTAssertNil(JourneyDecoding.state(from: data))
     }
 
     func testTheClientAsksForTheCourseWithABearerToken() async throws {
