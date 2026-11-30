@@ -46,6 +46,7 @@ export function statusLine(step: JourneyStepOut): string {
   return fromLine(step.from);
 }
 
-/** The words for the course variety a template is practised in; an unknown variety says nothing rather than guess. */
-const VARIETY: Record<string, string> = { "fr-CA": "Québec French", "es-ES": "Spanish from Spain" };
-export const varietyLabel = (v: string): string | null => VARIETY[v] ?? null;
+/** The words for the course variety a template is practised in (from the shared copy); an unknown variety says nothing rather than guess. */
+const VARIETY_KEY: Record<string, CopyKey> = { "fr-CA": "variety_fr_ca", "es-ES": "variety_es_es" };
+export const varietyLabel = (v: string): string | null =>
+  VARIETY_KEY[v] ? journeyText(VARIETY_KEY[v]) : null;

@@ -1,0 +1,87 @@
+{
+  "_comment": "Hand-written expectations for a rehearsal step's state from the rehearsals filed under it (spec 5.2). stagesDone counts distinct non-hard-mode stages (0 to 3). Natives copy this file byte for byte.",
+  "cases": [
+    { "name": "no rows", "rows": [], "expected": "notStarted" },
+    {
+      "name": "closed with the outcome well",
+      "rows": [{ "status": "done", "outcomeChoice": "well", "stagesDone": 3 }],
+      "expected": "done"
+    },
+    {
+      "name": "closed with the outcome ok, one stage",
+      "rows": [{ "status": "done", "outcomeChoice": "ok", "stagesDone": 1 }],
+      "expected": "done"
+    },
+    {
+      "name": "closed with the outcome hard, no stage",
+      "rows": [{ "status": "done", "outcomeChoice": "hard", "stagesDone": 0 }],
+      "expected": "done"
+    },
+    {
+      "name": "cancelled after three stages is still done",
+      "rows": [{ "status": "cancelled", "outcomeChoice": null, "stagesDone": 3 }],
+      "expected": "done"
+    },
+    {
+      "name": "cancelled with two stages is not done",
+      "rows": [{ "status": "cancelled", "outcomeChoice": null, "stagesDone": 2 }],
+      "expected": "notStarted"
+    },
+    {
+      "name": "cancelled with one stage is not in progress either",
+      "rows": [{ "status": "cancelled", "outcomeChoice": null, "stagesDone": 1 }],
+      "expected": "notStarted"
+    },
+    {
+      "name": "a cancelled row never counts through an outcome",
+      "rows": [{ "status": "cancelled", "outcomeChoice": "well", "stagesDone": 1 }],
+      "expected": "notStarted"
+    },
+    {
+      "name": "active with a stage done",
+      "rows": [{ "status": "active", "outcomeChoice": null, "stagesDone": 2 }],
+      "expected": "inProgress"
+    },
+    {
+      "name": "active with no stage done is not progress",
+      "rows": [{ "status": "active", "outcomeChoice": null, "stagesDone": 0 }],
+      "expected": "notStarted"
+    },
+    {
+      "name": "auto-closed (outcome none) with three stages is done",
+      "rows": [{ "status": "done", "outcomeChoice": "none", "stagesDone": 3 }],
+      "expected": "done"
+    },
+    {
+      "name": "auto-closed (outcome none) with one stage is not done",
+      "rows": [{ "status": "done", "outcomeChoice": "none", "stagesDone": 1 }],
+      "expected": "notStarted"
+    },
+    {
+      "name": "closed as moved is not the real thing happening",
+      "rows": [{ "status": "done", "outcomeChoice": "moved", "stagesDone": 1 }],
+      "expected": "notStarted"
+    },
+    {
+      "name": "closed with no outcome and no stage",
+      "rows": [{ "status": "done", "outcomeChoice": null, "stagesDone": 0 }],
+      "expected": "notStarted"
+    },
+    {
+      "name": "done wins over a later in-progress row, in either order",
+      "rows": [
+        { "status": "cancelled", "outcomeChoice": null, "stagesDone": 3 },
+        { "status": "active", "outcomeChoice": null, "stagesDone": 1 }
+      ],
+      "expected": "done"
+    },
+    {
+      "name": "in progress with an older cancelled row, in either order",
+      "rows": [
+        { "status": "cancelled", "outcomeChoice": null, "stagesDone": 1 },
+        { "status": "active", "outcomeChoice": null, "stagesDone": 1 }
+      ],
+      "expected": "inProgress"
+    }
+  ]
+}

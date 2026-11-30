@@ -165,3 +165,33 @@ describe("journey-copy.json as the iOS Kit resource", () => {
     expect(shipped).toBe(source);
   });
 });
+
+/** Journeys D1: the Android core's byte-for-byte copies of the journey contract. */
+const JOURNEY_ANDROID_TEST_DIR = "../../android/LearnWithAlphonso/core/src/test/resources/";
+
+describe.each(JOURNEY_FIXTURES)("%s in the Android core tests", (name) => {
+  const source = readFileSync(new URL(`../../tests/fixtures/${name}`, import.meta.url), "utf8");
+  it("is a byte-for-byte copy", () => {
+    expect(readFileSync(new URL(JOURNEY_ANDROID_TEST_DIR + name, import.meta.url), "utf8")).toBe(
+      source,
+    );
+  });
+});
+
+/** The reviewed journey words ship in core's main resources too: the same bytes as the fixture. */
+describe("journey-copy.json as the Android core resource", () => {
+  it("is a byte-for-byte copy", () => {
+    const source = readFileSync(
+      new URL("../../tests/fixtures/journey-copy.json", import.meta.url),
+      "utf8",
+    );
+    const shipped = readFileSync(
+      new URL(
+        "../../android/LearnWithAlphonso/core/src/main/resources/journey-copy.json",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    expect(shipped).toBe(source);
+  });
+});

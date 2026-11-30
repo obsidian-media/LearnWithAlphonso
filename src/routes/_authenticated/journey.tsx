@@ -1,4 +1,4 @@
-import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { MobileFrame } from "../../components/AppShell";
 import { JourneyScreen } from "../../components/journey/JourneyScreen";
 import type { Course } from "../../data/course-meta";
@@ -18,8 +18,17 @@ export const Route = createFileRoute("/_authenticated/journey")({
   head: () => ({ meta: [{ title: "Your journey — Alphonso" }] }),
 });
 
-function Loaded({ course, step }: { course: Course; step: string | null }) {
-  const j = useJourney(course);
+function Loaded({
+  course,
+  step,
+  enabled,
+}: {
+  course: Course;
+  step: string | null;
+  enabled: boolean;
+}) {
+  // `enabled` is this account's switch: until it says yes there is no /api/journey request, and the screen shows its skeleton.
+  const j = useJourney(course, { enabled });
   return <JourneyScreen course={course} {...j} step={step} />;
 }
 
@@ -30,22 +39,13 @@ function JourneyRoute() {
   return (
     // No right panel: the Journey home draws its own two columns.
     <MobileFrame panel={null}>
-      {flag === "off" ? (
-        // Journeys are off here: nothing journey-related, and no request for the journey state was made.
-        <Navigate to="/learn" replace />
-      ) : flag === "loading" ? (
-        <div
-          data-journey-skeleton=""
-          aria-busy="true"
-          className="animate-pulse space-y-3 px-4 pt-6"
-        >
-          <div className="h-8 w-2/3 rounded-xl bg-ds-sunk" />
-          <div className="h-36 rounded-3xl bg-ds-sunk" />
-        </div>
-      ) : (
-        // Keyed by course: a different course is a different journey read.
-        <Loaded key={course} course={course} step={step ?? null} />
-      )}
+      {/* Keyed by account and course: a different account or course is a different journey read. */}
+      <Loaded
+        key={`${flag.userId ?? ""}:${course}`}
+        course={course}
+        step={step ?? null}
+        enabled={flag.on === true}
+      />
     </MobileFrame>
   );
 }

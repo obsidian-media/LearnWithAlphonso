@@ -4,7 +4,12 @@ import { render, screen, waitFor } from "@testing-library/react";
 import fixtures from "../../../tests/fixtures/journey-api.json";
 import copy from "../../../tests/fixtures/journey-copy.json";
 
-vi.mock("@/lib/auth-headers", () => ({ authHeaders: async () => ({}) }));
+// The signed-in account, mutable so a test can switch accounts. The real hook sends this token to /api/app-config.
+const account: { id: string | null; token: string | null } = { id: "u1", token: "tok-u1" };
+vi.mock("@/lib/auth-headers", () => ({
+  authHeaders: async () => (account.token ? { Authorization: `Bearer ${account.token}` } : {}),
+  currentUserId: async () => account.id,
+}));
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tanstack/react-router")>()),
   useNavigate: () => vi.fn(),
@@ -25,7 +30,6 @@ vi.mock("../../components/AppShell", () => ({
 }));
 
 const { Route } = await import("./journey");
-const { _resetJourneysFlagCache } = await import("../../lib/use-journeys-flag");
 const { useProgress } = await import("../../lib/progress");
 
 const search: { current: { step?: string } } = { current: {} };
@@ -33,27 +37,43 @@ const search: { current: { step?: string } } = { current: {} };
 Route.useSearch = () => search.current;
 const Page = Route.options.component as () => React.ReactNode;
 
-const calls: string[] = [];
-function serve(opts: { flag: unknown; journey?: unknown; flagFails?: boolean }) {
+type Call = { url: string; auth: string | null };
+const calls: Call[] = [];
+const authOf = (init?: RequestInit) => {
+  const h = (init?.headers ?? {}) as Record<string, string>;
+  return h.Authorization ?? null;
+};
+/**
+ * The server like the real one: `features.journeys` is computed only for a signed-in caller (a request without the
+ * Authorization header reads as off, whatever the account's switch is). `flagFor` is per token.
+ */
+function serve(opts: {
+  flagFor?: Record<string, unknown>;
+  journey?: unknown;
+  flagFails?: boolean;
+}) {
   calls.length = 0;
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string) => {
-      calls.push(url);
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const auth = authOf(init);
+      calls.push({ url, auth });
       if (url === "/api/app-config") {
         if (opts.flagFails) throw new Error("offline");
-        return new Response(
-          JSON.stringify({ features: { rehearsals: true, journeys: opts.flag } }),
-        );
+        const token = auth?.replace("Bearer ", "") ?? null;
+        const flag = token ? (opts.flagFor ?? {})[token] : undefined;
+        return new Response(JSON.stringify({ features: { rehearsals: true, journeys: flag } }));
       }
       return new Response(JSON.stringify(opts.journey ?? fixtures.active_dated));
     }),
   );
 }
-const journeyCalls = () => calls.filter((c) => c.startsWith("/api/journey"));
+const journeyCalls = () => calls.filter((c) => c.url.startsWith("/api/journey")).map((c) => c.url);
+const configCalls = () => calls.filter((c) => c.url === "/api/app-config");
 
 beforeEach(() => {
-  _resetJourneysFlagCache();
+  account.id = "u1";
+  account.token = "tok-u1";
   search.current = {};
   useProgress.getState().reset();
   useProgress.setState({ course: "fr" });
@@ -61,23 +81,40 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("the /journey route", () => {
-  it("flag off: goes back to Learn and never asks for the journey state", async () => {
-    serve({ flag: false });
+  it("asks app-config WITH the learner's token: the switch is per account and the server reads it from that header", async () => {
+    serve({ flagFor: { "tok-u1": true } });
     render(<Page />);
-    await waitFor(() => expect(document.querySelector("[data-redirect]")).not.toBeNull());
-    expect(document.querySelector("[data-redirect]")).toHaveAttribute("data-redirect", "/learn");
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Moving to Québec" }),
+    ).toBeInTheDocument();
+    expect(configCalls().length).toBeGreaterThan(0);
+    for (const c of configCalls()) expect(c.auth).toBe("Bearer tok-u1");
+  });
+
+  it("flag off: draws no journey and never asks for the journey state", async () => {
+    serve({ flagFor: { "tok-u1": false } });
+    render(<Page />);
+    await waitFor(() => expect(configCalls().length).toBeGreaterThan(0));
+    await new Promise((r) => setTimeout(r, 20));
     expect(journeyCalls()).toEqual([]);
+    expect(document.querySelector("[data-journey-skeleton]")).not.toBeNull();
     expect(screen.queryByText(copy.error_load)).toBeNull();
     expect(screen.queryByRole("button", { name: copy.retry })).toBeNull();
+    expect(screen.queryByText(copy.pick_title)).toBeNull();
   });
 
   it("flag missing or unreadable reads as off, not as an error", async () => {
-    for (const s of [{ flag: undefined }, { flag: "true" }, { flag: true, flagFails: true }]) {
-      _resetJourneysFlagCache();
+    for (const s of [
+      { flagFor: {} },
+      { flagFor: { "tok-u1": "true" } },
+      { flagFor: { "tok-u1": true }, flagFails: true },
+    ]) {
       serve(s);
       const { unmount } = render(<Page />);
-      await waitFor(() => expect(document.querySelector("[data-redirect]")).not.toBeNull());
+      await waitFor(() => expect(configCalls().length).toBeGreaterThan(0));
+      await new Promise((r) => setTimeout(r, 20));
       expect(journeyCalls()).toEqual([]);
+      expect(screen.queryByText(copy.error_load)).toBeNull();
       unmount();
     }
   });
@@ -93,13 +130,31 @@ describe("the /journey route", () => {
   });
 
   it("flag on: reads this course's journey and draws the home, with no right panel", async () => {
-    serve({ flag: true });
+    serve({ flagFor: { "tok-u1": true } });
     render(<Page />);
     expect(
       await screen.findByRole("heading", { level: 1, name: "Moving to Québec" }),
     ).toBeInTheDocument();
     expect(journeyCalls()).toEqual(["/api/journey?course=fr"]);
     expect(document.querySelector("[data-frame]")).toHaveAttribute("data-panel", "null");
+  });
+
+  it("an account switch: the next account's answer decides, and the last account's journey is gone", async () => {
+    serve({ flagFor: { "tok-u1": true, "tok-u2": false } });
+    const first = render(<Page />);
+    await screen.findByRole("heading", { level: 1, name: "Moving to Québec" });
+    first.unmount();
+
+    // Another account signs in on the same page session: it is asked with ITS token and it has journeys off.
+    account.id = "u2";
+    account.token = "tok-u2";
+    serve({ flagFor: { "tok-u1": true, "tok-u2": false } });
+    render(<Page />);
+    await waitFor(() => expect(configCalls().length).toBeGreaterThan(0));
+    await new Promise((r) => setTimeout(r, 20));
+    for (const c of configCalls()) expect(c.auth).toBe("Bearer tok-u2");
+    expect(journeyCalls()).toEqual([]);
+    expect(screen.queryByRole("heading", { level: 1, name: "Moving to Québec" })).toBeNull();
   });
 
   it("flag on, read fails: a retry, not the pick list", async () => {
@@ -117,15 +172,14 @@ describe("the /journey route", () => {
   });
 
   it("?step=<key> opens that step by key; an unknown key opens the home only", async () => {
-    serve({ flag: true });
+    serve({ flagFor: { "tok-u1": true } });
     search.current = { step: "clinic" };
     const first = render(<Page />);
     const row = await screen.findByRole("button", { name: /Book a clinic appointment/ });
     expect(row).toHaveAttribute("aria-expanded", "true");
     first.unmount();
 
-    _resetJourneysFlagCache();
-    serve({ flag: true });
+    serve({ flagFor: { "tok-u1": true } });
     search.current = { step: "zzz" };
     render(<Page />);
     await screen.findByRole("button", { name: /Book a clinic appointment/ });
