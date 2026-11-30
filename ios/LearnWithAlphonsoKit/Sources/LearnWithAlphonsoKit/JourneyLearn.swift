@@ -277,12 +277,8 @@ public enum JourneyLearnLogic {
         return "\(dayNames[weekday]) \(parts[2]) \(monthNames[parts[1] - 1])"
     }
 
+    /// The course's name from the app's one catalog (FirstRun.courseNames); the code itself for one it does not know.
     public static func courseLabel(_ wireCode: String) -> String {
-        switch wireCode {
-        case "en": return "English"
-        case "fr": return "French"
-        case "es": return "Spanish"
-        default: return wireCode
-        }
+        FirstRun.courseNames[wireCode] ?? wireCode
     }
 }

@@ -89,6 +89,19 @@ final class JourneyLearnTests: XCTestCase {
         XCTAssertEqual(counter.calls, 1)
     }
 
+    func testAFailedReadWithTheFlagOnIsFailedNeverOff() async {
+        for error: JourneyError in [.failed, .retry, .auth, .notEnabled] {
+            let load = await JourneyLearnLoader.load(flag: .on, course: "fr") { _ in .failure(error) }
+            XCTAssertEqual(load, .failed, "\(error): a failed read is a retry, not nothing and not no journey")
+        }
+    }
+
+    func testCourseNamesComeFromTheAppCatalog() {
+        for code in ["en", "fr", "es"] {
+            XCTAssertEqual(JourneyLearnLogic.courseLabel(code), FirstRun.courseNames[code])
+        }
+    }
+
     func testFlagOffOrUnknownShowsNothingAtAll() throws {
         XCTAssertEqual(card(.off), .none)
         XCTAssertEqual(card(nil), .none)

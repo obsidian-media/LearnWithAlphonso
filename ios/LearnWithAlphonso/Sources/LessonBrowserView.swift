@@ -811,7 +811,7 @@ struct LessonBrowserView: View {
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active {
                     Task { await checkRehearsalFeature() }
-                    Task { await journeyModel.refresh(session: session, course: course) }
+                    journeyModel.refreshInBackground(session: session, course: course)
                 }
             }
             // Journeys: the account's own switch first, then (only if on) the course's journey. Re-run on a course or

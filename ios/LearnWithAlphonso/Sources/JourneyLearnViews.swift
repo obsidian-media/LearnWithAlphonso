@@ -17,8 +17,20 @@ final class JourneyLearnModel {
 
     private var flag: RehearsalFeature.Probe = .unknown
     private var retry = RehearsalFeatureRetry()
-    private var loadedCourse: String?
+    /// The course the latest request asked for. An older request that finishes its flag look later reads the journey for
+    /// THIS course, so the newest course always gets its read even when the older call owned the single flag look.
+    private var wantedCourse: String?
     private var generation = 0
+    private var foreground: Task<Void, Never>?
+    /// A newer request found the one flag look already in flight and left it to finish; if that look is cut short, the
+    /// newest course is read by a fresh call, so it never goes without.
+    private var rerunWanted = false
+
+    /// A foreground refresh that replaces any earlier one still running.
+    func refreshInBackground(session: Session, course: Course) {
+        foreground?.cancel()
+        foreground = Task { await refresh(session: session, course: course) }
+    }
 
     /// Reads the switch (when its retry policy says a look is due) and then, only when it is on, the journey. Safe to call
     /// on every appearance, foreground and course change.
@@ -29,26 +41,35 @@ final class JourneyLearnModel {
             flag = .unknown
             retry = RehearsalFeatureRetry()
             load = nil
-            loadedCourse = nil
+            wantedCourse = nil
         }
-        if loadedCourse != course.wireCode {
+        if wantedCourse != course.wireCode {
             // Another course is not "no journey": drop what belonged to the old one.
             load = nil
-            loadedCourse = course.wireCode
+            wantedCourse = course.wireCode
         }
         if flag != .on {
-            guard retry.shouldCheck(now: Date()) else { return }
+            guard retry.shouldCheck(now: Date()) else { rerunWanted = true; return }
             retry.begin(now: Date())
             let result = await JourneysFeature.probe(
                 baseURL: AppConfig.apiBaseURL, accessToken: { await session.freshAccessToken() })
             retry.record(result, now: Date())
-            guard result != .cancelled, user == session.userID else { return }
+            if result == .cancelled || Task.isCancelled {
+                if rerunWanted, let wanted = wantedCourse.flatMap(Course.init(wireCode:)) {
+                    rerunWanted = false
+                    Task { await refresh(session: session, course: wanted) }
+                }
+                return
+            }
+            rerunWanted = false
+            guard user == session.userID else { return }
             // A failure to ask never turns an answered "on" back off, and an unknown or off answer shows nothing.
-            if result == .on { flag = .on } else if flag != .on { flag = result; load = .off }
+            if result == .on { flag = .on } else { flag = result }
         }
+        // The course wanted NOW, not the one this call started with.
+        guard let code = wantedCourse else { return }
         generation += 1
         let mine = generation
-        let code = course.wireCode
         let result = await JourneyLearnLoader.load(flag: flag, course: code) { code in
             guard let token = await session.freshAccessToken() else { return .failure(.failed) }
             let client = JourneyClient(
@@ -56,7 +77,8 @@ final class JourneyLearnModel {
                 refreshAccessToken: { await session.freshAccessToken(forceRefresh: true) })
             return await client.state(course: code)
         }
-        guard mine == generation, loadedCourse == code, user == session.userID else { return }
+        // A cancelled read is not a failure: it must never show the retry row.
+        guard !Task.isCancelled, mine == generation, wantedCourse == code, user == session.userID else { return }
         load = result
     }
 }
