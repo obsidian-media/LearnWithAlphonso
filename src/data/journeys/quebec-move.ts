@@ -296,7 +296,7 @@ export const quebecMove: JourneyTemplate = {
           { text: "Où est-ce que je peux m'asseoir?", meaning: "Ask where you can sit." },
           {
             text: "À quelle heure est la pause du dîner?",
-            meaning: "Ask the lunch break time (in Québec, dîner is lunch).",
+            meaning: "Ask when the lunch break is.",
           },
           {
             text: "Avec qui est-ce que je travaille aujourd'hui?",

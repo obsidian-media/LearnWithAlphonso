@@ -81,7 +81,7 @@
     },
     "housing": {
       "en": "meeting with the landlord",
-      "fr": "Ton échange avec le propriétaire",
+      "fr": "Ton rendez-vous avec le propriétaire",
       "es": "conversación con el casero"
     },
     "first_day": {
@@ -99,7 +99,7 @@
     "past-tense": {
       "en": "the past tense",
       "fr": "le passé",
-      "es": "el pasado"
+      "es": "el tiempo pasado"
     },
     "articles": {
       "en": "articles",
@@ -182,19 +182,19 @@
     "streak.body.noFreeze": {
       "params": [],
       "en": "It is still open today. A short lesson keeps it going.",
-      "fr": "Elle est encore ouverte aujourd'hui. Une courte leçon la prolonge.",
+      "fr": "Tu peux encore la sauver aujourd'hui. Une courte leçon suffit pour la continuer.",
       "es": "Sigue abierta hoy. Una lección corta la mantiene."
     },
     "streak.body.oneFreeze": {
       "params": ["freezes"],
       "en": "It is still open today. A short lesson keeps it going. You have {freezes} streak freeze if you would rather rest.",
-      "fr": "Elle est encore ouverte aujourd'hui. Une courte leçon la prolonge. Tu as {freezes} protection de série si tu préfères te reposer.",
+      "fr": "Tu peux encore la sauver aujourd'hui. Une courte leçon suffit. Tu as {freezes} protection de série si tu préfères te reposer.",
       "es": "Sigue abierta hoy. Una lección corta la mantiene. Tienes {freezes} protección de racha si prefieres descansar."
     },
     "streak.body.freezes": {
       "params": ["freezes"],
       "en": "It is still open today. A short lesson keeps it going. You have {freezes} streak freezes if you would rather rest.",
-      "fr": "Elle est encore ouverte aujourd'hui. Une courte leçon la prolonge. Tu as {freezes} protections de série si tu préfères te reposer.",
+      "fr": "Tu peux encore la sauver aujourd'hui. Une courte leçon suffit. Tu as {freezes} protections de série si tu préfères te reposer.",
       "es": "Sigue abierta hoy. Una lección corta la mantiene. Tienes {freezes} protecciones de racha si prefieres descansar."
     },
     "practice.title": {
@@ -237,12 +237,12 @@
       "params": ["kind"],
       "en": "Your {kind} is tomorrow. A short practice if you like.",
       "fr": "{kind} est demain. Un petit entraînement, si tu veux.",
-      "es": "Tu {kind} es mañana. Un rato corto de práctica, si te apetece."
+      "es": "Tu {kind} es mañana. Un rato corto de práctica, si quieres."
     },
     "rehearsal.body.today": {
       "params": ["kind"],
       "en": "Your {kind} is today. Here is a 2-minute warm-up if you want one.",
-      "fr": "{kind} est aujourd'hui. Voici un échauffement de 2 minutes, si tu veux.",
+      "fr": "{kind} est aujourd'hui. Un échauffement de 2 minutes, si tu veux.",
       "es": "Tu {kind} es hoy. Aquí tienes un calentamiento de 2 minutos, si quieres."
     },
     "hearts.title": {

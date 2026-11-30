@@ -107,7 +107,7 @@ export const spainJob: JourneyTemplate = {
             text: "Hola a todos, ¿cómo os llamáis?",
             meaning: "Greet the team and ask their names (vosotros: you all).",
           },
-          { text: "¿Puedes enseñármelo, por favor?", meaning: "Ask them to show you." },
+          { text: "¿Puedes repetir, por favor?", meaning: "Ask them to say it again." },
           { text: "Gracias por todo.", meaning: "Thank them for everything." },
         ],
         coreExchanges: [

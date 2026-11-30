@@ -173,7 +173,7 @@
               },
               {
                 "text": "À quelle heure est la pause du dîner?",
-                "meaning": "Ask the lunch break time (in Québec, dîner is lunch)."
+                "meaning": "Ask when the lunch break is."
               }
             ],
             "stageGoals": [
@@ -465,7 +465,7 @@
               },
               {
                 "text": "À quelle heure est la pause du dîner?",
-                "meaning": "Ask the lunch break time (in Québec, dîner is lunch)."
+                "meaning": "Ask when the lunch break is."
               }
             ],
             "stageGoals": [
@@ -755,7 +755,7 @@
               },
               {
                 "text": "À quelle heure est la pause du dîner?",
-                "meaning": "Ask the lunch break time (in Québec, dîner is lunch)."
+                "meaning": "Ask when the lunch break is."
               }
             ],
             "stageGoals": [
@@ -1045,7 +1045,7 @@
               },
               {
                 "text": "À quelle heure est la pause du dîner?",
-                "meaning": "Ask the lunch break time (in Québec, dîner is lunch)."
+                "meaning": "Ask when the lunch break is."
               }
             ],
             "stageGoals": [
@@ -1335,7 +1335,7 @@
               },
               {
                 "text": "À quelle heure est la pause du dîner?",
-                "meaning": "Ask the lunch break time (in Québec, dîner is lunch)."
+                "meaning": "Ask when the lunch break is."
               }
             ],
             "stageGoals": [
@@ -1559,7 +1559,7 @@
               },
               {
                 "text": "À quelle heure est la pause du dîner?",
-                "meaning": "Ask the lunch break time (in Québec, dîner is lunch)."
+                "meaning": "Ask when the lunch break is."
               }
             ],
             "stageGoals": [
@@ -1998,7 +1998,7 @@
               },
               {
                 "text": "À quelle heure est la pause du dîner?",
-                "meaning": "Ask the lunch break time (in Québec, dîner is lunch)."
+                "meaning": "Ask when the lunch break is."
               }
             ],
             "stageGoals": [
@@ -2288,7 +2288,7 @@
               },
               {
                 "text": "À quelle heure est la pause du dîner?",
-                "meaning": "Ask the lunch break time (in Québec, dîner is lunch)."
+                "meaning": "Ask when the lunch break is."
               }
             ],
             "stageGoals": [
