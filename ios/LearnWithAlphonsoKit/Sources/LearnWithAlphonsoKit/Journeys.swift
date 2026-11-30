@@ -45,7 +45,7 @@ public struct JourneyOffer: Decodable, Equatable, Sendable, Identifiable {
         variety = (try? c.decodeIfPresent(String.self, forKey: .variety)) ?? nil
         dateLabel = try c.decode(String.self, forKey: .dateLabel)
         // The key must be there; its value is a boolean or null.
-        firstStepFree = try c.decode(Bool?.self, forKey: .firstStepFree)
+        firstStepFree = (try c.decode(Bool?.self, forKey: .firstStepFree)) ?? false
         draft = try c.decode(Bool.self, forKey: .draft)
     }
 
@@ -307,7 +307,7 @@ public enum JourneyAccess {
     /// is marked at all, so Start stays enabled and the server decides on the tap. An access word this build does not
     /// know is `.open`.
     public static func resolve(pro: Bool?, step: JourneyStepOut) -> JourneyStepAccess {
-        guard pro == false else { return .open }
+        guard pro != true else { return .open }
         switch step.accessWire {
         case "pro": return .locked
         case "free": return .free
@@ -354,7 +354,7 @@ public enum JourneyError: String, Error, Equatable, Sendable {
     /// Reads a failed answer by status, error code and (for a 402) reason.
     public static func from(status: Int, code: String?, reason: String?) -> JourneyError {
         switch (status, code) {
-        case (401, _): return .auth
+        case (401, _): return .failed
         case (402, _):
             // Any 402 is the paywall; a reason this build does not know reads as the Pro one, as on the web.
             return reason == "journey_free_used" ? .paywallJourneyFreeUsed : .paywallJourneyPro
