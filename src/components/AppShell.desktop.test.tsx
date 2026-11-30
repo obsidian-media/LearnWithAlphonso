@@ -178,6 +178,43 @@ describe("768 to 1023: icon rail, one wide column, stats as a strip", () => {
   });
 });
 
+describe("the journey screen in the shell", () => {
+  it("lights Learn in the rail at 900px, and draws a main column with no panel when the page asks for none", () => {
+    setWidth(900);
+    mockPathname = "/journey";
+    const { container } = shell(
+      <MobileFrame panel={null}>
+        <p>page</p>
+      </MobileFrame>,
+    );
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    expect(within(nav).getByRole("link", { name: "Learn" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(within(nav).getAllByRole("link")).toHaveLength(5);
+    expect(container.querySelector("aside")).toBeNull();
+  });
+
+  it("below 768 the same page is the one-column phone layout with the tab bar", () => {
+    setWidth(390);
+    mockPathname = "/journey";
+    const { container } = shell(
+      <MobileFrame panel={null}>
+        <p>page</p>
+      </MobileFrame>,
+    );
+    expect(container.querySelector("[data-shell-rail]")).toBeNull();
+    const tabs = within(screen.getByTestId("bottom-dock")).getByRole("navigation", {
+      name: "Main",
+    });
+    expect(within(tabs).getByRole("link", { name: "Learn" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+});
+
 describe("1024 to 1279: icon rail, main column and a 280px panel", () => {
   it("draws the panel beside the page, with the rail still icon-only", async () => {
     setWidth(1100);

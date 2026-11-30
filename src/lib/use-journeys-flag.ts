@@ -2,7 +2,10 @@ import { useEffect, useState } from "react";
 import { authHeaders, currentUserId } from "./auth-headers";
 
 export type JourneysFlag = {
-  /** true only when the server said so for THIS account; null while unknown, when off, and when it could not be read. */
+  /**
+   * true when the server said so for THIS account. With `settle`, false once it is known to be off (a failed read
+   * settles as false) and null only while loading; without it, null whenever it is not a yes.
+   */
   on: boolean | null;
   /** The signed-in account the answer belongs to (keys per-account local state); null until known. */
   userId: string | null;
@@ -13,7 +16,7 @@ export type JourneysFlag = {
  * token (the switch is per account: the preview list and the rehearsals switch). A failure reads as off, so a feature
  * that cannot be confirmed is never shown and never fetched.
  */
-export function useJourneysFlag(): JourneysFlag {
+export function useJourneysFlag({ settle = false }: { settle?: boolean } = {}): JourneysFlag {
   const [flag, setFlag] = useState<JourneysFlag>({ on: null, userId: null });
   useEffect(() => {
     let live = true;
@@ -28,13 +31,15 @@ export function useJourneysFlag(): JourneysFlag {
       } catch {
         on = false;
       }
-      // Off and unknown look the same to every screen (nothing is fetched or shown), so only a "yes" changes state:
-      // a learner without journeys never causes a re-render of the page for this.
-      if (live && on) setFlag({ on, userId });
+      // Off and unknown look the same to Learn (nothing is fetched or shown), so by default only a "yes" changes
+      // state: a learner without journeys never causes a re-render of Learn for this. A screen that must tell
+      // "known off" from "still loading" (/journey: off goes back to Learn) asks to settle, and then a completed
+      // read always lands: true, or false (off, or the read failed).
+      if (live && (on || settle)) setFlag({ on, userId });
     })();
     return () => {
       live = false;
     };
-  }, []);
+  }, [settle]);
   return flag;
 }
