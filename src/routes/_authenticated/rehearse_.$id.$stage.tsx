@@ -7,6 +7,8 @@ import type { Course } from "../../data/course-meta";
 import { REHEARSAL_OPENERS } from "../../data/rehearsal-templates";
 import type { LocalizedScenario } from "../../data/scenarios";
 import { useProgress } from "../../lib/progress";
+import { fetchRehearsalsWithJourneys } from "../../lib/journey-api";
+import { useJourneysFlag } from "../../lib/use-journeys-flag";
 import { fetchRehearsals, type Rehearsal, type RehearsalError } from "../../lib/rehearsal-api";
 import {
   EVENT_KIND_LABELS,
@@ -43,20 +45,46 @@ function RehearseCallPage() {
   const [attempt, setAttempt] = useState(0);
   const [rehearsal, setRehearsal] = useState<Rehearsal | null | undefined>(undefined);
   const [error, setError] = useState<RehearsalError | null>(null);
+  // The rehearsal list leaves journey steps out unless `?v=4` is asked for. The ordinary read comes first and is
+  // unchanged; only when it does not hold this id, and journeys are known to be on, is the journey-aware read made.
+  const journeys = useJourneysFlag({ settle: true });
+  const [missed, setMissed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     setRehearsal(undefined);
     setError(null);
+    setMissed(false);
     void fetchRehearsals(course).then((r) => {
       if (cancelled) return;
       if (!r.ok) setError(r.error);
-      else setRehearsal(r.value.actives.find((a) => a.rehearsal.id === id)?.rehearsal ?? null);
+      else {
+        const found = r.value.actives.find((a) => a.rehearsal.id === id)?.rehearsal ?? null;
+        if (found) setRehearsal(found);
+        else setMissed(true);
+      }
     });
     return () => {
       cancelled = true;
     };
   }, [course, id]);
+
+  useEffect(() => {
+    if (!missed || journeys.on === null) return;
+    if (!journeys.on) {
+      setRehearsal(null);
+      return;
+    }
+    let cancelled = false;
+    void fetchRehearsalsWithJourneys(course).then((r) => {
+      if (cancelled) return;
+      if (!r.ok) setError("retry");
+      else setRehearsal(r.value.actives.find((a) => a.rehearsal.id === id)?.rehearsal ?? null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [missed, journeys.on, course, id]);
 
   const stageName = stage as Stage;
   const scenario = useMemo(
@@ -111,6 +139,7 @@ function RehearseCallPage() {
           }}
           backTo="/rehearse"
           rehearsalTitle={`${EVENT_KIND_LABELS[rehearsal.eventKind]} rehearsal`}
+          defaultVoice={rehearsal.journey?.defaultVoice ?? null}
         />
       </AiConsentGate>
     </SaveWordProvider>

@@ -114,14 +114,19 @@ export function HowDidItGo({
               </span>
             </button>
           ))}
-          <button type="button" disabled={busy} onClick={() => setMoving(true)} className={tap}>
-            <span className="min-w-0 flex-1">
-              <span className="block ds-type-headline font-semibold text-ds-ink">
-                It didn&apos;t happen / moved
+          {/* A journey step's date is the journey's: "moved" would be refused, so it is changed on the journey. */}
+          {!rehearsal.journey && (
+            <button type="button" disabled={busy} onClick={() => setMoving(true)} className={tap}>
+              <span className="min-w-0 flex-1">
+                <span className="block ds-type-headline font-semibold text-ds-ink">
+                  It didn&apos;t happen / moved
+                </span>
+                <span className="block ds-type-caption text-ds-ink-soft">
+                  You can set a new date
+                </span>
               </span>
-              <span className="block ds-type-caption text-ds-ink-soft">You can set a new date</span>
-            </span>
-          </button>
+            </button>
+          )}
         </div>
       )}
 

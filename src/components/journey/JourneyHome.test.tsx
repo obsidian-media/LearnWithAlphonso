@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import fixtures from "../../../tests/fixtures/journey-api.json";
 import copy from "../../../tests/fixtures/journey-copy.json";
@@ -126,7 +126,7 @@ describe("Journey home: states from the shared fixture", () => {
     ).toBeInTheDocument();
     expect(within(next).getByRole("link", { name: copy.home_continue })).toHaveAttribute(
       "href",
-      "/rehearse?id=00000000-0000-4000-8000-0000000000b3",
+      "/rehearse?id=00000000-0000-4000-8000-0000000000b3&step=counter",
     );
   });
 
@@ -249,7 +249,7 @@ describe("Journey home: Pro is three-valued (Review Focus 2)", () => {
     const next = document.querySelector("[data-next-today]") as HTMLElement;
     expect(within(next).getByRole("link", { name: copy.home_continue })).toHaveAttribute(
       "href",
-      "/rehearse?id=00000000-0000-4000-8000-0000000000b3",
+      "/rehearse?id=00000000-0000-4000-8000-0000000000b3&step=counter",
     );
     expect(screen.getAllByText(copy.chip_pro)).toHaveLength(3);
   });
@@ -261,6 +261,19 @@ describe("Journey home: a step is opened by KEY", () => {
     const r = row(/Book a clinic appointment/);
     expect(r).toHaveAttribute("aria-expanded", "true");
     expect(r).toHaveFocus();
+  });
+
+  it("the opened, un-started step shows its preview above Start; a started step shows none", () => {
+    show("active_dated", { step: "clinic" });
+    const preview = document.querySelector("[data-step-preview='rehearsal']") as HTMLElement;
+    expect(preview).toHaveTextContent(
+      "Book a visit, say how you feel in simple words, and ask about the time.",
+    );
+    expect(preview).toHaveTextContent(copy.step_variety_note);
+    expect(document.querySelectorAll("[data-step-preview]")).toHaveLength(1);
+    cleanup();
+    show("active_dated", { step: "counter" });
+    expect(document.querySelector("[data-step-preview]")).toBeNull();
   });
 
   it("an unknown key opens the home, never the first or current step", () => {
@@ -286,7 +299,7 @@ describe("Journey home: a step is opened by KEY", () => {
     await waitFor(() =>
       expect(nav.navigate).toHaveBeenCalledWith({
         to: "/rehearse",
-        search: { id: "00000000-0000-4000-8000-0000000000c4" },
+        search: { id: "00000000-0000-4000-8000-0000000000c4", step: "clinic" },
       }),
     );
   });

@@ -20,7 +20,10 @@ import { useSayIt } from "./use-say-it";
  * /api/tts (kept for quick-start phrases) and falls back to the device voice. Alphonso is labelled an AI.
  */
 export function Phrasebook({ rehearsal, onBack }: { rehearsal: Rehearsal; onBack: () => void }) {
-  const { play, deviceVoice } = usePhraseAudio(rehearsal.course);
+  const { play, deviceVoice } = usePhraseAudio(
+    rehearsal.course,
+    rehearsal.journey?.defaultVoice ?? null,
+  );
   const heading = useRef<HTMLHeadingElement>(null);
   // Opening the screen moves focus to its heading, so a keyboard or screen-reader user lands on the new content.
   useEffect(() => heading.current?.focus(), []);
@@ -148,7 +151,7 @@ export function Phrasebook({ rehearsal, onBack }: { rehearsal: Rehearsal; onBack
  * the course language when that fails. The cache holds blobs, which the playback element reads directly (so there is no
  * object URL to revoke); it is dropped when the screen closes.
  */
-function usePhraseAudio(course: Rehearsal["course"]) {
+function usePhraseAudio(course: Rehearsal["course"], defaultVoice: string | null) {
   const cache = useRef(new Map<string, Blob>());
   const run = useRef(0);
   const [deviceVoice, setDeviceVoice] = useState(false);
@@ -175,7 +178,9 @@ function usePhraseAudio(course: Rehearsal["course"]) {
       try {
         let blob = cache.current.get(phrase);
         if (!blob) {
-          blob = await fetchModelSpeech(phrase, course);
+          blob = defaultVoice
+            ? await fetchModelSpeech(phrase, course, defaultVoice)
+            : await fetchModelSpeech(phrase, course);
           cache.current.set(phrase, blob);
         }
         if (mine !== run.current) return;
@@ -185,7 +190,7 @@ function usePhraseAudio(course: Rehearsal["course"]) {
         device();
       }
     },
-    [course],
+    [course, defaultVoice],
   );
   return { play, deviceVoice };
 }
