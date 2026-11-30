@@ -633,8 +633,6 @@ export async function handleJourneyAction(
   db: Db,
   userId: string,
   body: Record<string, unknown>,
-  /** The web origin the request came to; the share link is built on it. */
-  origin = "",
 ): Promise<Out> {
   const action = body.action;
   if (typeof action !== "string" || !ACTIONS.has(action)) return bad("invalid_action");
@@ -642,7 +640,7 @@ export async function handleJourneyAction(
     return out(404, { error: "not_enabled" });
   }
   try {
-    return await run(db, userId, action, body, origin);
+    return await run(db, userId, action, body);
   } catch {
     // A read that could not be answered: the learner retries, nothing is guessed.
     return RETRY;
@@ -654,7 +652,6 @@ async function run(
   userId: string,
   action: string,
   body: Record<string, unknown>,
-  origin: string,
 ): Promise<Out> {
   if (action === "start") return startJourney(db, userId, body);
 
@@ -682,7 +679,7 @@ async function run(
 
   if (row.status !== "active") return out(404, { error: "not_found" });
 
-  if (action === "share_create") return createShare(db, userId, row, body, origin);
+  if (action === "share_create") return createShare(db, userId, row, body);
 
   if (action === "end") {
     const { error } = await db.rpc("end_journey", { _user_id: userId, _journey_id: id });
@@ -732,7 +729,6 @@ async function createShare(
   userId: string,
   row: JourneyRow,
   body: Record<string, unknown>,
-  origin: string,
 ): Promise<Out> {
   const label = validShareLabel(body.label === undefined ? "" : (body.label as string));
   if (!label.ok) return bad("invalid_label");
@@ -770,7 +766,7 @@ async function createShare(
   const expiresAt = (data as { expiresAt?: unknown }).expiresAt;
   if (typeof expiresAt !== "string") return out(500, { error: "failed" });
   await recordJourneyUsage("journey_share", { action: "created" });
-  return out(200, { url: shareUrl(token, origin), expiresAt });
+  return out(200, { url: shareUrl(token), expiresAt });
 }
 
 /** The anchor a request asks for: a date within the allowed window, or null for "not sure yet". */
