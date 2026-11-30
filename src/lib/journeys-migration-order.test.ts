@@ -39,7 +39,22 @@ describe("the journeys migration sorts after what it depends on", () => {
     expect(behind).toEqual([]);
   });
 
-  it("the shares migration, when present, sorts after the journeys one", () => {
-    if (files.includes(SHARES)) expect(version(SHARES) > version(JOURNEYS)).toBe(true);
+  it("the shares migration exists, and sorts after the journeys one", () => {
+    expect(files).toContain(SHARES);
+    expect(version(SHARES) > version(JOURNEYS)).toBe(true);
+    expect(files.indexOf(SHARES)).toBeGreaterThan(files.indexOf(JOURNEYS));
+  });
+
+  it.each([
+    "20261204110000_notification_prefs.sql", // the cron prune pattern it copies
+    "20261205100000_journeys.sql", // journeys, end_journey, delete_journey, which it re-creates
+    "20261204120000_notification_gate.sql", // newest on main when the journeys work was written
+  ])("the shares migration sorts strictly after %s", (dependency) => {
+    expect(files).toContain(dependency);
+    expect(version(SHARES) > version(dependency)).toBe(true);
+  });
+
+  it("nothing else sorts at or after the shares migration (a later landing forces a bump)", () => {
+    expect(files.filter((f) => version(f) >= version(SHARES) && f !== SHARES)).toEqual([]);
   });
 });

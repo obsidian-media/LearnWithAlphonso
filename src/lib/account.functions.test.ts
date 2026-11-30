@@ -493,6 +493,41 @@ describe("exportMyData, the Help chat", () => {
   });
 });
 
+describe("exportMyData, journey share links", () => {
+  it("exports the learner's links with explicit columns and never the token hash", async () => {
+    const supabase = createSupabaseMock();
+    supabase.from.mockImplementation((table: string) =>
+      table === "profiles" ? chainable({ data: {} }) : chainable({ data: [] }),
+    );
+    const calls: Record<string, { method: string; args: unknown[] }[]> = {};
+    supabaseAdminFrom.mockImplementation((table: string) => {
+      calls[table] = [];
+      return chainable({ data: [{ from: table }], error: null, count: 1 }, calls[table]);
+    });
+    getUserById.mockResolvedValue({ data: { user: { id: USER_ID, identities: [] } }, error: null });
+
+    const tables = JSON.parse((await exportMyData({ context: ctx(supabase) })).tables);
+    expect(tables.journey_shares).toEqual([{ from: "journey_shares" }]);
+    expect(calls.journey_shares).toContainEqual({ method: "eq", args: ["user_id", USER_ID] });
+    const select = calls.journey_shares!.find((c) => c.method === "select")!.args[0] as string;
+    expect(select).not.toBe("*");
+    expect(select).not.toMatch(/token|hash/i);
+    expect(select).toContain("label");
+    expect(select).toContain("expires_at");
+  });
+
+  it("the table is read only through the service role, never as the caller", async () => {
+    const supabase = createSupabaseMock();
+    supabase.from.mockImplementation((table: string) =>
+      table === "profiles" ? chainable({ data: {} }) : chainable({ data: [] }),
+    );
+    supabaseAdminFrom.mockImplementation(() => chainable({ data: [], error: null, count: 0 }, []));
+    getUserById.mockResolvedValue({ data: { user: { id: USER_ID, identities: [] } }, error: null });
+    await exportMyData({ context: ctx(supabase) });
+    expect(supabase.from).not.toHaveBeenCalledWith("journey_shares");
+  });
+});
+
 describe("exportMyData, AI link markers", () => {
   it("exports AI answers without the [[link:...]] marker, the link as its own field; other kinds untouched", async () => {
     const supabase = createSupabaseMock();
