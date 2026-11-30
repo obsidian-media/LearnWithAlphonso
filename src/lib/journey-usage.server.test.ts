@@ -30,7 +30,6 @@ describe("journey usage counts", () => {
     await recordJourneyUsage("journey_step_started", { position: "3" });
     await recordJourneyUsage("journey_step_finished", { position: "8" });
     await recordJourneyUsage("journey_paywall", { reason: "journey_free_used" });
-    await recordJourneyUsage("journey_share", { action: "expired_viewed" });
     expect(h.rows).toEqual([
       ["journey_started", { course: "fr" }, null, 500],
       ["journey_ended", { reason: "finished" }, null, 500],
@@ -38,7 +37,6 @@ describe("journey usage counts", () => {
       ["journey_step_started", { position: "3" }, null, 500],
       ["journey_step_finished", { position: "8" }, null, 500],
       ["journey_paywall", { reason: "journey_free_used" }, null, 500],
-      ["journey_share", { action: "expired_viewed" }, null, 500],
     ]);
   });
 

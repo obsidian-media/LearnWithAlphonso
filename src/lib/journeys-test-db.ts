@@ -41,7 +41,14 @@ const COLUMNS: Record<string, string[]> = {
     "journey_id",
     "journey_step",
   ],
-  rehearsal_runs: ["rehearsal_id", "user_id", "stage", "hard_mode", "corrections"],
+  rehearsal_runs: [
+    "rehearsal_id",
+    "user_id",
+    "stage",
+    "hard_mode",
+    "corrections",
+    "practice_call_id",
+  ],
   lesson_completions: ["user_id", "language", "lesson_id"],
   journey_free_used: ["user_id", "used_at"],
   rehearsals_off: ["user_id"],
@@ -486,16 +493,24 @@ export function makeFakeDb() {
       return row;
     },
     /** Seeds finished runs: one per stage given (hard-mode runs when `hard`). */
-    addRuns(p: { user_id: string; rehearsal_id: unknown; stages: string[]; hard?: boolean }) {
-      for (const stage of p.stages) {
+    addRuns(p: {
+      user_id: string;
+      rehearsal_id: unknown;
+      stages: string[];
+      hard?: boolean;
+      /** One call id per stage (the practice call that wrote the run); a fresh one when omitted. */
+      callIds?: string[];
+    }) {
+      p.stages.forEach((stage, i) => {
         tables.rehearsal_runs.push({
           rehearsal_id: p.rehearsal_id,
           user_id: p.user_id,
           stage,
           hard_mode: p.hard === true,
           corrections: [],
+          practice_call_id: p.callIds?.[i] ?? nextId(),
         });
-      }
+      });
     },
     addLessons(userId: string, language: string, lessonIds: string[]) {
       for (const lesson_id of lessonIds) {
