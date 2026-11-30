@@ -2,7 +2,10 @@ package com.obsidianmedia.learnwithalphonso.core.rehearsal
 
 /** What the Learn entry's read came to: the state, the server's "off", or "could not tell" (offline, a failed answer). */
 sealed interface EntryLoad {
-    data class Loaded(val state: RehearsalState) : EntryLoad
+    data class Loaded(val state: RehearsalState, val full: RehearsalState? = null) : EntryLoad {
+        /** What the reminder planner is handed: the state as the server sent it, the same as the Rehearse screen hands it. */
+        val forReminders: RehearsalState get() = full ?: state
+    }
     /** The server's switch says false: the entry stays hidden, and nothing is retried. */
     data object Off : EntryLoad
     /** The switch or the state could not be read. The entry is hidden for now, and one more read is allowed on the next resume. */
@@ -19,6 +22,8 @@ class RehearsalEntryLoader(
     private val enabled: suspend () -> Boolean?,
     private val api: RehearsalApi,
     private val maxRetries: Int = 3,
+    /** Whether the journeys switch is confirmed on: only then is the state read with `?v=4` (and journey rows kept out of [EntryLoad.Loaded.state]). */
+    private val journeysOn: suspend () -> Boolean? = { false },
 ) {
     private var retries = 0
     private var lastCourse: String? = null
@@ -32,8 +37,9 @@ class RehearsalEntryLoader(
         val on = enabled()
         if (on == null) { needsRetry = true; return EntryLoad.Failed }
         if (!on) { needsRetry = false; retries = 0; return EntryLoad.Off }
-        return when (val r = api.state(course)) {
-            is RehearsalResult.Ok -> { needsRetry = false; retries = 0; EntryLoad.Loaded(r.value) }
+        val journeys = journeysOn() == true
+        return when (val r = if (journeys) api.stateWithJourneys(course) else api.state(course)) {
+            is RehearsalResult.Ok -> { needsRetry = false; retries = 0; EntryLoad.Loaded(r.value.withoutJourney(), r.value.takeIf { journeys }) }
             is RehearsalResult.Failed -> { needsRetry = true; EntryLoad.Failed }
         }
     }
