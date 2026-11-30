@@ -5,9 +5,9 @@ describe("spain-job", () => {
   it("pins the step keys, kinds, offsets and event kinds", () => {
     expect(spainJob.steps.map((s) => s.key)).toEqual([
       "room",
+      "firstday",
       "bank",
       "office",
-      "firstday",
       "lunch",
       "oneone",
     ]);
@@ -19,12 +19,12 @@ describe("spain-job", () => {
       "lesson",
       "rehearsal",
     ]);
-    expect(spainJob.steps.map((s) => s.offsetDays)).toEqual([-30, -14, -5, 0, 3, 14]);
+    expect(spainJob.steps.map((s) => s.offsetDays)).toEqual([-30, 0, 1, 2, 3, 14]);
     expect(spainJob.steps.flatMap((s) => (s.kind === "rehearsal" ? [s.eventKind] : []))).toEqual([
       "housing",
-      "appointment",
-      "appointment",
       "first_day",
+      "appointment",
+      "appointment",
       "meeting",
     ]);
     expect(spainJob.dateLabel).toBe("Start date");

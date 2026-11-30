@@ -5,8 +5,8 @@ import type { JourneyTemplate } from "@/lib/journey-templates";
  * midday meal, bonne journée), so some words differ from the European French of the course lessons.
  *
  * Rules every string follows (spec 13.2): the learner practises asking and saying, never a rule or a fact about a
- * system; no real organisation, address, price or date; the counterpart is a role; vous throughout, fixed inside each
- * step; the tutor is an AI. `status: "draft"` and `review: null` until a native reviewer is named.
+ * system; no real organisation, address, price or date; the counterpart is a role; vous with the landlord, bank adviser, clerk and clinic, tu with the manager and
+ * colleagues (Québec workplaces tutoient), fixed inside each step; the tutor is an AI. `status: "draft"` and `review: null` until a native reviewer is named.
  */
 export const quebecMove: JourneyTemplate = {
   id: "quebec-move",
@@ -41,7 +41,7 @@ export const quebecMove: JourneyTemplate = {
             meaning: "Ask if heating is included (Québec usage).",
           },
           { text: "Quand est-ce que je peux emménager?", meaning: "Ask when you can move in." },
-          { text: "Combien est-ce que ça coûte par mois?", meaning: "Ask the price each month." },
+          { text: "C'est combien par mois?", meaning: "Ask the price each month." },
           { text: "Est-ce que les animaux sont acceptés?", meaning: "Ask if pets are allowed." },
           {
             text: "C'est un 4 et demi?",
@@ -86,7 +86,7 @@ export const quebecMove: JourneyTemplate = {
       key: "bank",
       title: "Open a bank account",
       kind: "rehearsal",
-      offsetDays: -10,
+      offsetDays: 2,
       helpsUnits: ["fra2p11u1", "fra1p14u1", "fra1p2u1"],
       eventKind: "appointment",
       counterpart: "a bank adviser",
@@ -289,10 +289,10 @@ export const quebecMove: JourneyTemplate = {
       content: {
         setting: "The first morning at a new workplace, with your new manager welcoming you.",
         role: "a new manager",
-        tone: "warm, relaxed and professional. Speak Québec French. Use vous.",
-        opener: "Bonjour et bienvenue dans l'équipe! Venez, je vous montre votre place.",
+        tone: "warm, relaxed and professional. Speak Québec French. Use tu (Québec workplaces tutoient).",
+        opener: "Salut et bienvenue dans l'équipe! Viens, je te montre ta place.",
         keyPhrases: [
-          { text: "Bonjour, c'est ma première journée ici.", meaning: "Say it is your first day." },
+          { text: "Salut, c'est ma première journée ici.", meaning: "Say it is your first day." },
           { text: "Où est-ce que je peux m'asseoir?", meaning: "Ask where you can sit." },
           {
             text: "À quelle heure est la pause du dîner?",
@@ -303,11 +303,11 @@ export const quebecMove: JourneyTemplate = {
             meaning: "Ask who you work with today.",
           },
           {
-            text: "Où sont les toilettes, s'il vous plaît?",
+            text: "Où sont les toilettes, s'il te plaît?",
             meaning: "Ask where the toilets are.",
           },
-          { text: "Pouvez-vous me montrer, s'il vous plaît?", meaning: "Ask them to show you." },
-          { text: "Pouvez-vous répéter, s'il vous plaît?", meaning: "Ask them to say it again." },
+          { text: "Peux-tu me montrer, s'il te plaît?", meaning: "Ask them to show you." },
+          { text: "Peux-tu répéter, s'il te plaît?", meaning: "Ask them to say it again." },
           { text: "Merci pour l'accueil!", meaning: "Thank them for the welcome." },
         ],
         coreExchanges: [

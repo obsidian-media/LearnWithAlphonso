@@ -28,7 +28,7 @@ export const spainJob: JourneyTemplate = {
       offsetDays: -30,
       helpsUnits: ["esb1p21u1", "esa1p7u1", "esa1p9u1"],
       eventKind: "housing",
-      counterpart: "a flatmate or an agent",
+      counterpart: "a flatmate",
       note: "Visit a room in a shared flat and ask whether bills are included, the rent and who lives there.",
       content: {
         setting: "A visit to a room in a shared flat, with a flatmate showing you around.",
@@ -44,10 +44,10 @@ export const spainJob: JourneyTemplate = {
             meaning: "Ask how many people live in the flat.",
           },
           { text: "¿Puedo ver la cocina?", meaning: "Ask to see the kitchen." },
-          { text: "¿Cuándo puedo entrar a vivir?", meaning: "Ask when you can move in." },
+          { text: "¿Cuándo me puedo mudar?", meaning: "Ask when you can move in." },
           { text: "¿Puedes repetirlo, por favor?", meaning: "Ask them to say it again." },
           {
-            text: "Gracias, te digo algo pronto.",
+            text: "Gracias, te aviso pronto.",
             meaning: "Thank them and say you will tell them soon.",
           },
         ],
@@ -81,10 +81,69 @@ export const spainJob: JourneyTemplate = {
       },
     },
     {
+      key: "firstday",
+      title: "First day at work",
+      kind: "rehearsal",
+      offsetDays: 0,
+      helpsUnits: ["esb1p13u1", "esa1p14u1"],
+      eventKind: "first_day",
+      counterpart: "your new manager",
+      note: "Say hello, ask where to sit, ask about the break and greet the team.",
+      content: {
+        setting: "The first morning at a new workplace, with your new manager welcoming you.",
+        role: "a new manager",
+        tone: "warm, relaxed and professional. Speak Spain Spanish. Use tú with the learner.",
+        opener: "¡Hola! Qué bien que ya estés aquí. Ven, te enseño tu sitio.",
+        keyPhrases: [
+          { text: "Hola, es mi primer día.", meaning: "Say it is your first day." },
+          {
+            text: "Encantado/a. ¿Cómo te llamas?",
+            meaning: "Say nice to meet you and ask their name.",
+          },
+          { text: "¿Dónde me siento?", meaning: "Ask where to sit." },
+          { text: "¿A qué hora es el descanso?", meaning: "Ask the break time." },
+          { text: "¿Dónde está el baño?", meaning: "Ask where the toilet is." },
+          {
+            text: "Hola a todos, ¿cómo os llamáis?",
+            meaning: "Greet the team and ask their names (vosotros: you all).",
+          },
+          { text: "¿Puedes enseñármelo, por favor?", meaning: "Ask them to show you." },
+          { text: "Gracias por todo.", meaning: "Thank them for everything." },
+        ],
+        coreExchanges: [
+          "Greeting, and the learner says it is their first day",
+          "The manager shows the desk and the learner asks where to sit",
+          "The learner asks about the break and where the toilet is",
+          "The manager brings the team and the learner greets them all",
+          "The learner thanks the manager",
+        ],
+        hardMoments: [
+          {
+            id: "h1",
+            label: "Work words you do not know",
+            prompt:
+              "Use one or two everyday work words. If the learner asks, explain them simply and kindly.",
+          },
+          {
+            id: "h2",
+            label: "A fast welcome",
+            prompt:
+              "Say the welcome quickly once. Let the learner ask you to repeat, then say it again, slowly.",
+          },
+          {
+            id: "h3",
+            label: "A question you cannot answer",
+            prompt:
+              "Ask the learner a question they may not be able to answer, like where they worked before. Let them say they are not sure how to say it, and help.",
+          },
+        ],
+      },
+    },
+    {
       key: "bank",
       title: "Open a bank account",
       kind: "rehearsal",
-      offsetDays: -14,
+      offsetDays: 1,
       helpsUnits: ["esa2p23u1", "esa2p7u1"],
       eventKind: "appointment",
       counterpart: "a bank adviser",
@@ -99,7 +158,7 @@ export const spainJob: JourneyTemplate = {
             text: "Buenos días, quería abrir una cuenta.",
             meaning: "You would like to open an account.",
           },
-          { text: "¿Hay comisiones al mes?", meaning: "Ask if there are monthly fees." },
+          { text: "¿Hay comisiones de mantenimiento?", meaning: "Ask if there are account fees." },
           {
             text: "¿Cómo funciona la tarjeta?",
             meaning: "Ask for a simple explanation of the card.",
@@ -141,13 +200,13 @@ export const spainJob: JourneyTemplate = {
     },
     {
       key: "office",
-      title: "Visit a government office",
+      title: "Practise a visit to a public office",
       kind: "rehearsal",
-      offsetDays: -5,
+      offsetDays: 2,
       helpsUnits: ["esa2p3u1", "esa1p17u1"],
       eventKind: "appointment",
       counterpart: "a desk clerk",
-      note: "Say you have a cita previa, take a number, ask for help with a form and ask them to speak slowly.",
+      note: "Practise a visit to a public office: say you have a cita previa, take a number, ask for help with a form, ask them to speak slowly.",
       content: {
         setting:
           "A general public office with a desk and a number system. No real office is named.",
@@ -199,65 +258,6 @@ export const spainJob: JourneyTemplate = {
       },
     },
     {
-      key: "firstday",
-      title: "First day at work",
-      kind: "rehearsal",
-      offsetDays: 0,
-      helpsUnits: ["esb1p13u1", "esa1p14u1"],
-      eventKind: "first_day",
-      counterpart: "your new manager",
-      note: "Say hello, ask where to sit, ask about the break and greet the team.",
-      content: {
-        setting: "The first morning at a new workplace, with your new manager welcoming you.",
-        role: "a new manager",
-        tone: "warm, relaxed and professional. Speak Spain Spanish. Use tú with the learner.",
-        opener: "¡Hola! Qué bien que ya estás aquí. Ven, te enseño tu sitio.",
-        keyPhrases: [
-          { text: "Hola, es mi primer día.", meaning: "Say it is your first day." },
-          {
-            text: "Mucho gusto, ¿cómo te llamas?",
-            meaning: "Say nice to meet you and ask the name.",
-          },
-          { text: "¿Dónde me siento?", meaning: "Ask where to sit." },
-          { text: "¿A qué hora es el descanso?", meaning: "Ask the break time." },
-          { text: "¿Dónde está el baño?", meaning: "Ask where the toilet is." },
-          {
-            text: "Hola a todos, ¿cómo os llamáis?",
-            meaning: "Greet the team and ask their names (vosotros: you all).",
-          },
-          { text: "¿Puedes enseñármelo, por favor?", meaning: "Ask them to show you." },
-          { text: "Gracias por todo.", meaning: "Thank them for everything." },
-        ],
-        coreExchanges: [
-          "Greeting, and the learner says it is their first day",
-          "The manager shows the desk and the learner asks where to sit",
-          "The learner asks about the break and where the toilet is",
-          "The manager brings the team and the learner greets them all",
-          "The learner thanks the manager",
-        ],
-        hardMoments: [
-          {
-            id: "h1",
-            label: "Work words you do not know",
-            prompt:
-              "Use one or two everyday work words. If the learner asks, explain them simply and kindly.",
-          },
-          {
-            id: "h2",
-            label: "A fast welcome",
-            prompt:
-              "Say the welcome quickly once. Let the learner ask you to repeat, then say it again, slowly.",
-          },
-          {
-            id: "h3",
-            label: "A question you cannot answer",
-            prompt:
-              "Ask the learner a question they may not be able to answer, like where they worked before. Let them say they are not sure how to say it, and help.",
-          },
-        ],
-      },
-    },
-    {
       key: "lunch",
       title: "Lunch with the team",
       kind: "lesson",
@@ -295,7 +295,7 @@ export const spainJob: JourneyTemplate = {
           { text: "¿Cómo lo estoy haciendo?", meaning: "Ask how you are doing." },
           { text: "¿Me puedes dar tu opinión?", meaning: "Ask for their opinion." },
           { text: "¿Puedes explicármelo otra vez?", meaning: "Ask them to explain again." },
-          { text: "¿Cuándo hablamos de nuevo?", meaning: "Ask when you talk again." },
+          { text: "¿Cuándo volvemos a hablar?", meaning: "Ask when you talk again." },
           { text: "Gracias por tu tiempo.", meaning: "Thank them for their time." },
         ],
         coreExchanges: [

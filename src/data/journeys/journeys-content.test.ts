@@ -4,6 +4,7 @@ import { JOURNEYS } from "./journeys";
 import { quebecMove } from "./quebec-move";
 import { spainJob } from "./spain-job";
 import { servedTemplates, validateTemplate, type JourneyTemplate } from "@/lib/journey-templates";
+import { adviceFindings } from "./journey-advice";
 
 const RES = "ios/LearnWithAlphonsoKit/Sources/LearnWithAlphonsoKit/Resources";
 function curriculum(course: "fr" | "es") {
@@ -15,27 +16,6 @@ function curriculum(course: "fr" | "es") {
     lessons: new Set(c.units.flatMap((u) => u.lessons.map((l) => l.id))),
   };
 }
-
-/** Every learner-facing and brief string of a template. */
-function allStrings(t: JourneyTemplate): string[] {
-  const out: string[] = [t.title, t.blurb, t.dateLabel];
-  for (const s of t.steps) {
-    out.push(s.title);
-    if (s.kind === "rehearsal") {
-      const c = s.content;
-      out.push(s.counterpart, s.note, c.setting, c.role, c.tone, c.opener, ...c.coreExchanges);
-      for (const p of c.keyPhrases) out.push(p.text, p.meaning);
-      for (const h of c.hardMoments) out.push(h.label, h.prompt);
-    }
-  }
-  return out;
-}
-
-// Advice and legal-position patterns (spec 13.4): a step practises asking and saying, never states a rule.
-const ADVICE =
-  /vous devez|il faut|se requiere|necesita\b|permiso|\bvisa\b|bail légal|diagnostic|permis de|séjour/i;
-// Scripted entities go stale and imply advice (spec 13.2).
-const ENTITY = /\d\s*(€|\$|CAD)|S\.A\.|\b(rue|avenue|boulevard|calle|paseo)\b/i;
 
 const both = [quebecMove, spainJob].map((t) => [t.id, t] as const);
 
@@ -68,16 +48,32 @@ describe("the two draft journeys", () => {
   });
 
   it.each(both)("%s: no advice pattern and no scripted entity", (_i, t) => {
-    for (const s of allStrings(t)) {
-      expect(s, s).not.toMatch(ADVICE);
-      expect(s, s).not.toMatch(ENTITY);
-    }
+    expect(adviceFindings(t)).toEqual([]);
   });
 
-  it("the advice pattern can fail (guard is live)", () => {
-    expect("Vous devez fournir trois documents").toMatch(ADVICE);
-    expect("Se requiere un permiso").toMatch(ADVICE);
-    expect("¿Puedo llegar antes?").not.toMatch(ADVICE);
+  // The guard must be able to fail: clone a real template, insert an advice line, expect it flagged.
+  it.each([
+    ["quebec-move", "Vous devez fournir trois documents"],
+    ["quebec-move", "Il faut un permis de séjour"],
+    ["spain-job", "Se requiere un permiso"],
+    ["spain-job", "Necesitas el NIE y el empadronamiento"],
+    ["spain-job", "Tiene que tener residencia"],
+    ["spain-job", "Debe contratar un seguro"],
+    ["spain-job", "Es un diagnóstico"],
+  ])("the advice scan flags %s with an inserted line: %s", (id, line) => {
+    const t = structuredClone(JOURNEYS.find((j) => j.id === id)!);
+    const step = t.steps.find((x) => x.key === "bank")!;
+    if (step.kind !== "rehearsal") throw new Error("bank is a rehearsal step");
+    step.content.coreExchanges[0] = line;
+    expect(adviceFindings(t)).toEqual([line]);
+  });
+
+  it("allows questions that practise rather than state a rule", () => {
+    const t = structuredClone(spainJob);
+    const step = t.steps.find((x) => x.key === "bank")!;
+    if (step.kind !== "rehearsal") throw new Error("bank is a rehearsal step");
+    step.content.coreExchanges[0] = "¿Puedo llegar antes?";
+    expect(adviceFindings(t)).toEqual([]);
   });
 
   it("a draft is never served to a non-preview account, and is to a preview one", () => {

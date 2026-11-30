@@ -19,7 +19,7 @@ describe("quebec-move", () => {
       "rehearsal",
       "lesson",
     ]);
-    expect(quebecMove.steps.map((s) => s.offsetDays)).toEqual([-30, -10, 4, 12, 18, 21]);
+    expect(quebecMove.steps.map((s) => s.offsetDays)).toEqual([-30, 2, 4, 12, 18, 21]);
     expect(quebecMove.steps.flatMap((s) => (s.kind === "rehearsal" ? [s.eventKind] : []))).toEqual([
       "housing",
       "appointment",
