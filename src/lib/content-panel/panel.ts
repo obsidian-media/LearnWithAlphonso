@@ -15,6 +15,7 @@ import { hash } from "../../data/bank-engine";
 import type { PlacementQuestion } from "../../data/placement";
 import { PLACEMENT_QUESTIONS_ES } from "../../data/placement-es";
 import { PLACEMENT_QUESTIONS_FR } from "../../data/placement-fr";
+import { VARIETY_RULES, type Variety } from "../content-review/variety";
 
 export type PanelLang = "fr" | "es";
 export type PanelSource = "lesson" | "campaign" | "placement";
@@ -266,9 +267,14 @@ export function samplePanelItems(
 
 const LANG_NAME: Record<PanelLang, string> = { fr: "French", es: "Spanish" };
 
-export function systemPrompt(lang: PanelLang): string {
-  const variety =
-    lang === "es"
+export function systemPrompt(lang: PanelLang, opts: { variety?: Variety } = {}): string {
+  const jv = opts.variety ? VARIETY_RULES[opts.variety] : null;
+  if (jv && jv.course !== lang) {
+    throw new Error(`variety ${opts.variety} does not belong to the ${lang} course`);
+  }
+  const variety = jv
+    ? `this item is a journey written in ${jv.name}, on purpose, and is NOT judged against the course's variety. Accepted local forms (correct here, never flag them): ${jv.accept.join("; ")}. Flag a form that belongs to another variety, for example: ${jv.flag.join("; ")}.`
+    : lang === "es"
       ? "The course teaches Latin American Spanish (seseo, no vosotros); flag Spain-only usage as 'regional' only when a Latin American learner would be misled."
       : "The course teaches standard European French; flag Quebec-only or very regional usage as 'regional'.";
   return [

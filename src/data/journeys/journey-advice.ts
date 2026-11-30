@@ -1,21 +1,7 @@
 import type { JourneyTemplate } from "@/lib/journey-templates";
+import { adviceFindings as findInStrings, type AdviceLang } from "@/lib/journey-advice-guard";
 
-/**
- * The advice scan for journey content (spec 13.2 and 13.4): a step practises asking and saying, never states a rule or
- * a fact about a system (what is required, what a permit allows, what a diagnosis is). Hand-written patterns, French
- * and Spanish; a reviewer extends them. Questions such as "¿Puedo llegar antes?" must stay allowed.
- */
-export const ADVICE_PATTERNS: readonly RegExp[] = [
-  // French
-  /vous devez|il faut|bail légal|diagnostic|permis de|séjour|vous avez besoin/i,
-  // Spanish
-  /se requiere|\bnecesitas\b|\bnecesita\b|\btiene que\b|\bdebe\b|diagnóstico|residencia|empadronamiento|\bseguro\b|permiso/i,
-  // Both
-  /\bvisa\b|\bNIE\b/,
-];
-
-/** Scripted entities go stale and imply advice (spec 13.2): prices, company suffixes, street words. */
-export const ENTITY_PATTERN = /\d\s*(€|\$|CAD)|S\.A\.|\b(rue|avenue|boulevard|calle|paseo)\b/i;
+export { ADVICE_PATTERNS, ENTITY_PATTERN } from "@/lib/journey-advice-guard";
 
 /** Every learner-facing and brief string of a template. */
 export function templateStrings(t: JourneyTemplate): string[] {
@@ -32,9 +18,11 @@ export function templateStrings(t: JourneyTemplate): string[] {
   return out;
 }
 
-/** The strings of a template that match an advice pattern or a scripted entity (empty = clean). */
+/**
+ * The strings of a template that match an advice pattern or a scripted entity (empty = clean). The patterns live in
+ * src/lib/journey-advice-guard.ts; the meanings and notes are English and the phrases are in the course language, so
+ * both are scanned with the course language's list.
+ */
 export function adviceFindings(t: JourneyTemplate): string[] {
-  return templateStrings(t).filter(
-    (s) => ADVICE_PATTERNS.some((p) => p.test(s)) || ENTITY_PATTERN.test(s),
-  );
+  return findInStrings(templateStrings(t), t.course as AdviceLang);
 }

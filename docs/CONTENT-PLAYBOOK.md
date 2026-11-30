@@ -105,6 +105,13 @@ The full review and the per-PR check give these lines to the reviewing models wo
 - Agreement: gender and number on articles and adjectives; ser vs estar; the subjunctive where the trigger requires it.
 - Listening: under seseo and yeísmo two spellings can sound the same; a listening option that sounds like the answer is a second answer.
 
+**Journeys carry their own variety.** A journey template (`src/data/journeys/`) is written in `fr-CA` (Québec French) or
+`es-ES` (Spain Spanish), on purpose, so the two lines above do not apply to it. It is reviewed with the variety rubric:
+`rubric(course, role, { variety })` and `systemPrompt(lang, { variety })` replace the course's "Variety:" line with the
+journey's accepted forms and the forms of another variety to flag (`src/lib/content-review/variety.ts`); the AI partner
+is told to speak the variety by one fixed prompt line (`VARIETY_LINES`). A journey is `approved` only with a named native
+reviewer and a date, and no journey string may state a rule or fact (`src/lib/journey-advice-guard.ts`).
+
 ## 5. The gates, and how to run them
 
 Run only the files you touched; the machine is short of memory (`bunx vitest run <file> ...`).
