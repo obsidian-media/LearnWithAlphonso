@@ -245,6 +245,8 @@ export function decideRunStart(needsPro: boolean, pro: "pro" | "free" | "unavail
 /** A dated rehearsal ends this many days after its event date; an undated one this many days after its last activity. */
 export const REHEARSAL_DATED_CLOSE_DAYS = 7;
 export const REHEARSAL_UNDATED_CLOSE_DAYS = 30;
+/** A journey step's rehearsal is never auto-closed until this many stages are done. */
+export const JOURNEY_EXEMPT_STAGES = 3;
 
 const addDays = (day: string, days: number): string => {
   const [y, m, d] = day.split("-").map(Number);
@@ -258,11 +260,20 @@ const addDays = (day: string, days: number): string => {
  * that has timed out before the database has closed it.
  */
 export function rehearsalTimedOut(
-  r: { eventDate: string | null; createdAt: string },
+  r: {
+    eventDate: string | null;
+    createdAt: string;
+    /** Set on a journey step's rehearsal; `stagesDone` (non-hard-mode stages with a finished run) is then required. */
+    journeyId?: string | null;
+    stagesDone?: number;
+  },
   lastRunAt: string | null,
   nowMs: number,
   today: string,
 ): boolean {
+  // A journey step is exempt until its three stages are done (the twin of the exemption in close_stale_rehearsals,
+  // 20261205100000). A missing count is NOT "three done": it stays open.
+  if (r.journeyId && (r.stagesDone ?? 0) < JOURNEY_EXEMPT_STAGES) return false;
   if (r.eventDate) return addDays(r.eventDate, REHEARSAL_DATED_CLOSE_DAYS) <= today;
   const last = Math.max(Date.parse(r.createdAt), lastRunAt ? Date.parse(lastRunAt) : 0);
   return last <= nowMs - REHEARSAL_UNDATED_CLOSE_DAYS * 86_400_000;

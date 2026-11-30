@@ -52,7 +52,9 @@ export function RehearsalList({
 }) {
   const [allPast, setAllPast] = useState(false);
   const { actives, maxActivePro, history } = state;
-  const atCap = isPro && actives.length >= maxActivePro;
+  // A journey step is outside the cap: only ordinary rehearsals count toward "n of 3".
+  const going = actives.filter((a) => !a.rehearsal.journey).length;
+  const atCap = isPro && going >= maxActivePro;
   const past = allPast ? history : history.slice(0, PAST_SHOWN);
 
   return (
@@ -62,7 +64,7 @@ export function RehearsalList({
         <p className="ds-type-footnote text-ds-ink-soft">Real events coming up. Nearest first.</p>
         {isPro && (
           <p className="mt-1 ds-type-caption font-semibold text-ds-ink-soft">
-            {goingCounter(actives.length, maxActivePro)}
+            {goingCounter(going, maxActivePro)}
           </p>
         )}
       </div>
@@ -129,15 +131,13 @@ export function RehearsalList({
       <button
         type="button"
         onClick={onAdd}
-        aria-label={
-          atCap ? `Add a rehearsal, ${addRowAtCap(actives.length, maxActivePro)}` : undefined
-        }
+        aria-label={atCap ? `Add a rehearsal, ${addRowAtCap(going, maxActivePro)}` : undefined}
         className="flex min-h-11 items-center justify-between gap-3 rounded-2xl border border-dashed border-ds-line px-4 py-3 text-left font-semibold text-ds-ink"
       >
         <span>+ Add a rehearsal</span>
         {atCap && (
           <span className="ds-type-caption font-normal text-ds-ink-soft">
-            {addRowAtCap(actives.length, maxActivePro)}
+            {addRowAtCap(going, maxActivePro)}
           </span>
         )}
       </button>

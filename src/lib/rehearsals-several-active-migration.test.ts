@@ -21,6 +21,8 @@ const MIGRATIONS = [
   "20261130100000_rehearsals_switch_and_auto_close.sql",
 ];
 const NEW_FILE = "20261204100000_rehearsals_several_active.sql";
+/** The only other migrations that may take the 'rehearsals:' advisory key (rehearsals v4). Exact names, never a pattern. */
+const JOURNEY_LOCK_SHARERS = ["20261205100000_journeys.sql", "20261205110000_journey_shares.sql"];
 const MIGRATION = read(NEW_FILE);
 
 const U = (n: number) => `00000000-0000-4000-8000-0000000000${String(n).padStart(2, "0")}`;
@@ -224,8 +226,9 @@ describe("the per-learner lock (what makes the count and the insert one step)", 
   it("no other migration uses the 'rehearsals:' advisory namespace", () => {
     const dir = path.join(process.cwd(), "supabase/migrations");
     const used = readdirSync(dir)
-      // 20261205100000_journeys.sql shares the key on purpose: its writers must serialise with create_rehearsal.
-      .filter((f) => f.endsWith(".sql") && f !== NEW_FILE && !f.includes("_journey"))
+      // These two share the key on purpose: the journey writers must serialise with create_rehearsal. An exact
+      // allow-list: a looser filename match (any "_journey" file) would let a later migration take the key unseen.
+      .filter((f) => f.endsWith(".sql") && f !== NEW_FILE && !JOURNEY_LOCK_SHARERS.includes(f))
       .filter((f) => /pg_advisory\w*\(hashtextextended\('rehearsals:/.test(read(f)));
     expect(used).toEqual([]);
   });
