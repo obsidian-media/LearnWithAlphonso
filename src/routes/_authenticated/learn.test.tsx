@@ -98,6 +98,18 @@ vi.mock("../../lib/learning-path-client", () => ({
 }));
 vi.mock("../../components/learn/PathCards", () => ({ PathCards: () => null }));
 
+// The journey read: every state the Learn composition must handle is driven from here (the real cards run).
+const journeyHook = vi.hoisted(() => ({
+  current: { status: "loading", state: null, refetch: async () => {} } as {
+    status: "loading" | "ready" | "error";
+    state: unknown;
+    refetch: () => Promise<void>;
+  },
+}));
+vi.mock("../../lib/use-journey", () => ({ useJourney: () => journeyHook.current }));
+
+const { parseJourneyState } = await import("../../lib/journey-api");
+const { default: journeyFixtures } = await import("../../../tests/fixtures/journey-api.json");
 const { Route } = await import("./learn");
 const { useProgress } = await import("../../lib/progress");
 const { getCourse } = await import("../../data/courses");
@@ -129,6 +141,125 @@ beforeEach(() => {
   sessionUser.current = { id: "u1" };
   localStorage.removeItem("lwa.placementOfferDismissed.v1.en");
   pathState.current = { kind: "loading" };
+  journeyHook.current = { status: "loading", state: null, refetch: async () => {} };
+});
+
+describe("Learn page: journeys (strip, card, chip) around an unchanged map", () => {
+  const fx = journeyFixtures as Record<string, unknown>;
+  const stateOf = (key: string) => parseJourneyState(fx[key])!;
+  const ready = (state: unknown) => {
+    journeyHook.current = { status: "ready", state, refetch: async () => {} };
+  };
+  const unitOrder = (container: HTMLElement) =>
+    Array.from(container.querySelectorAll("[data-learn-list] > section")).map((s) =>
+      s.getAttribute("aria-label"),
+    );
+  const frCurriculum = () => getCourse("fr").curriculum;
+
+  it("draws the strip above the map, the card after the rail, and the chip on a listed unit", async () => {
+    useProgress.setState({ course: "fr" });
+    ready(stateOf("active_dated"));
+    const { container } = renderPage();
+    const strip = await screen.findByRole("region", { name: "My situations" });
+    const rail = screen.getByTestId("for-you-rail");
+    const card = container.querySelector("[data-journey-card='active']")!;
+    expect(card).toBeInTheDocument();
+    // Order in the page: strip, then the map (the course heading), then the rail, then the card.
+    const order = (a: Element, b: Element) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(order(strip, rail)).toBe(true);
+    expect(order(rail, card)).toBe(true);
+    expect(order(strip, container.querySelector("[data-learn-units-header]")!)).toBe(true);
+    const listed = stateOf("active_dated").journey!.helpsWith;
+    const shownChips = screen.queryAllByRole("link", { name: /^Helps with:/ });
+    const visibleUnitIds = new Set(
+      Array.from(container.querySelectorAll("[data-learn-list] section")).map((s) =>
+        s.getAttribute("aria-label"),
+      ),
+    );
+    // Every chip belongs to a listed unit that is on screen; none is invented.
+    const listedOnScreen = frCurriculum().filter(
+      (u) => listed[u.id] && visibleUnitIds.has(`${u.eyebrow}: ${u.title}`),
+    );
+    expect(listedOnScreen.length).toBeGreaterThan(0);
+    expect(shownChips).toHaveLength(listedOnScreen.length);
+  });
+
+  it("never changes the unit order: the list is identical with the journey on, off and failed", async () => {
+    useProgress.setState({ course: "fr" });
+    ready(stateOf("active_dated"));
+    const on = renderPage();
+    await screen.findByRole("region", { name: "My situations" });
+    const withJourney = unitOrder(on.container);
+    on.unmount();
+    ready(stateOf("journeys_off"));
+    const off = renderPage();
+    await screen.findByTestId("for-you-rail");
+    const without = unitOrder(off.container);
+    off.unmount();
+    journeyHook.current = { status: "error", state: null, refetch: async () => {} };
+    const failed = renderPage();
+    await screen.findByTestId("for-you-rail");
+    expect(withJourney.length).toBeGreaterThan(0);
+    expect(without).toEqual(withJourney);
+    expect(unitOrder(failed.container)).toEqual(withJourney);
+  });
+
+  it("switch off: a non-preview learner sees no card, no strip and no chip", async () => {
+    useProgress.setState({ course: "fr" });
+    ready(stateOf("journeys_off"));
+    const { container } = renderPage();
+    await screen.findByTestId("for-you-rail");
+    expect(screen.queryByRole("region", { name: "My situations" })).toBeNull();
+    expect(container.querySelector("[data-journey-card]")).toBeNull();
+    expect(screen.queryAllByRole("link", { name: /^Helps with:/ })).toHaveLength(0);
+    expect(container.querySelector("[data-journey-error]")).toBeNull();
+  });
+
+  it("switch off even when the server still holds a journey for the account", async () => {
+    useProgress.setState({ course: "fr" });
+    const s = JSON.parse(JSON.stringify(stateOf("active_dated")));
+    s.enabled = false;
+    ready(s);
+    const { container } = renderPage();
+    await screen.findByTestId("for-you-rail");
+    expect(screen.queryByRole("region", { name: "My situations" })).toBeNull();
+    expect(container.querySelector("[data-journey-card]")).toBeNull();
+    expect(screen.queryAllByRole("link", { name: /^Helps with:/ })).toHaveLength(0);
+  });
+
+  it("preview (on, draft journey available, none started): the offer card only", async () => {
+    useProgress.setState({ course: "fr" });
+    ready(stateOf("none_available_only"));
+    const { container } = renderPage();
+    await screen.findByTestId("for-you-rail");
+    expect(container.querySelector("[data-journey-card='offer']")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "My situations" })).toBeNull();
+  });
+
+  it("a failed read: a retry in the card slot, no offer, no strip, no chip", async () => {
+    useProgress.setState({ course: "fr" });
+    const refetch = vi.fn(async () => {});
+    journeyHook.current = { status: "error", state: null, refetch };
+    const { container } = renderPage();
+    await screen.findByTestId("for-you-rail");
+    expect(container.querySelector("[data-journey-error]")).toBeInTheDocument();
+    expect(container.querySelector("[data-journey-card='offer']")).toBeNull();
+    expect(screen.queryByRole("region", { name: "My situations" })).toBeNull();
+    expect(screen.queryAllByRole("link", { name: /^Helps with:/ })).toHaveLength(0);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("a journey in the other course: only the switch line, no strip, no chip", async () => {
+    useProgress.setState({ course: "es" });
+    ready(stateOf("other_course"));
+    const { container } = renderPage();
+    await screen.findByTestId("for-you-rail");
+    expect(container.querySelector("[data-journey-card='other-course']")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "My situations" })).toBeNull();
+    expect(screen.queryAllByRole("link", { name: /^Helps with:/ })).toHaveLength(0);
+  });
 });
 
 describe("Learn page: the event-day hero (real components)", () => {
