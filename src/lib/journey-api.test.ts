@@ -7,6 +7,12 @@ import {
   findRehearsalById,
   parseJourneyState,
   startJourneyStep,
+  startJourney,
+  setJourneyDate,
+  skipJourneyStep,
+  unskipJourneyStep,
+  endJourney,
+  deleteJourney,
   type JourneyError,
 } from "./journey-api";
 import type { RehearsalState } from "./rehearsal-api";
@@ -155,5 +161,91 @@ describe("finding a journey rehearsal by ids, never the first active", () => {
     expect(findJourneyRehearsal(state, "OTHER", "place")).toBeNull();
     expect(findRehearsalById(state, "missing")).toBeNull();
     expect(findRehearsalById(state, "mine")?.rehearsal.id).toBe("mine");
+  });
+});
+
+describe("malformed items read as an error, not a render crash", () => {
+  type Loose = {
+    available: unknown[];
+    journey: { steps: unknown[]; next?: unknown; today?: unknown };
+  };
+  const clone = () => structuredClone(fixture.active_dated) as unknown as Loose;
+
+  it("a bad available item", () => {
+    const b = clone();
+    b.available[0] = { id: 7 };
+    expect(parseJourneyState(b)).toBeNull();
+    b.available[0] = null;
+    expect(parseJourneyState(b)).toBeNull();
+  });
+  it("a bad step item", () => {
+    for (const bad of [
+      null,
+      { key: "x" },
+      { ...(clone().journey.steps[0] as object), status: "weird" },
+    ]) {
+      const b = clone();
+      b.journey.steps[1] = bad;
+      expect(parseJourneyState(b)).toBeNull();
+    }
+  });
+  it("a journey without next or today", () => {
+    const b = clone();
+    delete b.journey.next;
+    expect(parseJourneyState(b)).toBeNull();
+    const c = clone();
+    delete c.journey.today;
+    expect(parseJourneyState(c)).toBeNull();
+  });
+  it("a malformed start_step body is failed", async () => {
+    for (const body of [{}, { rehearsal: null }, { rehearsal: { id: 3 } }]) {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => json(200, body)),
+      );
+      expect(await startJourneyStep("j", "place")).toEqual({ ok: false, error: "failed" });
+    }
+  });
+});
+
+describe("action posts return a parsed state", () => {
+  it("every state-returning action decodes the new state", async () => {
+    const calls = [
+      () => startJourney("quebec-move", null),
+      () => setJourneyDate("j", "2026-12-20"),
+      () => skipJourneyStep("j", "bank"),
+      () => unskipJourneyStep("j", "bank"),
+      () => endJourney("j"),
+      () => deleteJourney("j"),
+    ];
+    for (const c of calls) {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => json(200, fixture.active_dated)),
+      );
+      const r = await c();
+      expect(r.ok && r.value.journey?.id).toBe(fixture.active_dated.journey.id);
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => json(200, { ok: true })),
+      );
+      expect(await c()).toEqual({ ok: false, error: "failed" });
+    }
+  });
+});
+
+describe("401", () => {
+  it("is auth, distinct from failed", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json(401, { error: "unauthorized" })),
+    );
+    expect(await fetchJourney("fr")).toEqual({ ok: false, error: "auth" });
+    expect(await endJourney("j")).toEqual({ ok: false, error: "auth" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json(500, {})),
+    );
+    expect(await fetchJourney("fr")).toEqual({ ok: false, error: "failed" });
   });
 });

@@ -86,6 +86,8 @@ export type JourneyState = {
 };
 
 export type JourneyError =
+  /** 401: the session is gone. The app asks the learner to sign in; it is not a failure to retry. */
+  | "auth"
   | "invalid_date"
   | "invalid"
   | "paywall_journey_pro"
@@ -110,6 +112,7 @@ const CONFLICTS = new Set<string>([
 ]);
 
 function errorOf(status: number, code: unknown, reason: unknown): JourneyError {
+  if (status === 401) return "auth";
   if (status === 503) return "retry";
   if (status === 402)
     return reason === "journey_free_used" ? "paywall_journey_free_used" : "paywall_journey_pro";
@@ -136,6 +139,33 @@ async function call<T>(init: () => Promise<Response>): Promise<Result<T>> {
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 
+const STEP_STATUS = new Set(["done", "current", "later", "skipped"]);
+const STEP_ACCESS = new Set(["free", "pro", "open"]);
+const STEP_KIND = new Set(["rehearsal", "lesson"]);
+
+const isStep = (v: unknown): boolean =>
+  isObj(v) &&
+  typeof v.key === "string" &&
+  typeof v.title === "string" &&
+  typeof v.position === "number" &&
+  STEP_KIND.has(v.kind as string) &&
+  STEP_STATUS.has(v.status as string) &&
+  STEP_ACCESS.has(v.access as string) &&
+  typeof v.stagesDone === "number" &&
+  typeof v.due === "boolean" &&
+  (v.rehearsalId === null || typeof v.rehearsalId === "string") &&
+  (v.preview === null || isObj(v.preview)) &&
+  (v.lessons === null || isObj(v.lessons));
+
+const isAvailable = (v: unknown): boolean =>
+  isObj(v) &&
+  typeof v.id === "string" &&
+  typeof v.title === "string" &&
+  typeof v.blurb === "string" &&
+  typeof v.steps === "number" &&
+  (v.firstStepFree === null || typeof v.firstStepFree === "boolean") &&
+  typeof v.draft === "boolean";
+
 /**
  * Checks the shape the screens read. Anything that is not a state is null (an error to the caller, never "no
  * journey"): a missing `journey` key is not `journey: null`. An unreadable `pro` is null (unknown), never false.
@@ -144,7 +174,13 @@ export function parseJourneyState(v: unknown): JourneyState | null {
   if (!isObj(v)) return null;
   if (typeof v.enabled !== "boolean" || !Array.isArray(v.available)) return null;
   if (!("journey" in v) || (v.journey !== null && !isObj(v.journey))) return null;
-  if (isObj(v.journey) && !Array.isArray(v.journey.steps)) return null;
+  if (!v.available.every(isAvailable)) return null;
+  if (isObj(v.journey)) {
+    const j = v.journey;
+    if (typeof j.id !== "string" || typeof j.today !== "string") return null;
+    if (!Array.isArray(j.steps) || !j.steps.every(isStep)) return null;
+    if (!isObj(j.next) || !isObj(j.progress)) return null;
+  }
   return {
     enabled: v.enabled,
     pro: typeof v.pro === "boolean" ? v.pro : null,
@@ -209,17 +245,37 @@ async function post<T>(body: Record<string, unknown>): Promise<Result<T>> {
   );
 }
 
+/** A write's answer is the state after it; a body that is not a state is a failure, never a success. */
+async function postState(body: Record<string, unknown>): Promise<Result<JourneyState>> {
+  const r = await post<unknown>(body);
+  if (!r.ok) return r;
+  const state = parseJourneyState(r.value);
+  return state ? { ok: true, value: state } : { ok: false, error: "failed" };
+}
+
 /** `anchorDate` is YYYY-MM-DD, or null for "not sure yet". */
 export const startJourney = (templateId: string, anchorDate: string | null) =>
-  post<unknown>({ action: "start", templateId, anchorDate });
+  postState({ action: "start", templateId, anchorDate });
 export const setJourneyDate = (id: string, anchorDate: string | null) =>
-  post<unknown>({ action: "set_date", id, anchorDate });
+  postState({ action: "set_date", id, anchorDate });
 /** Pins the step by key: the client never asks for "the next one". */
-export const startJourneyStep = (id: string, stepKey: string) =>
-  post<{ rehearsal: Rehearsal }>({ action: "start_step", id, stepKey });
+export async function startJourneyStep(
+  id: string,
+  stepKey: string,
+): Promise<Result<{ rehearsal: Rehearsal }>> {
+  const r = await post<unknown>({ action: "start_step", id, stepKey });
+  if (!r.ok) return r;
+  const rehearsal = isObj(r.value) ? r.value.rehearsal : null;
+  return isObj(rehearsal) &&
+    typeof rehearsal.id === "string" &&
+    typeof rehearsal.course === "string" &&
+    typeof rehearsal.status === "string"
+    ? { ok: true, value: { rehearsal: rehearsal as unknown as Rehearsal } }
+    : { ok: false, error: "failed" };
+}
 export const skipJourneyStep = (id: string, stepKey: string) =>
-  post<unknown>({ action: "skip", id, stepKey });
+  postState({ action: "skip", id, stepKey });
 export const unskipJourneyStep = (id: string, stepKey: string) =>
-  post<unknown>({ action: "unskip", id, stepKey });
-export const endJourney = (id: string) => post<unknown>({ action: "end", id });
-export const deleteJourney = (id: string) => post<unknown>({ action: "delete", id });
+  postState({ action: "unskip", id, stepKey });
+export const endJourney = (id: string) => postState({ action: "end", id });
+export const deleteJourney = (id: string) => postState({ action: "delete", id });

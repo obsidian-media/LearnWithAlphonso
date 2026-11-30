@@ -58,6 +58,12 @@ describe("pro true and lapsed", () => {
       true,
     ]);
   });
+  it("pro null with a Pro-marked step never locks (access alone is not enough)", () => {
+    const s = st("pro_null");
+    const step = { ...s.journey!.steps[1], access: "pro" as const };
+    expect(stepLocked(s, step)).toBe(false);
+    expect(showChips({ ...s, journey: { ...s.journey!, steps: [step] } })).toBe(false);
+  });
   it("no journey, no chips", () => {
     expect(showChips(st("none_available_only"))).toBe(false);
   });
@@ -91,6 +97,92 @@ describe("useJourney", () => {
     const { result } = renderHook(() => useJourney("fr"));
     await waitFor(() => expect(result.current.status).toBe("error"));
     expect(result.current.state).toBeNull();
+  });
+
+  it("drops a stale response that resolves after a newer one", async () => {
+    let first!: (r: Response) => void;
+    const f = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise<Response>((res) => (first = res)))
+      .mockImplementation(async () => ok());
+    vi.stubGlobal("fetch", f);
+    const { result } = renderHook(() => useJourney("fr"));
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    expect(result.current.state?.pro).toBe(true);
+    await act(async () => {
+      first(new Response(JSON.stringify(fixture.free_pro_false), { status: 200 }));
+      await new Promise((r) => setTimeout(r, 10));
+    });
+    expect(result.current.state?.pro).toBe(true);
+  });
+
+  it("a stale failure does not replace a newer good state", async () => {
+    let first!: (r: Response) => void;
+    const f = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise<Response>((res) => (first = res)))
+      .mockImplementation(async () => ok());
+    vi.stubGlobal("fetch", f);
+    const { result } = renderHook(() => useJourney("fr"));
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    await act(async () => {
+      first(new Response("{}", { status: 503 }));
+      await new Promise((r) => setTimeout(r, 10));
+    });
+    expect(result.current.status).toBe("ready");
+  });
+
+  it("a response after unmount is ignored without error", async () => {
+    let first!: (r: Response) => void;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>((res) => (first = res))),
+    );
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { unmount } = renderHook(() => useJourney("fr"));
+    await waitFor(() => expect(first).toBeTypeOf("function"));
+    unmount();
+    await act(async () => {
+      first(ok());
+      await new Promise((r) => setTimeout(r, 10));
+    });
+    expect(err).not.toHaveBeenCalled();
+    err.mockRestore();
+  });
+
+  it("removes its listeners on unmount", async () => {
+    const f = vi.fn(async () => ok());
+    vi.stubGlobal("fetch", f);
+    const { result, unmount } = renderHook(() => useJourney("fr"));
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    unmount();
+    f.mockClear();
+    window.dispatchEvent(new Event("focus"));
+    document.dispatchEvent(new Event("visibilitychange"));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it("a hidden tab does not refetch", async () => {
+    const f = vi.fn(async () => ok());
+    vi.stubGlobal("fetch", f);
+    const { result } = renderHook(() => useJourney("fr"));
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    f.mockClear();
+    const spy = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(f).not.toHaveBeenCalled();
+    spy.mockReturnValue("visible");
+    document.dispatchEvent(new Event("visibilitychange"));
+    await waitFor(() => expect(f).toHaveBeenCalledTimes(1));
+    spy.mockRestore();
   });
 
   it("starts loading", () => {
