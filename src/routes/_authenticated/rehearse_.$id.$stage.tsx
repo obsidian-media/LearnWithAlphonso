@@ -7,6 +7,8 @@ import type { Course } from "../../data/course-meta";
 import { REHEARSAL_OPENERS } from "../../data/rehearsal-templates";
 import type { LocalizedScenario } from "../../data/scenarios";
 import { useProgress } from "../../lib/progress";
+import { fetchRehearsalsWithJourneysLazy } from "../../lib/journey-read";
+import { useJourneysFlag } from "../../lib/use-journeys-flag";
 import { fetchRehearsals, type Rehearsal, type RehearsalError } from "../../lib/rehearsal-api";
 import {
   EVENT_KIND_LABELS,
@@ -18,6 +20,9 @@ import {
 import { rehearsalCallSearch, type RehearsalCallSearch } from "../../lib/practice-session";
 import { REHEARSAL_ERROR_TEXT } from "../../lib/rehearsal-copy";
 import { ConverseChatPage } from "../../components/practice/ConverseCall";
+
+/** How long a plan the ordinary read does not hold waits for the journeys switch before it is "not found". */
+const UNKNOWN_SWITCH_WAIT_MS = 1500;
 
 export const Route = createFileRoute("/_authenticated/rehearse_/$id/$stage")({
   component: RehearseCallPage,
@@ -43,20 +48,55 @@ function RehearseCallPage() {
   const [attempt, setAttempt] = useState(0);
   const [rehearsal, setRehearsal] = useState<Rehearsal | null | undefined>(undefined);
   const [error, setError] = useState<RehearsalError | null>(null);
+  // The rehearsal list leaves journey steps out unless `?v=4` is asked for. The ordinary read comes first and is
+  // unchanged; only when it does not hold this id, and journeys are known to be on, is the journey-aware read made.
+  const journeys = useJourneysFlag({ settle: true });
+  const [missed, setMissed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     setRehearsal(undefined);
     setError(null);
+    setMissed(false);
     void fetchRehearsals(course).then((r) => {
       if (cancelled) return;
       if (!r.ok) setError(r.error);
-      else setRehearsal(r.value.actives.find((a) => a.rehearsal.id === id)?.rehearsal ?? null);
+      else {
+        const found = r.value.actives.find((a) => a.rehearsal.id === id)?.rehearsal ?? null;
+        if (found) setRehearsal(found);
+        else setMissed(true);
+      }
     });
     return () => {
       cancelled = true;
     };
   }, [course, id]);
+
+  useEffect(() => {
+    if (!missed) return;
+    if (journeys.on === false) {
+      setRehearsal(null);
+      return;
+    }
+    if (journeys.on === null) {
+      // Not known yet: an ordinary missing plan must not wait on the switch. After a short wait it is "not found"; if the
+      // switch then says yes, the journey read below still runs and can find the step.
+      const t = setTimeout(
+        () => setRehearsal((r) => (r === undefined ? null : r)),
+        UNKNOWN_SWITCH_WAIT_MS,
+      );
+      return () => clearTimeout(t);
+    }
+    let cancelled = false;
+    void fetchRehearsalsWithJourneysLazy(course).then((r) => {
+      if (cancelled) return;
+      if (!r.ok) setError("retry");
+      else setRehearsal(r.value.actives.find((a) => a.rehearsal.id === id)?.rehearsal ?? null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [missed, journeys.on, course, id]);
 
   const stageName = stage as Stage;
   const scenario = useMemo(
@@ -111,6 +151,7 @@ function RehearseCallPage() {
           }}
           backTo="/rehearse"
           rehearsalTitle={`${EVENT_KIND_LABELS[rehearsal.eventKind]} rehearsal`}
+          defaultVoice={rehearsal.journey?.defaultVoice ?? null}
         />
       </AiConsentGate>
     </SaveWordProvider>

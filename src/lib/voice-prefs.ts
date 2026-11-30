@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Course } from "@/data/courses";
 import { supabase } from "@/integrations/supabase/client";
+import { journeyVoice } from "./journey-voice-pick";
 import {
   VOICE_PREFS_METADATA_KEY,
   chosenVoice,
@@ -66,6 +67,19 @@ export async function loadVoicePrefs(): Promise<VoicePrefs> {
 /** The voice to send with a request for this character and course. */
 export async function voiceFor(character: VoiceCharacter, course: Course): Promise<string> {
   return chosenVoice(await loadVoicePrefs(), character, course);
+}
+
+/**
+ * The voice for a journey step's call: the learner's own choice first, else the journey's `defaultVoice` (Alphonso
+ * only), else the character's default. Only a step that carries a `defaultVoice` comes here; every other call uses
+ * `voiceFor` unchanged.
+ */
+export async function voiceForStep(
+  character: VoiceCharacter,
+  course: Course,
+  defaultVoice: string | null | undefined,
+): Promise<string> {
+  return journeyVoice(await loadVoicePrefs(), character, course, defaultVoice);
 }
 
 /** Saves one choice to the account, then the cache; a failed save changes neither and throws. */

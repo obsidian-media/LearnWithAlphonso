@@ -1,5 +1,5 @@
-import { Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import { Link, Navigate } from "@tanstack/react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Course } from "@/data/course-meta";
 import {
   fetchPresets,
@@ -8,6 +8,9 @@ import {
   type RehearsalState,
   type RehearsalSummary,
 } from "@/lib/rehearsal-api";
+import { LazyJourneyBanner } from "./journey-lazy";
+import { fetchRehearsalsWithJourneysLazy } from "@/lib/journey-read";
+import { useJourneysFlag } from "@/lib/use-journeys-flag";
 import { REHEARSAL_ERROR_TEXT } from "@/lib/rehearsal-copy";
 import { localToday, shortDay } from "@/lib/rehearsal-dates";
 import { addGate, isProLapsed } from "@/lib/rehearsal-gate";
@@ -36,11 +39,17 @@ export function RehearsePage({
   course,
   today = localToday(),
   initialId = null,
+  fromStep = null,
 }: {
   course: Course;
   today?: string;
   /** Open this rehearsal's plan straight away (the pinned item and the Learn card link here). Ignored once it is gone. */
   initialId?: string | null;
+  /**
+   * The journey step KEY the link came from (a journey step's Continue link carries it). With journeys on, a plan that
+   * is gone sends the learner back to that step of its journey, never to the list or to another rehearsal.
+   */
+  fromStep?: string | null;
 }) {
   const [state, setState] = useState<RehearsalState | null>(null);
   const [error, setError] = useState<RehearsalError | null>(null);
@@ -57,24 +66,60 @@ export function RehearsePage({
   const [picked, setPicked] = useState<PresetSummary | null>(null);
   const [elseChosen, setElseChosen] = useState(false);
   const pro = useProStatus();
+  // Journeys: the rehearsal read leaves journey steps out unless `?v=4` is asked for, which this page does ONLY once the
+  // account's switch says yes. Off or unknown, the read, the list and every screen below are the ordinary ones.
+  const journeys = useJourneysFlag({ settle: true });
+  const journeysOn = journeys.on === true;
+  const journeysOnRef = useRef(false);
+  journeysOnRef.current = journeysOn;
+  // Whether `state` came from the read that includes journey rows (a missing plan can only be called gone then).
+  const [journeyRead, setJourneyRead] = useState(false);
+  const [leaveTo, setLeaveTo] = useState<string | null>(null);
+  // The newest read owns the state: a plain read that lands after the journey-aware one must not drop journey rows.
+  const reads = useRef(0);
 
   const load = useCallback(async () => {
+    const mine = ++reads.current;
+    const withJourneys = journeysOnRef.current;
     setError(null);
     setAdjusting(false);
     setPhrases(false);
-    const [result, quick] = await Promise.all([fetchRehearsals(course), fetchPresets(course)]);
+    const [result, quick] = await Promise.all([
+      withJourneys ? fetchRehearsalsWithJourneysLazy(course) : fetchRehearsals(course),
+      fetchPresets(course),
+    ]);
     setPresets(quick.ok ? quick.value : []);
     setPicked(null);
     setElseChosen(false);
-    if (result.ok) setState(result.value);
-    else setError(result.error);
+    if (mine !== reads.current) return;
+    if (result.ok) {
+      setState(result.value);
+      setJourneyRead(withJourneys);
+    } else
+      setError(result.error in REHEARSAL_ERROR_TEXT ? (result.error as RehearsalError) : "retry");
   }, [course]);
 
   useEffect(() => {
     setState(null);
+    setJourneyRead(false);
     void load();
   }, [load]);
 
+  // The switch said yes after the ordinary read was already under way: read again WITH journey rows, in place (no
+  // "Loading", nothing of the learner's screen reset). A failed second read falls back to the full load and its error.
+  useEffect(() => {
+    if (!journeysOn) return;
+    const mine = ++reads.current;
+    void fetchRehearsalsWithJourneysLazy(course).then((r) => {
+      if (mine !== reads.current) return;
+      if (r.ok) {
+        setState(r.value);
+        setJourneyRead(true);
+      } else void load();
+    });
+  }, [journeysOn, course, load]);
+
+  if (leaveTo) return <Navigate to="/journey" search={{ step: leaveTo }} replace />;
   if (error) {
     return (
       <div className="flex flex-col gap-4 px-5 py-8">
@@ -106,6 +151,8 @@ export function RehearsePage({
   }
 
   const { actives } = state;
+  // A journey step is never one of the learner's own rehearsals: the add gates and the "lapsed" banner count only these.
+  const ordinary = actives.filter((a) => !a.rehearsal.journey);
   // Opening a plan, or leaving one, starts clean: Adjust, the phrasebook and its focus belong to ONE rehearsal.
   const openPlan = (id: string | null) => {
     setOpenId(id);
@@ -115,7 +162,7 @@ export function RehearsePage({
   };
   // A refusal the add flow got back from the server (a race, a stale plan): the same sheets, chosen by its answer.
   const refused = (e: RehearsalError) => {
-    if (e === "paywall") setGate({ reason: "free_used", inUse: actives.length > 0 });
+    if (e === "paywall") setGate({ reason: "free_used", inUse: ordinary.length > 0 });
     else if (e === "pro_needed") setGate({ reason: "pro_needed", inUse: true });
     else if (e === "limit_reached") setGate({ reason: "limit_reached", inUse: false });
   };
@@ -131,7 +178,7 @@ export function RehearsePage({
   const onAdd = () => {
     const g = addGate({
       pro: pro.state,
-      actives,
+      actives: ordinary,
       freeAvailable: state.freeAvailable,
       max: state.maxActivePro,
       justPaid: pro.justPaid,
@@ -198,13 +245,22 @@ export function RehearsePage({
         </>
       );
     const open = actives.find((a) => a.rehearsal.id === openId) ?? null;
+    // A link from a journey step whose plan is gone goes back to that step, never to the list or another plan.
+    if (!open && openId && fromStep && journeysOn && journeyRead)
+      return <Navigate to="/journey" search={{ step: fromStep }} replace />;
+    if (!open && openId && fromStep && !journeyRead && journeys.on !== false)
+      return (
+        <p role="status" className="px-5 py-8 ds-type-footnote text-ds-ink-soft">
+          Loading…
+        </p>
+      );
     if (!open)
       return (
         <>
           <RehearsalList
             state={state}
             isPro={pro.state === "pro"}
-            lapsed={isProLapsed(pro.state, actives, pro.justPaid)}
+            lapsed={isProLapsed(pro.state, ordinary, pro.justPaid)}
             today={today}
             onOpen={openPlan}
             onAdd={onAdd}
@@ -212,8 +268,13 @@ export function RehearsePage({
           {gateSheet}
         </>
       );
-    const back = <BackToList onClick={() => openPlan(null)} />;
     const rehearsal = open.rehearsal;
+    // A journey step has its banner and "Back to journey"; the list's back link is for the learner's own rehearsals.
+    const back = rehearsal.journey ? (
+      <LazyJourneyBanner journey={rehearsal.journey} />
+    ) : (
+      <BackToList onClick={() => openPlan(null)} />
+    );
     if (adjusting)
       return (
         <>
@@ -251,7 +312,7 @@ export function RehearsePage({
       );
     return (
       <>
-        {back}
+        {rehearsal.journey ? null : back}
         <ActiveRehearsal
           rehearsal={rehearsal}
           progress={open.progress}
@@ -266,6 +327,11 @@ export function RehearsePage({
           }}
           restoreFocus={cameBack}
           onDeleted={() => {
+            // A deleted journey step goes back to its journey (the step, by key), not to the list.
+            if (rehearsal.journey) {
+              setLeaveTo(rehearsal.journey.stepKey);
+              return;
+            }
             openPlan(null);
             void load();
           }}

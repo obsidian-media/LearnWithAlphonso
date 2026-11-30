@@ -89,6 +89,8 @@ export type JourneyError =
   /** 401: the session is gone. The app asks the learner to sign in; it is not a failure to retry. */
   | "auth"
   | "invalid_date"
+  | "invalid_label"
+  | "blocked_text"
   | "invalid"
   | "paywall_journey_pro"
   | "paywall_journey_free_used"
@@ -116,7 +118,10 @@ function errorOf(status: number, code: unknown, reason: unknown): JourneyError {
   if (status === 503) return "retry";
   if (status === 402)
     return reason === "journey_free_used" ? "paywall_journey_free_used" : "paywall_journey_pro";
-  if (status === 400) return code === "invalid_date" ? "invalid_date" : "invalid";
+  if (status === 400) {
+    if (code === "invalid_date" || code === "invalid_label" || code === "blocked_text") return code;
+    return "invalid";
+  }
   if (status === 404) {
     if (code === "unknown_template" || code === "not_enabled") return code;
     return "not_found";
@@ -279,3 +284,22 @@ export const unskipJourneyStep = (id: string, stepKey: string) =>
   postState({ action: "unskip", id, stepKey });
 export const endJourney = (id: string) => postState({ action: "end", id });
 export const deleteJourney = (id: string) => postState({ action: "delete", id });
+
+/**
+ * Makes the learner's share link (replacing any earlier one). The answer holds the URL, the ONLY time the server ever
+ * sends it: the caller shows it once and keeps it nowhere (not in state that outlives the sheet, not in storage).
+ */
+export async function createJourneyShare(
+  id: string,
+  label: string,
+  include: { stages: boolean; phrases: boolean; dates: boolean },
+): Promise<Result<{ url: string; expiresAt: string }>> {
+  const r = await post<unknown>({ action: "share_create", id, label, include });
+  if (!r.ok) return r;
+  const v = r.value;
+  return isObj(v) && typeof v.url === "string" && typeof v.expiresAt === "string"
+    ? { ok: true, value: { url: v.url, expiresAt: v.expiresAt } }
+    : { ok: false, error: "failed" };
+}
+/** "Stop sharing". Safe to repeat; answers the state after it. */
+export const revokeJourneyShare = (id: string) => postState({ action: "share_revoke", id });

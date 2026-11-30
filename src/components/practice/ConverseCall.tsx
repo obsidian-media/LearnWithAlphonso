@@ -27,7 +27,7 @@ import { parseVerdict, type AvatarMode, type VoicePhase } from "@/lib/avatar/mac
 import { useAvatarPreference } from "@/lib/avatar/preference";
 import { useReducedMotion } from "framer-motion";
 import { fetchProgress } from "@/lib/sync.functions";
-import { voiceFor } from "@/lib/voice-prefs";
+import { voiceFor, voiceForStep } from "@/lib/voice-prefs";
 import { HECTOR_KIT } from "@/lib/avatar/layers";
 import { cachedOpenerSpeech, openerSpeechKey } from "@/lib/opener-speech-cache";
 import { waitForCallCue } from "@/lib/sfx";
@@ -79,6 +79,7 @@ export function ConverseChatPage({
   source = SCENARIO_SOURCE,
   backTo = "/converse",
   rehearsalTitle,
+  defaultVoice = null,
 }: {
   scenario: LocalizedScenario;
   course: Course;
@@ -90,6 +91,8 @@ export function ConverseChatPage({
   backTo?: "/converse" | "/rehearse";
   /** A rehearsal run's header title: the event ("Job interview rehearsal"). */
   rehearsalTitle?: string;
+  /** A journey step's own default voice for Alphonso (the learner's own choice still wins); null for every other call. */
+  defaultVoice?: string | null;
 }) {
   const isRehearsal = source.kind === "rehearsal";
   // A Hector rehearsal (Pro): his voice, his art and his name; the partner is always labelled an AI on the call screen.
@@ -181,7 +184,10 @@ export function ConverseChatPage({
       setVoice("loading");
       try {
         // Alphonso's voice for this course (Settings > Voices); the server re-checks it against the allow-list.
-        const voiceId = await voiceFor(isHector ? "hector" : "alphonso", course);
+        const voiceCharacter = isHector ? "hector" : "alphonso";
+        const voiceId = defaultVoice
+          ? await voiceForStep(voiceCharacter, course, defaultVoice)
+          : await voiceFor(voiceCharacter, course);
         const fetchBlob = async () => {
           const resp = await fetch("/api/tts", {
             method: "POST",
@@ -215,7 +221,7 @@ export function ConverseChatPage({
         setVoice("idle");
       }
     },
-    [ttsOn, course, sayReply, isHector],
+    [ttsOn, course, sayReply, isHector, defaultVoice],
   );
 
   // Auto-speak the opener once on mount

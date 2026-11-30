@@ -47,7 +47,6 @@ async function handlePost(
     supabaseAdmin as unknown as import("@supabase/supabase-js").SupabaseClient,
     auth.userId,
     body,
-    new URL(request.url).origin,
   );
   return noStoreJson(result.body, { status: result.status });
 }

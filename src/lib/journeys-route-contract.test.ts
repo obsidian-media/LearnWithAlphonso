@@ -693,7 +693,7 @@ async function run(
     if (s.do === "action") {
       h.pro.mockResolvedValue(s.pro ?? "active");
       const who = s.as === "b" ? ctx.b : ctx.a;
-      const r = await handleJourneyAction(db, who, s.body(ctx), "https://example.test");
+      const r = await handleJourneyAction(db, who, s.body(ctx));
       trace.push({ status: r.status, body: r.body });
       const b = r.body as Json;
       if (b?.journey?.id) {
