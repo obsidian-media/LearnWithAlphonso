@@ -65,6 +65,10 @@ All rows: **not used for tracking**. "Linked" means the row is keyed to the Supa
 - **RevenueCat / StoreKit.** App user id plus purchase and renewal info from Apple; no payment details. Purchase History.
 - **Deepgram, OpenRouter (Anthropic).** Processors for audio and AI text, only after the learner taps Allow on the AI
   consent sheet; already covered by Audio Data, Other User Content and Customer Support above.
+- **Journeys and shared summaries (v4, not live).** No new data type: the journey choice, date and optional share label are
+  User Content / Other User Content linked to the account, already declared. The share label is typed by the learner and
+  shown to whoever holds a read-only link (30-day lapse, revocable, no sign-in); it is not collected from the viewer, who
+  is not tracked (no cookies, no analytics on that page). Re-check this answer when journeys go live.
 - **Cloudflare Turnstile (third-party partner).** Bot check in a small web view on the email sign-in screen; Cloudflare sees
   the IP address and device and browser signals for that check only, to stop automated sign-ups. It is a service provider
   acting on our behalf, not used for tracking or ads. ASC has no fraud-prevention purpose; it falls under Diagnostics at

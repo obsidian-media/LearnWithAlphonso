@@ -41,6 +41,20 @@ describe("privacy page: current data uses", () => {
     expect(page).toMatch(/leaves out our staff notes/);
   });
 
+  it("describes Journeys and the share link: what is kept, lapse, stopping, no account, what is never included", () => {
+    expect(page).toMatch(/<Section heading="Journeys">/);
+    expect(page).toMatch(
+      /Journeys are being introduced gradually and may not be available to you yet/,
+    );
+    expect(page).toMatch(/we store only a scrambled form of it/);
+    expect(page).toMatch(/The date is off unless you turn it on/);
+    expect(page).toMatch(/Anyone with the link can read the summary\. They do not need an account/);
+    expect(page).toMatch(/stops working 30 days after you make it/);
+    expect(page).toMatch(/when you choose Stop sharing/);
+    expect(page).toMatch(/Never included: recordings, transcripts, anything you said or typed/);
+    expect(page).toMatch(/free first step was used/);
+  });
+
   it("lists Help chat in the processors that handle it", () => {
     expect(page).toMatch(/answers Help chat questions when the AI helper is switched on/);
     expect(page).toMatch(/the email that tells you a person has replied in Help/);

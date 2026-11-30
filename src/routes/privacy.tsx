@@ -27,7 +27,7 @@ export const Route = createFileRoute("/privacy")({
 
 const SUPPORT = "support@learnwithalphonso.com";
 const OPERATOR = "Shayan Salimi";
-const UPDATED = "19 November 2026"; // same date on all four legal pages
+const UPDATED = "29 November 2026"; // same date on all four legal pages
 
 function Privacy() {
   return (
@@ -278,6 +278,40 @@ function Privacy() {
           to remove the memory lines, or delete your account to remove everything. We also keep the
           fact that your free rehearsal was used, so it cannot be used twice; that fact is removed
           only when you delete your account.
+        </p>
+      </Section>
+
+      <Section heading="Journeys">
+        <p>
+          A journey is a hand-written series of practice conversations around one life change, such
+          as moving to Québec or starting a new job in Spain. Journeys are being introduced
+          gradually and may not be available to you yet. Each step is an ordinary rehearsal, so
+          everything in the Rehearsals section above applies to it, and the tutor you practise with
+          is an AI. What we keep for a journey: which journey you picked, your course, the date you
+          gave (if any), which steps you skipped, and whether the journey is active or ended. Your
+          journey is included in your data export. Ending a journey closes its open rehearsals and
+          keeps your finished ones. Deleting a journey's data removes the journey, its rehearsals,
+          their run notes and its share link. We also keep the fact that your free first step was
+          used, so it cannot be used twice; that fact is removed only when you delete your account.
+        </p>
+        <p>
+          You can share a summary of your journey with a teacher, mentor or recruiter by a link. The
+          link carries a long random code, and we store only a scrambled form of it, so we cannot
+          show you the link again; if you lose it, make a new one. You choose a short name to show
+          (or none, and it says "A learner"), and whether to show the steps and your progress in
+          each, up to five practice phrases from the plan and the date you gave. The date is off
+          unless you turn it on. Anyone with the link can read the summary. They do not need an
+          account, and we do not ask who they are. The link stops working 30 days after you make it,
+          when you choose Stop sharing, when you end or delete the journey, or when you delete your
+          account. Making a new link replaces the old one. The shared page asks search engines not
+          to list it and sets no cookies.
+        </p>
+        <p>
+          Never included: recordings, transcripts, anything you said or typed, your mistakes,
+          scores, how long or how often you practised, your streak, what you wrote about who you
+          will talk to or what worries you, how a rehearsal went, dates of single steps, and your
+          account name, email, photo or location. The summary is built from counts and the journey's
+          own fixed text, not from your conversations.
         </p>
       </Section>
 
