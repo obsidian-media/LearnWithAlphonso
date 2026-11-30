@@ -1,0 +1,1851 @@
+{
+  "_comment": "Hand-written expectations for the journey plan (spec 6). Every date was worked out by hand, not by running the planner. Natives copy this file byte for byte.",
+  "cases": [
+    {
+      "name": "far date: nothing compressed",
+      "input": {
+        "today": "2026-12-01",
+        "anchor": "2027-06-01",
+        "steps": [
+          {
+            "key": "place",
+            "offsetDays": -30,
+            "progress": "open"
+          },
+          {
+            "key": "bank",
+            "offsetDays": -10,
+            "progress": "open"
+          },
+          {
+            "key": "counter",
+            "offsetDays": 4,
+            "progress": "open"
+          },
+          {
+            "key": "clinic",
+            "offsetDays": 12,
+            "progress": "open"
+          },
+          {
+            "key": "firstday",
+            "offsetDays": 18,
+            "progress": "open"
+          },
+          {
+            "key": "chat",
+            "offsetDays": 21,
+            "progress": "open"
+          }
+        ]
+      },
+      "expected": {
+        "compressed": false,
+        "steps": [
+          {
+            "key": "place",
+            "around": "2027-05-02",
+            "from": "2027-04-25",
+            "due": false,
+            "eventDate": "2027-05-02"
+          },
+          {
+            "key": "bank",
+            "around": "2027-05-22",
+            "from": "2027-05-15",
+            "due": false,
+            "eventDate": "2027-05-22"
+          },
+          {
+            "key": "counter",
+            "around": "2027-06-05",
+            "from": "2027-05-29",
+            "due": false,
+            "eventDate": "2027-06-05"
+          },
+          {
+            "key": "clinic",
+            "around": "2027-06-13",
+            "from": "2027-06-06",
+            "due": false,
+            "eventDate": "2027-06-13"
+          },
+          {
+            "key": "firstday",
+            "around": "2027-06-19",
+            "from": "2027-06-12",
+            "due": false,
+            "eventDate": "2027-06-19"
+          },
+          {
+            "key": "chat",
+            "around": "2027-06-22",
+            "from": "2027-06-15",
+            "due": false,
+            "eventDate": "2027-06-22"
+          }
+        ]
+      }
+    },
+    {
+      "name": "40 days out: practice starts a week before each step, no compression",
+      "input": {
+        "today": "2026-12-01",
+        "anchor": "2027-01-10",
+        "steps": [
+          {
+            "key": "place",
+            "offsetDays": -30,
+            "progress": "open"
+          },
+          {
+            "key": "bank",
+            "offsetDays": -10,
+            "progress": "open"
+          },
+          {
+            "key": "counter",
+            "offsetDays": 4,
+            "progress": "open"
+          },
+          {
+            "key": "clinic",
+            "offsetDays": 12,
+            "progress": "open"
+          },
+          {
+            "key": "firstday",
+            "offsetDays": 18,
+            "progress": "open"
+          },
+          {
+            "key": "chat",
+            "offsetDays": 21,
+            "progress": "open"
+          }
+        ]
+      },
+      "expected": {
+        "compressed": false,
+        "steps": [
+          {
+            "key": "place",
+            "around": "2026-12-11",
+            "from": "2026-12-04",
+            "due": false,
+            "eventDate": "2026-12-11"
+          },
+          {
+            "key": "bank",
+            "around": "2026-12-31",
+            "from": "2026-12-24",
+            "due": false,
+            "eventDate": "2026-12-31"
+          },
+          {
+            "key": "counter",
+            "around": "2027-01-14",
+            "from": "2027-01-07",
+            "due": false,
+            "eventDate": "2027-01-14"
+          },
+          {
+            "key": "clinic",
+            "around": "2027-01-22",
+            "from": "2027-01-15",
+            "due": false,
+            "eventDate": "2027-01-22"
+          },
+          {
+            "key": "firstday",
+            "around": "2027-01-28",
+            "from": "2027-01-21",
+            "due": false,
+            "eventDate": "2027-01-28"
+          },
+          {
+            "key": "chat",
+            "around": "2027-01-31",
+            "from": "2027-01-24",
+            "due": false,
+            "eventDate": "2027-01-31"
+          }
+        ]
+      }
+    },
+    {
+      "name": "25 days out: the first step is compressed to today and its real event is already past",
+      "input": {
+        "today": "2026-12-01",
+        "anchor": "2026-12-26",
+        "steps": [
+          {
+            "key": "place",
+            "offsetDays": -30,
+            "progress": "open"
+          },
+          {
+            "key": "bank",
+            "offsetDays": -10,
+            "progress": "open"
+          },
+          {
+            "key": "counter",
+            "offsetDays": 4,
+            "progress": "open"
+          },
+          {
+            "key": "clinic",
+            "offsetDays": 12,
+            "progress": "open"
+          },
+          {
+            "key": "firstday",
+            "offsetDays": 18,
+            "progress": "open"
+          },
+          {
+            "key": "chat",
+            "offsetDays": 21,
+            "progress": "open"
+          }
+        ]
+      },
+      "expected": {
+        "compressed": true,
+        "steps": [
+          {
+            "key": "place",
+            "around": "2026-11-26",
+            "from": "2026-12-01",
+            "due": true,
+            "eventDate": null
+          },
+          {
+            "key": "bank",
+            "around": "2026-12-16",
+            "from": "2026-12-09",
+            "due": false,
+            "eventDate": "2026-12-16"
+          },
+          {
+            "key": "counter",
+            "around": "2026-12-30",
+            "from": "2026-12-23",
+            "due": false,
+            "eventDate": "2026-12-30"
+          },
+          {
+            "key": "clinic",
+            "around": "2027-01-07",
+            "from": "2026-12-31",
+            "due": false,
+            "eventDate": "2027-01-07"
+          },
+          {
+            "key": "firstday",
+            "around": "2027-01-13",
+            "from": "2027-01-06",
+            "due": false,
+            "eventDate": "2027-01-13"
+          },
+          {
+            "key": "chat",
+            "around": "2027-01-16",
+            "from": "2027-01-09",
+            "due": false,
+            "eventDate": "2027-01-16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "5 days out: two steps compressed, two days apart, the third kept in order",
+      "input": {
+        "today": "2026-12-01",
+        "anchor": "2026-12-06",
+        "steps": [
+          {
+            "key": "place",
+            "offsetDays": -30,
+            "progress": "open"
+          },
+          {
+            "key": "bank",
+            "offsetDays": -10,
+            "progress": "open"
+          },
+          {
+            "key": "counter",
+            "offsetDays": 4,
+            "progress": "open"
+          },
+          {
+            "key": "clinic",
+            "offsetDays": 12,
+            "progress": "open"
+          },
+          {
+            "key": "firstday",
+            "offsetDays": 18,
+            "progress": "open"
+          },
+          {
+            "key": "chat",
+            "offsetDays": 21,
+            "progress": "open"
+          }
+        ]
+      },
+      "expected": {
+        "compressed": true,
+        "steps": [
+          {
+            "key": "place",
+            "around": "2026-11-06",
+            "from": "2026-12-01",
+            "due": true,
+            "eventDate": null
+          },
+          {
+            "key": "bank",
+            "around": "2026-11-26",
+            "from": "2026-12-03",
+            "due": false,
+            "eventDate": null
+          },
+          {
+            "key": "counter",
+            "around": "2026-12-10",
+            "from": "2026-12-03",
+            "due": false,
+            "eventDate": "2026-12-10"
+          },
+          {
+            "key": "clinic",
+            "around": "2026-12-18",
+            "from": "2026-12-11",
+            "due": false,
+            "eventDate": "2026-12-18"
+          },
+          {
+            "key": "firstday",
+            "around": "2026-12-24",
+            "from": "2026-12-17",
+            "due": false,
+            "eventDate": "2026-12-24"
+          },
+          {
+            "key": "chat",
+            "around": "2026-12-27",
+            "from": "2026-12-20",
+            "due": false,
+            "eventDate": "2026-12-27"
+          }
+        ]
+      }
+    },
+    {
+      "name": "date is today: three steps compressed, a step whose event is today keeps that event date",
+      "input": {
+        "today": "2026-12-01",
+        "anchor": "2026-12-01",
+        "steps": [
+          {
+            "key": "place",
+            "offsetDays": -30,
+            "progress": "open"
+          },
+          {
+            "key": "bank",
+            "offsetDays": -10,
+            "progress": "open"
+          },
+          {
+            "key": "counter",
+            "offsetDays": 4,
+            "progress": "open"
+          },
+          {
+            "key": "clinic",
+            "offsetDays": 12,
+            "progress": "open"
+          },
+          {
+            "key": "firstday",
+            "offsetDays": 18,
+            "progress": "open"
+          },
+          {
+            "key": "chat",
+            "offsetDays": 21,
+            "progress": "open"
+          }
+        ]
+      },
+      "expected": {
+        "compressed": true,
+        "steps": [
+          {
+            "key": "place",
+            "around": "2026-11-01",
+            "from": "2026-12-01",
+            "due": true,
+            "eventDate": null
+          },
+          {
+            "key": "bank",
+            "around": "2026-11-21",
+            "from": "2026-12-03",
+            "due": false,
+            "eventDate": null
+          },
+          {
+            "key": "counter",
+            "around": "2026-12-05",
+            "from": "2026-12-05",
+            "due": false,
+            "eventDate": "2026-12-05"
+          },
+          {
+            "key": "clinic",
+            "around": "2026-12-13",
+            "from": "2026-12-06",
+            "due": false,
+            "eventDate": "2026-12-13"
+          },
+          {
+            "key": "firstday",
+            "around": "2026-12-19",
+            "from": "2026-12-12",
+            "due": false,
+            "eventDate": "2026-12-19"
+          },
+          {
+            "key": "chat",
+            "around": "2026-12-22",
+            "from": "2026-12-15",
+            "due": false,
+            "eventDate": "2026-12-22"
+          }
+        ]
+      }
+    },
+    {
+      "name": "date is tomorrow",
+      "input": {
+        "today": "2026-12-01",
+        "anchor": "2026-12-02",
+        "steps": [
+          {
+            "key": "place",
+            "offsetDays": -30,
+            "progress": "open"
+          },
+          {
+            "key": "bank",
+            "offsetDays": -10,
+            "progress": "open"
+          },
+          {
+            "key": "counter",
+            "offsetDays": 4,
+            "progress": "open"
+          },
+          {
+            "key": "clinic",
+            "offsetDays": 12,
+            "progress": "open"
+          },
+          {
+            "key": "firstday",
+            "offsetDays": 18,
+            "progress": "open"
+          },
+          {
+            "key": "chat",
+            "offsetDays": 21,
+            "progress": "open"
+          }
+        ]
+      },
+      "expected": {
+        "compressed": true,
+        "steps": [
+          {
+            "key": "place",
+            "around": "2026-11-02",
+            "from": "2026-12-01",
+            "due": true,
+            "eventDate": null
+          },
+          {
+            "key": "bank",
+            "around": "2026-11-22",
+            "from": "2026-12-03",
+            "due": false,
+            "eventDate": null
+          },
+          {
+            "key": "counter",
+            "around": "2026-12-06",
+            "from": "2026-12-05",
+            "due": false,
+            "eventDate": "2026-12-06"
+          },
+          {
+            "key": "clinic",
+            "around": "2026-12-14",
+            "from": "2026-12-07",
+            "due": false,
+            "eventDate": "2026-12-14"
+          },
+          {
+            "key": "firstday",
+            "around": "2026-12-20",
+            "from": "2026-12-13",
+            "due": false,
+            "eventDate": "2026-12-20"
+          },
+          {
+            "key": "chat",
+            "around": "2026-12-23",
+            "from": "2026-12-16",
+            "due": false,
+            "eventDate": "2026-12-23"
+          }
+        ]
+      }
+    },
+    {
+      "name": "9 days out: steps whose real event is already past have no event date; a later one is not due yet",
+      "input": {
+        "today": "2026-12-01",
+        "anchor": "2026-12-10",
+        "steps": [
+          {
+            "key": "place",
+            "offsetDays": -30,
+            "progress": "open"
+          },
+          {
+            "key": "bank",
+            "offsetDays": -10,
+            "progress": "open"
+          },
+          {
+            "key": "counter",
+            "offsetDays": 4,
+            "progress": "open"
+          },
+          {
+            "key": "clinic",
+            "offsetDays": 12,
+            "progress": "open"
+          },
+          {
+            "key": "firstday",
+            "offsetDays": 18,
+            "progress": "open"
+          },
+          {
+            "key": "chat",
+            "offsetDays": 21,
+            "progress": "open"
+          }
+        ]
+      },
+      "expected": {
+        "compressed": true,
+        "steps": [
+          {
+            "key": "place",
+            "around": "2026-11-10",
+            "from": "2026-12-01",
+            "due": true,
+            "eventDate": null
+          },
+          {
+            "key": "bank",
+            "around": "2026-11-30",
+            "from": "2026-12-03",
+            "due": false,
+            "eventDate": null
+          },
+          {
+            "key": "counter",
+            "around": "2026-12-14",
+            "from": "2026-12-07",
+            "due": false,
+            "eventDate": "2026-12-14"
+          },
+          {
+            "key": "clinic",
+            "around": "2026-12-22",
+            "from": "2026-12-15",
+            "due": false,
+            "eventDate": "2026-12-22"
+          },
+          {
+            "key": "firstday",
+            "around": "2026-12-28",
+            "from": "2026-12-21",
+            "due": false,
+            "eventDate": "2026-12-28"
+          },
+          {
+            "key": "chat",
+            "around": "2026-12-31",
+            "from": "2026-12-24",
+            "due": false,
+            "eventDate": "2026-12-31"
+          }
+        ]
+      }
+    },
+    {
+      "name": "clamp: a step never starts before the step in front of it",
+      "input": {
+        "today": "2026-12-01",
+        "anchor": "2027-06-01",
+        "steps": [
+          {
+            "key": "place",
+            "offsetDays": -10,
+            "progress": "open"
+          },
+          {
+            "key": "bank",
+            "offsetDays": -20,
+            "progress": "open"
+          },
+          {
+            "key": "counter",
+            "offsetDays": 4,
+            "progress": "open"
+          },
+          {
+            "key": "clinic",
+            "offsetDays": 12,
+            "progress": "open"
+          }
+        ]
+      },
+      "expected": {
+        "compressed": false,
+        "steps": [
+          {
+            "key": "place",
+            "around": "2027-05-22",
+            "from": "2027-05-15",
+            "due": false,
+            "eventDate": "2027-05-22"
+          },
+          {
+            "key": "bank",
+            "around": "2027-05-12",
+            "from": "2027-05-15",
+            "due": false,
+            "eventDate": "2027-05-12"
+          },
+          {
+            "key": "counter",
+            "around": "2027-06-05",
+            "from": "2027-05-29",
+            "due": false,
+            "eventDate": "2027-06-05"
+          },
+          {
+            "key": "clinic",
+            "around": "2027-06-13",
+            "from": "2027-06-06",
+            "due": false,
+            "eventDate": "2027-06-13"
+          }
+        ]
+      }
+    },
+    {
+      "name": "not sure yet: no dates at all, every step is due, nothing compressed",
+      "input": {
+        "today": "2026-12-01",
+        "anchor": null,
+        "steps": [
+          {
+            "key": "place",
+            "offsetDays": -30,
+            "progress": "open"
+          },
+          {
+            "key": "bank",
+            "offsetDays": -10,
+            "progress": "open"
+          },
+          {
+            "key": "counter",
+            "offsetDays": 4,
+            "progress": "open"
+          },
+          {
+            "key": "clinic",
+            "offsetDays": 12,
+            "progress": "open"
+          },
+          {
+            "key": "firstday",
+            "offsetDays": 18,
+            "progress": "open"
+          },
+          {
+            "key": "chat",
+            "offsetDays": 21,
+            "progress": "open"
+          }
+        ]
+      },
+      "expected": {
+        "compressed": false,
+        "steps": [
+          {
+            "key": "place",
+            "around": null,
+            "from": null,
+            "due": true,
+            "eventDate": null
+          },
+          {
+            "key": "bank",
+            "around": null,
+            "from": null,
+            "due": true,
+            "eventDate": null
+          },
+          {
+            "key": "counter",
+            "around": null,
+            "from": null,
+            "due": true,
+            "eventDate": null
+          },
+          {
+            "key": "clinic",
+            "around": null,
+            "from": null,
+            "due": true,
+            "eventDate": null
+          },
+          {
+            "key": "firstday",
+            "around": null,
+            "from": null,
+            "due": true,
+            "eventDate": null
+          },
+          {
+            "key": "chat",
+            "around": null,
+            "from": null,
+            "due": true,
+            "eventDate": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "date added later: same steps, a done step keeps its date",
+      "input": {
+        "today": "2026-12-01",
+        "anchor": "2027-03-01",
+        "steps": [
+          {
+            "key": "place",
+            "offsetDays": -30,
+            "progress": "done"
+          },
+          {
+            "key": "bank",
+            "offsetDays": -10,
+            "progress": "open"
+          },
+          {
+            "key": "counter",
+            "offsetDays": 4,
+            "progress": "open"
+          },
+          {
+            "key": "clinic",
+            "offsetDays": 12,
+            "progress": "open"
+          },
+          {
+            "key": "firstday",
+            "offsetDays": 18,
+            "progress": "open"
+          },
+          {
+            "key": "chat",
+            "offsetDays": 21,
+            "progress": "open"
+          }
+        ]
+      },
+      "expected": {
+        "compressed": false,
+        "steps": [
+          {
+            "key": "place",
+            "around": "2027-01-30",
+            "from": "2027-01-23",
+            "due": false,
+            "eventDate": "2027-01-30"
+          },
+          {
+            "key": "bank",
+            "around": "2027-02-19",
+            "from": "2027-02-12",
+            "due": false,
+            "eventDate": "2027-02-19"
+          },
+          {
+            "key": "counter",
+            "around": "2027-03-05",
+            "from": "2027-02-26",
+            "due": false,
+            "eventDate": "2027-03-05"
+          },
+          {
+            "key": "clinic",
+            "around": "2027-03-13",
+            "from": "2027-03-06",
+            "due": false,
+            "eventDate": "2027-03-13"
+          },
+          {
+            "key": "firstday",
+            "around": "2027-03-19",
+            "from": "2027-03-12",
+            "due": false,
+            "eventDate": "2027-03-19"
+          },
+          {
+            "key": "chat",
+            "around": "2027-03-22",
+            "from": "2027-03-15",
+            "due": false,
+            "eventDate": "2027-03-22"
+          }
+        ]
+      }
+    },
+    {
+      "name": "date change across today: before (anchor 20 Dec, the first step is compressed)",
+      "input": {
+        "today": "2026-12-01",
+        "anchor": "2026-12-20",
+        "steps": [
+          {
+            "key": "place",
+            "offsetDays": -30,
+            "progress": "open"
+          },
+          {
+            "key": "bank",
+            "offsetDays": -10,
+            "progress": "open"
+          },
+          {
+            "key": "counter",
+            "offsetDays": 4,
+            "progress": "open"
+          },
+          {
+            "key": "clinic",
+            "offsetDays": 12,
+            "progress": "open"
+          },
+          {
+            "key": "firstday",
+            "offsetDays": 18,
+            "progress": "open"
+          },
+          {
+            "key": "chat",
+            "offsetDays": 21,
+            "progress": "open"
+          }
+        ]
+      },
+      "expected": {
+        "compressed": true,
+        "steps": [
+          {
+            "key": "place",
+            "around": "2026-11-20",
+            "from": "2026-12-01",
+            "due": true,
+            "eventDate": null
+          },
+          {
+            "key": "bank",
+            "around": "2026-12-10",
+            "from": "2026-12-03",
+            "due": false,
+            "eventDate": "2026-12-10"
+          },
+          {
+            "key": "counter",
+            "around": "2026-12-24",
+            "from": "2026-12-17",
+            "due": false,
+            "eventDate": "2026-12-24"
+          },
+          {
+            "key": "clinic",
+            "around": "2027-01-01",
+            "from": "2026-12-25",
+            "due": false,
+            "eventDate": "2027-01-01"
+          },
+          {
+            "key": "firstday",
+            "around": "2027-01-07",
+            "from": "2026-12-31",
+            "due": false,
+            "eventDate": "2027-01-07"
+          },
+          {
+            "key": "chat",
+            "around": "2027-01-10",
+            "from": "2027-01-03",
+            "due": false,
+            "eventDate": "2027-01-10"
+          }
+        ]
+      }
+    },
+    {
+      "name": "date change across today: after (moved to 1 Feb, the first step now has a real event date)",
+      "input": {
+        "today": "2026-12-01",
+        "anchor": "2027-02-01",
+        "steps": [
+          {
+            "key": "place",
+            "offsetDays": -30,
+            "progress": "open"
+          },
+          {
+            "key": "bank",
+            "offsetDays": -10,
+            "progress": "open"
+          },
+          {
+            "key": "counter",
+            "offsetDays": 4,
+            "progress": "open"
+          },
+          {
+            "key": "clinic",
+            "offsetDays": 12,
+            "progress": "open"
+          },
+          {
+            "key": "firstday",
+            "offsetDays": 18,
+            "progress": "open"
+          },
+          {
+            "key": "chat",
+            "offsetDays": 21,
+            "progress": "open"
+          }
+        ]
+      },
+      "expected": {
+        "compressed": false,
+        "steps": [
+          {
+            "key": "place",
+            "around": "2027-01-02",
+            "from": "2026-12-26",
+            "due": false,
+            "eventDate": "2027-01-02"
+          },
+          {
+            "key": "bank",
+            "around": "2027-01-22",
+            "from": "2027-01-15",
+            "due": false,
+            "eventDate": "2027-01-22"
+          },
+          {
+            "key": "counter",
+            "around": "2027-02-05",
+            "from": "2027-01-29",
+            "due": false,
+            "eventDate": "2027-02-05"
+          },
+          {
+            "key": "clinic",
+            "around": "2027-02-13",
+            "from": "2027-02-06",
+            "due": false,
+            "eventDate": "2027-02-13"
+          },
+          {
+            "key": "firstday",
+            "around": "2027-02-19",
+            "from": "2027-02-12",
+            "due": false,
+            "eventDate": "2027-02-19"
+          },
+          {
+            "key": "chat",
+            "around": "2027-02-22",
+            "from": "2027-02-15",
+            "due": false,
+            "eventDate": "2027-02-22"
+          }
+        ]
+      }
+    },
+    {
+      "name": "learner time zone one day ahead of UTC: today is the learner's 2 Dec, so step 1 is due",
+      "input": {
+        "today": "2026-12-02",
+        "anchor": "2027-01-08",
+        "steps": [
+          {
+            "key": "place",
+            "offsetDays": -30,
+            "progress": "open"
+          },
+          {
+            "key": "bank",
+            "offsetDays": -10,
+            "progress": "open"
+          },
+          {
+            "key": "counter",
+            "offsetDays": 4,
+            "progress": "open"
+          },
+          {
+            "key": "clinic",
+            "offsetDays": 12,
+            "progress": "open"
+          },
+          {
+            "key": "firstday",
+            "offsetDays": 18,
+            "progress": "open"
+          },
+          {
+            "key": "chat",
+            "offsetDays": 21,
+            "progress": "open"
+          }
+        ]
+      },
+      "expected": {
+        "compressed": false,
+        "steps": [
+          {
+            "key": "place",
+            "around": "2026-12-09",
+            "from": "2026-12-02",
+            "due": true,
+            "eventDate": "2026-12-09"
+          },
+          {
+            "key": "bank",
+            "around": "2026-12-29",
+            "from": "2026-12-22",
+            "due": false,
+            "eventDate": "2026-12-29"
+          },
+          {
+            "key": "counter",
+            "around": "2027-01-12",
+            "from": "2027-01-05",
+            "due": false,
+            "eventDate": "2027-01-12"
+          },
+          {
+            "key": "clinic",
+            "around": "2027-01-20",
+            "from": "2027-01-13",
+            "due": false,
+            "eventDate": "2027-01-20"
+          },
+          {
+            "key": "firstday",
+            "around": "2027-01-26",
+            "from": "2027-01-19",
+            "due": false,
+            "eventDate": "2027-01-26"
+          },
+          {
+            "key": "chat",
+            "around": "2027-01-29",
+            "from": "2027-01-22",
+            "due": false,
+            "eventDate": "2027-01-29"
+          }
+        ]
+      }
+    },
+    {
+      "name": "the same date seen on the UTC day, 1 Dec: step 1 is not due yet",
+      "input": {
+        "today": "2026-12-01",
+        "anchor": "2027-01-08",
+        "steps": [
+          {
+            "key": "place",
+            "offsetDays": -30,
+            "progress": "open"
+          },
+          {
+            "key": "bank",
+            "offsetDays": -10,
+            "progress": "open"
+          },
+          {
+            "key": "counter",
+            "offsetDays": 4,
+            "progress": "open"
+          },
+          {
+            "key": "clinic",
+            "offsetDays": 12,
+            "progress": "open"
+          },
+          {
+            "key": "firstday",
+            "offsetDays": 18,
+            "progress": "open"
+          },
+          {
+            "key": "chat",
+            "offsetDays": 21,
+            "progress": "open"
+          }
+        ]
+      },
+      "expected": {
+        "compressed": false,
+        "steps": [
+          {
+            "key": "place",
+            "around": "2026-12-09",
+            "from": "2026-12-02",
+            "due": false,
+            "eventDate": "2026-12-09"
+          },
+          {
+            "key": "bank",
+            "around": "2026-12-29",
+            "from": "2026-12-22",
+            "due": false,
+            "eventDate": "2026-12-29"
+          },
+          {
+            "key": "counter",
+            "around": "2027-01-12",
+            "from": "2027-01-05",
+            "due": false,
+            "eventDate": "2027-01-12"
+          },
+          {
+            "key": "clinic",
+            "around": "2027-01-20",
+            "from": "2027-01-13",
+            "due": false,
+            "eventDate": "2027-01-20"
+          },
+          {
+            "key": "firstday",
+            "around": "2027-01-26",
+            "from": "2027-01-19",
+            "due": false,
+            "eventDate": "2027-01-26"
+          },
+          {
+            "key": "chat",
+            "around": "2027-01-29",
+            "from": "2027-01-22",
+            "due": false,
+            "eventDate": "2027-01-29"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a skipped step in the middle is not counted: the next compressed step starts two days after the first",
+      "input": {
+        "today": "2026-12-01",
+        "anchor": "2026-12-01",
+        "steps": [
+          {
+            "key": "place",
+            "offsetDays": -30,
+            "progress": "open"
+          },
+          {
+            "key": "bank",
+            "offsetDays": -10,
+            "progress": "skipped"
+          },
+          {
+            "key": "counter",
+            "offsetDays": 4,
+            "progress": "open"
+          },
+          {
+            "key": "clinic",
+            "offsetDays": 12,
+            "progress": "open"
+          },
+          {
+            "key": "firstday",
+            "offsetDays": 18,
+            "progress": "open"
+          },
+          {
+            "key": "chat",
+            "offsetDays": 21,
+            "progress": "open"
+          }
+        ]
+      },
+      "expected": {
+        "compressed": true,
+        "steps": [
+          {
+            "key": "place",
+            "around": "2026-11-01",
+            "from": "2026-12-01",
+            "due": true,
+            "eventDate": null
+          },
+          {
+            "key": "bank",
+            "around": "2026-11-21",
+            "from": "2026-12-01",
+            "due": true,
+            "eventDate": null
+          },
+          {
+            "key": "counter",
+            "around": "2026-12-05",
+            "from": "2026-12-03",
+            "due": false,
+            "eventDate": "2026-12-05"
+          },
+          {
+            "key": "clinic",
+            "around": "2026-12-13",
+            "from": "2026-12-06",
+            "due": false,
+            "eventDate": "2026-12-13"
+          },
+          {
+            "key": "firstday",
+            "around": "2026-12-19",
+            "from": "2026-12-12",
+            "due": false,
+            "eventDate": "2026-12-19"
+          },
+          {
+            "key": "chat",
+            "around": "2026-12-22",
+            "from": "2026-12-15",
+            "due": false,
+            "eventDate": "2026-12-22"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a done step keeps its own date and is not counted either",
+      "input": {
+        "today": "2026-12-01",
+        "anchor": "2026-12-01",
+        "steps": [
+          {
+            "key": "place",
+            "offsetDays": -30,
+            "progress": "done"
+          },
+          {
+            "key": "bank",
+            "offsetDays": -10,
+            "progress": "open"
+          },
+          {
+            "key": "counter",
+            "offsetDays": 4,
+            "progress": "open"
+          },
+          {
+            "key": "clinic",
+            "offsetDays": 12,
+            "progress": "open"
+          },
+          {
+            "key": "firstday",
+            "offsetDays": 18,
+            "progress": "open"
+          },
+          {
+            "key": "chat",
+            "offsetDays": 21,
+            "progress": "open"
+          }
+        ]
+      },
+      "expected": {
+        "compressed": true,
+        "steps": [
+          {
+            "key": "place",
+            "around": "2026-11-01",
+            "from": "2026-10-25",
+            "due": true,
+            "eventDate": null
+          },
+          {
+            "key": "bank",
+            "around": "2026-11-21",
+            "from": "2026-12-01",
+            "due": true,
+            "eventDate": null
+          },
+          {
+            "key": "counter",
+            "around": "2026-12-05",
+            "from": "2026-12-03",
+            "due": false,
+            "eventDate": "2026-12-05"
+          },
+          {
+            "key": "clinic",
+            "around": "2026-12-13",
+            "from": "2026-12-06",
+            "due": false,
+            "eventDate": "2026-12-13"
+          },
+          {
+            "key": "firstday",
+            "around": "2026-12-19",
+            "from": "2026-12-12",
+            "due": false,
+            "eventDate": "2026-12-19"
+          },
+          {
+            "key": "chat",
+            "around": "2026-12-22",
+            "from": "2026-12-15",
+            "due": false,
+            "eventDate": "2026-12-22"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a lesson step never has an event date",
+      "input": {
+        "today": "2026-12-01",
+        "anchor": "2026-12-26",
+        "steps": [
+          {
+            "key": "place",
+            "offsetDays": -30,
+            "progress": "open"
+          },
+          {
+            "key": "bank",
+            "offsetDays": -10,
+            "progress": "open"
+          },
+          {
+            "key": "counter",
+            "offsetDays": 4,
+            "progress": "open",
+            "kind": "lesson"
+          },
+          {
+            "key": "clinic",
+            "offsetDays": 12,
+            "progress": "open"
+          },
+          {
+            "key": "firstday",
+            "offsetDays": 18,
+            "progress": "open"
+          },
+          {
+            "key": "chat",
+            "offsetDays": 21,
+            "progress": "open"
+          }
+        ]
+      },
+      "expected": {
+        "compressed": true,
+        "steps": [
+          {
+            "key": "place",
+            "around": "2026-11-26",
+            "from": "2026-12-01",
+            "due": true,
+            "eventDate": null
+          },
+          {
+            "key": "bank",
+            "around": "2026-12-16",
+            "from": "2026-12-09",
+            "due": false,
+            "eventDate": "2026-12-16"
+          },
+          {
+            "key": "counter",
+            "around": "2026-12-30",
+            "from": "2026-12-23",
+            "due": false,
+            "eventDate": null
+          },
+          {
+            "key": "clinic",
+            "around": "2027-01-07",
+            "from": "2026-12-31",
+            "due": false,
+            "eventDate": "2027-01-07"
+          },
+          {
+            "key": "firstday",
+            "around": "2027-01-13",
+            "from": "2027-01-06",
+            "due": false,
+            "eventDate": "2027-01-13"
+          },
+          {
+            "key": "chat",
+            "around": "2027-01-16",
+            "from": "2027-01-09",
+            "due": false,
+            "eventDate": "2027-01-16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "all done: nothing is compressed",
+      "input": {
+        "today": "2026-12-01",
+        "anchor": "2026-12-06",
+        "steps": [
+          {
+            "key": "place",
+            "offsetDays": -30,
+            "progress": "done"
+          },
+          {
+            "key": "bank",
+            "offsetDays": -10,
+            "progress": "done"
+          },
+          {
+            "key": "counter",
+            "offsetDays": 4,
+            "progress": "done"
+          },
+          {
+            "key": "clinic",
+            "offsetDays": 12,
+            "progress": "done"
+          },
+          {
+            "key": "firstday",
+            "offsetDays": 18,
+            "progress": "done"
+          },
+          {
+            "key": "chat",
+            "offsetDays": 21,
+            "progress": "done"
+          }
+        ]
+      },
+      "expected": {
+        "compressed": false,
+        "steps": [
+          {
+            "key": "place",
+            "around": "2026-11-06",
+            "from": "2026-10-30",
+            "due": true,
+            "eventDate": null
+          },
+          {
+            "key": "bank",
+            "around": "2026-11-26",
+            "from": "2026-11-19",
+            "due": true,
+            "eventDate": null
+          },
+          {
+            "key": "counter",
+            "around": "2026-12-10",
+            "from": "2026-12-03",
+            "due": false,
+            "eventDate": "2026-12-10"
+          },
+          {
+            "key": "clinic",
+            "around": "2026-12-18",
+            "from": "2026-12-11",
+            "due": false,
+            "eventDate": "2026-12-18"
+          },
+          {
+            "key": "firstday",
+            "around": "2026-12-24",
+            "from": "2026-12-17",
+            "due": false,
+            "eventDate": "2026-12-24"
+          },
+          {
+            "key": "chat",
+            "around": "2026-12-27",
+            "from": "2026-12-20",
+            "due": false,
+            "eventDate": "2026-12-27"
+          }
+        ]
+      }
+    },
+    {
+      "name": "daylight saving change day (Europe, 29 Mar): plain calendar days",
+      "input": {
+        "today": "2026-03-29",
+        "anchor": "2026-04-28",
+        "steps": [
+          {
+            "key": "place",
+            "offsetDays": -30,
+            "progress": "open"
+          },
+          {
+            "key": "bank",
+            "offsetDays": -10,
+            "progress": "open"
+          },
+          {
+            "key": "counter",
+            "offsetDays": 4,
+            "progress": "open"
+          },
+          {
+            "key": "clinic",
+            "offsetDays": 12,
+            "progress": "open"
+          },
+          {
+            "key": "firstday",
+            "offsetDays": 18,
+            "progress": "open"
+          },
+          {
+            "key": "chat",
+            "offsetDays": 21,
+            "progress": "open"
+          }
+        ]
+      },
+      "expected": {
+        "compressed": true,
+        "steps": [
+          {
+            "key": "place",
+            "around": "2026-03-29",
+            "from": "2026-03-29",
+            "due": true,
+            "eventDate": "2026-03-29"
+          },
+          {
+            "key": "bank",
+            "around": "2026-04-18",
+            "from": "2026-04-11",
+            "due": false,
+            "eventDate": "2026-04-18"
+          },
+          {
+            "key": "counter",
+            "around": "2026-05-02",
+            "from": "2026-04-25",
+            "due": false,
+            "eventDate": "2026-05-02"
+          },
+          {
+            "key": "clinic",
+            "around": "2026-05-10",
+            "from": "2026-05-03",
+            "due": false,
+            "eventDate": "2026-05-10"
+          },
+          {
+            "key": "firstday",
+            "around": "2026-05-16",
+            "from": "2026-05-09",
+            "due": false,
+            "eventDate": "2026-05-16"
+          },
+          {
+            "key": "chat",
+            "around": "2026-05-19",
+            "from": "2026-05-12",
+            "due": false,
+            "eventDate": "2026-05-19"
+          }
+        ]
+      }
+    },
+    {
+      "name": "daylight saving change day (US, 1 Nov): plain calendar days",
+      "input": {
+        "today": "2026-11-01",
+        "anchor": "2026-12-01",
+        "steps": [
+          {
+            "key": "place",
+            "offsetDays": -30,
+            "progress": "open"
+          },
+          {
+            "key": "bank",
+            "offsetDays": -10,
+            "progress": "open"
+          },
+          {
+            "key": "counter",
+            "offsetDays": 4,
+            "progress": "open"
+          },
+          {
+            "key": "clinic",
+            "offsetDays": 12,
+            "progress": "open"
+          },
+          {
+            "key": "firstday",
+            "offsetDays": 18,
+            "progress": "open"
+          },
+          {
+            "key": "chat",
+            "offsetDays": 21,
+            "progress": "open"
+          }
+        ]
+      },
+      "expected": {
+        "compressed": true,
+        "steps": [
+          {
+            "key": "place",
+            "around": "2026-11-01",
+            "from": "2026-11-01",
+            "due": true,
+            "eventDate": "2026-11-01"
+          },
+          {
+            "key": "bank",
+            "around": "2026-11-21",
+            "from": "2026-11-14",
+            "due": false,
+            "eventDate": "2026-11-21"
+          },
+          {
+            "key": "counter",
+            "around": "2026-12-05",
+            "from": "2026-11-28",
+            "due": false,
+            "eventDate": "2026-12-05"
+          },
+          {
+            "key": "clinic",
+            "around": "2026-12-13",
+            "from": "2026-12-06",
+            "due": false,
+            "eventDate": "2026-12-13"
+          },
+          {
+            "key": "firstday",
+            "around": "2026-12-19",
+            "from": "2026-12-12",
+            "due": false,
+            "eventDate": "2026-12-19"
+          },
+          {
+            "key": "chat",
+            "around": "2026-12-22",
+            "from": "2026-12-15",
+            "due": false,
+            "eventDate": "2026-12-22"
+          }
+        ]
+      }
+    },
+    {
+      "name": "the date is already in the past (an old journey, 20 Nov): everything compressed in order, real events past have no date",
+      "input": {
+        "today": "2026-12-01",
+        "anchor": "2026-11-20",
+        "steps": [
+          {
+            "key": "place",
+            "offsetDays": -30,
+            "progress": "open"
+          },
+          {
+            "key": "bank",
+            "offsetDays": -10,
+            "progress": "open"
+          },
+          {
+            "key": "counter",
+            "offsetDays": 4,
+            "progress": "open"
+          },
+          {
+            "key": "clinic",
+            "offsetDays": 12,
+            "progress": "open"
+          },
+          {
+            "key": "firstday",
+            "offsetDays": 18,
+            "progress": "open"
+          },
+          {
+            "key": "chat",
+            "offsetDays": 21,
+            "progress": "open"
+          }
+        ]
+      },
+      "expected": {
+        "compressed": true,
+        "steps": [
+          {
+            "key": "place",
+            "around": "2026-10-21",
+            "from": "2026-12-01",
+            "due": true,
+            "eventDate": null
+          },
+          {
+            "key": "bank",
+            "around": "2026-11-10",
+            "from": "2026-12-03",
+            "due": false,
+            "eventDate": null
+          },
+          {
+            "key": "counter",
+            "around": "2026-11-24",
+            "from": "2026-12-05",
+            "due": false,
+            "eventDate": null
+          },
+          {
+            "key": "clinic",
+            "around": "2026-12-02",
+            "from": "2026-12-07",
+            "due": false,
+            "eventDate": "2026-12-02"
+          },
+          {
+            "key": "firstday",
+            "around": "2026-12-08",
+            "from": "2026-12-07",
+            "due": false,
+            "eventDate": "2026-12-08"
+          },
+          {
+            "key": "chat",
+            "around": "2026-12-11",
+            "from": "2026-12-07",
+            "due": false,
+            "eventDate": "2026-12-11"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a compressed lesson step (no event date) and a later step clamped up to it",
+      "input": {
+        "today": "2026-12-01",
+        "anchor": "2026-12-06",
+        "steps": [
+          {
+            "key": "place",
+            "offsetDays": -30,
+            "progress": "open"
+          },
+          {
+            "key": "bank",
+            "offsetDays": -10,
+            "progress": "open",
+            "kind": "lesson"
+          },
+          {
+            "key": "counter",
+            "offsetDays": 2,
+            "progress": "open"
+          },
+          {
+            "key": "clinic",
+            "offsetDays": 12,
+            "progress": "open"
+          }
+        ]
+      },
+      "expected": {
+        "compressed": true,
+        "steps": [
+          {
+            "key": "place",
+            "around": "2026-11-06",
+            "from": "2026-12-01",
+            "due": true,
+            "eventDate": null
+          },
+          {
+            "key": "bank",
+            "around": "2026-11-26",
+            "from": "2026-12-03",
+            "due": false,
+            "eventDate": null
+          },
+          {
+            "key": "counter",
+            "around": "2026-12-08",
+            "from": "2026-12-03",
+            "due": false,
+            "eventDate": "2026-12-08"
+          },
+          {
+            "key": "clinic",
+            "around": "2026-12-18",
+            "from": "2026-12-11",
+            "due": false,
+            "eventDate": "2026-12-18"
+          }
+        ]
+      }
+    }
+  ]
+}
