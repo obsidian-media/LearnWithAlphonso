@@ -11,6 +11,7 @@ import {
 import { planJourney, type PlanStep } from "./journey-plan";
 import {
   findJourneyTemplate,
+  journeyReviewKind,
   servedTemplates,
   JOURNEY_KEY_PATTERN,
   type JourneyStepTemplate,
@@ -124,9 +125,9 @@ export type JourneyState = {
   journey: JourneyOut | null;
 };
 
-/** A template that is not approved with a named native reviewer is a draft (shown to preview accounts only). */
+/** A template that is not approved with a recorded review (a named native reviewer or an AI-panel report) is a draft (shown to preview accounts only). */
 const isDraft = (t: JourneyTemplate): boolean =>
-  !(t.status === "approved" && t.review?.native != null);
+  !(t.status === "approved" && journeyReviewKind(t.review) !== null);
 
 /** The steps a learner sees: retired ones are hidden (their keys are never reused). */
 const visibleSteps = (t: JourneyTemplate): JourneyStepTemplate[] =>
