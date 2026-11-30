@@ -39,6 +39,16 @@ object AppConfigFeatures {
         null
     }
 
+    /** The Journeys switch, asked like [readRehearsals]: true or false as the server says, null when it cannot be read. */
+    suspend fun readJourneys(client: HttpClient, apiBaseUrl: String, timeoutMs: Long = 5_000): Boolean? = try {
+        val response = client.get("${apiBaseUrl.trimEnd('/')}/api/app-config") { timeout { requestTimeoutMillis = timeoutMs } }
+        if (response.status.value == 200) journeys(response.bodyAsText()) else null
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Throwable) {
+        null
+    }
+
     /** One-shot form that builds its own client; the app uses [readRehearsals] with its shared one. Any failure is off. */
     suspend fun fetchRehearsals(apiBaseUrl: String, engine: HttpClientEngine, timeoutMs: Long = 5_000): Boolean {
         val client = HttpClient(engine) { expectSuccess = false; install(HttpTimeout) }

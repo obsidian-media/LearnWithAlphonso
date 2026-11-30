@@ -195,6 +195,31 @@ data class RehearsalState(
         return copy(active = entry.rehearsal, progress = entry.progress, nextStage = entry.nextStage, runs = entry.runs, hardModeDone = entry.hardModeDone)
     }
 
+    /**
+     * The active rows that belong to a journey (the server sends them only when asked with `?v=4`). They are never part of the
+     * learner's own list: [withoutJourney] is the state every ordinary screen reads.
+     */
+    val journeyActives: List<ActiveRehearsal> get() = actives.filter { it.rehearsal.journey != null }
+
+    /**
+     * The state with the journey rows taken out: the list, the cap counter, the nearest pick and every legacy single-active field
+     * read ONLY the learner's own rehearsals, so a journey step is never shown as a plain rehearsal and never becomes "the first
+     * active". With no journey row this is the same state, untouched.
+     */
+    fun withoutJourney(): RehearsalState {
+        if (actives.none { it.rehearsal.journey != null }) return this
+        val own = actives.filter { it.rehearsal.journey == null }
+        val first = own.firstOrNull()
+        return copy(
+            actives = own, active = first?.rehearsal, progress = first?.progress, nextStage = first?.nextStage,
+            runs = first?.runs.orEmpty(), hardModeDone = first?.hardModeDone ?: false,
+        )
+    }
+
+    /** The state as ONE journey step's plan and call read it: that row, by its own entry, whatever the list around it holds. */
+    fun focusJourneyRow(row: ActiveRehearsal): RehearsalState =
+        copy(actives = listOf(row), active = row.rehearsal, progress = row.progress, nextStage = row.nextStage, runs = row.runs, hardModeDone = row.hardModeDone)
+
     /** The learner's Pro ended while rehearsals they prepared are still going (4A): they keep working, none can be added. Only a KNOWN free account lapses. */
     fun proLapsed(pro: ProState): Boolean = pro == ProState.FREE && actives.any { !it.rehearsal.free }
 
@@ -222,10 +247,11 @@ object RehearsalSelection {
      * The id to open: [requested] when it is an active rehearsal; the nearest (the first of the server's order) when nothing was
      * requested; null when [requested] is not active (closed, deleted, stale): the caller goes back to the list, never to another one.
      */
-    fun resolve(state: RehearsalState?, requested: String?): String? {
+    fun resolve(state: RehearsalState?, requested: String?, journeyRows: List<ActiveRehearsal> = emptyList()): String? {
         val actives = state?.actives ?: return null
+        // Nothing requested is the learner's OWN nearest rehearsal: a journey step is only ever opened by its own id.
         if (requested.isNullOrEmpty()) return actives.firstOrNull()?.rehearsal?.id
-        return requested.takeIf { id -> actives.any { it.rehearsal.id == id } }
+        return requested.takeIf { id -> actives.any { it.rehearsal.id == id } || journeyRows.any { it.rehearsal.id == id } }
     }
 }
 

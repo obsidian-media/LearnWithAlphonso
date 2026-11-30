@@ -115,7 +115,7 @@ fun RehearsalCallScreen(
 ) {
     val stage = Stage.fromWire(stageWire) ?: run { onBack(); return }
     val course = remember { container.activeCourse.course.value }
-    val host: RehearsalViewModel = viewModel(key = "rehearsal-${course.code}") { RehearsalViewModel(container.rehearsalClient, course.code) }
+    val host: RehearsalViewModel = viewModel(key = "rehearsal-${course.code}") { RehearsalViewModel(container.rehearsalClient, course.code) { container.journeysEnabledOrNull() } }
     val c = host.controller
     val ui by c.ui.collectAsState()
     // Pro as the store knows it: unknown never locks Hector (the run's start asks the server once).
@@ -124,7 +124,8 @@ fun RehearsalCallScreen(
     LaunchedEffect(Unit) { c.load() }
     val ds = LocalAlphonsoTokens.current
     // The call is for ONE rehearsal: its progress, runs and next stage, whichever place it has in the list.
-    val state = ui.state?.focus(id)
+    // A journey step's own row is found by its id too (the controller asked with ?v=4 only because the journeys switch is on).
+    val state = ui.stateFor(id)
     val rehearsal = state?.active?.takeIf { it.id == id }
     if (rehearsal == null) {
         Column(Modifier.fillMaxSize().background(ds.surface).padding(AlphonsoTokens.Space.gutter), verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3)) {
@@ -137,11 +138,16 @@ fun RehearsalCallScreen(
         return
     }
     val playback = remember { container.newPlayback() }
+    val journeyDefaultVoice = rehearsal.journey?.defaultVoice
     val vm: RehearsalConversationViewModel = viewModel(key = "rehearsal-call-${course.code}-$id-${stage.wire}-${partner.wire}-$hardMode") {
         RehearsalConversationViewModel(
             id, stage, container.newRecorder(), { container.micPermission.request() }, container.aiClient, container.progressClient, { playback.play(it) }, course,
             // The voice chosen in Settings > Voices for the partner of this call: Hector's own for a Hector rehearsal.
-            alphonsoVoice = { cc -> container.voicePrefs.voice(if (partner == RehearsalPartner.HECTOR) VoiceCharacter.Hector else VoiceCharacter.Alphonso, cc) },
+            // On a journey step the journey may ask for a voice (Alphonso only): the learner's own choice still wins, then the journey's, then the default.
+            alphonsoVoice = { cc ->
+                val character = if (partner == RehearsalPartner.HECTOR) VoiceCharacter.Hector else VoiceCharacter.Alphonso
+                com.obsidianmedia.learnwithalphonso.core.journey.JourneyVoice.of(container.voicePrefs.load(), character, cc, journeyDefaultVoice)
+            },
             partner = partner, hardMode = hardMode,
         )
     }

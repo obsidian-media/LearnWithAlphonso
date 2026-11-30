@@ -395,6 +395,18 @@ private fun SignedInApp(
                     onOpenStage = { id, stage -> nav.navigate(Routes.rehearsalCall(id, stage.wire)) },
                     onOpenPaywall = { nav.navigate(Routes.REHEARSAL_PRO) },
                     onOpenPartnerStage = { id, stage, partner, hard -> nav.navigate(Routes.rehearsalCall(id, stage.wire, partner.wire, hard)) },
+                    // Back to the journey this step belongs to: the one already underneath when there is one, else a new one pinned to the step.
+                    onOpenJourney = { step -> if (!nav.popBackStack(Routes.JOURNEY, inclusive = false)) nav.navigate(Routes.journey(step)) },
+                )
+            }
+            composable(Routes.JOURNEY, arguments = listOf(androidx.navigation.navArgument("step") { defaultValue = "" })) { entry ->
+                com.obsidianmedia.learnwithalphonso.ui.journey.JourneyScreen(
+                    container, step = entry.arguments?.getString("step")?.takeIf { it.isNotBlank() }, onBack = { nav.popBackStack() },
+                    // A step's rehearsal opens by ITS id (the plan of that rehearsal, never "the first active").
+                    onOpenRehearsal = { id -> nav.navigate(Routes.rehearsal(":$id")) },
+                    onOpenLesson = { course, id -> nav.navigate(Routes.lesson(course, id)) },
+                    onOpenPro = { nav.navigate(Routes.REHEARSAL_PRO) },
+                    onSomethingElse = { nav.navigate(Routes.rehearsal()) },
                 )
             }
             composable(

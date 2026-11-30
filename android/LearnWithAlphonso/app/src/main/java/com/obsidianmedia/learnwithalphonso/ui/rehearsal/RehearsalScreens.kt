@@ -99,8 +99,9 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 
 /** Holds the controller across rotation; the screens read [controller]'s state. */
-class RehearsalViewModel(api: RehearsalApi, course: String) : ViewModel() {
-    val controller = RehearsalController(api, course)
+class RehearsalViewModel(api: RehearsalApi, course: String, journeysOn: suspend () -> Boolean? = { false }) : ViewModel() {
+    /** [journeysOn] is the journeys switch (true, false, or null when unreadable): the journey step rows are asked for only while it is a clear true. */
+    val controller = RehearsalController(api, course, journeysOn)
 }
 
 /** "Tue 1 Dec 2026" -> the UTC millis a Material date picker works in, and back. */
@@ -124,9 +125,11 @@ fun RehearsalScreen(
     onOpenStage: (id: String, stage: Stage) -> Unit, onOpenPaywall: () -> Unit,
     /** Hector (and hard mode) from a stage's partner sheet; Alphonso's start is [onOpenStage]. */
     onOpenPartnerStage: (id: String, stage: Stage, partner: RehearsalPartner, hardMode: Boolean) -> Unit = { _, _, _, _ -> },
+    /** The journey home, pinned to a step KEY (null for the home). Reached from a journey step's banner and the list's "See all steps". */
+    onOpenJourney: (stepKey: String?) -> Unit = {},
 ) {
     val course = remember { container.activeCourse.course.value }
-    val vm: RehearsalViewModel = viewModel(key = "rehearsal-${course.code}") { RehearsalViewModel(container.rehearsalClient, course.code) }
+    val vm: RehearsalViewModel = viewModel(key = "rehearsal-${course.code}") { RehearsalViewModel(container.rehearsalClient, course.code) { container.journeysEnabledOrNull() } }
     val c = vm.controller
     val ui by c.ui.collectAsState()
     // mode is "", "list", "outcome" or "outcome:<rehearsal id>" (the Today row names the rehearsal it is about).
@@ -149,7 +152,9 @@ fun RehearsalScreen(
         // Every active rehearsal keeps its own phrases on the phone; closed or deleted ones lose theirs.
         phraseStore.replaceAll(course.code, Phrasebook.snapshots(loaded))
         // Every create, close, moved date, finished run and delete re-reads the state: the reminder is planned again from it.
-        container.reminders.onRehearsalsLoaded(course.code, loaded)
+        // A journey step is an ordinary rehearsal for the reminder planner: it is fed the state as the server sent it (journey rows included
+        // while the journeys switch is on), though the learner's own list never shows them.
+        container.reminders.onRehearsalsLoaded(course.code, ui.full ?: loaded)
     }
     // Pro as the store knows it. Unknown (the store has not answered yet) never blocks, labels or hides anything.
     val entitlement by container.entitlements.state.collectAsState()
@@ -161,12 +166,12 @@ fun RehearsalScreen(
         val loaded = ui.state ?: return@LaunchedEffect
         if (tapPending) {
             tapPending = false
-            val launch = RehearsalReminderTap.launch(mode, loaded)
+            val launch = RehearsalReminderTap.launch(mode, ui.full ?: loaded)
             selectedId = launch.selectedId; screen = launch.screen; backToList = launch.backToList
             return@LaunchedEffect
         }
         if (adding || !opensOne) return@LaunchedEffect
-        val resolved = RehearsalSelection.resolve(loaded, selectedId)
+        val resolved = RehearsalSelection.resolve(loaded, selectedId, ui.journeyRows)
         when {
             resolved != null -> if (selectedId.isEmpty()) selectedId = resolved
             selectedId.isNotEmpty() -> { selectedId = ""; screen = if (loaded.actives.isNotEmpty()) "list" else "" }
@@ -174,7 +179,8 @@ fun RehearsalScreen(
     }
     // The Personalise step of a new rehearsal edits the one just made; every other screen reads the selected one (the nearest until it is stored).
     val focusId = if (adding && screen == "adjust") ui.lastCreatedId ?: selectedId else selectedId
-    val focused = ui.state?.focus(focusId.ifEmpty { null })
+    // A journey step's plan is its own row, found by id; every other screen reads the learner's own rehearsals only.
+    val focused = ui.stateFor(focusId.ifEmpty { null })
     val isPro = pro.maybePro
     fun showList() { selectedId = ""; screen = "list" }
     /** The add flow ends (made, or backed out of) and the plan of the rehearsal in hand shows. */
@@ -188,7 +194,8 @@ fun RehearsalScreen(
     // System Back from a plan opened from the list returns to the list.
     BackHandler(enabled = backToList && !adding && screen == "" && focused?.active != null) { showList() }
     // A learner who may not rehearse (free one used, not Pro) with nothing active meets the Pro sheet at once.
-    LaunchedEffect(ui.state, pro) { ui.state?.let { if (it.active == null) c.entryTapped(pro) } }
+    // (Not while a journey step's plan is open: that row is not the learner's own, so its absence from their list says nothing.)
+    LaunchedEffect(ui.state, pro, selectedId) { ui.state?.let { if (it.active == null && ui.journeyRows.none { r -> r.rehearsal.id == selectedId }) c.entryTapped(pro) } }
     val ds = LocalAlphonsoTokens.current
     AiConsentGate(container, onDecline = onBack) {
         Column(Modifier.fillMaxSize().background(ds.surface)) {
@@ -221,13 +228,20 @@ fun RehearsalScreen(
                     onAdd = { if (c.addTapped(pro) == AddGate.ALLOWED) { c.clearError(); adding = true; screen = "" } },
                     onHowDidItGo = { id -> selectedId = id; backToList = true; screen = "outcome" },
                     onOpenPaywall = onOpenPaywall,
+                    // Journey step rows (only while the journeys switch is on) sit in their own section; a step opens by its own id.
+                    journeyRows = ui.journeyRows, onOpenJourneyRow = { id -> selectedId = id; backToList = true; screen = "" }, onOpenJourney = onOpenJourney,
                 )
                 !adding && state.active != null -> RehearsalPlan(
                     state, c, onBack = if (backToList) ({ showList() }) else onBack, backLabel = if (backToList) RehearsalCopy.LIST_TITLE else "Learn",
                     onOpenStage = onOpenStage, onAdjust = { screen = "adjust" }, onOpenPartnerStage = onOpenPartnerStage, onOpenPaywall = onOpenPaywall, isPro = isPro,
                     onOpenPhrases = { screen = "phrases" }, refocusPhrases = returnedFromPhrases, onRefocused = { returnedFromPhrases = false },
                     onOpenList = { backToList = true; showList() },
-                    onDeleted = { selectedId = ""; if (c.ui.value.state?.actives.orEmpty().isNotEmpty()) { backToList = true; screen = "list" } },
+                    onOpenJourney = onOpenJourney,
+                    onDeleted = {
+                        // A journey step's rehearsal goes back to its journey (its step is not done any more), never to the learner's own list.
+                        if (state.active?.journey != null) { selectedId = ""; onBack() }
+                        else { selectedId = ""; if (c.ui.value.state?.actives.orEmpty().isNotEmpty()) { backToList = true; screen = "list" } }
+                    },
                     reminderCard = {
                         val rehearsal = state.active!!
                         com.obsidianmedia.learnwithalphonso.ui.notifications.NotificationAskSlot(
@@ -363,6 +377,8 @@ fun RehearsalPlan(
     onOpenList: () -> Unit = {},
     /** The rehearsal was deleted from this plan. */
     onDeleted: () -> Unit = {},
+    /** A journey step's plan: the journey home, pinned to a step KEY. */
+    onOpenJourney: (stepKey: String?) -> Unit = {},
     /** "Remind me" about the event, offered here in context and nowhere else (never the list, never launch). */
     reminderCard: @Composable () -> Unit = {},
 ) {
@@ -381,6 +397,8 @@ fun RehearsalPlan(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         DsBackBar(backLabel, onBack)
         Column(Modifier.padding(horizontal = AlphonsoTokens.Space.gutter), verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3)) {
+            // A journey step's plan: the banner reads THIS rehearsal's own `journey` (never "the first active").
+            r.journey?.let { j -> com.obsidianmedia.learnwithalphonso.ui.journey.JourneyBanner(j, onBackToJourney = { onOpenJourney(j.stepKey) }, onChangeDate = { onOpenJourney(j.stepKey) }) }
             DsHeroCard {
                 Text("YOUR REHEARSAL PLAN", style = OverlineType, color = ds.onHeroKick)
                 Text(r.kind.label, style = TitleType, color = ds.onHero, modifier = Modifier.semantics { heading() })
@@ -412,7 +430,8 @@ fun RehearsalPlan(
             if (phrasesOpen) PhrasebookEntryCard(phraseCount, phrasesFocus, onOpenPhrases)
             AlphonsoPrimaryButton(RehearsalCopy.nextButton(next), { choosing = next })
             Row(horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3)) {
-                TextButton(onClick = onAdjust) { Text("Adjust", color = ds.inkSoft) }
+                // A journey step cannot be adjusted here (the server refuses it): its date and words belong to the journey.
+                if (r.journey == null) TextButton(onClick = onAdjust) { Text("Adjust", color = ds.inkSoft) }
                 TextButton(onClick = { confirming = true }) { Text("Delete this rehearsal", color = ds.inkSoft) }
                 TextButton(onClick = onOpenList) { Text(RehearsalCopy.ALL_REHEARSALS, color = ds.actionText) }
             }
@@ -420,6 +439,7 @@ fun RehearsalPlan(
                 DsPill(RehearsalCopy.AI_LABEL, DsPillTone.INFO)
                 Text(RehearsalCopy.PLAN_FOOTER, style = CaptionType, color = ds.inkSoft, modifier = Modifier.weight(1f))
             }
+            if (r.journey != null) com.obsidianmedia.learnwithalphonso.ui.journey.JourneyBannerFooter()
         }
     }
     choosing?.let { stage ->
@@ -531,6 +551,8 @@ fun RehearsalPaywallSheet(latest: RehearsalSummary?, onSeePro: () -> Unit, onNot
 fun RehearsalList(
     state: RehearsalState, pro: ProState, onBack: () -> Unit, onOpen: (String) -> Unit, onAdd: () -> Unit,
     onHowDidItGo: (String) -> Unit, onOpenPaywall: () -> Unit,
+    /** The journey's open steps (empty unless the journeys switch is on): their own section, never counted below. */
+    journeyRows: List<ActiveRehearsal> = emptyList(), onOpenJourneyRow: (String) -> Unit = {}, onOpenJourney: (stepKey: String?) -> Unit = {},
 ) {
     val ds = LocalAlphonsoTokens.current
     val today = remember { LocalDate.now() }
@@ -550,6 +572,9 @@ fun RehearsalList(
             }
             // Stable keys are the rehearsal ids, so a card keeps its place as the list changes.
             state.actives.forEach { entry -> androidx.compose.runtime.key(entry.rehearsal.id) { RehearsalCard(entry, today, lapsed, onOpen, onHowDidItGo) } }
+            com.obsidianmedia.learnwithalphonso.ui.journey.JourneyRowsSection(
+                com.obsidianmedia.learnwithalphonso.core.journey.JourneyListSection.rows(journeyRows), onOpen = onOpenJourneyRow, onSeeAll = { onOpenJourney(null) },
+            )
             val atCap = pro == ProState.PRO && state.actives.size >= state.maxActivePro
             Row(
                 Modifier.fillMaxWidth().heightIn(min = AlphonsoTokens.Space.minTouch).clip(RoundedCornerShape(AlphonsoTokens.Radius.control))

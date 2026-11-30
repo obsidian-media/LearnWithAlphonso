@@ -195,6 +195,11 @@ class AppContainer(context: Context) {
     suspend fun rehearsalsEnabled(): Boolean = rehearsalsFlag.enabled()
     /** Like [rehearsalsEnabled], but null when the switch could not be read, so Learn can try again on resume instead of hiding the entry for good. */
     suspend fun rehearsalsEnabledOrNull(): Boolean? = rehearsalsFlag.enabledOrNull()
+    /** Journeys (/api/journey). Nothing is asked and nothing is shown unless the server's `features.journeys` is a clear true ([journeysEnabledOrNull]). */
+    val journeyClient = com.obsidianmedia.learnwithalphonso.core.net.JourneyClient(apiHttp)
+    private val journeysFlag = com.obsidianmedia.learnwithalphonso.core.net.RehearsalsFlag({ com.obsidianmedia.learnwithalphonso.core.net.AppConfigFeatures.readJourneys(configClient, BuildConfig.API_BASE_URL) })
+    /** True or false as the server says, null when the switch could not be read: only a true goes further, and null is never an error row. */
+    suspend fun journeysEnabledOrNull(): Boolean? = journeysFlag.enabledOrNull()
     /** The personalised learning path (/api/learning-path): one server-computed plan for web, iOS and Android. */
     val pathClient = com.obsidianmedia.learnwithalphonso.core.net.LearningPathClient(apiHttp)
     /** The first-run answers on the account (/api/learner-profile), the same checked save as the web. */

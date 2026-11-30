@@ -54,6 +54,10 @@ object Routes {
     fun rehearsalCall(id: String, stage: String, persona: String = "alphonso", hard: Boolean = false) = "rehearsal/call/$id/$stage?persona=$persona&hard=$hard"
     const val REHEARSAL_PRO = "rehearsal/pro"
 
+    /** The journey home (and the pick list): `step` is a step KEY from the link that brought the learner here, "" for none. Nothing shows unless the journeys switch is on. */
+    const val JOURNEY = "journey?step={step}"
+    fun journey(step: String? = null) = "journey?step=${step.orEmpty()}"
+
     const val LISTEN_FOLDER = "listen/folder/{id}"
     const val STORIES = "listen/stories/{course}"
     fun stories(course: String) = "listen/stories/$course"

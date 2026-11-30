@@ -8,6 +8,11 @@ import kotlinx.coroutines.flow.update
 /** What the screens call: [com.obsidianmedia.learnwithalphonso.core.net.RehearsalClient] in the app, a fake in tests. */
 interface RehearsalApi {
     suspend fun state(course: String): RehearsalResult<RehearsalState>
+    /**
+     * The state WITH the journey step rows (`?v=4`). Only a caller that has confirmed the journeys switch is on asks for it; a
+     * fake that knows nothing of journeys answers the ordinary state, which never has one.
+     */
+    suspend fun stateWithJourneys(course: String): RehearsalResult<RehearsalState> = state(course)
     suspend fun create(intake: RehearsalIntake): RehearsalResult<Rehearsal>
     suspend fun createFromPreset(course: String, presetId: String, eventDate: String?): RehearsalResult<Rehearsal>
     suspend fun presets(course: String): RehearsalResult<List<RehearsalPreset>>
@@ -45,7 +50,10 @@ enum class PaywallReason { FREE_USED, PRO_NEEDED }
 
 data class RehearsalUiState(
     val loading: Boolean = true,
+    /** The learner's OWN rehearsals only: journey step rows are taken out ([RehearsalState.withoutJourney]). */
     val state: RehearsalState? = null,
+    /** The state as the server sent it, journey rows included; set only while the journeys switch is confirmed on. */
+    val full: RehearsalState? = null,
     /** The last refusal; the screen turns it into words. */
     val error: RehearsalError? = null,
     val busy: Boolean = false,
@@ -62,20 +70,43 @@ data class RehearsalUiState(
     val presetsLoading: Boolean = false,
     /** The list could not be had (offline, an error, or the feature off): the picker offers "Something else" and a retry. */
     val presetsFailed: Boolean = false,
-)
+) {
+    /** The journey step rows, in the server's order; empty unless the journeys switch is on. */
+    val journeyRows: List<ActiveRehearsal> get() = full?.journeyActives.orEmpty()
+
+    /**
+     * The state a plan or a call reads for [id]: a journey step's own row when [id] names one (found by id, never by position),
+     * else the learner's rehearsal of that id (see [RehearsalState.focus]); a null id is "as the server sent it" for the
+     * learner's own list. An id that is nowhere focuses NOTHING, never another rehearsal.
+     */
+    fun stateFor(id: String?): RehearsalState? {
+        val own = state ?: return null
+        if (!id.isNullOrEmpty()) journeyRows.firstOrNull { it.rehearsal.id == id }?.let { return own.focusJourneyRow(it) }
+        return own.focus(id)
+    }
+}
 
 /**
  * The state machine behind the Rehearsal screens: no Android, so it is tested directly. Every refusal ends as an
  * [error] (and a 402 as [RehearsalUiState.paywall]), never an exception.
  */
-class RehearsalController(private val api: RehearsalApi, private val course: String) {
+class RehearsalController(
+    private val api: RehearsalApi,
+    private val course: String,
+    /**
+     * Whether the journeys switch is confirmed on (true), off (false) or could not be read (null). Anything but true asks for the
+     * ordinary state (no `?v=4`), exactly as before journeys existed.
+     */
+    private val journeysOn: suspend () -> Boolean? = { false },
+) {
     private val _ui = MutableStateFlow(RehearsalUiState())
     val ui: StateFlow<RehearsalUiState> = _ui.asStateFlow()
 
     suspend fun load() {
         _ui.update { it.copy(loading = it.state == null, error = null) }
-        when (val r = api.state(course)) {
-            is RehearsalResult.Ok -> _ui.update { it.copy(loading = false, state = r.value, error = null) }
+        val journeys = journeysOn() == true
+        when (val r = if (journeys) api.stateWithJourneys(course) else api.state(course)) {
+            is RehearsalResult.Ok -> _ui.update { it.copy(loading = false, state = r.value.withoutJourney(), full = r.value.takeIf { journeys }, error = null) }
             is RehearsalResult.Failed -> _ui.update { it.copy(loading = false, error = r.error) }
         }
     }
