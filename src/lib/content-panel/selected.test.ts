@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+import { templateStrings } from "../../data/journeys/journey-advice";
+import { JOURNEYS } from "../../data/journeys/journeys";
+import { BATCH_SIZE, batchVariety, batches, estimateCost, systemPrompt } from "./panel";
+import {
+  journeyItems,
+  notificationItems,
+  selectedItems,
+  selectorsFromArgv,
+  SELECTORS,
+} from "./selected";
+
+const jtext = (lang: "fr" | "es") =>
+  journeyItems(lang)
+    .map((i) => i.text)
+    .join("\n");
+
+describe("the --journeys selector", () => {
+  it("covers every learner-facing string of every journey, in its own language's items", () => {
+    for (const t of JOURNEYS) {
+      const text = jtext(t.course as "fr" | "es");
+      for (const s of templateStrings(t)) expect(text, s).toContain(s);
+    }
+  });
+
+  it("gives every item the journey's variety, so Québec and Spain forms are not judged as the course's", () => {
+    for (const it of journeyItems("fr")) expect(it.variety).toBe("fr-CA");
+    for (const it of journeyItems("es")) expect(it.variety).toBe("es-ES");
+    const fr = journeyItems("fr");
+    expect(batchVariety(fr)).toBe("fr-CA");
+    // the prompt the reviewer gets for such a batch accepts the local forms and does not use the course line
+    const prompt = systemPrompt("fr", { variety: batchVariety(fr) });
+    expect(prompt).toContain("fin de semaine");
+    expect(prompt).not.toContain("standard European French");
+    expect(systemPrompt("es", { variety: batchVariety(journeyItems("es")) })).toContain("vosotros");
+  });
+
+  it("keys are unique, and a journey batch never mixes sources", () => {
+    const all = [...journeyItems("fr"), ...journeyItems("es")];
+    expect(new Set(all.map((i) => i.key)).size).toBe(all.length);
+    for (const b of batches(journeyItems("es"), BATCH_SIZE)) {
+      expect(new Set(b.map((i) => i.source))).toEqual(new Set(["journey"]));
+      expect(b.length).toBeLessThanOrEqual(BATCH_SIZE.journey);
+    }
+  });
+});
+
+describe("the --notification-copy selector", () => {
+  it("has every key, the inserted words and every reminder kind, in French and Spanish", () => {
+    for (const lang of ["fr", "es"] as const) {
+      const items = notificationItems(lang);
+      const keys = items.map((i) => i.key);
+      expect(keys).toContain(`${lang}:notification:streak.title`);
+      expect(keys).toContain(`${lang}:notification:kinds`);
+      expect(keys).toContain(`${lang}:notification:reminder/interview`);
+      expect(new Set(keys).size).toBe(keys.length);
+      expect(items.every((i) => i.variety === undefined)).toBe(true);
+    }
+  });
+
+  it("puts the real target-language string in front of the reviewer", () => {
+    const fr = notificationItems("fr").find((i) => i.key.endsWith("streak.title"))!;
+    expect(fr.text).toContain("Ta série de {streak} jours");
+    const es = notificationItems("es").find((i) => i.key.endsWith("reminder/interview"))!;
+    expect(es.text).toContain("{days}");
+  });
+});
+
+describe("selectors", () => {
+  it("are read from argv, in a fixed order, and nothing else selects", () => {
+    expect(selectorsFromArgv(["--notification-copy", "--journeys"])).toEqual([
+      "journeys",
+      "notification-copy",
+    ]);
+    expect(selectorsFromArgv(["--run", "--seed", "1"])).toEqual([]);
+    expect(SELECTORS).toEqual(["journeys", "notification-copy"]);
+  });
+
+  it("choose only what was named", () => {
+    expect(selectedItems("fr", ["journeys"]).every((i) => i.source === "journey")).toBe(true);
+    expect(
+      selectedItems("fr", ["notification-copy"]).every((i) => i.source === "notification"),
+    ).toBe(true);
+    expect(selectedItems("fr", []).length).toBe(0);
+  });
+
+  it("have a dry estimate under the owner's cap, with no key", () => {
+    const work = (["fr", "es"] as const).flatMap((lang) =>
+      batches(selectedItems(lang, ["journeys", "notification-copy"]), BATCH_SIZE).map((batch) => ({
+        lang,
+        batch,
+      })),
+    );
+    const e = estimateCost(work, { prompt: 3, completion: 15 });
+    expect(e.usd).toBeGreaterThan(0);
+    expect(e.usd).toBeLessThan(1);
+  });
+});

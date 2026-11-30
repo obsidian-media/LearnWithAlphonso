@@ -7,6 +7,7 @@ import { LANGUAGE_CHECKLIST, rubric } from "./content-review/rubric";
 import { VARIETY_RULES } from "./content-review/variety";
 import { adviceFindings } from "./journey-advice-guard";
 import { validateTemplate, type JourneyTemplate } from "./journey-templates";
+import { existsSync } from "node:fs";
 
 const RES = "ios/LearnWithAlphonsoKit/Sources/LearnWithAlphonsoKit/Resources";
 function curriculum(course: "fr" | "es") {
@@ -71,7 +72,20 @@ describe("the real registry", () => {
   });
 });
 
-describe("the native-review gate", () => {
+describe("the review gate (a named native reviewer, or an AI-panel report)", () => {
+  it.each(JOURNEYS.map((t) => [t.id, t] as const))(
+    "%s: approved with an AI-panel review is valid, and its report must exist when the registry uses one",
+    (_id, t) => {
+      const panel: JourneyTemplate = {
+        ...structuredClone(t),
+        status: "approved",
+        review: { kind: "ai-panel", report: "docs/content-review/x.md", date: "2026-12-03" },
+      };
+      expect(validateTemplate(panel)).toEqual([]);
+      if (t.review?.kind === "ai-panel") expect(existsSync(t.review.report)).toBe(true);
+    },
+  );
+
   it.each(JOURNEYS.map((t) => [t.id, t] as const))(
     "%s: approved with a named native reviewer and a date is valid",
     (_id, t) => {
@@ -83,7 +97,7 @@ describe("the native-review gate", () => {
     "%s: approved without a native reviewer fails",
     (_id, t) => {
       expect(validateTemplate(approvedWith(t, null))).toContain(
-        "approved needs a native reviewer with a name and a date",
+        "approved needs a recorded review: a named native reviewer with a date, or an AI-panel review",
       );
     },
   );

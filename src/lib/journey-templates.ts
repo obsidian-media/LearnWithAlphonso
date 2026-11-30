@@ -11,11 +11,21 @@ import { EVENT_KINDS, INTAKE_TEXT_MAX, type EventKind } from "./rehearsal-rules"
 
 export type JourneyVariety = "fr-CA" | "es-ES";
 export type JourneyStatus = "draft" | "approved";
-export type JourneyReview = {
+/** A named native reviewer (the original kind; `kind` may be left out). */
+export type NativeReview = {
+  kind?: "native";
   drafter: string;
   reviewerAgent: { name: string; date: string };
   native: { name: string; date: string } | null;
-} | null;
+};
+/**
+ * The AI panel's review (owner decision, 2026-11-29: "for spanish and french review we can do what we did with the other
+ * reviews"): two AI reviewers from different providers read every learner-facing line with the journey's variety rubric
+ * (`scripts/content-panel/run.ts --journeys`). `report` is the committed report under `docs/`. Shown as "AI-reviewed",
+ * never "native-reviewed".
+ */
+export type AiPanelReview = { kind: "ai-panel"; report: string; date: string };
+export type JourneyReview = NativeReview | AiPanelReview | null;
 
 export type JourneyStepContent = {
   setting: string;
@@ -58,6 +68,37 @@ export type JourneyTemplate = {
   steps: JourneyStepTemplate[];
 };
 
+export const AI_PANEL_REPORT_PATTERN = /^docs\/[A-Za-z0-9_./-]+\.md$/;
+
+const nonEmpty = (x: unknown): x is string => typeof x === "string" && x.trim() !== "";
+const namedAndDated = (x: unknown) =>
+  typeof x === "object" &&
+  x !== null &&
+  nonEmpty((x as { name?: unknown }).name) &&
+  nonEmpty((x as { date?: unknown }).date);
+
+/** Which recorded review a template carries, judged on substance: a named native with a date, or an AI-panel report and date. */
+export function journeyReviewKind(review: unknown): "native" | "ai-panel" | null {
+  if (typeof review !== "object" || review === null) return null;
+  const r = review as Record<string, unknown>;
+  if (r.kind === "ai-panel") {
+    return nonEmpty(r.report) && AI_PANEL_REPORT_PATTERN.test(r.report) && nonEmpty(r.date)
+      ? "ai-panel"
+      : null;
+  }
+  if (r.kind === undefined || r.kind === "native") return namedAndDated(r.native) ? "native" : null;
+  return null;
+}
+
+/** The label a learner or a doc may show for a template's review: "AI-reviewed" for the panel, never "native-reviewed" for it. */
+export function journeyReviewLabel(
+  review: unknown,
+): "AI-reviewed" | "Reviewed by a native speaker" | null {
+  const kind = journeyReviewKind(review);
+  if (kind === "ai-panel") return "AI-reviewed";
+  return kind === "native" ? "Reviewed by a native speaker" : null;
+}
+
 export const JOURNEY_MIN_STEPS = 4;
 export const JOURNEY_STRING_MAX = INTAKE_TEXT_MAX;
 export const JOURNEY_KEY_PATTERN = /^[a-z][a-z0-9_]{0,23}$/;
@@ -99,13 +140,20 @@ export function validateTemplate(t: unknown): string[] {
 
   if (t.status === "approved") {
     const r = t.review;
-    const named = (x: unknown) =>
-      isObj(x) && isStr(x.name) && x.name.trim() !== "" && isStr(x.date) && x.date.trim() !== "";
-    if (!isObj(r)) errors.push("approved needs a review record");
-    else {
-      if (!isStr(r.drafter) || r.drafter.trim() === "") errors.push("review has no drafter");
-      if (!named(r.reviewerAgent)) errors.push("review has no reviewer agent and date");
-      if (!named(r.native)) errors.push("approved needs a native reviewer with a name and a date");
+    if (!isObj(r)) errors.push("approved needs a recorded review");
+    else if (r.kind === "ai-panel") {
+      if (!isStr(r.report) || !AI_PANEL_REPORT_PATTERN.test(r.report))
+        errors.push("an AI-panel review needs the report path under docs/");
+      if (!nonEmpty(r.date)) errors.push("an AI-panel review needs a date");
+    } else if (r.kind !== undefined && r.kind !== "native") {
+      errors.push("review kind must be native or ai-panel");
+    } else {
+      if (!nonEmpty(r.drafter)) errors.push("review has no drafter");
+      if (!namedAndDated(r.reviewerAgent)) errors.push("review has no reviewer agent and date");
+      if (!namedAndDated(r.native))
+        errors.push(
+          "approved needs a recorded review: a named native reviewer with a date, or an AI-panel review",
+        );
     }
   }
 
@@ -190,8 +238,8 @@ export function validateTemplate(t: unknown): string[] {
 }
 
 /**
- * The templates a learner may be shown for a course. An approved template needs a named native reviewer to count as
- * approved; a draft (or anything short of that) is served only to preview accounts. English has none in v4.0.
+ * The templates a learner may be shown for a course. An approved template needs a recorded review (a named native
+ * reviewer, or an AI-panel report) to count as approved; a draft (or anything short of that) is served only to preview accounts. English has none in v4.0.
  * `list` defaults to the registry; tests pass their own.
  */
 export function servedTemplates(
@@ -201,7 +249,8 @@ export function servedTemplates(
 ): JourneyTemplate[] {
   return list.filter(
     (t) =>
-      t.course === course && (preview || (t.status === "approved" && t.review?.native != null)),
+      t.course === course &&
+      (preview || (t.status === "approved" && journeyReviewKind(t.review) !== null)),
   );
 }
 

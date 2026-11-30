@@ -5,10 +5,17 @@
  *   bun scripts/content-panel/run.ts --check-models  # reads OpenRouter's public model list: ids and prices, no key, no cost
  *   OPENROUTER_API_KEY=... bun scripts/content-panel/run.ts --run [--max-usd 5]
  *
+ * Named content instead of the lesson sample (owner decision 2026-11-29: AI panel, not a native reviewer; say
+ * "AI-reviewed"): --journeys (every learner-facing line of the journey templates, judged in each journey's own variety)
+ * and --notification-copy (the French and Spanish notification and rehearsal-reminder copy). Either or both replace the
+ * sample; the modes (dry run, --check-models, --run) and the report are the same. --report <path> also writes the
+ * summary there (a docs/ path to commit it). Every mode that does not call a model works with no key.
+ *
  * Options: --seed (default 20261106), --claude <id|auto>, --mistral <id|auto>, --out <dir>
  * (default .content-panel/, git-ignored: raw replies stay out of git), --max-usd (default 5).
  *
- * The key is read from OPENROUTER_API_KEY only. It is never printed, logged or written: requests
+ * The key is read from OPENROUTER_API_KEY, or from the file named by OPENROUTER_API_KEY_FILE (read at the point of
+ * use; the file may hold the bare key or an OPENROUTER_API_KEY=... line). It is never printed, logged or written: requests
  * carry it in a header, and errors print the status and the body, which does not echo it.
  * Calls are not pinned to a provider, so the owner's own Anthropic and Mistral keys in OpenRouter
  * (BYOK) are used when they are set, and OpenRouter's capacity otherwise. Each reply's serving
@@ -28,6 +35,7 @@ import {
   clearCut,
   combine,
   estimateCost,
+  batchVariety,
   parseVerdicts,
   samplePanelItems,
   summaryMarkdown,
@@ -37,6 +45,7 @@ import {
   type Pricing,
   type Verdict,
 } from "../../src/lib/content-panel/panel";
+import { selectedItems, selectorsFromArgv } from "../../src/lib/content-panel/selected";
 
 const API = "https://openrouter.ai/api/v1";
 
@@ -46,7 +55,10 @@ function arg(name: string, fallback: string): string {
 }
 const flag = (name: string) => process.argv.includes(`--${name}`);
 
+const selectors = selectorsFromArgv(process.argv);
 const seed = arg("seed", "20261106");
+/** Names this run's files: a selected run never overwrites the lesson sample's raw replies. */
+const tag = selectors.length ? `${seed}-${selectors.join("+")}` : seed;
 const maxUsd = Number(arg("max-usd", "5"));
 // A cap that is not a positive number ("--max-usd 5$" reads as NaN) makes every comparison with it
 // false: the run would be neither refused nor stopped.
@@ -55,6 +67,7 @@ if (!Number.isFinite(maxUsd) || maxUsd <= 0) {
   process.exit(1);
 }
 const outDir = path.resolve(arg("out", ".content-panel"));
+const reportPath = arg("report", "");
 /** Assumed prices for the dry run, before the live list is read: above today's list prices on purpose. */
 const ASSUMED: Record<"claude" | "mistral", Pricing> = {
   claude: { prompt: 3, completion: 15 },
@@ -106,6 +119,7 @@ async function review(
   lang: PanelLang,
   batch: PanelItem[],
 ): Promise<Call> {
+  const variety = batchVariety(batch);
   for (let attempt = 1; ; attempt++) {
     const res = await fetch(`${API}/chat/completions`, {
       method: "POST",
@@ -125,7 +139,7 @@ async function review(
         usage: { include: true },
         provider: { data_collection: "deny" },
         messages: [
-          { role: "system", content: systemPrompt(lang) },
+          { role: "system", content: systemPrompt(lang, { variety }) },
           { role: "user", content: batchMessage(batch) },
         ],
       }),
@@ -153,10 +167,23 @@ async function review(
   }
 }
 
-const items: Record<PanelLang, PanelItem[]> = {
-  fr: samplePanelItems("fr", seed),
-  es: samplePanelItems("es", seed),
-};
+/** The key, from the environment or from OPENROUTER_API_KEY_FILE. Never printed. */
+function readKey(): string {
+  const direct = process.env.OPENROUTER_API_KEY?.trim();
+  if (direct) return direct;
+  const file = process.env.OPENROUTER_API_KEY_FILE;
+  if (!file) return "";
+  if (!fs.existsSync(file)) return "";
+  const raw = fs.readFileSync(file, "utf8").trim();
+  return raw
+    .replace(/^OPENROUTER_API_KEY\s*=\s*/, "")
+    .replace(/^["']|["']$/g, "")
+    .trim();
+}
+
+const items: Record<PanelLang, PanelItem[]> = selectors.length
+  ? { fr: selectedItems("fr", selectors), es: selectedItems("es", selectors) }
+  : { fr: samplePanelItems("fr", seed), es: samplePanelItems("es", seed) };
 const work = (["fr", "es"] as const).flatMap((lang) =>
   batches(items[lang], BATCH_SIZE).map((batch) => ({ lang, batch })),
 );
@@ -199,11 +226,11 @@ console.log(
 );
 
 fs.mkdirSync(outDir, { recursive: true });
-fs.writeFileSync(path.join(outDir, `items-${seed}.json`), JSON.stringify(all, null, 1));
+fs.writeFileSync(path.join(outDir, `items-${tag}.json`), JSON.stringify(all, null, 1));
 
 if (!flag("run")) {
   console.log(
-    `Dry run: no review calls made. Sample written to ${path.join(outDir, `items-${seed}.json`)}.`,
+    `Dry run: no review calls made. Sample written to ${path.join(outDir, `items-${tag}.json`)}.`,
   );
   process.exit(0);
 }
@@ -211,9 +238,11 @@ if (estimate > maxUsd) {
   console.error(`Refused: the estimate $${estimate.toFixed(2)} is above the cap $${maxUsd}.`);
   process.exit(1);
 }
-const key = process.env.OPENROUTER_API_KEY;
+const key = readKey();
 if (!key) {
-  console.error("OPENROUTER_API_KEY is not set.");
+  console.error(
+    "OPENROUTER_API_KEY (or OPENROUTER_API_KEY_FILE) is not set, or the file is empty.",
+  );
   process.exit(1);
 }
 
@@ -236,7 +265,7 @@ let log: LogEntry[] = [];
 // this seed (its raw log), so a reviewer that failed does not cost the other one a second pass.
 const only = arg("only", "") as Who | "";
 const reviewers: Who[] = only ? [only] : ["claude", "mistral"];
-const rawPath = path.join(outDir, `raw-${seed}.json`);
+const rawPath = path.join(outDir, `raw-${tag}.json`);
 if (only && fs.existsSync(rawPath)) {
   const keep = (JSON.parse(fs.readFileSync(rawPath, "utf8")) as LogEntry[]).filter(
     (e) => e.who !== only,
@@ -301,8 +330,8 @@ for (const [i, w] of work.entries()) {
 }
 
 const stamp = new Date().toISOString().slice(0, 10);
-fs.writeFileSync(path.join(outDir, `raw-${seed}.json`), JSON.stringify(log, null, 1));
-fs.writeFileSync(path.join(outDir, `verdicts-${seed}.json`), JSON.stringify(verdicts, null, 1));
+fs.writeFileSync(path.join(outDir, `raw-${tag}.json`), JSON.stringify(log, null, 1));
+fs.writeFileSync(path.join(outDir, `verdicts-${tag}.json`), JSON.stringify(verdicts, null, 1));
 const combined = combine(
   all.map((it) => it.key),
   verdicts.claude,
@@ -310,6 +339,15 @@ const combined = combine(
 );
 const textOf = new Map(all.map((it) => [it.key, it.text]));
 const md = summaryMarkdown({
+  ...(selectors.length
+    ? {
+        title: `# AI review panel: ${selectors.join(" and ")} (${stamp})`,
+        intro: [
+          "This content is **AI-reviewed** (owner decision, 2026-11-29): two AI reviewers from different providers read every learner-facing line, journeys in their own variety (Québec French, Spain Spanish). It is not native-reviewed.",
+          'Fix or answer every row, re-run until clean, then record the review on each journey (`review: { kind: "ai-panel", report, date }`) in the same PR.',
+        ],
+      }
+    : {}),
   date: stamp,
   seed,
   reviewers: [
@@ -321,7 +359,12 @@ const md = summaryMarkdown({
   costUsd: spentBy.claude + spentBy.mistral,
   textOf: (k) => textOf.get(k) ?? "",
 });
-fs.writeFileSync(path.join(outDir, `summary-${seed}.md`), md);
+fs.writeFileSync(path.join(outDir, `summary-${tag}.md`), md);
+if (reportPath) {
+  fs.mkdirSync(path.dirname(path.resolve(reportPath)), { recursive: true });
+  fs.writeFileSync(path.resolve(reportPath), md);
+  console.log(`Report written to ${reportPath}.`);
+}
 console.log(
   `Both defect ${combined.bothDefect.length} (clear-cut ${clearCut(combined).length}), disagree ${combined.disagree.length}, both ok ${combined.bothOk.length}, missing ${combined.missing.length}. Spent $${spent.toFixed(2)} this run; Claude $${spentBy.claude.toFixed(2)} + Mistral $${spentBy.mistral.toFixed(2)} in all.`,
 );
