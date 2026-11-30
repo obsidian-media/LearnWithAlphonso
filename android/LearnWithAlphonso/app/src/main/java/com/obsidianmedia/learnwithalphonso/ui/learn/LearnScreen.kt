@@ -176,6 +176,8 @@ fun LearnScreen(
     onOpenRehearsal: (mode: String) -> Unit = {},
     onOpenRehearsalStage: (id: String, stage: com.obsidianmedia.learnwithalphonso.core.rehearsal.Stage) -> Unit = { _, _ -> },
     onOpenRehearsalPro: () -> Unit = {},
+    /** Journeys: a step KEY pins that step on the journey screen, null opens the journey home. Wired to the journey route by the nav graph. */
+    onOpenJourney: (stepKey: String?) -> Unit = {},
 ) {
     val vm: LearnViewModel = viewModel { LearnViewModel(container.content, container.progressClient, container.syncStore, initialCourse = container.activeCourse.course.value, userId = container.session.userId) }
     val state by vm.state.collectAsState()
@@ -226,7 +228,7 @@ fun LearnScreen(
     // Rehearsals: hidden unless the server's features.rehearsals is true; the rail card reads the state to say what a tap does.
     // A read that fails (offline at launch, a slow answer) must not hide the card until the next launch: the loader allows a bounded
     // number of re-reads, one per resume, and a definite "off" from the server is never retried.
-    val rehearsalLoader = remember(container) { com.obsidianmedia.learnwithalphonso.core.rehearsal.RehearsalEntryLoader({ container.rehearsalsEnabledOrNull() }, container.rehearsalClient) }
+    val rehearsalLoader = remember(container) { com.obsidianmedia.learnwithalphonso.core.rehearsal.RehearsalEntryLoader({ container.rehearsalsEnabledOrNull() }, container.rehearsalClient, journeysOn = { container.journeysEnabledOrNull() }) }
     var rehearsalAttempt by remember { mutableIntStateOf(0) }
     androidx.lifecycle.compose.LifecycleResumeEffect(state.course) {
         if (rehearsalLoader.shouldRetryOnResume()) rehearsalAttempt++
@@ -240,7 +242,7 @@ fun LearnScreen(
         val loaded = rehearsalLoader.load(state.course.code)
         // Off is an answer (the pending rehearsal reminders go); a failed read tells the planner nothing.
         when (loaded) {
-            is com.obsidianmedia.learnwithalphonso.core.rehearsal.EntryLoad.Loaded -> container.reminders.onRehearsalsLoaded(state.course.code, loaded.state)
+            is com.obsidianmedia.learnwithalphonso.core.rehearsal.EntryLoad.Loaded -> container.reminders.onRehearsalsLoaded(state.course.code, loaded.forReminders)
             com.obsidianmedia.learnwithalphonso.core.rehearsal.EntryLoad.Off -> container.reminders.onRehearsalsFeature(false)
             com.obsidianmedia.learnwithalphonso.core.rehearsal.EntryLoad.Failed -> Unit
         }
@@ -248,6 +250,28 @@ fun LearnScreen(
     }
     val entitlement by container.entitlements.state.collectAsState()
     val pro = com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState.of(entitlement.known, entitlement.isPro)
+    // Journeys: asked ONLY once the learner's own switch is known on (JourneyLearnLoader); an off, unknown or unreadable switch means
+    // no /api/journey request, no card, no strip, no chip, no error row and no layout shift. null here is "still loading".
+    val journeyCopy = remember { com.obsidianmedia.learnwithalphonso.core.journey.JourneyCopy.bundled }
+    var journeyAttempt by remember { mutableIntStateOf(0) }
+    var journeyLoad by remember(state.course) { mutableStateOf<com.obsidianmedia.learnwithalphonso.core.journey.JourneyLearnLoad?>(null) }
+    LaunchedEffect(state.course, journeyAttempt) { journeyLoad = container.journeyLearnLoader.load(state.course.code) }
+    // Back on Learn (a step may have moved on): read again, but only when the switch was known on.
+    androidx.lifecycle.compose.LifecycleResumeEffect(state.course) {
+        if (journeyLoad != null && container.journeyLearnLoader.shouldReloadOnResume()) journeyAttempt++
+        onPauseOrDispose { }
+    }
+    val journeyDismissKey = com.obsidianmedia.learnwithalphonso.core.journey.JourneyOfferDismissal.key(container.session.userId, state.course.code)
+    var journeyDismissedKey by remember { mutableStateOf<String?>(null) }
+    val journeyStrip = journeyCopy?.let { com.obsidianmedia.learnwithalphonso.core.journey.JourneyLearn.strip(journeyLoad, state.course.code, it) }
+    val journeyCard = journeyCopy?.let {
+        com.obsidianmedia.learnwithalphonso.core.journey.JourneyLearn.card(
+            journeyLoad, state.course.code, journeyDismissedKey == journeyDismissKey || container.journeyOfferDismissal.hidden(journeyDismissKey, System.currentTimeMillis()), it,
+        )
+    }
+    val journeyHelp: (String) -> com.obsidianmedia.learnwithalphonso.core.journey.UnitHelp? = { unitId ->
+        journeyCopy?.let { com.obsidianmedia.learnwithalphonso.core.journey.JourneyLearn.helpsWith(journeyLoad, state.course.code, unitId, it) }
+    }
     var rehearsalSheet by rememberSaveable { mutableStateOf(false) }
     fun toggleForYou(which: String) { forYouOpen = if (forYouOpen == which) "" else which }
     // Items before the unit rows: status, rail, units header, jump button, plus the ones that come and go (the climbing map is one).
@@ -257,7 +281,7 @@ fun LearnScreen(
     val firstRunLevel by produceState<String?>(null) { value = runCatching { container.learnerProfileClient.fetch().answers.level }.getOrNull() }
     val offerStyle = if (state.placementTaken == null) PlacementOffer.Style.NONE
         else PlacementOffer.style(firstRunLevel, placementTaken = state.placementTaken == true, dismissed = offerDismissed, surface = PlacementOffer.Surface.LEARN)
-    val fixedItems = learnFixedItems(hasClimb = climb != null && (pathUi as? PathUi.Ready)?.path?.heroPinned == null, forYouDetailOpen = forYouOpen.isNotEmpty(), showsPlacement = offerStyle != PlacementOffer.Style.NONE, pathCards = com.obsidianmedia.learnwithalphonso.ui.path.learnPathCardCount((pathUi as? PathUi.Ready)?.path) > 0, rehearsalHero = (pathUi as? PathUi.Ready)?.path?.heroPinned != null)
+    val fixedItems = learnFixedItems(hasClimb = climb != null && (pathUi as? PathUi.Ready)?.path?.heroPinned == null, forYouDetailOpen = forYouOpen.isNotEmpty(), showsPlacement = offerStyle != PlacementOffer.Style.NONE, pathCards = com.obsidianmedia.learnwithalphonso.ui.path.learnPathCardCount((pathUi as? PathUi.Ready)?.path) > 0, rehearsalHero = (pathUi as? PathUi.Ready)?.path?.heroPinned != null, journeyStrip = journeyStrip != null, journeyCard = journeyCard != null)
     val currentRowIndex = rows.indexOfFirst { it is FoldRow.UnitRow && it.current }.let { if (it < 0) -1 else fixedItems + it }
     // No scroll on first show: the status row and the climbing map are the top of the screen. "Jump to current" is the way down.
     Column(Modifier.fillMaxSize().background(ds.surface)) {
@@ -286,6 +310,10 @@ fun LearnScreen(
                         offerDismissed = true
                     })
                 }
+            }
+            // "My situations": up to three chips from the server's situations, above the map; nothing while journeys are off or unknown.
+            journeyStrip?.let { strip ->
+                item(key = "journey-strip") { JourneySituationsStrip(strip, onOpen = onOpenJourney) }
             }
             // The day of the event: the 2-minute warm-up takes the hero for that day only (the lesson is back tomorrow).
             ((pathUi as? PathUi.Ready)?.path?.heroPinned)?.let { hero ->
@@ -365,6 +393,18 @@ fun LearnScreen(
                     }
                 }
             }
+            // "Your journey" under the rail (and its detail): the active journey, a switch-course line, the dismissible offer or a retry.
+            journeyCard?.let { card ->
+                item(key = "journey-card") {
+                    JourneyLearnCard(
+                        card, onOpen = onOpenJourney, onRetry = { journeyAttempt++ },
+                        onNotNow = {
+                            container.journeyOfferDismissal.dismiss(journeyDismissKey, System.currentTimeMillis())
+                            journeyDismissedKey = journeyDismissKey
+                        },
+                    )
+                }
+            }
             item(key = "levels") { UnitsHeader(state.selectedLevel, units, state.completedLessonIds, onSelect = vm::selectLevel) }
             item(key = "jump") {
                 if (currentRowIndex >= 0) {
@@ -381,15 +421,20 @@ fun LearnScreen(
                         item(key = row.key) {
                             FoldHeaderRow("${LearnFold.runLabel(row)} \u00B7 ${row.done} / ${row.total}", open, "Finished", onClick = { toggle(row.key) })
                         }
-                        if (open) units.filter { it.id in row.unitIds }.forEach { unit -> unitItems(unit, state.completedLessonIds, state.course, onOpenLesson) }
+                        if (open) units.filter { it.id in row.unitIds }.forEach { unit -> unitItems(unit, state.completedLessonIds, state.course, onOpenLesson, journeyHelp(unit.id), onOpenJourney) }
                     }
                     is FoldRow.UnitRow -> {
                         val unit = units.first { it.id == row.unitId }
                         val open = row.current || isExpanded(row.key)
                         if (row.current) {
-                            unitItems(unit, state.completedLessonIds, state.course, onOpenLesson)
+                            unitItems(unit, state.completedLessonIds, state.course, onOpenLesson, journeyHelp(unit.id), onOpenJourney)
                         } else {
-                            item(key = row.key) { FoldHeaderRow("${unit.eyebrow} \u00B7 ${unit.title}", open, "Ahead", onClick = { toggle(row.key) }) }
+                            item(key = row.key) {
+                                Column {
+                                    FoldHeaderRow("${unit.eyebrow} \u00B7 ${unit.title}", open, "Ahead", onClick = { toggle(row.key) })
+                                    journeyHelp(unit.id)?.let { JourneyHelpsWithChip(it, onOpenJourney) }
+                                }
+                            }
                             if (open) unit.lessons.forEachIndexed { i, l -> lessonItem(l, i, state.completedLessonIds, state.course, onOpenLesson) }
                         }
                     }
@@ -410,8 +455,15 @@ private fun foldUnitOf(u: com.obsidianmedia.learnwithalphonso.core.content.Unit)
 
 private fun androidx.compose.foundation.lazy.LazyListScope.unitItems(
     unit: com.obsidianmedia.learnwithalphonso.core.content.Unit, completed: Set<String>, course: Course, onOpenLesson: (Course, String) -> kotlin.Unit,
+    help: com.obsidianmedia.learnwithalphonso.core.journey.UnitHelp? = null, onOpenJourney: (String?) -> kotlin.Unit = {},
 ) {
-    item(key = "unit-${unit.id}") { DsOverline("${unit.eyebrow} \u00B7 ${unit.title}", Modifier.padding(top = 8.dp)) }
+    // The journey chip lives INSIDE the unit's own header item, so the item count above the units (Jump to current) never changes.
+    item(key = "unit-${unit.id}") {
+        Column {
+            DsOverline("${unit.eyebrow} \u00B7 ${unit.title}", Modifier.padding(top = 8.dp))
+            help?.let { JourneyHelpsWithChip(it, onOpenJourney) }
+        }
+    }
     unit.lessons.forEachIndexed { index, lesson -> lessonItem(lesson, index, completed, course, onOpenLesson) }
 }
 
@@ -714,5 +766,9 @@ private fun HeartsPill(progress: LessonCompletionProgress) {
  * you rail, the levels menu and the jump row always; the climbing map, the open For-you detail and the placement
  * banner when shown. Keep it in step with the `item(...)` calls before the unit rows in [LearnScreen].
  */
-internal fun learnFixedItems(hasClimb: Boolean, forYouDetailOpen: Boolean, showsPlacement: Boolean, pathCards: Boolean = false, rehearsalHero: Boolean = false): Int =
-    4 + (if (rehearsalHero) 1 else 0) + (if (hasClimb) 1 else 0) + (if (forYouDetailOpen) 1 else 0) + (if (showsPlacement) 1 else 0) + (if (pathCards) 1 else 0)
+internal fun learnFixedItems(
+    hasClimb: Boolean, forYouDetailOpen: Boolean, showsPlacement: Boolean, pathCards: Boolean = false, rehearsalHero: Boolean = false,
+    journeyStrip: Boolean = false, journeyCard: Boolean = false,
+): Int =
+    4 + (if (rehearsalHero) 1 else 0) + (if (hasClimb) 1 else 0) + (if (forYouDetailOpen) 1 else 0) + (if (showsPlacement) 1 else 0) + (if (pathCards) 1 else 0) +
+        (if (journeyStrip) 1 else 0) + (if (journeyCard) 1 else 0)

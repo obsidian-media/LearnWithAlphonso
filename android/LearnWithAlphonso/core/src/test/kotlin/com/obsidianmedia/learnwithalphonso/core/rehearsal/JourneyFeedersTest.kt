@@ -2,8 +2,7 @@ package com.obsidianmedia.learnwithalphonso.core.rehearsal
 
 import com.obsidianmedia.learnwithalphonso.core.content.ContentJson
 import com.obsidianmedia.learnwithalphonso.core.journey.RehearsalJourney
-import com.obsidianmedia.learnwithalphonso.core.net.RehearsalsFlag
-import com.obsidianmedia.learnwithalphonso.core.net.SharedAppConfigBody
+import com.obsidianmedia.learnwithalphonso.core.net.JourneysFlag
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -77,43 +76,28 @@ class JourneyFeedersTest {
         assertEquals(0, c.runsBefore("call-2", Stage.WARMUP, "gone"))
     }
 
-    // ---------------------------------------------------------------- one config read, no re-asking while unknown
-
-    @Test fun twoSwitchesReadingWithinTheWindowShareOneRequest() = runTest {
-        var reads = 0
-        var clock = 0L
-        val shared = SharedAppConfigBody({ reads++; """{"features":{"rehearsals":true,"journeys":true}}""" }, { clock })
-        assertTrue(shared.body()!!.contains("journeys"))
-        assertTrue(shared.body()!!.contains("rehearsals"))
-        assertEquals(1, reads)
-        clock = 20_000
-        shared.body()
-        assertEquals(2, reads)
-    }
-
-    @Test fun anUnreadableAnswerIsNotKept() = runTest {
-        var answer: String? = null
-        var reads = 0
-        val shared = SharedAppConfigBody({ reads++; answer }, { 0L })
-        assertNull(shared.body())
-        answer = "{}"
-        assertEquals("{}", shared.body())
-        assertEquals(2, reads)
-    }
+    // ---------------------------------------------------------------- no re-asking while unknown
 
     @Test fun anUnknownJourneysSwitchIsNotReAskedEveryLoad() = runTest {
         var reads = 0
         var clock = 0L
-        val flag = RehearsalsFlag({ reads++; null }, { clock }, unknownBackoffMs = 60_000L)
+        val flag = JourneysFlag({ "u1" }, { reads++; null }, { clock }, unknownBackoffMs = 60_000L)
         repeat(5) { assertNull(flag.enabledOrNull()) }
         assertEquals(1, reads, "inside the backoff it answers unknown without asking")
         clock = 61_000
         assertNull(flag.enabledOrNull())
         assertEquals(2, reads)
-        // The rehearsals switch keeps asking every time (no backoff), as today.
-        var rReads = 0
-        val rehearsals = RehearsalsFlag({ rReads++; null }, { 0L })
-        repeat(3) { rehearsals.enabledOrNull() }
-        assertEquals(3, rReads)
+    }
+
+    @Test fun aKnownAnswerIsKeptAndADifferentAccountAsksAgain() = runTest {
+        var reads = 0
+        var user = "u1"
+        val flag = JourneysFlag({ user }, { reads++; true }, { 0L }, unknownBackoffMs = 60_000L)
+        assertEquals(true, flag.enabledOrNull())
+        assertEquals(true, flag.enabledOrNull())
+        assertEquals(1, reads)
+        user = "u2"
+        assertEquals(true, flag.enabledOrNull())
+        assertEquals(2, reads)
     }
 }

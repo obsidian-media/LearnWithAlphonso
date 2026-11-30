@@ -385,6 +385,7 @@ private fun SignedInApp(
                     onOpenRehearsal = { mode -> nav.navigate(Routes.rehearsal(mode)) },
                     onOpenRehearsalStage = { id, stage -> nav.navigate(Routes.rehearsalCall(id, stage.wire)) },
                     onOpenRehearsalPro = { nav.navigate(Routes.REHEARSAL_PRO) },
+                    onOpenJourney = { step -> nav.navigate(Routes.journey(step)) },
                     onBuildPath = { nav.navigate(Routes.PATH_BUILD) },
                     onOpenPathRef = openPathRef,
                 )

@@ -190,18 +190,31 @@ class AppContainer(context: Context) {
     /** Rehearsals (/api/rehearsal). Shown only while the server's `features.rehearsals` is true ([rehearsalsEnabled]). */
     val rehearsalClient = com.obsidianmedia.learnwithalphonso.core.net.RehearsalClient(apiHttp)
     private val configClient by lazy { io.ktor.client.HttpClient(engine) { expectSuccess = false; install(io.ktor.client.plugins.HttpTimeout) } }
-    /** One app-config answer for every switch (rehearsals, journeys): reading both costs one request, not two. */
-    private val appConfigBody = com.obsidianmedia.learnwithalphonso.core.net.SharedAppConfigBody({ com.obsidianmedia.learnwithalphonso.core.net.AppConfigFeatures.readBody(configClient, BuildConfig.API_BASE_URL) })
-    private val rehearsalsFlag = com.obsidianmedia.learnwithalphonso.core.net.RehearsalsFlag({ appConfigBody.body()?.let { com.obsidianmedia.learnwithalphonso.core.net.AppConfigFeatures.rehearsals(it) } })
+    private val rehearsalsFlag = com.obsidianmedia.learnwithalphonso.core.net.RehearsalsFlag({ com.obsidianmedia.learnwithalphonso.core.net.AppConfigFeatures.readRehearsals(configClient, BuildConfig.API_BASE_URL) })
     /** The server switch, re-read every few minutes so turning it off takes effect; unreadable means hidden. */
     suspend fun rehearsalsEnabled(): Boolean = rehearsalsFlag.enabled()
     /** Like [rehearsalsEnabled], but null when the switch could not be read, so Learn can try again on resume instead of hiding the entry for good. */
     suspend fun rehearsalsEnabledOrNull(): Boolean? = rehearsalsFlag.enabledOrNull()
-    /** Journeys (/api/journey). Nothing is asked and nothing is shown unless the server's `features.journeys` is a clear true ([journeysEnabledOrNull]). */
-    val journeyClient = com.obsidianmedia.learnwithalphonso.core.net.JourneyClient(apiHttp)
-    private val journeysFlag = com.obsidianmedia.learnwithalphonso.core.net.RehearsalsFlag({ appConfigBody.body()?.let { com.obsidianmedia.learnwithalphonso.core.net.AppConfigFeatures.journeys(it) } }, unknownBackoffMs = 60_000L)
-    /** True or false as the server says, null when the switch could not be read: only a true goes further, and null is never an error row. */
+    /**
+     * Journeys: the switch is PER ACCOUNT, so it is asked WITH the learner's sign-in and remembered per user id. ONE flag feeds Learn's
+     * card, the journey screens and the rehearsal state's `?v=4`. Only a known `true` goes on to /api/journey; off, unknown or
+     * unreadable means nothing is requested and nothing shows (an unreadable answer is not re-asked for a minute).
+     */
+    private val journeysFlag = com.obsidianmedia.learnwithalphonso.core.net.JourneysFlag(
+        userId = { session.userId },
+        read = { com.obsidianmedia.learnwithalphonso.core.net.JourneysFlag.read(apiHttp) },
+        unknownBackoffMs = 60_000L,
+    )
+    /** True or false as the server says for this account, null when it could not be read: only a true goes further, and null is never an error row. */
     suspend fun journeysEnabledOrNull(): Boolean? = journeysFlag.enabledOrNull()
+    val journeyClient = com.obsidianmedia.learnwithalphonso.core.net.JourneyClient(apiHttp)
+    /** Learn's journey card, strip and unit chip. */
+    val journeyLearnLoader = com.obsidianmedia.learnwithalphonso.core.journey.JourneyLearnLoader(flag = journeysFlag::enabledOrNull, api = journeyClient)
+    /** The "Not now" memory of the journey offer on Learn, per account and course; a per-device convenience. */
+    val journeyOfferDismissal = com.obsidianmedia.learnwithalphonso.core.journey.JourneyOfferDismissal(object : com.obsidianmedia.learnwithalphonso.core.journey.JourneyLocalStore {
+        override fun get(key: String): String? = prefs.getString(key, null)
+        override fun put(key: String, value: String) { prefs.edit().putString(key, value).apply() }
+    })
     /** The personalised learning path (/api/learning-path): one server-computed plan for web, iOS and Android. */
     val pathClient = com.obsidianmedia.learnwithalphonso.core.net.LearningPathClient(apiHttp)
     /** The first-run answers on the account (/api/learner-profile), the same checked save as the web. */
