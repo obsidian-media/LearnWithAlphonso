@@ -52,6 +52,8 @@ describe("privacy page: current data uses", () => {
     expect(page).toMatch(/stops working 30 days after you make it/);
     expect(page).toMatch(/when you choose Stop sharing/);
     expect(page).toMatch(/Never included: recordings, transcripts, anything you said or typed/);
+    expect(page).toMatch(/their plans and runs stay readable/);
+    expect(page).toMatch(/The same exceptions as in the Rehearsals section apply/);
     expect(page).toMatch(/free first step was used/);
   });
 

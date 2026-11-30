@@ -289,10 +289,14 @@ function Privacy() {
           everything in the Rehearsals section above applies to it, and the tutor you practise with
           is an AI. What we keep for a journey: which journey you picked, your course, the date you
           gave (if any), which steps you skipped, and whether the journey is active or ended. Your
-          journey is included in your data export. Ending a journey closes its open rehearsals and
-          keeps your finished ones. Deleting a journey's data removes the journey, its rehearsals,
-          their run notes and its share link. We also keep the fact that your free first step was
-          used, so it cannot be used twice; that fact is removed only when you delete your account.
+          journey is included in your data export. Ending a journey closes its open rehearsals;
+          their plans and runs stay readable. Deleting a journey's data removes the journey, its
+          rehearsals, their run notes and its share link. The same exceptions as in the Rehearsals
+          section apply: what the rehearsal calls added to Alphonso's memory (the mistake topics and
+          phrases from each call) and the record of those calls stay until you clear Alphonso's
+          memory in Settings or delete your account. We also keep the fact that your free first step
+          was used, so it cannot be used twice; that fact is removed only when you delete your
+          account.
         </p>
         <p>
           You can share a summary of your journey with a teacher, mentor or recruiter by a link. The
