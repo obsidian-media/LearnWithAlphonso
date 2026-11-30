@@ -27,6 +27,17 @@ public enum JourneyShareRules {
     public static let labelMax = 24
     /// What a link with no label says ("A learner is working on: ..."). The same words as journey-copy.json's `share_default_label`.
     public static let defaultLabel = "A learner"
+
+    /// JavaScript's `String.prototype.trim` (what the web label rule uses): spaces, tabs, line breaks and the byte-order
+    /// mark U+FEFF, but not U+0085.
+    private static let jsWhitespace: CharacterSet = {
+        var set = CharacterSet.whitespaces  // Unicode Zs and the tab
+        set.insert(charactersIn: "\u{0A}\u{0B}\u{0C}\u{0D}\u{2028}\u{2029}\u{FEFF}")
+        set.remove(charactersIn: "\u{85}")
+        return set
+    }()
+
+    public static func jsTrim(_ text: String) -> String { text.trimmingCharacters(in: jsWhitespace) }
 }
 
 /// What the learner chooses to include. Stages and phrases start on; dates start OFF.
@@ -59,7 +70,7 @@ public enum JourneyShareLabel {
     }
 
     public static func check(_ raw: String) -> Check {
-        let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let value = JourneyShareRules.jsTrim(raw)
         // Characters (code points), not UTF-16 units: the same count the web makes.
         let scalars = Array(value.unicodeScalars)
         if scalars.count > JourneyShareRules.labelMax { return .invalid }
@@ -164,15 +175,13 @@ public struct JourneyShareTemplate: Equatable, Sendable {
         self.steps = steps
     }
 
-    /// The template as the journey state describes it. The state carries the plan phrases of a step only until it starts
-    /// (`preview`), so a started step has none here; the page the viewer opens is built on the server from the full plan.
+    /// The template as the journey state describes it: its title and each step's key, title and kind. The state holds no
+    /// plan phrases for a started step; the journey's `sharePhrases` (chosen by the server with the page's own builder)
+    /// are applied by `JourneyShareViewBuilder.preview`.
     public init(journey: JourneyOut) {
         self.init(
             title: journey.title,
-            steps: journey.steps.map {
-                Step(key: $0.key, title: $0.title, isRehearsal: $0.kind == "rehearsal",
-                     keyPhrases: ($0.preview?.phrases ?? []).map(\.text))
-            })
+            steps: journey.steps.map { Step(key: $0.key, title: $0.title, isRehearsal: $0.kind == "rehearsal") })
     }
 }
 
@@ -206,7 +215,7 @@ public enum JourneyShareViewBuilder {
 
     /// The pure builder: the same rules, in the same order, as `buildShareView`.
     public static func build(_ row: JourneyShareRow, template: JourneyShareTemplate) -> JourneyShareView {
-        let trimmed = row.label?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let trimmed = row.label.map(JourneyShareRules.jsTrim) ?? ""
         let label = trimmed.isEmpty ? JourneyShareRules.defaultLabel : (row.label ?? JourneyShareRules.defaultLabel)
         var byKey: [String: (stagesDone: Int, started: Bool)] = [:]
         for step in row.steps { byKey[step.key] = (clamp(step.stagesDone), step.started) }
@@ -237,18 +246,22 @@ public enum JourneyShareViewBuilder {
 
     /// What a viewer would see right now, for the sheet's preview: the builder over the journey the screen already holds.
     /// The date is passed only when its switch is on (the page applies the same rule). A step counts as started once it
-    /// has a rehearsal, has stages, or is done (the server reads the same facts).
+    /// has a rehearsal, has stages, or is done (the server reads the same facts). The phrases are the server's
+    /// `sharePhrases` (exactly what the page lists, five at most), shown only while the phrases switch is on.
     public static func preview(journey: JourneyOut, label: String, include: JourneyShareInclude) -> JourneyShareView {
         let steps = journey.steps.filter { $0.kind == "rehearsal" }.map { step in
             JourneyShareRow.Step(
                 key: step.key, stagesDone: step.stagesDone,
                 started: step.rehearsalId != nil || step.stagesDone > 0 || step.status == .done)
         }
-        return build(
+        let built = build(
             JourneyShareRow(
                 label: label, anchorDate: include.dates ? journey.anchorDate : nil, includeStages: include.stages,
-                includePhrases: include.phrases, steps: steps),
+                includePhrases: false, steps: steps),
             template: JourneyShareTemplate(journey: journey))
+        return JourneyShareView(
+            title: built.title, label: built.label, date: built.date, steps: built.steps, total: built.total,
+            phrases: include.phrases ? Array(journey.sharePhrases.prefix(JourneyShareRules.phraseMax)) : [])
     }
 }
 
@@ -391,17 +404,6 @@ public final class JourneyShareModel {
         return JourneyShareViewBuilder.preview(journey: journey, label: value, include: include)
     }
 
-    /// True when phrases are switched on and the learner has started a step, but the journey state holds no phrase text to
-    /// list (it carries a step's plan phrases only until the step starts). The page the viewer opens does list them, built
-    /// on the server from the full plan, so the sheet says "phrases from your plan are included" instead of showing a
-    /// list that is shorter than the page's.
-    public func previewOmitsPhrases(for journey: JourneyOut) -> Bool {
-        guard include.phrases else { return false }
-        let shown = preview(for: journey)
-        guard shown.phrases.isEmpty else { return false }
-        return journey.steps.contains { $0.kind == "rehearsal" && ($0.rehearsalId != nil || $0.stagesDone > 0 || $0.status == .done) }
-    }
-
     public func hasLink(in journey: JourneyOut) -> Bool { made != nil || journey.share != nil }
 
     /// When the current link lapses: the new one's, else the one the journey describes.
@@ -464,6 +466,10 @@ public final class JourneyShareModel {
     public func addressToCopy() -> String? { made?.url }
 
     public func didCopy() { copied = true }
+
+    /// The sheet is showing (again): it may make a link. Each presentation gets its own model, and this makes a reused one
+    /// safe too: `close()` is not a one-way door.
+    public func open() { closed = false }
 
     /// The sheet is going away: the address goes with it.
     public func close() {

@@ -201,6 +201,9 @@ public struct JourneyOut: Decodable, Equatable, Sendable, Identifiable {
     /// Unit id -> the titles of the steps it helps with.
     public let helpsWith: [String: [String]]
     public let share: JourneyShare?
+    /// What a share link would list with phrases on: the server's own choice (the page's builder), five at most. Empty from
+    /// an older server.
+    public let sharePhrases: [String]
     public let draft: Bool
 
     /// The step with this key, or nil. There is no "first step" accessor on purpose.
@@ -230,12 +233,13 @@ public struct JourneyOut: Decodable, Equatable, Sendable, Identifiable {
         situations = try c.decode([JourneySituation].self, forKey: .situations)
         helpsWith = try c.decode([String: [String]].self, forKey: .helpsWith)
         share = try c.decode(JourneyShare?.self, forKey: .share)
+        sharePhrases = (try? c.decodeIfPresent([String].self, forKey: .sharePhrases)) ?? []
         draft = try c.decode(Bool.self, forKey: .draft)
     }
 
     private enum Keys: String, CodingKey {
         case id, templateId, course, title, variety, dateLabel, anchorDate, today, compressed, progress, steps
-        case next, situations, helpsWith, share, draft
+        case next, situations, helpsWith, share, sharePhrases, draft
     }
 }
 

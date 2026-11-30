@@ -21,6 +21,7 @@ struct JourneyShareSheet: View {
     let onClose: () -> Void
 
     @Environment(\.alphonsoDS) private var ds
+    @Environment(\.scenePhase) private var scenePhase
 
     init(journeyModel: JourneyModel, journey: JourneyOut, onClose: @escaping () -> Void) {
         self.journeyModel = journeyModel
@@ -57,6 +58,7 @@ struct JourneyShareSheet: View {
             .padding(AlphonsoDS.Space.gutter)
         }
         .background(ds.surface)
+        .onAppear { share.open() }
         // However the sheet goes (the button, a swipe down), the address goes with it.
         .onDisappear { share.close() }
     }
@@ -95,13 +97,7 @@ struct JourneyShareSheet: View {
                 ]))
                 .dsText(.footnote).foregroundStyle(ds.ink)
             }
-            if view.phrases.isEmpty, share.previewOmitsPhrases(for: journey) {
-                // Started steps' phrases are not in the journey state: say they are included, without listing them.
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(JourneyText.text(.sharePhrasesHeading)).dsText(.footnote).foregroundStyle(ds.ink)
-                    Text(JourneyText.text(.sharePhrasesNote)).dsText(.caption).foregroundStyle(ds.inkSoft)
-                }
-            } else if !view.phrases.isEmpty {
+            if !view.phrases.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(JourneyText.text(.sharePhrasesHeading)).dsText(.footnote).foregroundStyle(ds.ink)
                     ForEach(Array(view.phrases.enumerated()), id: \.offset) { _, phrase in
@@ -157,10 +153,12 @@ struct JourneyShareSheet: View {
 
     private func linkBlock(_ made: JourneyShareMade) -> some View {
         VStack(alignment: .leading, spacing: AlphonsoDS.Space.s2) {
-            Text(made.url)
+            // Not selectable (Copy is the one way out), and hidden whenever the app is not in front, so the app switcher's
+            // snapshot never shows the address.
+            Text(scenePhase == .active ? made.url : String(repeating: "\u{2022}", count: 24))
                 .dsText(.footnote).foregroundStyle(ds.ink)
-                .textSelection(.enabled)
                 .privacySensitive()
+                .accessibilityLabel(scenePhase == .active ? made.url : JourneyText.text(.shareOnce))
                 .padding(AlphonsoDS.Space.s3)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous).fill(ds.sunk))
@@ -189,10 +187,13 @@ struct JourneyShareSheet: View {
         }
     }
 
-    /// The only way the address reaches the pasteboard: the learner tapped Copy. Local to this device (no Universal Clipboard).
+    /// The only way the address reaches the pasteboard: the learner tapped Copy. Local to this device (no Universal
+    /// Clipboard) and gone from the pasteboard after two minutes.
     private func copy() {
         guard let address = share.addressToCopy() else { return }
-        UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: address]], options: [.localOnly: true])
+        UIPasteboard.general.setItems(
+            [[UTType.utf8PlainText.identifier: address]],
+            options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)])
         share.didCopy()
     }
 

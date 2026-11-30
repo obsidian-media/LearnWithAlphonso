@@ -184,14 +184,48 @@ final class JourneyShareTests: XCTestCase {
         XCTAssertEqual(view.total, JourneyShareView.Total(stagesDone: 7, stepsTouched: 3, stepsTotal: 5))
     }
 
-    func testPreviewSaysPhrasesAreIncludedWhenTheStateCannotListThem() throws {
+    func testPreviewListsTheServersSharePhrasesExactly() throws {
+        let fixture = try fixtureObject("journey-api")
+        for name in ["active_dated", "lapsed_step3_started", "complete", "share_active", "not_sure_yet"] {
+            let raw = try XCTUnwrap(((fixture[name] as? [String: Any])?["journey"] as? [String: Any])?["sharePhrases"] as? [String], name)
+            let state = try journey(name)
+            XCTAssertEqual(state.sharePhrases, raw, "\(name): the field decodes as sent")
+            let model = makeModel(journey: state, wire: ShareWire())
+            XCTAssertEqual(model.preview(for: state).phrases, raw, "\(name): the preview lists what the server chose")
+            model.include.phrases = false
+            XCTAssertEqual(model.preview(for: state).phrases, [], "\(name): phrases off lists none")
+        }
         let dated = try journey("active_dated")
+        XCTAssertEqual(dated.sharePhrases.count, 5, "five at most, in plan order")
+        XCTAssertEqual(try journey("share_active").sharePhrases, [], "nothing started, nothing to list")
+    }
+
+    func testTheTemplateReadFromAJourneyHasItsRehearsalStepsAndNoLessons() throws {
+        let dated = try journey("active_dated")
+        let template = JourneyShareTemplate(journey: dated)
+        XCTAssertEqual(template.title, dated.title)
+        XCTAssertEqual(template.steps.map(\.key), dated.steps.map(\.key))
+        XCTAssertEqual(template.steps.filter(\.isRehearsal).count, 5)
+        XCTAssertFalse(try XCTUnwrap(template.steps.first { $0.key == "chat" }).isRehearsal, "the lesson step is never shown")
+        // The page and the preview agree on the bars and the total for this journey.
         let model = makeModel(journey: dated, wire: ShareWire())
-        XCTAssertTrue(model.previewOmitsPhrases(for: dated), "started steps, phrases on, no phrase text in the state")
-        model.include.phrases = false
-        XCTAssertFalse(model.previewOmitsPhrases(for: dated))
-        let fresh = try journey("share_active")
-        XCTAssertFalse(makeModel(journey: fresh, wire: ShareWire()).previewOmitsPhrases(for: fresh), "nothing started")
+        let row = JourneyShareRow(
+            label: "", anchorDate: nil, includeStages: true, includePhrases: false,
+            steps: dated.steps.filter { $0.kind == "rehearsal" }.map {
+                JourneyShareRow.Step(
+                    key: $0.key, stagesDone: $0.stagesDone,
+                    started: $0.rehearsalId != nil || $0.stagesDone > 0 || $0.status == .done)
+            })
+        XCTAssertEqual(JourneyShareViewBuilder.build(row, template: template).steps, model.preview(for: dated).steps)
+    }
+
+    func testAJourneyFromAnOlderServerHasNoSharePhrases() throws {
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: apiBody("active_dated")) as? [String: Any])
+        var journey = try XCTUnwrap(object["journey"] as? [String: Any])
+        journey.removeValue(forKey: "sharePhrases")
+        object["journey"] = journey
+        let state = try XCTUnwrap(JourneyDecoding.state(from: JSONSerialization.data(withJSONObject: object)))
+        XCTAssertEqual(state.journey?.sharePhrases, [])
     }
 
     // MARK: The label rule
@@ -212,6 +246,13 @@ final class JourneyShareTests: XCTestCase {
         XCTAssertEqual(counts["24"]?.count, 24)
         XCTAssertNotEqual(JourneyShareLabel.check(try XCTUnwrap(counts["24"])), .invalid)
         XCTAssertEqual(JourneyShareLabel.check(try XCTUnwrap(counts["25"])), .invalid)
+    }
+
+    func testTrimMatchesJavaScript() {
+        XCTAssertEqual(JourneyShareLabel.check("\u{FEFF}Sam\u{FEFF}"), .valid("Sam"), "a byte-order mark is trimmed, as on the web")
+        XCTAssertEqual(JourneyShareLabel.check("\u{A0}Sam\u{2028}"), .valid("Sam"))
+        XCTAssertEqual(JourneyShareLabel.check("\u{FEFF}"), .valid(""))
+        XCTAssertEqual(JourneyShareLabel.check("\u{85}Sam"), .invalid, "U+0085 is not trimmed on the web, so it is refused")
     }
 
     func testLabelCountsCharactersTrimsAndTreatsBlankAsEmpty() {
@@ -278,6 +319,20 @@ final class JourneyShareTests: XCTestCase {
         XCTAssertFalse(model.copied)
         let revoke = try XCTUnwrap(wire.shareRequests.last)
         XCTAssertEqual(try body(revoke)["action"] as? String, "share_revoke")
+    }
+
+    func testASheetThatOpensAgainCanMakeALinkAgain() async throws {
+        let wire = ShareWire()
+        wire.answer = { _ in (Data(madeJSON.utf8), 200) }
+        let model = makeModel(journey: try journey("active_dated"), wire: wire)
+        model.close()
+        await model.create()
+        XCTAssertNil(model.made, "closed: nothing is made")
+        model.open()
+        await model.create()
+        XCTAssertEqual(model.made?.url, tokenURL, "open again: it works")
+        model.close()
+        XCTAssertNil(model.made, "and closing clears it again")
     }
 
     func testTheLinkIsGoneAfterTheSheetCloses() async throws {

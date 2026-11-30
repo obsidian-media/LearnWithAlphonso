@@ -61,6 +61,8 @@ export type JourneyOut = {
   situations: { stepKey: string; title: string; from: string | null; helpsUnits: string[] }[];
   helpsWith: Record<string, string[]>;
   share: JourneyShareInfo | null;
+  /** What a share link would list with phrases on (the server's `buildShareView`): a native preview shows exactly these. */
+  sharePhrases: string[];
   draft: boolean;
 };
 
@@ -193,7 +195,15 @@ export function parseJourneyState(v: unknown): JourneyState | null {
       ? (v.otherCourseJourney as JourneyState["otherCourseJourney"])
       : null,
     available: v.available as JourneyAvailable[],
-    journey: v.journey as JourneyOut | null,
+    // An older server has no `sharePhrases`: no phrases, never a guess.
+    journey: isObj(v.journey)
+      ? ({
+          ...v.journey,
+          sharePhrases: Array.isArray(v.journey.sharePhrases)
+            ? v.journey.sharePhrases.filter((p): p is string => typeof p === "string")
+            : [],
+        } as JourneyOut)
+      : null,
   };
 }
 
