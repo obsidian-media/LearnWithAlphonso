@@ -589,7 +589,7 @@ private struct JourneyHomeView: View {
                     .accessibilityElement(children: .combine)
                 }
                 if let variety = JourneyText.varietyLabel(journey.variety) {
-                    Text(JourneyText.text(.pickVarietyLine, ["variety": variety]))
+                    Text(variety)
                         .dsText(.caption).foregroundStyle(ds.inkSoft)
                 }
             }
@@ -672,7 +672,7 @@ private struct JourneyPickView: View {
                                 tint: ds.choiceTint, ink: ds.choice)
                             if let variety = JourneyText.varietyLabel(offer.variety) {
                                 JourneyChip(
-                                    text: JourneyText.text(.pickVarietyLine, ["variety": variety]),
+                                    text: variety,
                                     tint: ds.choiceTint, ink: ds.choice)
                             }
                         }

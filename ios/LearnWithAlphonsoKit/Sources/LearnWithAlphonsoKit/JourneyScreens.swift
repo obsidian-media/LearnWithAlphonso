@@ -74,7 +74,8 @@ public enum JourneyKey: String, CaseIterable, Sendable {
     case pickSomethingElse = "pick_something_else"
     case pickSomethingElseHint = "pick_something_else_hint"
     case pickFreeLine = "pick_free_line"
-    case pickVarietyLine = "pick_variety_line"
+    case varietyFrCa = "variety_fr_ca"
+    case varietyEsEs = "variety_es_es"
     case pickNotNow = "pick_not_now"
     case cardOffer = "card_offer"
     case cardOtherCourse = "card_other_course"
@@ -207,12 +208,12 @@ public enum JourneyText {
         return fromLine(step.from)
     }
 
-    /// "Moving to Québec" -> "Practised in Québec French": the variety a template is practised in; an unknown variety
+    /// The words for the course variety a template is practised in; an unknown variety
     /// says nothing rather than guess.
     public static func varietyLabel(_ variety: String?) -> String? {
         switch variety {
-        case "fr-CA": return "Québec French"
-        case "es-ES": return "Spanish from Spain"
+        case "fr-CA": return text(.varietyFrCa)
+        case "es-ES": return text(.varietyEsEs)
         default: return nil
         }
     }
