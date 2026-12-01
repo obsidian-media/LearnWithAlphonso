@@ -80,6 +80,20 @@ SELECT public.set_rehearsals_off('<user uuid>', false, 'why', '<your staff user 
 
 It returns `true` when something changed. Find the id with the console's learner search. A rehearsal ends by itself with outcome `none` 7 days after its event date, or 30 days after its last activity when it has no date: when the learner's rehearsals are read or created, and once a day for everyone (`rehearsals-close-stale`). The counts of rehearsals started, stages finished, outcomes tapped and paywalls shown are on the System health page (no account, no text).
 
+### Journeys: the switches and the steps before turning them on
+
+Journeys (OPEN-ITEMS 108) sit on top of Rehearsals. A learner has journeys only when rehearsals are on for the account (`REHEARSALS_ENABLED` and no `rehearsals_off` row) AND (`JOURNEYS_ENABLED` is exactly `true`, or the account id is in `JOURNEYS_PREVIEW_USER_IDS`). Off means `/api/app-config` says `features.journeys: false` and the apps show nothing; the server then answers `not_enabled` (404) to `start`, `set_date`, `start_step` and `share_create`. `skip`, `unskip`, `end`, `delete` and `share_revoke` always work, and a learner who already has a journey can still read it, so the switch never strands someone's data. Both journeys are `approved` (AI panel review recorded in #853), so once `JOURNEYS_ENABLED=true` everyone on their course is served them; the preview list is no longer needed for these two (it still shows any future draft). With the switch off everything stays hidden. Both variables are set by the owner in Vercel; read per request, no deploy needed.
+
+Before the owner switches journeys on for everyone (every step is owner-only or needs the owner's approval; none is done by a code change):
+
+1. All three platforms' journey screens (and the Learn card on each) are merged (web, iPhone #838/#839, Android #842/#843) and shipped in a build. Check OPEN-ITEMS 108 for what is left.
+2. A Vercel Firewall rate-limit rule on `/j/*` (the public share page is the one journey route a stranger can hit; a token is 43 random characters, so the rule is about load and probing, not about guessing). No rule exists yet.
+3. Log retention and a log filter for the `/j/` paths: the token is in the URL, so request logs for `/j/*` must not be kept longer than needed or exported to a drain without the path being dropped or masked. Decide and set this in Vercel before the page is public. (The handler itself logs one fixed line on a failure and never the path or token; the platform request log still names the path.)
+4. The AI panel review is done and recorded (#853: report `docs/content-review/journeys-notification-ai-panel.md`, both journeys `approved`). Nothing to do unless a journey's wording changes.
+5. Try both journeys on a preview account (`JOURNEYS_PREVIEW_USER_IDS`) on a real iPhone and an Android device, then set `JOURNEYS_ENABLED=true`.
+
+To turn it off again, remove `JOURNEYS_ENABLED` (or set it to anything other than `true`) and empty the preview list.
+
 ### Notifications: the push gate
 
 Server pushes pass one gate (`supabase/functions/_shared/notification-push.ts`). It ships OFF: the database row `notification_gate_settings.enabled` is `false`, and while it is, `send-push` sends as it did before and no gift or duel push is queued. Turn it on or off (service role): `SELECT public.set_notification_gate_enabled(true);` / `(false);`. Do not turn it on before a push has been seen arriving on a real phone and most learners have a stored time zone (`learner_time_zones`; a learner without one is treated as UTC for quiet hours and the daily cap). A gate error drops the push (`gate-error`, with an ops event `notification_gate_error`), except a support reply, which is sent.

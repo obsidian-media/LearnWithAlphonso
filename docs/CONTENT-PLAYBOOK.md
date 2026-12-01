@@ -111,7 +111,7 @@ The full review and the per-PR check give these lines to the reviewing models wo
 journey's accepted forms and the forms of another variety to flag (`src/lib/content-review/variety.ts`); the AI partner
 is told to speak the variety by one fixed prompt line (`VARIETY_LINES`). A journey is `approved` only with a recorded review: a named native
 reviewer and a date, or an AI-panel review (`review: { kind: "ai-panel", report: "docs/...md", date }`, shown as
-"AI-reviewed", never "native-reviewed"). No journey string may state a rule or fact (`src/lib/journey-advice-guard.ts`).
+"AI-reviewed", never "native-reviewed"). No journey string may state a rule or fact (`src/lib/journey-advice-guard.ts`). Both journeys on main (`quebec-move.ts`, `spain-job.ts`) are `approved` with `review: { kind: "ai-panel", report: "docs/content-review/journeys-notification-ai-panel.md", date: "2026-11-30" }` (#853: 9 wording fixes, the French "today" reminder shortened for the 100-character lock; a second panel round found no row both reviewers marked as a defect, and 13 single-reviewer rows were all kept by the owner, with answers in the report). They are labelled "AI-reviewed", never "native-reviewed". Once `JOURNEYS_ENABLED=true` they are served to everyone on their course; with the flag off everything stays hidden. A template cannot be `approved` without a recorded review (`validateTemplate`), and `src/data/journeys/journeys-content.test.ts` pins the registry as approved with the panel review.
 
 **AI panel for journeys and notification copy** (owner decision, 2026-11-29: the French and Spanish review is done "like the
 other reviews", by the panel, not by a named person). `scripts/content-panel/run.ts` takes `--journeys` (every
