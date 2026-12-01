@@ -47,6 +47,11 @@ internal fun JourneySheets(
             compressed = journey.compressed, submitLabel = text.line("date_change"), text = text,
             onSubmit = { controller.setDate(it) }, onClose = controller::closeSheet,
         )
+        JourneySheet.SHARE -> {
+            // A new controller each time the sheet opens, so a link never outlives the sheet that showed it.
+            val share = remember { controller.shareController(journey) }
+            JourneyShareSheet(journey, text, share, onClose = controller::closeSheet)
+        }
         JourneySheet.END -> JourneyConfirmSheet(
             text.line("end_action"), text.line("end_confirm"), text.line("end_and_start"), text, onClose = controller::closeSheet,
             onConfirm = { controller.end() },

@@ -44,6 +44,8 @@ class JourneyLearnLogicTest {
         override suspend fun unskip(id: String, stepKey: String) = error("not used")
         override suspend fun end(id: String) = error("not used")
         override suspend fun delete(id: String) = error("not used")
+        override suspend fun createShare(id: String, label: String, include: ShareInclude): JourneyResult<JourneyShareMade> = error("not used")
+        override suspend fun revokeShare(id: String) = error("not used")
     }
 
     // ---------------------------------------------------------------- the switch gates everything
