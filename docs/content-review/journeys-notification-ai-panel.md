@@ -1,53 +1,50 @@
-# AI review panel: journeys and notification-copy (2026-11-30)
+# AI review panel: journeys and notification-copy (2026-12-01)
 
 This content is **AI-reviewed** (owner decision, 2026-11-29): two AI reviewers from different providers read every learner-facing line, journeys in their own variety (Québec French, Spain Spanish). It is not native-reviewed.
 Fix or answer every row, re-run until clean, then record the review on each journey (`review: { kind: "ai-panel", report, date }`) in the same PR.
 
 Two reviewers, seed `20261106`: **Claude** `anthropic/claude-sonnet-5.5` (served by Anthropic) and **Mistral** `mistralai/mistral-large-4-0` (served by Mistral).
-Items: 41 French, 41 Spanish. Cost: US$0.33 (OpenRouter's reported cost, or under BYOK, where it reports $0, the tokens at the model's list price).
+Items: 41 French, 41 Spanish. Cost: US$0.32 (OpenRouter's reported cost, or under BYOK, where it reports $0, the tokens at the model's list price).
 
 | Outcome | Items |
 | --- | --- |
-| Both say defect | 3 |
-| Disagree | 14 |
-| Both ok | 65 |
+| Both say defect | 0 |
+| Disagree | 13 |
+| Both ok | 69 |
 | No usable verdict from one reviewer | 0 |
 
 ## Defects per category
 
 | Category | Both | Claude only | Mistral only |
 | --- | --- | --- | --- |
-| grammar | 3 | 1 | 0 |
-| other | 0 | 2 | 0 |
-| naturalness | 0 | 7 | 3 |
-| regional | 0 | 1 | 0 |
+| other | 0 | 1 | 1 |
+| naturalness | 0 | 7 | 0 |
+| grammar | 0 | 2 | 0 |
+| register | 0 | 1 | 0 |
+| english-leak | 0 | 0 | 1 |
 
 ## Both say defect
 
 | Item | Claude | Mistral |
 | --- | --- | --- |
-| `fr:notification:rehearsal.body.days` | grammar (0.45): The French drops the possessive "Your" and starts with a bare {kind}, which can be ungrammatical depending on the noun (needs an article/possessive, e.g. "Ton examen"). Fix: Ton {kind} est dans {days} jours. Envie de 5 minutes d'entraînement ? | grammar (0.85): Missing determiner/article before {kind}; a bare common noun cannot be the grammatical subject of 'est' in French (e.g., 'Examen est dans 3 jours' is ungrammatical). Fix: Rappel : {kind} dans {days} jours. Envie de 5 minutes d'entraînement ? |
-| `fr:notification:rehearsal.body.tomorrow` | grammar (0.45): The possessive "Your" is dropped, leaving a bare {kind} without determiner. Fix: Ton {kind} est demain. Un petit entraînement, si tu veux. | grammar (0.85): Missing determiner/article before {kind}; a bare common noun cannot be the grammatical subject of 'est' in French. Fix: Rappel : {kind} demain. Un petit entraînement, si tu veux. |
-| `fr:notification:rehearsal.body.today` | grammar (0.45): The possessive "Your" is dropped, leaving a bare {kind} without determiner. Fix: Ton {kind} est aujourd'hui. Voici un échauffement de 2 minutes, si tu veux. | grammar (0.85): Missing determiner/article before {kind}; a bare common noun cannot be the grammatical subject of 'est' in French. Fix: Aujourd'hui : {kind}. Voici un échauffement de 2 minutes, si tu veux. |
 
 ## Disagreements (for the owner)
 
 | Item | Says defect | Problem and fix |
 | --- | --- | --- |
-| `fr:journey:quebec-move/firstday` | Claude | other (0.6): The meaning line for the lunch phrase states a fact about the language system ('in Québec, dîner is lunch'), which is a rule/system statement not allowed in these lines. Fix: Ask the lunch break time. |
-| `fr:notification:streak.body.noFreeze` | Claude | naturalness (0.4): "ouverte" and "la prolonge" are unnatural for a streak (série); French would say it's still possible to keep it going, and "prolonger" is stiff. Fix: Tu peux encore la sauver aujourd'hui. Une courte leçon suffit pour la continuer. |
-| `fr:notification:streak.body.oneFreeze` | Claude | naturalness (0.35): "ouverte" for a streak is calqued from English "open"; "{freezes} protection" with a numeral also reads awkwardly. Fix: Tu peux encore la sauver aujourd'hui. Une courte leçon suffit. Tu as {freezes} protection de série si tu préfères te reposer. |
-| `fr:notification:streak.body.freezes` | Claude | naturalness (0.35): "ouverte" for a streak is calqued from English "open"; "la prolonge" is stiff. Fix: Tu peux encore la sauver aujourd'hui. Une courte leçon suffit. Tu as {freezes} protections de série si tu préfères te reposer. |
-| `fr:notification:hearts.title` | Claude | naturalness (0.4): "Un cœur est de retour" is a stiff calque; a native would say that a heart is back with "Un cœur t'attend" or "Un cœur est revenu". Fix: Un cœur est revenu |
-| `fr:notification:friends.nudge.body` | Claude | grammar (0.25): The English "their day" refers to the friend, but "lui ferait plaisir" is ambiguous in a tu-register message; it also reads oddly after a title about the friend cheering you on. It is acceptable, but "ferait plaisir" loses "make their day". Fix: Une petite leçon aujourd'hui lui ferait très plaisir. |
-| `fr:notification:product.support.body` | Claude | naturalness (0.35): "dans l'aide" is a weak rendering of "in Help" (the app's Help section). Without capitalisation or a clearer reference it reads as vague, and it is missing final punctuation. Fix: Tu as une réponse dans l'Aide. |
-| `fr:notification:kinds` | Claude | naturalness (0.4): For "housing" the English is "meeting with the landlord", but the French "échange avec le propriétaire" is vaguer than "rendez-vous/entretien". Also "Ta conversation" is fine, but the "échange" wording is unnatural for a scheduled event. Fix: Ton rendez-vous avec le propriétaire |
-| `fr:notification:weaknessCategories` | Claude | naturalness (0.55): "les verbes à particule" is a calque of English phrasal verbs; French has no such category, so it is meaningless to French learners. Also, entries start with lowercase articles, which is fine mid-sentence but wrong at the start of the example sentence "<phrase> is tomorrow". Fix: Replace the phrasal-verbs category with something French-relevant (e.g. les verbes pronominaux), or drop it for French. |
-| `es:journey:spain-job/firstday` | Claude | other (0.4): The key phrase '¿Puedes enseñármelo, por favor?' (show me it) has no matching exchange and no clear object; it does not fit the core exchanges and is odd without a referent (masculine 'lo'). Fix: Replace it with a phrase that fits an exchange, e.g. '¿Puedes enseñarme dónde está el baño, por favor?' or '¿Puedes repetir, por favor?' (the fast-welcome hard moment requires a phrase to ask for repetition). |
-| `es:notification:rehearsal.body.tomorrow` | Claude | regional (0.6): "si te apetece" is characteristic of Spain; in Latin America "apetecer" is rarely used and sounds peninsular. Fix: Un rato corto de práctica, si quieres. |
-| `es:notification:friends.gift.title` | Mistral | naturalness (0.85): 'Protección de racha' is not the natural term for the 'streak freeze' feature; Spanish uses 'congelador de racha'. Fix: Congelador de racha |
-| `es:notification:friends.gift.body` | Mistral | naturalness (0.85): 'protección de racha' does not convey 'streak freeze'; the standard term is 'congelador de racha'. Fix: Un amigo te ha enviado un congelador de racha. |
-| `es:notification:weaknessCategories` | Mistral | naturalness (0.9): 'el pasado' means 'the past' (time), not 'the past tense' (should be 'el pretérito' or 'el tiempo pasado'), and 'los phrasal verbs' is an English loan that should be 'los verbos frasales' in Latin American Spanish. Fix: past-tense \| the past tense \| el pretérito (or el tiempo pasado) phrasal-verbs \| phrasal verbs \| los verbos frasales |
+| `fr:journey:quebec-move/counter` | Claude | other (0.35): The key phrase 'J'ai un rendez-vous à dix heures' does not fit the exchange outline, which has the learner asking about taking a number, and it clashes with 'Je prends un numéro?' since a person with an appointment would not take a number; it is also never used in the core exchanges. Fix: Replace with a phrase that fits the outline, e.g. 'Je suis ici pour un renseignement.' (Say why you came.) |
+| `fr:notification:streak.body.noFreeze` | Claude | naturalness (0.4): "la sauver" and "la continuer" are awkward; the source says only that the streak is still open and a short lesson keeps it going. "Continuer" with a direct object is unidiomatic here, and "sauver" adds a dramatic nuance (the streak is in danger). Fix: Ta série est encore ouverte aujourd'hui. Une courte leçon suffit pour la maintenir. |
+| `fr:notification:streak.body.oneFreeze` | Claude | naturalness (0.3): "Tu as 1 protection de série" is acceptable, but "la sauver" shifts the meaning (the streak is open, not in danger), and "protection de série" reads as a mechanical translation of "streak freeze". Fix: Ta série est encore ouverte aujourd'hui. Une courte leçon suffit. Tu as {freezes} gel de série si tu préfères te reposer. |
+| `fr:notification:practice.body.weak` | Claude | naturalness (0.3): "sur {category}" is awkward, since the category slot likely has no article. "Un petit exercice" is fine, but "sur" before a bare category name reads poorly. Fix: Un petit exercice t'attend : {category}. |
+| `fr:notification:rehearsal.body.days` | Claude | naturalness (0.5): The French drops "Your" ("Ton/Ta"). A bare {kind} without a determiner is ungrammatical if the kind is a noun like "entretien" or "examen"; the possessive is missing. Fix: Ton {kind} est dans {days} jours. Envie de 5 minutes d'entraînement ? |
+| `fr:notification:rehearsal.body.tomorrow` | Claude | grammar (0.5): The possessive from the source ("Your {kind}") is missing, leaving a bare noun subject. Fix: Ton {kind} est demain. Un petit entraînement, si tu veux. |
+| `fr:notification:rehearsal.body.today` | Claude | grammar (0.5): The possessive from the source ("Your {kind}") is missing, leaving a bare noun subject. Fix: Ton {kind} est aujourd'hui. Un échauffement de 2 minutes, si tu veux. |
+| `fr:notification:hearts.title` | Claude | naturalness (0.4): "Un cœur est de retour" is a stiff, unidiomatic way to say a heart is back; natives would say "Un cœur t'attend" or "Tu as récupéré un cœur". Fix: Un cœur de récupéré |
+| `fr:notification:friends.nudge.body` | Claude | naturalness (0.25): The French "lui ferait plaisir" is ambiguous in a notification addressed to tu, and the English says "their day", so the link between the nudge and the friend is weak. The conditional, with no explicit recipient, reads oddly. Fix: Une courte leçon aujourd'hui lui ferait plaisir, à ton ami. |
+| `fr:notification:weaknessCategories` | Claude | naturalness (0.55): 'les verbes à particule' is a calque of English phrasal verbs; French has no such category, so it makes no sense as a weakness area for French learners. Fix: les verbes pronominaux (or remove this category for French) |
+| `es:notification:friends.nudge.body` | Claude | register (0.4): Bare 'le' with no named friend can read as usted addressed to the learner, clashing with the informal tú used elsewhere, and the friend is never clearly identified. Fix: A tu amigo le alegraría el día una lección corta hoy. |
+| `es:notification:kinds` | Mistral | other (0.7): Spanish 'conversación con el casero' does not match the English source meaning 'meeting with the landlord' Fix: reunión con el casero |
+| `es:notification:weaknessCategories` | Mistral | english-leak (0.9): 'los phrasal verbs' is English, not natural Spanish Fix: los verbos frasales |
 
 ## Items reviewed
 
@@ -134,25 +131,21 @@ Items: 41 French, 41 Spanish. Cost: US$0.33 (OpenRouter's reported cost, or unde
 - `es:notification:reminder/first_day`
 - `es:notification:reminder/other`
 
-## Answers (owner decision 2026-11-30: apply 9, keep 5; 3 false positives)
+## Answers (owner decision 2026-11-30: "keep all"; no change)
 
 Re-running the panel rewrites this file from the new verdicts, so copy any row still flagged back into this section.
 
+First round (before this re-check): 9 fixes were applied (the journey firstday meaning lines, the FR streak bodies, the FR support body, the FR housing kind, the ES reminder wording and the ES past-tense category), plus the FR "today" rehearsal body was shortened to fit the 100-character lock-screen limit. This re-check found 0 both-defect rows and 13 disagreements, all answered below as kept.
+
 | Item | Outcome | Reason |
 | --- | --- | --- |
-| `fr:notification:rehearsal.body.days` / `.tomorrow` / `.today` | Kept (false positive) | `{kind}` carries its own possessive and capital ("Ton entretien", "Ta réunion"), so the sentence reads "Ton entretien est demain." The comment at the top of `tests/fixtures/notification-copy.json` says so. |
-| `fr:journey:quebec-move/firstday` | Fixed | Meaning line now "Ask when the lunch break is." (no language rule); the French phrase is unchanged. |
-| `fr:notification:streak.body.noFreeze` | Fixed | "Tu peux encore la sauver aujourd'hui. Une courte leçon suffit pour la continuer." |
-| `fr:notification:streak.body.oneFreeze` | Fixed | "Tu peux encore la sauver aujourd'hui. Une courte leçon suffit. Tu as {freezes} protection de série si tu préfères te reposer." |
-| `fr:notification:streak.body.freezes` | Fixed | "Tu peux encore la sauver aujourd'hui. Une courte leçon suffit. Tu as {freezes} protections de série si tu préfères te reposer." |
-| `fr:notification:hearts.title` | Kept | "Un cœur est de retour" is natural French; the owner kept it. |
-| `fr:notification:friends.nudge.body` | Kept | Clear in context ("lui ferait plaisir" refers to the friend); the reviewer itself rated it acceptable. |
-| `fr:notification:product.support.body` | Fixed | "Tu as une réponse dans l'Aide." (capital A, final period). |
-| `fr:notification:kinds` | Fixed | housing is now "Ton rendez-vous avec le propriétaire" (also in `tests/fixtures/rehearsal-reminder-copy.json`, which a test holds equal). |
-| `fr:notification:weaknessCategories` | Kept | "verbes à particule" is the standard French term for English phrasal verbs. |
-| `es:journey:spain-job/firstday` | Fixed | "¿Puedes enseñármelo, por favor?" replaced by "¿Puedes repetir, por favor?" ("Ask them to say it again."), which fits the "A fast welcome" hard moment and is not already a phrase in that step. |
-| `es:notification:rehearsal.body.tomorrow` | Fixed | "si te apetece" is now "si quieres" (also in the seven ES reminder bodies in `tests/fixtures/rehearsal-reminder-copy.json`, kept equal). |
-| `es:notification:friends.gift.title` / `.body` | Kept | "congelador" means a fridge freezer, so "congelador de racha" would mislead; "protección de racha" stays. |
-| `es:notification:weaknessCategories` | Fixed (past tense only) | "el pasado" is now "el tiempo pasado"; "los phrasal verbs" is kept. |
-
-Side effect of the housing fix: "Ton rendez-vous avec le propriétaire est aujourd'hui. Voici un échauffement de 2 minutes, si tu veux." came to 101 characters, one over the 100-character lock-screen limit (`rules.maxBodyLength`). The French "today" body now reads "{kind} est aujourd'hui. Un échauffement de 2 minutes, si tu veux." for every kind (it matches the "tomorrow" pattern "Un petit entraînement, si tu veux.").
+| `fr:notification:rehearsal.body.days` / `.tomorrow` / `.today` | Kept (false positive) | `{kind}` carries its own possessive ("Ton entretien", "Ta réunion"), so the sentence reads correctly. |
+| `fr:notification:hearts.title` | Kept | Kept as decided: "Un cœur est de retour" is natural French. |
+| `fr:notification:friends.nudge.body` | Kept | Kept as decided: "lui" refers to the friend named in the title context. |
+| `fr:notification:weaknessCategories` | Kept | Kept as decided: "verbes à particule" is the standard French term for phrasal verbs. |
+| `es:notification:weaknessCategories` | Kept | "phrasal verbs" is the usual term in Spain's English teaching. |
+| `es:notification:friends.nudge.body` | Kept | "le" refers to the friend; the tú register is intact. |
+| `fr:notification:streak.body.noFreeze` / `.oneFreeze` | Kept | The reviewer reversed its own earlier suggestion on these lines. |
+| `fr:journey:quebec-move/counter` | Kept | An appointment and taking a number coexist at a bank counter. |
+| `fr:notification:practice.body.weak` | Kept | Category names carry their article, so "sur {category}" reads correctly. |
+| `es:notification:kinds` (housing) | Kept | Kept per owner decision. |

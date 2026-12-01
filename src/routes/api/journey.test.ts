@@ -131,7 +131,13 @@ beforeEach(() => {
   vi.setSystemTime(new Date(`${TODAY}T12:00:00Z`));
   h.fake = makeFakeDb();
   h.usage = [];
-  h.registry.splice(0, h.registry.length, quebecMove, spainJob);
+  // The real journeys are approved now; these switch tests are about drafts, so register draft copies of them.
+  h.registry.splice(
+    0,
+    h.registry.length,
+    { ...quebecMove, status: "draft", review: null },
+    { ...spainJob, status: "draft", review: null },
+  );
   h.verify.mockResolvedValue({ ok: true, userId: U });
   h.pro.mockResolvedValue("inactive");
   vi.stubEnv("REHEARSALS_ENABLED", "true");

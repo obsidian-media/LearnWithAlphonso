@@ -1,12 +1,12 @@
 import type { JourneyTemplate } from "@/lib/journey-templates";
 
 /**
- * "Moving to Québec": DRAFT, hand-written, for the AI panel review. Québec French on purpose (c'est chauffé, dîner for the
+ * "Moving to Québec": hand-written, AI-reviewed (never native-reviewed). Québec French on purpose (c'est chauffé, dîner for the
  * midday meal, bonne journée), so some words differ from the European French of the course lessons.
  *
  * Rules every string follows (spec 13.2): the learner practises asking and saying, never a rule or a fact about a
  * system; no real organisation, address, price or date; the counterpart is a role; vous with the landlord, bank adviser, clerk and clinic, tu with the manager and
- * colleagues (Québec workplaces tutoient), fixed inside each step; the tutor is an AI. `status: "draft"` and `review: null` until a review is recorded.
+ * colleagues (Québec workplaces tutoient), fixed inside each step; the tutor is an AI. `status: "approved"` with the AI-panel review recorded (see `review`).
  */
 export const quebecMove: JourneyTemplate = {
   id: "quebec-move",
@@ -16,8 +16,12 @@ export const quebecMove: JourneyTemplate = {
   blurb:
     "Practise the conversations of your first weeks in Québec, in Québec French. Some words differ from your course lessons. That is on purpose.",
   dateLabel: "Move date",
-  status: "draft",
-  review: null,
+  status: "approved",
+  review: {
+    kind: "ai-panel",
+    report: "docs/content-review/journeys-notification-ai-panel.md",
+    date: "2026-11-30",
+  },
   steps: [
     {
       key: "place",

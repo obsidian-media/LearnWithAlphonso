@@ -208,7 +208,7 @@ class JourneyLearnLogicTest {
         assertEquals("Your journey: ${j.title}, ${j.progress.done} of ${j.progress.total} steps", card.title)
         assertEquals("Your journey", card.label)
         assertEquals("Tutors are AI", card.aiLabel)
-        assertEquals("Draft", card.draftChip)
+        assertNull(card.draftChip)
         assertEquals("${j.nextStep!!.title}. Nothing due today", card.body)
         // Nothing due: the link says "All steps" and pins the next step by its key.
         assertEquals("All steps", card.linkLabel)

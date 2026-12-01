@@ -19,7 +19,7 @@
         "variety": "fr-CA",
         "dateLabel": "Move date",
         "firstStepFree": true,
-        "draft": true
+        "draft": false
       }
     ],
     "journey": null
@@ -37,7 +37,7 @@
         "variety": "fr-CA",
         "dateLabel": "Move date",
         "firstStepFree": true,
-        "draft": true
+        "draft": false
       }
     ],
     "journey": {
@@ -247,7 +247,7 @@
         "C'est combien par mois?",
         "Est-ce que les animaux sont acceptés?"
       ],
-      "draft": true
+      "draft": false
     }
   },
   "not_sure_yet": {
@@ -263,7 +263,7 @@
         "variety": "fr-CA",
         "dateLabel": "Move date",
         "firstStepFree": true,
-        "draft": true
+        "draft": false
       }
     ],
     "journey": {
@@ -537,7 +537,7 @@
       },
       "share": null,
       "sharePhrases": [],
-      "draft": true
+      "draft": false
     }
   },
   "compressed": {
@@ -553,7 +553,7 @@
         "variety": "fr-CA",
         "dateLabel": "Move date",
         "firstStepFree": true,
-        "draft": true
+        "draft": false
       }
     ],
     "journey": {
@@ -827,7 +827,7 @@
       },
       "share": null,
       "sharePhrases": [],
-      "draft": true
+      "draft": false
     }
   },
   "free_pro_false": {
@@ -843,7 +843,7 @@
         "variety": "fr-CA",
         "dateLabel": "Move date",
         "firstStepFree": true,
-        "draft": true
+        "draft": false
       }
     ],
     "journey": {
@@ -1117,7 +1117,7 @@
       },
       "share": null,
       "sharePhrases": [],
-      "draft": true
+      "draft": false
     }
   },
   "pro_null": {
@@ -1133,7 +1133,7 @@
         "variety": "fr-CA",
         "dateLabel": "Move date",
         "firstStepFree": true,
-        "draft": true
+        "draft": false
       }
     ],
     "journey": {
@@ -1407,7 +1407,7 @@
       },
       "share": null,
       "sharePhrases": [],
-      "draft": true
+      "draft": false
     }
   },
   "lapsed_step3_started": {
@@ -1423,7 +1423,7 @@
         "variety": "fr-CA",
         "dateLabel": "Move date",
         "firstStepFree": false,
-        "draft": true
+        "draft": false
       }
     ],
     "journey": {
@@ -1633,7 +1633,7 @@
         "C'est combien par mois?",
         "Est-ce que les animaux sont acceptés?"
       ],
-      "draft": true
+      "draft": false
     }
   },
   "complete": {
@@ -1649,7 +1649,7 @@
         "variety": "fr-CA",
         "dateLabel": "Move date",
         "firstStepFree": true,
-        "draft": true
+        "draft": false
       }
     ],
     "journey": {
@@ -1788,7 +1788,7 @@
         "C'est combien par mois?",
         "Est-ce que les animaux sont acceptés?"
       ],
-      "draft": true
+      "draft": false
     }
   },
   "other_course": {
@@ -1798,7 +1798,18 @@
       "course": "fr",
       "title": "Moving to Québec"
     },
-    "available": [],
+    "available": [
+      {
+        "id": "spain-job",
+        "title": "New job in Spain",
+        "blurb": "Practise the conversations around starting a new job in Spain, in Spain Spanish. Some words differ from your course lessons. That is on purpose.",
+        "steps": 6,
+        "variety": "es-ES",
+        "dateLabel": "Start date",
+        "firstStepFree": true,
+        "draft": false
+      }
+    ],
     "journey": {
       "id": "00000000-0000-4000-8000-0000000000a1",
       "templateId": "quebec-move",
@@ -2070,7 +2081,7 @@
       },
       "share": null,
       "sharePhrases": [],
-      "draft": true
+      "draft": false
     }
   },
   "share_active": {
@@ -2086,7 +2097,7 @@
         "variety": "fr-CA",
         "dateLabel": "Move date",
         "firstStepFree": true,
-        "draft": true
+        "draft": false
       }
     ],
     "journey": {
@@ -2368,7 +2379,7 @@
         "expiresAt": "2026-12-30T10:00:00Z"
       },
       "sharePhrases": [],
-      "draft": true
+      "draft": false
     }
   },
   "journeys_off": {
