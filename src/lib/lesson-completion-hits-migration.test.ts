@@ -94,12 +94,21 @@ describe("consume_lesson_completion_slot (real Postgres)", () => {
       [U1],
     );
     expect(await slot(U1, NOW)).toBe(true);
-    const r = await db.query<{ age_min: number }>(
-      "SELECT round(extract(epoch FROM now() - at) / 60)::int age_min FROM public.lesson_completion_hits WHERE user_id = $1 ORDER BY at",
+    const r = await db.query<{ ms: number; age_s: number }>(
+      "SELECT (extract(epoch FROM at) * 1000)::float8 ms, extract(epoch FROM now() - at)::float8 age_s FROM public.lesson_completion_hits WHERE user_id = $1 ORDER BY at",
       [U1],
     );
     // The 2-days-and-a-minute row is gone; the one a minute inside the window and the new one stay.
-    expect(r.rows.map((x) => x.age_min)).toEqual([2 * 24 * 60 - 1, 60]);
+    expect(r.rows).toHaveLength(2);
+    // The new row is the instant it was claimed for: compared to that instant, never to "an hour before now", which
+    // moves with every second the run takes and rounded to 61 minutes on a slow runner.
+    expect(r.rows[1]!.ms).toBe(NOW);
+    // The survivor was inserted 2 days minus a minute before the database's now(); only the time the test took has
+    // been added since, so ten minutes of slack is far above any drift, and a row that was not really a minute
+    // inside the window still fails the lower bound.
+    const twoDays = 2 * 24 * 3600;
+    expect(r.rows[0]!.age_s).toBeGreaterThanOrEqual(twoDays - 60);
+    expect(r.rows[0]!.age_s).toBeLessThan(twoDays - 60 + 600);
   });
 
   it("is service-role only", async () => {
