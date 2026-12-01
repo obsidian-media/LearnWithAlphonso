@@ -24,7 +24,7 @@ import { HectorInvite } from "@/components/HectorInvite";
 import { type AvatarReplyVerdict } from "@/components/AlphonsoAvatar";
 import { PracticeCall } from "@/components/PracticeCall";
 import { parseVerdict, type AvatarMode, type VoicePhase } from "@/lib/avatar/machine";
-import { useAvatarPreference } from "@/lib/avatar/preference";
+import { useStoredAvatarPreference } from "@/lib/avatar/preference";
 import { useReducedMotion } from "framer-motion";
 import { fetchProgress } from "@/lib/sync.functions";
 import { voiceFor, voiceForStep } from "@/lib/voice-prefs";
@@ -164,9 +164,9 @@ export function ConverseChatPage({
     serial: 0,
     verdict: "none",
   });
-  const showAlphonso = useAvatarPreference((s) => s.enabled);
-  const hydrateAvatarPreference = useAvatarPreference((s) => s.hydrate);
-  useEffect(() => hydrateAvatarPreference(), [hydrateAvatarPreference]);
+  // Read from storage before the first render: hydrating in an effect committed a text-view frame first (or, with the
+  // switch off, a call-view frame), and a screen whose first frame is the wrong view is what made this test flaky.
+  const showAlphonso = useStoredAvatarPreference();
   const reducedMotion = useReducedMotion() ?? false;
   const [avatarMode, setAvatarMode] = useState<AvatarMode>("idle");
 

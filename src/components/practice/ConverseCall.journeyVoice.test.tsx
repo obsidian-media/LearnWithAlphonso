@@ -50,8 +50,7 @@ vi.mock("@/lib/use-hands-free", () => ({
   }),
 }));
 vi.mock("@/lib/avatar/preference", () => ({
-  useAvatarPreference: (sel: (s: { enabled: boolean; hydrate: () => () => void }) => unknown) =>
-    sel({ enabled: false, hydrate: () => () => {} }),
+  useStoredAvatarPreference: () => false,
 }));
 vi.mock("@/lib/use-call-recap", () => ({ useCallRecap: () => ({ status: "off" }) }));
 vi.mock("@/lib/sfx", () => ({ waitForCallCue: async () => {} }));
