@@ -2,9 +2,10 @@
 import { __resetVoicePlaybackForTests } from "@/lib/voice-playback";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearOpenerSpeechCache } from "@/lib/opener-speech-cache";
-import { render, screen, waitFor } from "@testing-library/react";
+import { configure, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { fakeConsentApi, withAiConsent } from "@/lib/__testutils__/ai-consent";
+import { useAvatarPreference } from "@/lib/avatar/preference";
 import { fallbackBrief } from "@/lib/rehearsal-brief";
 import { REHEARSAL_OPENERS } from "@/data/rehearsal-templates";
 
@@ -74,11 +75,19 @@ async function renderPage() {
   return screen.findByRole("log");
 }
 
+// A findBy*/waitFor that gives up after the default second reports a slow runner as a missing element; this file's first
+// test also pays for the page's lazy imports.
+configure({ asyncUtilTimeout: 5000 });
+
 beforeEach(() => {
   clearOpenerSpeechCache();
   __resetVoicePlaybackForTests();
   useProgress.setState({ course: "en" });
   localStorage.setItem("showAlphonsoWhilePractising", "false");
+  // The avatar switch is a module-level store that only reads storage when a call screen mounts and then flips after
+  // its first commit. Left alone it carries the previous test's value into this one, so a test that set the switch to
+  // "true" could see the first commit's text view (which already has the log) before the flip to the call view.
+  useAvatarPreference.getState().hydrate();
   Element.prototype.scrollTo = vi.fn();
   navigate.mockReset();
   track.mockReset();
