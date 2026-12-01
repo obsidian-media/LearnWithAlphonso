@@ -9,6 +9,7 @@ import { adviceFindings } from "./journey-advice-guard";
 import {
   AI_PANEL_REPORT_PATTERN,
   aiPanelReportProblems,
+  journeyReviewLabel,
   validateTemplate,
   type JourneyTemplate,
 } from "./journey-templates";
@@ -33,11 +34,18 @@ const approvedWith = (t: JourneyTemplate, native: typeof named | null): JourneyT
 });
 
 describe("the real registry", () => {
-  it("has the two journeys, both still drafts (an accidental flip fails CI until reviewers exist)", () => {
+  it("has the two journeys, both approved on the AI-panel review (AI-reviewed, never native-reviewed)", () => {
     expect(JOURNEYS.map((t) => t.id)).toEqual(["quebec-move", "spain-job"]);
     for (const t of JOURNEYS) {
-      expect(t.status).toBe("draft");
-      expect(t.review).toBeNull();
+      expect(t.status).toBe("approved");
+      expect(t.review).toEqual({
+        kind: "ai-panel",
+        report: "docs/content-review/journeys-notification-ai-panel.md",
+        date: "2026-11-30",
+      });
+      expect(journeyReviewLabel(t.review)).toBe("AI-reviewed");
+      const report = readFileSync((t.review as { report: string }).report, "utf8");
+      expect(aiPanelReportProblems(report, t.id)).toEqual([]);
     }
   });
 

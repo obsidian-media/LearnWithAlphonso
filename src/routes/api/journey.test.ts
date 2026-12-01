@@ -131,7 +131,13 @@ beforeEach(() => {
   vi.setSystemTime(new Date(`${TODAY}T12:00:00Z`));
   h.fake = makeFakeDb();
   h.usage = [];
-  h.registry.splice(0, h.registry.length, quebecMove, spainJob);
+  // The real journeys are approved now; these switch tests are about drafts, so register draft copies of them.
+  h.registry.splice(
+    0,
+    h.registry.length,
+    { ...quebecMove, status: "draft", review: null },
+    { ...spainJob, status: "draft", review: null },
+  );
   h.verify.mockResolvedValue({ ok: true, userId: U });
   h.pro.mockResolvedValue("inactive");
   vi.stubEnv("REHEARSALS_ENABLED", "true");
@@ -207,6 +213,18 @@ describe("the switches (Review Focus 5: flag on, only drafts)", () => {
     // a preview account sees the unreviewed one, still marked as a draft
     vi.stubEnv("JOURNEYS_PREVIEW_USER_IDS", U);
     expect((await get("fr")).body.available[0]).toMatchObject({ id: "quebec-bare", draft: true });
+  });
+
+  it("offers nothing with the flag off even when an APPROVED template is registered (the flag gate, not the draft gate)", async () => {
+    h.registry.splice(0, h.registry.length, {
+      ...quebecMove,
+      status: "approved",
+      review: { kind: "ai-panel", report: "docs/content-review/x.md", date: "2026-12-03" },
+    });
+    vi.stubEnv("JOURNEYS_ENABLED", "");
+    vi.stubEnv("JOURNEYS_PREVIEW_USER_IDS", "");
+    const { body } = await get("fr");
+    expect(body).toMatchObject({ enabled: false, available: [], journey: null });
   });
 
   it("is off with the flag off (not for a preview account), and nothing can be started", async () => {
