@@ -53,7 +53,14 @@ if (CHILD_ZONE) {
     it.each(ZONES)(
       "%s",
       async (zone) => {
-        const env = { ...process.env, TZ: zone, JOURNEY_TZ_CHILD: zone };
+        // Plain text: CI sets FORCE_COLOR, and colour codes inside "Tests  24 passed" break the match below.
+        const env = {
+          ...process.env,
+          TZ: zone,
+          JOURNEY_TZ_CHILD: zone,
+          FORCE_COLOR: "0",
+          NO_COLOR: "1",
+        };
         // Not `run` as the pool the parent used: the child is a plain run of this file, and its zone is set at launch.
         const result = await run(process.execPath, [vitestBin, "run", self, "--reporter=dot"], {
           env,
@@ -66,7 +73,9 @@ if (CHILD_ZONE) {
         );
         expect(result.ok, result.out.slice(-3000)).toBe(true);
         // A child that found no tests (a filter, a rename) must not count as a pass.
-        expect(result.out).toMatch(new RegExp(`Tests +${cases.length + 2} passed`));
+        // eslint-disable-next-line no-control-regex
+        const plain = result.out.replace(/\[[0-9;]*m/g, "");
+        expect(plain).toMatch(new RegExp(`Tests +${cases.length + 2} passed`));
       },
       120_000,
     );
