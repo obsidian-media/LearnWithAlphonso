@@ -215,6 +215,18 @@ describe("the switches (Review Focus 5: flag on, only drafts)", () => {
     expect((await get("fr")).body.available[0]).toMatchObject({ id: "quebec-bare", draft: true });
   });
 
+  it("offers nothing with the flag off even when an APPROVED template is registered (the flag gate, not the draft gate)", async () => {
+    h.registry.splice(0, h.registry.length, {
+      ...quebecMove,
+      status: "approved",
+      review: { kind: "ai-panel", report: "docs/content-review/x.md", date: "2026-12-03" },
+    });
+    vi.stubEnv("JOURNEYS_ENABLED", "");
+    vi.stubEnv("JOURNEYS_PREVIEW_USER_IDS", "");
+    const { body } = await get("fr");
+    expect(body).toMatchObject({ enabled: false, available: [], journey: null });
+  });
+
   it("is off with the flag off (not for a preview account), and nothing can be started", async () => {
     vi.stubEnv("JOURNEYS_ENABLED", "1");
     vi.stubEnv("JOURNEYS_PREVIEW_USER_IDS", "");
