@@ -19,12 +19,12 @@ function curriculum(course: "fr" | "es") {
 
 const both = [quebecMove, spainJob].map((t) => [t.id, t] as const);
 
-describe("the two draft journeys", () => {
-  it("are registered, in order, as drafts with no review", () => {
+describe("the two approved journeys", () => {
+  it("are registered, in order, as approved with the AI-panel review", () => {
     expect(JOURNEYS.map((t) => t.id)).toEqual(["quebec-move", "spain-job"]);
     for (const t of JOURNEYS) {
-      expect(t.status).toBe("draft");
-      expect(t.review).toBeNull();
+      expect(t.status).toBe("approved");
+      expect(t.review).toMatchObject({ kind: "ai-panel" });
     }
   });
 
@@ -76,9 +76,18 @@ describe("the two draft journeys", () => {
     expect(adviceFindings(t)).toEqual([]);
   });
 
-  it("a draft is never served to a non-preview account, and is to a preview one", () => {
-    expect(servedTemplates("fr", false)).toEqual([]);
-    expect(servedTemplates("es", false)).toEqual([]);
+  it("an approved journey is served to everyone on its course, and a draft only to a preview account", () => {
+    expect(servedTemplates("fr", false).map((t) => t.id)).toEqual(["quebec-move"]);
+    expect(servedTemplates("es", false).map((t) => t.id)).toEqual(["spain-job"]);
+    const draft = (t: JourneyTemplate): JourneyTemplate => ({
+      ...t,
+      status: "draft",
+      review: null,
+    });
+    expect(servedTemplates("fr", false, [draft(quebecMove)])).toEqual([]);
+    expect(servedTemplates("fr", true, [draft(quebecMove)]).map((t) => t.id)).toEqual([
+      "quebec-move",
+    ]);
     expect(servedTemplates("fr", true).map((t) => t.id)).toEqual(["quebec-move"]);
     expect(servedTemplates("es", true).map((t) => t.id)).toEqual(["spain-job"]);
     expect(servedTemplates("en", true)).toEqual([]);

@@ -62,7 +62,7 @@ export const SERVER_ONLY_COPY: Record<string, Record<CopyLanguage, string>> = {
   },
   "product.support.body": {
     en: "You have a reply in Help",
-    fr: "Tu as une réponse dans l'aide",
+    fr: "Tu as une réponse dans l'Aide.",
     es: "Tienes una respuesta en Ayuda",
   },
 };

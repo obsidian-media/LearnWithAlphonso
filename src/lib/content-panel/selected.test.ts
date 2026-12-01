@@ -70,7 +70,7 @@ describe("the --notification-copy selector", () => {
         expect(keys.has(`${lang}:notification:${k}`), `${lang} ${k}`).toBe(true);
       const support = notificationItems(lang).find((i) => i.key.endsWith("product.support.body"))!;
       expect(support.text).toContain(
-        lang === "fr" ? "Tu as une réponse dans l'aide" : "Tienes una respuesta en Ayuda",
+        lang === "fr" ? "Tu as une réponse dans l'Aide." : "Tienes una respuesta en Ayuda",
       );
     }
   });

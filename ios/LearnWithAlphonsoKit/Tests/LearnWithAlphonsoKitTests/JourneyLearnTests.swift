@@ -234,7 +234,7 @@ final class JourneyLearnTests: XCTestCase {
         guard case .active(let a) = result else { return XCTFail("expected the active card, got \(result)") }
         XCTAssertEqual(a.label, "Your journey")
         XCTAssertTrue(a.title.hasPrefix("Your journey: "), a.title)
-        XCTAssertEqual(a.draftChip, "Draft", "a draft journey is marked")
+        XCTAssertNil(a.draftChip, "an approved journey carries no draft chip")
         XCTAssertEqual(a.body, "Visit a service counter. Nothing due today")
         XCTAssertEqual(a.linkLabel, copy.text("strip_all_steps"), "not due: All steps, not Continue")
         XCTAssertEqual(a.stepKey, "counter")

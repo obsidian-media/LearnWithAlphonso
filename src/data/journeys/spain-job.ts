@@ -1,13 +1,13 @@
 import type { JourneyTemplate } from "@/lib/journey-templates";
 
 /**
- * "New job in Spain": DRAFT, hand-written, for the AI panel review. Spain Spanish on purpose (piso, cita previa, coger,
+ * "New job in Spain": hand-written, AI-reviewed (never native-reviewed). Spain Spanish on purpose (piso, cita previa, coger,
  * vosotros with the team), so some words differ from the Latin American Spanish of the course lessons.
  *
  * Rules every string follows (spec 13.2): the learner practises asking and saying, never a rule or a fact about a
  * system; no real organisation, address, price or date; the counterpart is a role; the tutor is an AI. Address forms
  * are fixed inside each step: tú with the flatmate, manager and team (vosotros for the team as a group), usted with
- * the bank adviser and the desk clerk. `status: "draft"` and `review: null` until a review is recorded.
+ * the bank adviser and the desk clerk. `status: "approved"` with the AI-panel review recorded (see `review`).
  */
 export const spainJob: JourneyTemplate = {
   id: "spain-job",
@@ -18,8 +18,12 @@ export const spainJob: JourneyTemplate = {
     "Practise the conversations around starting a new job in Spain, in Spain Spanish. Some words differ from your course lessons. That is on purpose.",
   dateLabel: "Start date",
   voiceHint: { accent: "Spain" },
-  status: "draft",
-  review: null,
+  status: "approved",
+  review: {
+    kind: "ai-panel",
+    report: "docs/content-review/journeys-notification-ai-panel.md",
+    date: "2026-11-30",
+  },
   steps: [
     {
       key: "room",
@@ -107,7 +111,7 @@ export const spainJob: JourneyTemplate = {
             text: "Hola a todos, ¿cómo os llamáis?",
             meaning: "Greet the team and ask their names (vosotros: you all).",
           },
-          { text: "¿Puedes enseñármelo, por favor?", meaning: "Ask them to show you." },
+          { text: "¿Puedes repetir, por favor?", meaning: "Ask them to say it again." },
           { text: "Gracias por todo.", meaning: "Thank them for everything." },
         ],
         coreExchanges: [
