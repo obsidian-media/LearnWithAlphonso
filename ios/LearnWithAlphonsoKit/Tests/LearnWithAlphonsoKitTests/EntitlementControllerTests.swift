@@ -268,7 +268,7 @@ final class EntitlementControllerTests: XCTestCase {
         mock.restoreResult = .success(free)
         let controller = EntitlementController(provider: mock)
         await controller.restore()
-        XCTAssertEqual(controller.state.notice, .info("No active subscription found for this Apple Account."))
+        XCTAssertEqual(controller.state.notice, .info("No purchases to restore"))
         XCTAssertFalse(controller.state.isRestoring)
     }
 

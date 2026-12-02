@@ -206,6 +206,8 @@ object ProPaywallCopy {
     const val WELCOME_BODY = "Start anywhere. He'll remember it next time."
     const val OPENERS_TITLE = "Try one of these"
     const val CALL_HECTOR = "Call Hector"
+    /** Settings > Restore Purchases when nothing was found. Same words on iOS (PaywallCopy.restoreEmpty). */
+    const val RESTORE_EMPTY = "No purchases to restore"
     fun welcomeGreeting(name: String?) = name?.let { "Welcome, $it." } ?: "Welcome to Alphonso Pro."
 
     fun exampleCall(course: Course): ProExampleCall = when (course) {
