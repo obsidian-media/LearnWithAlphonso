@@ -29,8 +29,12 @@ const SKIP = [
   "lesson.$id.test",
   "one-ellipsis.test",
 ];
-/** Three dots right after a letter, digit or punctuation and right before a quote, space, bracket or the end of the line. */
-const THREE_DOTS = /(?<=[A-Za-z0-9,!?)])\.\.\.(?=["'`<{ ]|$)/;
+/**
+ * Three dots right after a letter, digit or punctuation and right before a quote, space, bracket or the end of the line,
+ * or a string that is nothing but three dots where a value is given (`-> "..."`, `return "..."`, `= "..."`, `("...")`,
+ * `? "..."`). A "..." in a JSON template, a prompt or a comment is not copy and is not matched.
+ */
+const THREE_DOTS = /(?<=[A-Za-z0-9,!?)])\.\.\.(?=["'`<{ ]|$)|(?:->|return|=|\(|\?)\s*"\.\.\."/;
 
 describe("one ellipsis style", () => {
   it("no UI string spells its ellipsis as three dots", () => {
@@ -61,6 +65,16 @@ describe("one ellipsis style", () => {
   it("the check catches a three-dot status line and passes the single character", () => {
     expect(THREE_DOTS.test('"Hearing you..."')).toBe(true);
     expect(THREE_DOTS.test('"Hearing you…"')).toBe(false);
+    // A string that is only three dots is caught too (it has no letter in front of the dots).
+    expect(
+      THREE_DOTS.test('ConversationPhase.SPEAKING -> "..."; ConversationPhase.IDLE -> null'),
+    ).toBe(true);
+    expect(THREE_DOTS.test('return "..."')).toBe(true);
+    expect(THREE_DOTS.test('Text("...")')).toBe(true);
+    expect(THREE_DOTS.test('ConversationPhase.SPEAKING -> "…"')).toBe(false);
+    // A JSON template or sample value is not copy.
+    expect(THREE_DOTS.test('"input": "...",')).toBe(false);
+    expect(THREE_DOTS.test('countKeyPhrases(["", "...", "Hello"])')).toBe(false);
     // Spread syntax and ranges are not copy.
     expect(THREE_DOTS.test("const a = [...rest];")).toBe(false);
     expect(THREE_DOTS.test("for i in 0...5 {")).toBe(false);

@@ -150,7 +150,7 @@ private fun ConversationBody(container: AppContainer, vm: BaseConversationViewMo
         header()
         TranscriptList(container, vm, tint, userText, reporting, course, Modifier.weight(1f), footer)
         state.error?.let { Text(it, style = AlphonsoTokens.Type.footnote.toTextStyle(), color = palette.wrongInk, modifier = Modifier.padding(horizontal = AlphonsoTokens.Space.s4)) }
-        val busy = when (state.phase) { ConversationPhase.TRANSCRIBING -> "Listening…"; ConversationPhase.THINKING -> "Thinking…"; ConversationPhase.SPEAKING -> "..."; ConversationPhase.IDLE -> null }
+        val busy = when (state.phase) { ConversationPhase.TRANSCRIBING -> "Listening…"; ConversationPhase.THINKING -> "Thinking…"; ConversationPhase.SPEAKING -> "…"; ConversationPhase.IDLE -> null }
             ?: if (phase == TurnPhase.TRANSCRIBING) "Listening…" else null
         Column(Modifier.padding(AlphonsoTokens.Space.s4)) {
             if (vm.chatMode) PracticeTextComposer(vm) else HoldToTalkButton(
