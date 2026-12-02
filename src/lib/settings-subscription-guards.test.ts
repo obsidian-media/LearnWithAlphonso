@@ -20,16 +20,18 @@ describe("Settings: manage and restore", () => {
     expect(IOS_SETTINGS).toContain(
       "switch ManageSubscriptionRoute(webManagementURL: entitlementStore.webManagementURL)",
     );
-    expect(IOS_SETTINGS).toContain("entitlementStore.isProIfKnown == true");
+    expect(IOS_SETTINGS).toContain("PaywallCopy.giftNothingToManage");
+    expect(IOS_SETTINGS).not.toContain("isProIfKnown == true");
     expect(IOS_SETTINGS).toContain("Text(PaywallCopy.restore)");
     expect(IOS_SETTINGS).toContain(".manageSubscriptionsSheet(");
   });
 
   it("Android has Manage (Pro only) and Restore with an honest empty result", () => {
     expect(AND_SETTINGS).toContain('DsCompactButton("Manage Subscription"');
-    expect(AND_SETTINGS).toContain("entitlement.known && entitlement.isPro");
+    expect(AND_SETTINGS).toContain("ManageSubscription.route(");
+    expect(AND_SETTINGS).toContain("RestoreNote.of(");
+    expect(AND_SETTINGS).not.toContain("entitlement.known && entitlement.isPro");
     expect(AND_SETTINGS).toContain('DsCompactButton("Restore Purchases"');
-    expect(AND_SETTINGS).toContain("ProPaywallCopy.RESTORE_EMPTY");
   });
 
   it("an empty restore reads the same on iOS and Android", () => {
@@ -41,5 +43,11 @@ describe("Settings: manage and restore", () => {
     );
     expect(ios).toContain('restoreEmpty = "No purchases to restore"');
     expect(kotlin).toContain('RESTORE_EMPTY = "No purchases to restore"');
+    expect(ios).toContain('giftNothingToManage = "Your Pro is a gift, nothing to manage"');
+    expect(
+      read(
+        "android/LearnWithAlphonso/core/src/main/kotlin/com/obsidianmedia/learnwithalphonso/core/logic/ManageSubscriptionRoute.kt",
+      ),
+    ).toContain('GIFT_NOTE = "Your Pro is a gift, nothing to manage"');
   });
 });

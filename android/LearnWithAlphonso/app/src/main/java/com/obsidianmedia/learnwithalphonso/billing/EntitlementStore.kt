@@ -44,14 +44,19 @@ interface BillingPort {
     suspend fun restore(): Boolean
     /** True when the active Pro is a promotional entitlement (a gift from the team), not a purchase. */
     suspend fun isGift(): Boolean = false
+    /** Where the active Pro was bought, for "Manage Subscription"; null when unknown. */
+    suspend fun subscriptionInfo(): SubscriptionInfo? = null
     /** Back to a fresh anonymous store user, so the next account on this device does not inherit this one's Pro. */
     suspend fun logOut() {}
     /** True while the store user is anonymous (nobody logged in to it). */
     fun isAnonymous(): Boolean = true
 }
 
+/** RevenueCat store name ("PLAY_STORE", "STRIPE", "RC_BILLING", "PROMOTIONAL"), product id and management link of the active Pro. */
+data class SubscriptionInfo(val storeName: String?, val productId: String?, val managementUrl: String?)
+
 /** [known] is false until the store has answered once (and again after a sign-out): "not Pro yet" is then not "free". */
-data class EntitlementUiState(val isPro: Boolean = false, val isGift: Boolean = false, val known: Boolean = false, val packages: List<BillingPackage> = emptyList(), val isLoading: Boolean = false, val error: String? = null)
+data class EntitlementUiState(val isPro: Boolean = false, val isGift: Boolean = false, val known: Boolean = false, val subscription: SubscriptionInfo? = null, val packages: List<BillingPackage> = emptyList(), val isLoading: Boolean = false, val error: String? = null)
 
 /** Port of EntitlementStore.swift. A null port is "this build has no store key". */
 class EntitlementStore(private val port: BillingPort?) {
@@ -80,7 +85,8 @@ class EntitlementStore(private val port: BillingPort?) {
             val started = generation
             runCatching { p.logIn(userId) }.getOrNull()?.let { pro ->
                 val gift = pro && runCatching { p.isGift() }.getOrDefault(false)
-                if (started == generation) _state.update { it.copy(isPro = pro, isGift = gift, known = true) }
+                val info = if (pro) runCatching { p.subscriptionInfo() }.getOrNull() else null
+                if (started == generation) _state.update { it.copy(isPro = pro, isGift = gift, subscription = info, known = true) }
             }
         }
     }
@@ -115,7 +121,8 @@ class EntitlementStore(private val port: BillingPort?) {
         // state stays unknown (never "free"). It used to write isPro = false here, which walled offline Pro learners.
         val pro = answer.getOrNull() ?: return
         val gift = pro && runCatching { p.isGift() }.getOrDefault(false)
-        _state.update { it.copy(isPro = pro, isGift = gift, known = true) }
+        val info = if (pro) runCatching { p.subscriptionInfo() }.getOrNull() else null
+        _state.update { it.copy(isPro = pro, isGift = gift, subscription = info, known = true) }
     }
 
     suspend fun loadOffering() {
@@ -174,6 +181,12 @@ class RevenueCatBilling private constructor() : BillingPort {
     }
 
     override suspend fun restore(): Boolean = purchases.awaitRestore().entitlements[PRO_ENTITLEMENT_ID]?.isActive == true
+
+    override suspend fun subscriptionInfo(): SubscriptionInfo? {
+        val info = purchases.awaitCustomerInfo()
+        val pro = info.entitlements[PRO_ENTITLEMENT_ID]?.takeIf { it.isActive } ?: return null
+        return SubscriptionInfo(pro.store.name, pro.productIdentifier, info.managementURL?.toString())
+    }
 
     override suspend fun isGift(): Boolean {
         val pro = purchases.awaitCustomerInfo().entitlements[PRO_ENTITLEMENT_ID] ?: return false

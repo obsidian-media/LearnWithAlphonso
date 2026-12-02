@@ -189,6 +189,22 @@ class HectorAndBillingTest {
     }
 
     @Test
+    fun `the store keeps where the Pro was bought, for Manage Subscription`() = runBlocking {
+        val port = object : BillingPort {
+            override suspend fun logIn(userId: String) = true
+            override suspend fun isPro() = true
+            override suspend fun packages() = emptyList<BillingPackage>()
+            override suspend fun purchase(activity: Activity, pkg: BillingPackage) = true
+            override suspend fun restore() = true
+            override suspend fun subscriptionInfo() = com.obsidianmedia.learnwithalphonso.billing.SubscriptionInfo("PLAY_STORE", "pro_monthly:base", null)
+        }
+        val store = EntitlementStore(port)
+        store.login("u1")
+        assertEquals("PLAY_STORE", store.state.value.subscription?.storeName)
+        assertEquals("pro_monthly:base", store.state.value.subscription?.productId)
+    }
+
+    @Test
     fun `restore reports whether anything was restored`() = runBlocking {
         val port = FlakyPort(pro = false)
         val store = EntitlementStore(port)

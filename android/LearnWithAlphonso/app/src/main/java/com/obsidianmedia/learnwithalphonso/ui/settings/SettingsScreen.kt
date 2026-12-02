@@ -78,7 +78,9 @@ import com.obsidianmedia.learnwithalphonso.ui.theme.AlphonsoColor
 import com.obsidianmedia.learnwithalphonso.ui.theme.AlphonsoPalettes
 import com.obsidianmedia.learnwithalphonso.ui.theme.AlphonsoThemeId
 import com.obsidianmedia.learnwithalphonso.core.logic.ProLabel
-import com.obsidianmedia.learnwithalphonso.core.logic.ProPaywallCopy
+import com.obsidianmedia.learnwithalphonso.core.logic.ManageRoute
+import com.obsidianmedia.learnwithalphonso.core.logic.ManageSubscription
+import com.obsidianmedia.learnwithalphonso.core.logic.RestoreNote
 import androidx.compose.ui.semantics.liveRegion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -155,8 +157,15 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onOpenHelp: () -
                 Section("Alphonso Pro") {
                     ProLabel.of(entitlement.isPro, entitlement.isGift)?.let { label -> Text(label, style = HeadlineType, color = ds.ink) }
                     Row(horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3)) {
-                        if (entitlement.known && entitlement.isPro) {
-                            DsCompactButton("Manage Subscription", { uriHandler.openUri("https://play.google.com/store/account/subscriptions") })
+                        // For everyone: a subscriber in account hold, billing retry or offline at cold start is not "known Pro".
+                        val route = ManageSubscription.route(
+                            entitlement.isGift, entitlement.subscription?.storeName, entitlement.subscription?.managementUrl,
+                            BuildConfig.APPLICATION_ID, entitlement.subscription?.productId,
+                        )
+                        when (route) {
+                            is ManageRoute.Web -> DsCompactButton("Manage Subscription", { uriHandler.openUri(route.url) })
+                            is ManageRoute.Play -> DsCompactButton("Manage Subscription", { uriHandler.openUri(route.url) })
+                            ManageRoute.Gift -> Text(ManageSubscription.GIFT_NOTE, style = FootnoteType, color = ds.inkSoft)
                         }
                         DsCompactButton("Restore Purchases", {
                             scope.launch {
@@ -164,7 +173,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onOpenHelp: () -
                                 container.entitlements.restorePurchases()
                                 val after = container.entitlements.state.value
                                 // Honest: nothing found says so; a failure shows the store's own message; success shows the Pro label.
-                                restoreNote = after.error ?: if (after.isPro) null else ProPaywallCopy.RESTORE_EMPTY
+                                restoreNote = RestoreNote.of(after.error, after.isPro)
                                 restoring = false
                             }
                         }, enabled = !restoring)

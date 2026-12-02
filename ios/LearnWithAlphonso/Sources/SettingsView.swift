@@ -575,8 +575,9 @@ private struct ThemeSwatch: View {
 private struct SubscriptionSettingsCard: View {
     let entitlementStore: EntitlementStore
     @State private var isPresentingManageSubscriptions = false
-    /// A restore was asked for from this screen: only then is the store's notice shown here.
-    @State private var restoreAsked = false
+    /// What the last restore from this screen reported, copied when it finished. Never the store's live notice, so a
+    /// later unrelated notice (a purchase on the paywall) does not show here.
+    @State private var restoreNote: String?
     @Environment(\.openURL) private var openURL
     @Environment(\.alphonsoDS) private var ds
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -597,7 +598,11 @@ private struct SubscriptionSettingsCard: View {
                 .accessibilityElement(children: .combine)
             }
             layout {
-                if entitlementStore.isProIfKnown == true {
+                if state.isGift {
+                    // A gift has no store page: say so instead of opening an empty Apple sheet.
+                    Text(PaywallCopy.giftNothingToManage).dsText(.footnote).foregroundStyle(ds.inkSoft)
+                } else {
+                    // For everyone: Apple's sheet also serves a subscriber whose status has not loaded (offline, retry).
                     Button(PaywallCopy.manage) {
                         switch ManageSubscriptionRoute(webManagementURL: entitlementStore.webManagementURL) {
                         case .web(let url): openURL(url)
@@ -608,8 +613,11 @@ private struct SubscriptionSettingsCard: View {
                     .accessibilityIdentifier("settingsManageSubscription")
                 }
                 Button {
-                    restoreAsked = true
-                    Task { await entitlementStore.restorePurchases() }
+                    restoreNote = nil
+                    Task {
+                        await entitlementStore.restorePurchases()
+                        restoreNote = entitlementStore.state.notice?.text
+                    }
                 } label: {
                     if state.isRestoring { ProgressView().tint(ds.brand) } else { Text(PaywallCopy.restore) }
                 }
@@ -618,10 +626,9 @@ private struct SubscriptionSettingsCard: View {
                 .accessibilityLabel(state.isRestoring ? "Restoring purchases" : PaywallCopy.restore)
                 .accessibilityIdentifier("settingsRestorePurchases")
             }
-            if restoreAsked, let notice = state.notice {
-                let isError: Bool = { if case .error = notice { return true } else { return false } }()
-                Text(notice.text).dsText(.footnote)
-                    .foregroundStyle(isError ? ds.wrongInk : ds.inkSoft)
+            if let restoreNote {
+                Text(restoreNote).dsText(.footnote)
+                    .foregroundStyle(ds.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.updatesFrequently)
             }
