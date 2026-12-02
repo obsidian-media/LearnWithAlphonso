@@ -401,7 +401,8 @@ final class JourneyShareTests: XCTestCase {
             XCTAssertNil(model.made, "\(status) \(code ?? "")")
             XCTAssertEqual(model.error, words, "\(status) \(code ?? "")")
             XCTAssertFalse(words.isEmpty)
-            XCTAssertEqual(refreshed, 0, "nothing changed, so nothing is re-read")
+            // A refusal changed nothing; a bare 500 is an unknown outcome (the link may have been made), so it is re-read.
+            XCTAssertEqual(refreshed, status == 500 ? 1 : 0, "\(status) re-read only when the outcome is unknown")
             XCTAssertFalse(model.busy)
         }
     }
@@ -479,17 +480,71 @@ final class JourneyShareTests: XCTestCase {
         XCTAssertEqual(JourneyRequests.shareRevoke(id: "j1")["action"] as? String, "share_revoke")
     }
 
+    func testTheButtonsAreFreeBeforeTheRefreshStartsSoASlowRefreshCannotHoldThemDown() async throws {
+        let wire = ShareWire()
+        let stateAfter = try apiBody("active_dated")
+        wire.answer = { request in
+            let action = (try? shareRequestBody(request))?["action"] as? String
+            if action == "share_revoke" { return (stateAfter, 200) }
+            return (Data(madeJSON.utf8), 200)
+        }
+        var busyDuringRefresh: [Bool] = []
+        var modelRef: JourneyShareModel?
+        let model = makeModel(journey: try journey("active_dated"), wire: wire, refresh: {
+            busyDuringRefresh.append(modelRef?.busy ?? true)
+        })
+        modelRef = model
+        await model.create()
+        await model.stop()
+        XCTAssertEqual(busyDuringRefresh, [false, false], "each refresh began with the buttons already free")
+    }
+
+    func testAStaleRefreshAfterAConfirmedStopNeverOffersStopAgain() async throws {
+        let wire = ShareWire()
+        let stateAfter = try apiBody("active_dated")
+        wire.answer = { _ in (stateAfter, 200) }
+        let withLink = try journey("share_active")
+        let model = makeModel(journey: withLink, wire: wire)
+        XCTAssertTrue(model.hasLink(in: withLink))
+        await model.stop()
+        XCTAssertFalse(model.hasLink(in: withLink), "the same old link described again by a stale read is still stopped")
+        XCTAssertNil(model.lapse(in: withLink))
+        XCTAssertNil(model.knownShare(in: withLink))
+    }
+
+    func testACreateThatNeverAnswersEndsInTheErrorWordsAndRefreshes() async throws {
+        let wire = ShareWire()
+        wire.beforeAnswer = { try? await Task.sleep(nanoseconds: 60_000_000_000) } // never, within the wait
+        var refreshed = 0
+        let model = makeModel(journey: try journey("active_dated"), wire: wire, waitSeconds: 0.2, refresh: { refreshed += 1 })
+        await model.create()
+        XCTAssertFalse(model.busy, "the buttons are free after the wait ran out")
+        XCTAssertEqual(model.error, JourneyText.error(.failed))
+        XCTAssertNil(model.made, "no address is shown for a call reported as failed")
+        XCTAssertEqual(refreshed, 1, "the journey is re-read: the server may have made the link")
+    }
+
+    func testAServerRefusalDoesNotRefresh() async throws {
+        let wire = ShareWire()
+        wire.answer = { _ in (Data(), 503) }
+        var refreshed = 0
+        let model = makeModel(journey: try journey("active_dated"), wire: wire, refresh: { refreshed += 1 })
+        await model.create() // a 503 is the server saying no: nothing changed, nothing to re-read
+        XCTAssertEqual(refreshed, 0)
+    }
+
     // MARK: Helpers
 
     private func body(_ request: URLRequest?) throws -> [String: Any] { try shareRequestBody(request) }
 
     private func makeModel(
-        journey: JourneyOut, wire: ShareWire, isOn: Bool = true, refresh: @escaping @MainActor () -> Void = {}
+        journey: JourneyOut, wire: ShareWire, isOn: Bool = true, waitSeconds: Double = JourneyShareModel.waitSeconds,
+        refresh: @escaping @MainActor () -> Void = {}
     ) -> JourneyShareModel {
         let client = JourneyClient(baseURL: URL(string: "https://example.test")!, accessToken: { "t" }, requester: { try await wire.respond($0) })
         return JourneyShareModel(
             journeyID: journey.id, existing: journey.share, clientProvider: { client }, isOn: { isOn },
-            refresh: { refresh() })
+            refresh: { refresh() }, waitSeconds: waitSeconds)
     }
 }
 

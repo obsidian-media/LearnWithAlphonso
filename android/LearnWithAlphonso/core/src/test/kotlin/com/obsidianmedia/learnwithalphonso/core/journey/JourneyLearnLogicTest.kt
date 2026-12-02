@@ -196,6 +196,7 @@ class JourneyLearnLogicTest {
         assertEquals("Journeys", card.label)
         assertEquals("Moving or starting a job abroad? Plan your conversations", card.title)
         assertEquals("Step 1 is free with Alphonso (AI). The rest needs Pro.", card.line)
+        assertEquals("Plan a journey", card.action, "the offer has a visible primary button")
         assertEquals("Not now", card.notNow)
     }
 
@@ -375,7 +376,7 @@ class JourneyLearnLogicTest {
     @Test fun everyLineTheScreenUsesIsInTheReviewedCopy() {
         for (key in listOf(
             "card_draft", "strip_title", "card_label_active", "card_label_offer", "card_offer", "card_title", "card_other_course", "pick_free_line",
-            "pick_not_now", "home_continue", "home_nothing_due", "home_complete_title", "home_complete_body", "strip_all_steps", "unit_helps_with",
+            "card_offer_action", "pick_not_now", "home_continue", "home_nothing_due", "home_complete_title", "home_complete_body", "strip_all_steps", "unit_helps_with",
             "status_from", "status_no_date", "error_load", "retry", "ai_label",
         )) assertNotNull(copy.line(key), key)
     }

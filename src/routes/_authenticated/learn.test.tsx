@@ -238,6 +238,39 @@ describe("Learn page: journeys (strip, card, chip) around an unchanged map", () 
     expect(shownChips).toHaveLength(listedOnScreen.length);
   });
 
+  it("the floating Jump to current pill never covers the journey card: it hides while the card is on screen", async () => {
+    const watchers: { target: Element; cb: (e: { isIntersecting: boolean }[]) => void }[] = [];
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        cb: (e: { isIntersecting: boolean }[]) => void;
+        constructor(cb: (e: { isIntersecting: boolean }[]) => void) {
+          this.cb = cb;
+        }
+        observe(target: Element) {
+          watchers.push({ target, cb: this.cb });
+        }
+        disconnect() {}
+      },
+    );
+    Element.prototype.scrollIntoView = vi.fn();
+    useProgress.setState({ course: "fr" });
+    ready(stateOf("none_available_only"));
+    const { container } = renderPage();
+    await screen.findByRole("region", { name: copy.card_label_offer });
+    const card = container.querySelector("[data-journey-card='offer']")!;
+    const tell = (match: (t: Element) => boolean, isIntersecting: boolean) =>
+      act(() => watchers.filter((w) => match(w.target)).forEach((w) => w.cb([{ isIntersecting }])));
+    const isCard = (t: Element) => t === card;
+    tell((t) => !isCard(t), false); // the current unit is off screen
+    tell(isCard, false);
+    expect(await screen.findByRole("button", { name: /Jump to where I am/ })).toBeInTheDocument();
+    tell(isCard, true); // the card scrolls into view: the pill must not sit on its buttons
+    expect(screen.queryByRole("button", { name: /Jump to where I am/ })).toBeNull();
+    tell(isCard, false);
+    expect(await screen.findByRole("button", { name: /Jump to where I am/ })).toBeInTheDocument();
+  });
+
   it("never changes the unit order: the list is identical with the journey on, off and failed", async () => {
     useProgress.setState({ course: "fr" });
     ready(stateOf("active_dated"));

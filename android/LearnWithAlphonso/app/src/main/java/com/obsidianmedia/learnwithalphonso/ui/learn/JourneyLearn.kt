@@ -64,10 +64,13 @@ internal fun JourneyLearnCard(model: JourneyCardModel, onOpen: (stepKey: String?
                     .clickable(role = Role.Button) { onOpen(null) }.semantics { heading() }.padding(vertical = AlphonsoTokens.Space.s2),
             )
             Text(model.line, style = FootnoteType, color = ds.inkSoft)
-            Text(
-                model.notNow, style = FootnoteType, color = ds.inkSoft,
-                modifier = Modifier.defaultMinSize(minHeight = AlphonsoTokens.Space.minTouch).clickable(role = Role.Button, onClick = onNotNow).padding(horizontal = AlphonsoTokens.Space.s3, vertical = AlphonsoTokens.Space.s3),
-            )
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s2)) {
+                PillLink(model.action, filled = true) { onOpen(null) }
+                Text(
+                    model.notNow, style = FootnoteType, color = ds.inkSoft,
+                    modifier = Modifier.defaultMinSize(minHeight = AlphonsoTokens.Space.minTouch).clickable(role = Role.Button, onClick = onNotNow).padding(horizontal = AlphonsoTokens.Space.s3, vertical = AlphonsoTokens.Space.s3),
+                )
+            }
         }
         is JourneyCardModel.Retry -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s2)) {
             Text(model.message, style = FootnoteType, color = ds.inkSoft, modifier = Modifier.weight(1f, fill = false))

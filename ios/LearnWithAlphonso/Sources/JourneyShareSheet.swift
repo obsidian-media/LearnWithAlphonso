@@ -201,7 +201,7 @@ struct JourneyShareSheet: View {
 
     @ViewBuilder
     private var activeLine: some View {
-        if share.made == nil, journey.share != nil, let lapse = share.lapse(in: journey).flatMap({ JourneyShareDates.lapse($0) }) {
+        if share.made == nil, share.knownShare(in: journey) != nil, let lapse = share.lapse(in: journey).flatMap({ JourneyShareDates.lapse($0) }) {
             Text(JourneyText.text(.shareActive, ["date": lapse])).dsText(.footnote).foregroundStyle(ds.ink)
         }
     }
