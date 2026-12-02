@@ -25,7 +25,10 @@ struct HectorView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if !entitlementStore.isPro || showingWelcome {
+                if entitlementStore.isProIfKnown == nil && !showingWelcome {
+                    // RevenueCat has not answered: neither the paywall nor Hector, never "free" for an unread entitlement.
+                    HectorProStatusLoadingView(entitlementStore: entitlementStore)
+                } else if entitlementStore.isProIfKnown == false || showingWelcome {
                     PaywallView(entitlementStore: entitlementStore, source: .hectorTab, onWelcome: { showingWelcome = $0 })
                 } else {
                     HectorConversationView(
@@ -56,6 +59,25 @@ struct HectorView: View {
             }
         }
         .tint(AlphonsoDS.current.choice)
+    }
+}
+
+/// Shown while the entitlement is unread, so a Pro learner never sees the paywall flash or a false "Welcome to Pro".
+private struct HectorProStatusLoadingView: View {
+    let entitlementStore: EntitlementStore
+    @Environment(\.alphonsoDS) private var ds
+
+    var body: some View {
+        VStack(spacing: AlphonsoDS.Space.s3) {
+            ProgressView()
+            Text(ProStatusCopy.checking).dsText(.body).foregroundStyle(ds.inkSoft)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(ds.surface)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("hectorProStatusLoading")
+        // A read that failed (offline at launch) is asked for again, so the wait ends when the network does.
+        .task { await entitlementStore.refresh() }
     }
 }
 

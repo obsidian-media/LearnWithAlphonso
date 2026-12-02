@@ -125,7 +125,8 @@ fun LessonScreen(container: AppContainer, course: Course, lessonId: String, onEx
             rememberTier = { container.tierCache.lastKnownTier = it },
             hasAiConsent = { container.aiConsent.isGranted },
             ownerUserId = { container.session.userId },
-            isPro = { container.entitlements.isPro },
+            // "isPro" here means unlimited hearts: Pro, or Pro not read yet (see EntitlementStore.heartsUnlimited).
+            isPro = { container.entitlements.heartsUnlimited },
             learnerGoal = { container.learnerProfileClient.fetch().answers.goal },
         )
     }
@@ -177,7 +178,7 @@ fun LessonScreen(container: AppContainer, course: Course, lessonId: String, onEx
     val unitIndex = unit?.let { u -> container.content.bundle(course).units.indexOfFirst { it.id == u.id } } ?: -1
     val unitLine = if (unit != null && unitIndex >= 0) "Unit ${unitIndex + 1} · ${unit.title}" else state.lesson.subtitle
     // Hearts for the HUD: null (shown as ∞) for Alphonso Pro.
-    val pro = container.entitlements.isPro
+    val pro = container.entitlements.state.collectAsState().value.let { !it.known || it.isPro }
     val hearts by produceState<Int?>(if (pro) null else HeartsEconomy.MAX_HEARTS, pro, state.heartsSpent) {
         value = if (pro) null else container.syncStore.lastKnownProgress()?.hearts ?: HeartsEconomy.MAX_HEARTS
     }

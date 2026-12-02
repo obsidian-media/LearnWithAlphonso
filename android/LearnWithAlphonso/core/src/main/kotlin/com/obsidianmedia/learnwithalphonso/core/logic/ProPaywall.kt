@@ -189,6 +189,11 @@ object ProPaywall {
 
 data class ProExampleCall(val before: String, val recalled: String, val after: String, val reply: String, val praise: String)
 
+/** Copy for the neutral state shown while Pro has not been read. Identical on iOS, Android and web. */
+object ProStatusCopy {
+    const val CHECKING = "Checking your Pro status"
+}
+
 object ProPaywallCopy {
     const val KICKER = "Alphonso Pro"
     const val HEADLINE_LEAD = "A tutor who "

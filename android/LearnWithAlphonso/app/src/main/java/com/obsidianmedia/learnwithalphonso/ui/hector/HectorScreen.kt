@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import com.obsidianmedia.learnwithalphonso.core.avatar.AvatarPreference
 import com.obsidianmedia.learnwithalphonso.ui.paywall.ProPaywallScreen
 import com.obsidianmedia.learnwithalphonso.ui.paywall.ProWelcomeScreen
+import com.obsidianmedia.learnwithalphonso.ui.paywall.ProStatusLoading
 import com.obsidianmedia.learnwithalphonso.ui.practice.call.PracticeCallScreen
 import com.obsidianmedia.learnwithalphonso.ui.practice.call.CallConversation
 import com.obsidianmedia.learnwithalphonso.ui.practice.call.hectorKit
@@ -456,8 +457,11 @@ fun HectorTab(container: AppContainer, onOpenPlacement: (Course) -> Unit = {}) {
     val entitlement by container.entitlements.state.collectAsState()
     // A purchase or restore started from the paywall: when Pro lands, Hector's welcome shows before the conversation.
     var acted by rememberSaveable { mutableStateOf(false) }
+    // Pro not read yet is neither free nor Pro: no paywall flash and no false welcome for a paying learner.
+    val pro = com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState.of(entitlement.known, entitlement.isPro)
     when {
-        !entitlement.isPro -> ProPaywallScreen(container, onPurchaseStarted = { acted = true })
+        pro == com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState.UNKNOWN -> ProStatusLoading(container)
+        pro == com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState.FREE -> ProPaywallScreen(container, onPurchaseStarted = { acted = true }, onPurchaseEnded = { pro -> if (!pro) acted = false })
         acted -> ProWelcomeScreen(container, onCall = { acted = false })
         else -> HectorConversation(container, onOpenPlacement)
     }
