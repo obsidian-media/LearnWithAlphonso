@@ -75,6 +75,13 @@ async function renderPage() {
   return screen.findByRole("log");
 }
 
+/** The full-screen call view has no transcript log, so wait for the page itself: the rehearsal loads, then the call mounts. */
+async function renderCallView(headerText: string) {
+  const Page = Route.options.component!;
+  render(withAiConsent(<Page />, fakeConsentApi()));
+  return screen.findByText(headerText);
+}
+
 // A findBy*/waitFor that gives up after the default second reports a slow runner as a missing element; this file's first
 // test also pays for the page's lazy imports.
 configure({ asyncUtilTimeout: 5000 });
@@ -191,8 +198,7 @@ describe("a rehearsal stage as a call", () => {
 
   it("the call screen's header is the event, with Alphonso, the stage and a three-segment bar", async () => {
     localStorage.setItem("showAlphonsoWhilePractising", "true");
-    await renderPage();
-    expect(screen.getByText("Job interview rehearsal")).toBeInTheDocument();
+    expect(await renderCallView("Job interview rehearsal")).toBeInTheDocument();
     expect(screen.getByText("Alphonso · Stage 2 of 3: The real conversation")).toBeInTheDocument();
     expect(screen.getByRole("progressbar", { name: "Rehearsal stage" })).toHaveAttribute(
       "aria-valuenow",
@@ -335,7 +341,8 @@ describe("a Hector rehearsal stage (Pro)", () => {
   it("the header names Hector, with the stage", async () => {
     search.current = { persona: "hector" };
     localStorage.setItem("showAlphonsoWhilePractising", "true");
-    await renderPage();
-    expect(screen.getByText("Hector · Stage 2 of 3: The real conversation")).toBeInTheDocument();
+    expect(
+      await renderCallView("Hector · Stage 2 of 3: The real conversation"),
+    ).toBeInTheDocument();
   });
 });
