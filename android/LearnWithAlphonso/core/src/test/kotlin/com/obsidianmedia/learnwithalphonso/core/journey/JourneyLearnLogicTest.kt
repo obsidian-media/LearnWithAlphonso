@@ -194,7 +194,7 @@ class JourneyLearnLogicTest {
     @Test fun offerShownWithSomethingToOfferAndNothingGoing() {
         val card = JourneyLearn.card(ready("none_available_only"), "fr", offerHidden = false, copy = copy) as JourneyCardModel.Offer
         assertEquals("Journeys", card.label)
-        assertEquals("Moving or starting a job abroad? Plan your conversations", card.title)
+        assertEquals("Got a big conversation coming up? Plan it.", card.title)
         assertEquals("Step 1 is free with Alphonso (AI). The rest needs Pro.", card.line)
         assertEquals("Plan a journey", card.action, "the offer has a visible primary button")
         assertEquals("Not now", card.notNow)

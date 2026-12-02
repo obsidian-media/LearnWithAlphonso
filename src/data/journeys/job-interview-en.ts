@@ -1,15 +1,15 @@
 import type { JourneyTemplate } from "@/lib/journey-templates";
 
 /**
- * "Job interview in English": hand-written, a DRAFT (served to preview accounts only; nothing here is reviewed yet).
+ * "Job interview in English": hand-written, AI-reviewed (never native-reviewed): the two-reviewer panel passed all 6 items on 2026-12-02.
  * Owner decision, 2026-12-02: "English journeys: (b) Job interview in English: small talk, 'tell me about yourself',
  * strengths, salary, follow-up." British English on purpose (the English course is GB): flat, CV, notice period, "Kind
  * regards". English is the source language, so the FR/ES AI panel does not apply as it stands (see the PR body).
  *
  * Rules every string follows (spec 13.2): the learner practises asking and saying, never a rule or a fact about the
  * hiring process, pay or employment law; no real organisation, address, price or date; the counterpart is a role; the
- * tutor is an AI. No hard moment ever names a figure or says what a fair salary is. `status: "draft"`, `review: null`:
- * an approval needs a recorded review (`validateTemplate`).
+ * tutor is an AI. No hard moment ever names a figure or says what a fair salary is. `status: "approved"` with the AI-panel
+ * review recorded (an approval needs a recorded review, `validateTemplate`).
  */
 export const jobInterviewEn: JourneyTemplate = {
   id: "job-interview-en",
@@ -20,8 +20,12 @@ export const jobInterviewEn: JourneyTemplate = {
     "Practise a job interview in English, from small talk at the door to saying thank you afterwards. The English is British.",
   dateLabel: "Interview date",
   voiceHint: { accent: "British" },
-  status: "draft",
-  review: null,
+  status: "approved",
+  review: {
+    kind: "ai-panel",
+    report: "docs/content-review/job-interview-en-ai-panel.md",
+    date: "2026-12-02",
+  },
   steps: [
     {
       key: "smalltalk",

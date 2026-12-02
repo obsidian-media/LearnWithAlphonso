@@ -83,13 +83,16 @@ describe("journeySpokenLines", () => {
     expect(new Set(lines).size).toBe(lines.length);
     expect(new Set(lines)).toEqual(expected);
   });
-  it("skips a draft: the English job interview's lines are not pre-generated", () => {
-    const draft = JOURNEYS.find((t) => t.id === "job-interview-en")!;
-    expect(draft.status).toBe("draft");
+  it("includes the English job interview now it is approved, and skips a draft", () => {
+    const en = JOURNEYS.find((t) => t.id === "job-interview-en")!;
+    expect(en.status).toBe("approved");
     const lines = new Set(journeySpokenLines());
-    const opener = draft.steps[0].kind === "rehearsal" ? draft.steps[0].content.opener : "";
+    const opener = en.steps[0].kind === "rehearsal" ? en.steps[0].content.opener : "";
     expect(opener).not.toBe("");
-    expect(lines.has(opener)).toBe(false);
+    expect(lines.has(opener)).toBe(true);
+    // Mutation on the right axis: the same template as a draft is skipped.
+    const asDraft = { ...en, status: "draft" as const, review: null };
+    expect(journeySpokenLines([asDraft])).toEqual([]);
   });
   it("all of them are cacheable; a learner's own words are not", () => {
     for (const l of journeySpokenLines()) expect(isCacheableSpokenLine(l)).toBe(true);
