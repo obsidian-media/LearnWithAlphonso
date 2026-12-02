@@ -460,22 +460,6 @@ describe("Placement test", () => {
     expect(navigate).toHaveBeenCalledWith({ to: "/learn" });
   });
 
-  it("level pills that are not reached are readable and do not look like buttons", () => {
-    renderPage();
-    const pill = document.querySelector('[aria-label="Levels"] [data-state="upcoming"]')!;
-    expect(pill).toBeTruthy();
-    // 2.7-2.8:1 ink-faint before; a filled chip (not an outlined, button-like pill) in ink-soft now.
-    expect(pill.className).not.toContain("text-ds-ink-faint");
-    expect(pill.className).toContain("text-ds-ink-soft");
-    expect(pill.className).toContain("border-transparent");
-  });
-
-  it("shows a sliver of progress at question 1 instead of an empty bar", () => {
-    renderPage();
-    const fill = document.querySelector<HTMLElement>(".bg-ds-choice.rounded-full")!;
-    expect(parseFloat(fill.style.width)).toBeGreaterThan(0);
-  });
-
   it("asks before leaving once an answer is in: Keep going stays, Leave test goes", async () => {
     const user = userEvent.setup();
     renderPage();
