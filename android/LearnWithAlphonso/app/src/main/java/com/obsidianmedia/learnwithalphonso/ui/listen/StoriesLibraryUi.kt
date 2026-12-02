@@ -175,8 +175,8 @@ internal fun StoryCoverCard(story: StorySummary, small: Boolean, onOpen: (String
                     Modifier.align(Alignment.TopStart).padding(AlphonsoTokens.Space.s2).background(ds.choice, CircleShape).padding(horizontal = 8.dp, vertical = 2.dp).clearAndSetSemantics { },
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Icon(Icons.Filled.CallSplit, contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp))
-                    Text("Path", color = Color.White, fontWeight = FontWeight.Bold, style = CaptionType)
+                    Icon(Icons.Filled.CallSplit, contentDescription = null, tint = ds.onChoice, modifier = Modifier.size(12.dp))
+                    Text("Path", color = ds.onChoice, fontWeight = FontWeight.Bold, style = CaptionType)
                 }
             }
             if (story.branching && story.endingsTotal > 0) {
@@ -215,8 +215,8 @@ private fun StoryHeroCard(story: StorySummary, onOpen: (String) -> Unit) {
                 Modifier.background(ds.choice, CircleShape).padding(horizontal = 10.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Icon(Icons.Filled.CallSplit, contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp))
-                Text("CHOOSE YOUR PATH", color = Color.White, fontWeight = FontWeight.Bold, style = CaptionType)
+                Icon(Icons.Filled.CallSplit, contentDescription = null, tint = ds.onChoice, modifier = Modifier.size(12.dp))
+                Text("CHOOSE YOUR PATH", color = ds.onChoice, fontWeight = FontWeight.Bold, style = CaptionType)
             }
             Text(story.title, color = ds.onHero, style = TitleType)
             Text(Stories.heroLine(story), color = ds.onHero, style = FootnoteType)
@@ -250,7 +250,7 @@ private fun StoryContinueLine(story: StorySummary, onOpen: (String) -> Unit) {
             Text(Stories.resumeLine(story), color = ds.inkSoft, style = CaptionType)
         }
         Text(
-            "Resume", color = Color.White, fontWeight = FontWeight.Bold, style = FootnoteType,
+            "Resume", color = ds.onChoice, fontWeight = FontWeight.Bold, style = FootnoteType,
             modifier = Modifier.background(ds.choice, CircleShape).padding(horizontal = AlphonsoTokens.Space.s3, vertical = AlphonsoTokens.Space.s2),
         )
     }
