@@ -41,21 +41,16 @@ object FirstLaunchNotificationAsk {
      * already asked (a "Not now" on any in-context card or the lesson-complete card), or has decided at the system level.
      *
      * @param permission the system permission, null until read (unknown: not shown).
-     * @param hasRuntimePrompt false on Android 12 and below, where there is no runtime dialog: "granted" is then not a
-     *   decision, so the screen is still due (Allow just turns the switches on).
+     *   On every Android version a granted permission (notifications already enabled) is never asked again; below 13 the
+     *   caller reports notifications that are actually off as UNDETERMINED (see NotificationCards).
      */
     fun isDue(
         permission: ReminderPermission?,
         outcome: FirstLaunchAskOutcome?,
         askedBefore: Boolean,
-        hasRuntimePrompt: Boolean = true,
     ): Boolean {
         if (permission == null || outcome != null || askedBefore) return false
-        return when (permission) {
-            ReminderPermission.UNDETERMINED -> true
-            ReminderPermission.DENIED -> false
-            ReminderPermission.GRANTED -> !hasRuntimePrompt
-        }
+        return permission == ReminderPermission.UNDETERMINED
     }
 }
 
@@ -76,6 +71,6 @@ class FirstLaunchAskStore(
     fun askedBefore(): Boolean =
         lessonCardDismissals() > 0 || NotificationCard.entries.any { NotificationCardStore(kv, it, userId).load().dismissals > 0 }
 
-    fun isDue(permission: ReminderPermission?, hasRuntimePrompt: Boolean = true): Boolean =
-        FirstLaunchNotificationAsk.isDue(permission, outcome(), askedBefore(), hasRuntimePrompt)
+    fun isDue(permission: ReminderPermission?): Boolean =
+        FirstLaunchNotificationAsk.isDue(permission, outcome(), askedBefore())
 }

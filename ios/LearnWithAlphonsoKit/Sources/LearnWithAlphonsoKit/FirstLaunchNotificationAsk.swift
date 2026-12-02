@@ -44,16 +44,14 @@ public enum FirstLaunchNotificationAsk {
     ///   - permission: the system permission, nil until read (unknown: not shown).
     ///   - outcome: this account's recorded answer to this screen.
     ///   - askedBefore: any older "Not now" history (cards from PR #349 and the lesson-complete card).
-    ///   - hasRuntimePrompt: false where the system has no runtime dialog: there "granted" is not a decision, so the
-    ///     screen is still due.
     public static func isDue(
-        permission: ReminderPermission?, outcome: FirstLaunchAskOutcome?, askedBefore: Bool, hasRuntimePrompt: Bool = true
+        permission: ReminderPermission?, outcome: FirstLaunchAskOutcome?, askedBefore: Bool
     ) -> Bool {
         guard let permission, outcome == nil, !askedBefore else { return false }
         switch permission {
         case .notDetermined: return true
         case .denied: return false
-        case .granted: return !hasRuntimePrompt
+        case .granted: return false
         }
     }
 }

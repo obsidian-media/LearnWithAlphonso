@@ -8,6 +8,8 @@ import LearnWithAlphonsoKit
 /// first-launch screen; here a learner who said "Not now" can still tap "Allow notifications" themselves.
 struct NotificationSettingsSection: View {
     let session: Session
+    /// Needed for "Allow notifications"; without it (previews) the button is not offered.
+    var scheduler: NotificationScheduler? = nil
 
     @ObservedObject private var store = NotificationPrefsStore.shared
     @Environment(\.alphonsoDS) private var ds
@@ -36,9 +38,13 @@ struct NotificationSettingsSection: View {
                     .dsText(.caption)
                     .foregroundStyle(ds.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
-                Button(FirstLaunchNotificationCopy.allow) { Task { await allowFromSettings() } }
+                if let scheduler {
+                    Button(FirstLaunchNotificationCopy.allow) {
+                        Task { await FirstLaunchNotificationFlow.allow(session: session, scheduler: scheduler, store: store) }
+                    }
                     .buttonStyle(.dsButton(.secondary, compact: true, fullWidth: false))
                     .accessibilityIdentifier("notificationAllowFromSettings")
+                }
                 SettingsDivider()
             }
 
@@ -102,14 +108,6 @@ struct NotificationSettingsSection: View {
             // Back from the system Settings: the permission may have changed.
             if phase == .active { Task { await store.refreshAuthorization() } }
         }
-    }
-
-    /// The learner's own tap on "Allow notifications" here: the system dialog (still undetermined), then push registration.
-    private func allowFromSettings() async {
-        if (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) == true {
-            UIApplication.shared.registerForRemoteNotifications()
-        }
-        await store.refreshAuthorization()
     }
 
     private var deniedBanner: some View {

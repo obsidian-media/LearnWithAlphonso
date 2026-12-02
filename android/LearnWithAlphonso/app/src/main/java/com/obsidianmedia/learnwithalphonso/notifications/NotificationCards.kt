@@ -58,12 +58,18 @@ class NotificationCards(
     /** Android 13 and later have a runtime dialog; 12 and below have none, so "Allow" only turns the switches on. */
     val hasRuntimePrompt: Boolean get() = Build.VERSION.SDK_INT >= 33
 
-    /** The permission as the first-launch screen reads it. Below 13 "held" is not a decision, but app notifications switched off in the system settings is a no. */
+    /**
+     * The permission as the first-launch screen reads it. Notifications already enabled are granted on every version (never
+     * asked). Below 13 there is no dialog to have been refused, so notifications that are actually off count as not yet
+     * asked: a new user gets the screen once, and only then.
+     */
     private fun permissionForFirstLaunch(): ReminderPermission =
-        if (hasRuntimePrompt) permissionNow() else if (permission.gate() == NotificationPolicy.Permission.GRANTED) ReminderPermission.GRANTED else ReminderPermission.DENIED
+        if (hasRuntimePrompt) permissionNow()
+        else if (permission.gate() == NotificationPolicy.Permission.GRANTED) ReminderPermission.GRANTED
+        else ReminderPermission.UNDETERMINED
 
     /** Whether the explanation screen is due for the signed-in account right now. */
-    fun firstLaunchDue(): Boolean = firstLaunchStore()?.isDue(permissionForFirstLaunch(), hasRuntimePrompt) == true
+    fun firstLaunchDue(): Boolean = firstLaunchStore()?.isDue(permissionForFirstLaunch()) == true
 
     /** This account's answer to the first-launch screen, for the fallback cards' decision. */
     fun firstLaunchOutcome(): FirstLaunchAskOutcome? = firstLaunchStore()?.outcome()

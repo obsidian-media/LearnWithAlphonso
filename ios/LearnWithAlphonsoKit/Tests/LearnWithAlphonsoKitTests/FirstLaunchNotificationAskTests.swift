@@ -33,12 +33,6 @@ final class FirstLaunchNotificationAskTests: XCTestCase {
         XCTAssertFalse(FirstLaunchNotificationAsk.isDue(permission: nil, outcome: nil, askedBefore: false))
     }
 
-    /// Where the system has no runtime dialog, "granted" is not a decision: the screen is still due once.
-    func testWithoutARuntimePromptGrantedStillMeansDue() {
-        XCTAssertTrue(FirstLaunchNotificationAsk.isDue(permission: .granted, outcome: nil, askedBefore: false, hasRuntimePrompt: false))
-        XCTAssertFalse(FirstLaunchNotificationAsk.isDue(permission: .granted, outcome: .notNow, askedBefore: false, hasRuntimePrompt: false))
-    }
-
     // MARK: the store
 
     func testStoreShowsOnceThenNeverAgain() {

@@ -75,30 +75,36 @@ struct FirstLaunchNotificationView: View {
     /// Alphonso, from the art the Practice call already ships (the `AlphonsoAvatar` folder reference).
     private static let art: UIImage? = UIImage(contentsOfFile: Bundle.main.bundlePath + "/AlphonsoAvatar/base.webp")
 
-    private func record(_ outcome: FirstLaunchAskOutcome) {
-        if let userID = session.userID { FirstLaunchAskStore(userID: userID).record(outcome) }
-    }
-
     private func allow() async {
         guard !busy else { return }
         busy = true
+        await FirstLaunchNotificationFlow.allow(session: session, scheduler: scheduler, store: store)
+        busy = false
+        onFinish()
+    }
+
+    private func notNow() {
+        if let userID = session.userID { FirstLaunchAskStore(userID: userID).record(.notNow) }
+        onFinish()
+    }
+}
+
+/// What "Allow notifications" does, shared by this screen and Settings > Notifications so both behave the same: the system
+/// dialog (only while the permission is still undetermined), push registration, the answer recorded, the three switches
+/// on, and the reminders planned again.
+@MainActor
+enum FirstLaunchNotificationFlow {
+    static func allow(session: Session, scheduler: NotificationScheduler, store: NotificationPrefsStore) async {
         await store.refreshAuthorization()
-        // The system dialog shows only while the permission is still undetermined (iOS shows it once ever).
+        // iOS shows the system dialog once ever, so it is asked only while still undetermined.
         if store.authorization == .notDetermined {
             if await scheduler.requestAuthorization() {
                 UIApplication.shared.registerForRemoteNotifications()
             }
             await store.refreshAuthorization()
         }
-        record(.allowed)
+        if let userID = session.userID { FirstLaunchAskStore(userID: userID).record(.allowed) }
         await store.update(FirstLaunchNotificationAsk.patch, session: session)
         scheduler.replan()
-        busy = false
-        onFinish()
-    }
-
-    private func notNow() {
-        record(.notNow)
-        onFinish()
     }
 }

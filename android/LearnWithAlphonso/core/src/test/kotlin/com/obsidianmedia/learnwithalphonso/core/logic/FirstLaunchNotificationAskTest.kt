@@ -31,9 +31,9 @@ class FirstLaunchNotificationAskTest {
     }
 
     @Test
-    fun `not due to someone already granted or denied on Android 13 and later`() {
-        assertFalse(FirstLaunchNotificationAsk.isDue(ReminderPermission.GRANTED, null, askedBefore = false, hasRuntimePrompt = true))
-        assertFalse(FirstLaunchNotificationAsk.isDue(ReminderPermission.DENIED, null, askedBefore = false, hasRuntimePrompt = true))
+    fun `not due to someone already granted or denied`() {
+        assertFalse(FirstLaunchNotificationAsk.isDue(ReminderPermission.GRANTED, null, askedBefore = false))
+        assertFalse(FirstLaunchNotificationAsk.isDue(ReminderPermission.DENIED, null, askedBefore = false))
     }
 
     @Test
@@ -47,11 +47,12 @@ class FirstLaunchNotificationAskTest {
     }
 
     @Test
-    fun `Android 12 has no runtime dialog, so held is not a decision and the screen is still due once`() {
-        assertTrue(FirstLaunchNotificationAsk.isDue(ReminderPermission.GRANTED, null, askedBefore = false, hasRuntimePrompt = false))
-        assertFalse(FirstLaunchNotificationAsk.isDue(ReminderPermission.GRANTED, FirstLaunchAskOutcome.NOT_NOW, askedBefore = false, hasRuntimePrompt = false))
-        // App notifications switched off in the system settings read as denied below 13 (NotificationCards): not asked.
-        assertFalse(FirstLaunchNotificationAsk.isDue(ReminderPermission.DENIED, null, askedBefore = false, hasRuntimePrompt = false))
+    fun `Android 12 and below follow the same rule, so notifications already enabled are never asked`() {
+        // NotificationCards reports enabled notifications as GRANTED and notifications that are actually off as UNDETERMINED
+        // (there is no dialog to have refused): the screen is for a new user whose notifications are off, once.
+        assertFalse(FirstLaunchNotificationAsk.isDue(ReminderPermission.GRANTED, null, askedBefore = false))
+        assertTrue(FirstLaunchNotificationAsk.isDue(ReminderPermission.UNDETERMINED, null, askedBefore = false))
+        assertFalse(FirstLaunchNotificationAsk.isDue(ReminderPermission.UNDETERMINED, FirstLaunchAskOutcome.NOT_NOW, askedBefore = false))
     }
 
     // ---- the store ----
