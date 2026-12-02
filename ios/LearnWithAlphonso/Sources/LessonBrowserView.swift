@@ -932,7 +932,7 @@ struct LessonBrowserView: View {
                     onClose: { showRehearsalPaywall = false })
             }
             .sheet(isPresented: $showingSettings) {
-                SettingsView(session: session, syncQueueStore: syncQueueStore)
+                SettingsView(session: session, syncQueueStore: syncQueueStore, notificationScheduler: notificationScheduler)
             }
             .sheet(isPresented: $showingReview) {
                 ReviewQueueView(

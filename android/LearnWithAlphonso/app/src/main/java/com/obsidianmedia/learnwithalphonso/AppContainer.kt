@@ -419,6 +419,7 @@ class AppContainer(context: Context) {
         kv = notificationKeyValue,
         userId = { session.userId },
         replan = { reminders.replan() },
+        lessonCardDismissals = { reminderPromptStore.load().dismissals },
     )
 
     /** The "Please update" gate (AppUpdateGate). Release builds only: a local debug build's versionCode is 1. */

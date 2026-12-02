@@ -82,6 +82,7 @@ fun NotificationAskSlot(
     val decision = history?.let {
         NotificationCardPolicy.decide(
             card, permission, prefs.takeIf { prefsKnown }, ProState.of(entitlement.known, entitlement.isPro), it, System.currentTimeMillis(), inContext,
+            firstLaunch = cards.firstLaunchOutcome(), hasRuntimePrompt = cards.hasRuntimePrompt,
         )
     } ?: NotificationCardDecision.HIDDEN
     if (decision == NotificationCardDecision.HIDDEN) return

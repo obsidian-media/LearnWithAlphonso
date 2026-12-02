@@ -163,7 +163,7 @@ fun LessonScreen(container: AppContainer, course: Course, lessonId: String, onEx
         val cheap = permission == ReminderPermission.UNDETERMINED && container.reminderPromptStore.load().dismissals < ReminderPromptPolicy.MAX_DISMISSALS
         if (!cheap) return@LaunchedEffect
         val completed = runCatching { container.progressClient.fetchCompletedLessonIds(course.code) }.getOrDefault(emptyList()).toSet().size
-        showReminderCard = ReminderPromptPolicy.shouldShowCard(completed, permission, container.reminderPromptStore.load(), System.currentTimeMillis())
+        showReminderCard = ReminderPromptPolicy.shouldShowCard(completed, permission, container.reminderPromptStore.load(), System.currentTimeMillis(), container.notificationCards.firstLaunchOutcome())
     }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current

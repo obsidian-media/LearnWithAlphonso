@@ -86,8 +86,9 @@ describe("Android: no cold notification prompt after a lesson", () => {
     expect(android).toContain("recordNotNow(");
   });
 
-  it("the system permission is requested from exactly three places repo-wide: the scheduler wrapper and the two cards (lesson complete, and the shared hearts/friends card model)", () => {
+  it("the system permission is requested from a closed list of places repo-wide: the scheduler wrapper, the first-launch flow (owner: ask at first launch; Settings' Allow button reuses it), and the two cards (lesson complete, and the shared hearts/friends card model)", () => {
     expect(callsIn(walk("ios/LearnWithAlphonso/Sources"), /requestAuthorization\(/)).toEqual([
+      "FirstLaunchNotificationView.swift",
       "LessonPlayerView.swift",
       "NotificationAskCard.swift",
       "NotificationScheduler.swift",
@@ -192,6 +193,77 @@ describe("Android: the in-context cards (hearts, friends) only ask through the s
     expect(rehearsalScreens.match(/NotificationAskSlot\(/g)).toHaveLength(1);
     expect(rehearsalScreens).toMatch(
       /inContextNow\s*=\s*[\w.]*RehearsalReminderCard\.isDue\(\s*rehearsal\.eventDate,/,
+    );
+  });
+});
+
+// Owner decision: "we should do allow notification in a way that when user start the app for the first time it should
+// ask them not when they open a specific feature". The ask is the one-time explanation screen, shown last in onboarding.
+describe("the first-launch notification screen", () => {
+  // Comments are stripped before matching, so a comment cannot satisfy a guard.
+  const code = (p: string) =>
+    read(p)
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/(^|[^:])\/\/.*$/gm, "$1");
+  const iosSrc = "ios/LearnWithAlphonso/Sources";
+  const iosRoot = code(`${iosSrc}/RootView.swift`);
+  const iosView = code(`${iosSrc}/FirstLaunchNotificationView.swift`);
+  const iosSettings = code(`${iosSrc}/NotificationSettingsSection.swift`);
+  const base = "android/LearnWithAlphonso/app/src/main/java/com/obsidianmedia/learnwithalphonso";
+  const androidRoot = code(`${base}/ui/RootScreen.kt`);
+  const androidScreen = code(`${base}/ui/onboarding/FirstLaunchNotificationScreen.kt`);
+  const androidSettings = code(`${base}/ui/settings/NotificationsSection.kt`);
+  const cards = code(`${base}/notifications/NotificationCards.kt`);
+
+  it("iOS: it is an onboarding step, recorded on both answers, and asks only while undetermined", () => {
+    expect(iosRoot).toContain("case .notifications:");
+    expect(iosRoot).toContain("FirstLaunchNotificationView(");
+    expect(iosRoot).toContain("FirstLaunchAskStore(userID: userID).isDue(permission: permission)");
+    expect(iosView).toContain(".record(.allowed)");
+    expect(iosView).toContain(".record(.notNow)");
+    expect(iosView).toContain("store.authorization == .notDetermined");
+    expect(iosView).toContain("registerForRemoteNotifications()");
+    expect(iosView).toContain("FirstLaunchNotificationAsk.patch");
+    expect(iosView).toContain("scheduler.replan()");
+  });
+
+  it("iOS: Settings' Allow button runs the same flow and never asks the system itself", () => {
+    expect(iosSettings).toContain("FirstLaunchNotificationFlow.allow(");
+    expect(iosSettings).not.toMatch(/requestAuthorization|registerForRemoteNotifications/);
+  });
+
+  it("Android: it is an onboarding step; the only system ask stays inside the shared flow", () => {
+    expect(androidRoot).toContain("FirstLaunchNotificationScreen(container)");
+    expect(androidRoot).toContain("firstLaunchDue()");
+    expect(androidScreen).toContain("acceptFirstLaunch()");
+    expect(androidScreen).toContain("declineFirstLaunch()");
+    expect(androidScreen).not.toMatch(
+      /notificationPermission|POST_NOTIFICATIONS|requestIfUndetermined/,
+    );
+    // acceptFirstLaunch goes through acceptPatch like the cards: still exactly one requestIfUndetermined call.
+    expect(cards).toMatch(
+      /acceptFirstLaunch[\s\S]*acceptPatch\(FirstLaunchNotificationAsk\.PATCH\)/,
+    );
+    // Settings' Allow button uses the same accept; it never asks the system itself.
+    expect(androidSettings).toContain("notificationCards.acceptFirstLaunch()");
+    expect(androidSettings).not.toMatch(/requestIfUndetermined|POST_NOTIFICATIONS/);
+  });
+
+  it("the lesson-complete card is gated on the first-launch answer on both platforms", () => {
+    expect(code(`${iosSrc}/LessonPlayerView.swift`)).toContain(
+      "FirstLaunchAskStore(userID: $0).outcome()",
+    );
+    expect(code(`${base}/ui/lesson/LessonScreen.kt`)).toContain(
+      "container.notificationCards.firstLaunchOutcome()",
+    );
+  });
+
+  it("the in-context cards are only a fallback: both platforms pass the first-launch answer to the decision", () => {
+    expect(code(`${iosSrc}/NotificationAskCard.swift`)).toContain(
+      "firstLaunch: firstLaunch?.outcome()",
+    );
+    expect(code(`${base}/ui/notifications/NotificationAskCard.kt`)).toContain(
+      "firstLaunch = cards.firstLaunchOutcome()",
     );
   });
 });

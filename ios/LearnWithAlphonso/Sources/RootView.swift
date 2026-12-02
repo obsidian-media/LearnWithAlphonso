@@ -47,6 +47,8 @@ struct RootView: View {
     /// The first name pinned on the Pro paywall's card; nil for a generated handle.
     @State private var paywallName: String?
     @State private var placementTaken: Bool?
+    /// Whether the one-time notification explanation screen is due for this account (FirstLaunchAskStore); nil = unknown.
+    @State private var notificationsDue: Bool?
     /// True once checkOnboarding has finished for the current account (the Learn tab's placement banner waits for it).
     @State private var onboardingChecked = false
     @State private var nameOnboarding: DisplayNameOnboarding?
@@ -178,6 +180,10 @@ struct RootView: View {
                         case .placement:
                             PlacementView(contentStore: contentStore, session: session, course: .english) {
                                 finishOnboardingStep(.placement)
+                            }
+                        case .notifications:
+                            FirstLaunchNotificationView(session: session, scheduler: notificationScheduler) {
+                                finishOnboardingStep(.notifications)
                             }
                         }
                     }
@@ -574,6 +580,7 @@ struct RootView: View {
         nameConfirmed = nil
         paywallName = nil
         placementTaken = nil
+        notificationsDue = nil
         nameOnboarding = nil
         guard let accessToken = session.accessToken else { return }
         // Every await below can outlive this account: bail if someone else signed in meanwhile.
@@ -607,6 +614,22 @@ struct RootView: View {
             // LessonBrowserView's persistent banner is the fallback.
         }
         guard session.userID == checkedUser else { return }
+        // Last step: the one-time notification screen (owner decision: ask at first launch, not inside a feature).
+        // Unknown permission skips it this launch.
+        if let userID = checkedUser {
+            await NotificationPrefsStore.shared.refreshAuthorization()
+            guard session.userID == checkedUser else { return }
+            let status = NotificationPrefsStore.shared.authorization
+            let permission: ReminderPermission? = status.map { status in
+                switch status {
+                case .notDetermined: return .notDetermined
+                case .denied: return .denied
+                case .authorized, .provisional, .ephemeral: return .granted
+                @unknown default: return .denied
+                }
+            }
+            notificationsDue = FirstLaunchAskStore(userID: userID).isDue(permission: permission)
+        }
         advanceOnboarding()
     }
 
@@ -618,7 +641,8 @@ struct RootView: View {
         // A step without what its screen needs is skipped inside advance (marked done), never shown empty.
         let result = OnboardingSequence.advance(
             nameConfirmed: nameConfirmed, placementTaken: placementTaken,
-            done: OnboardingSequence.done(onboardingDone, hectorChosen: hectorChosenInFirstRun), nameOnboarding: nameOnboarding)
+            done: OnboardingSequence.done(onboardingDone, hectorChosen: hectorChosenInFirstRun), nameOnboarding: nameOnboarding,
+            notificationsDue: notificationsDue)
         onboardingDone = result.done
         onboarding = result.presentation
     }
