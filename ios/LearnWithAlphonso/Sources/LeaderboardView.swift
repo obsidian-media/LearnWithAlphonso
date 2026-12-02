@@ -1,6 +1,11 @@
 import SwiftUI
 import LearnWithAlphonsoKit
 
+/// The two screens the League menu opens.
+private enum LeagueDestination: Hashable {
+    case teams, season
+}
+
 /// Port of the web app's `/league` screen (src/routes/_authenticated/
 /// league.tsx): global/friends/country x weekly/all-time leaderboards via
 /// the existing `get_leaderboard` RPC -- no Edge Function, no new backend
@@ -8,11 +13,6 @@ import LearnWithAlphonsoKit
 /// per-course, so this view is Course-independent, matching the RPC's own
 /// join. The RPC has no `isYou` flag; this view computes it the same way
 /// the web app does, by comparing each row's userID to Session.userID.
-/// The two screens the League menu opens.
-private enum LeagueDestination: Hashable {
-    case teams, season
-}
-
 struct LeaderboardView: View {
     let session: Session
 
