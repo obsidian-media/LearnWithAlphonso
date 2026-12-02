@@ -57,9 +57,10 @@ class NotificationCardPolicyTest {
     @Test
     fun `switch off shows the card in every permission state`() {
         assertEquals(TURN_ON, hearts(ReminderPermission.UNDETERMINED))
-        assertEquals(TURN_ON, hearts(ReminderPermission.GRANTED))
+        // Granted: the first-launch screen was the ask; a card never shows to someone who granted.
+        assertEquals(HIDDEN, hearts(ReminderPermission.GRANTED))
         assertEquals(OPEN_SETTINGS, hearts(ReminderPermission.DENIED))
-        assertEquals(TURN_ON, friends(ReminderPermission.GRANTED))
+        assertEquals(HIDDEN, friends(ReminderPermission.GRANTED))
         assertEquals(OPEN_SETTINGS, friends(ReminderPermission.DENIED))
     }
 

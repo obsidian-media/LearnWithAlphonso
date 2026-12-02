@@ -67,6 +67,7 @@ import com.obsidianmedia.learnwithalphonso.core.logic.DisplayNameOnboarding
 import com.obsidianmedia.learnwithalphonso.core.logic.OnboardingStep
 import com.obsidianmedia.learnwithalphonso.core.net.AppUpdateGate
 import com.obsidianmedia.learnwithalphonso.core.net.fetchNameStatus
+import com.obsidianmedia.learnwithalphonso.ui.onboarding.FirstLaunchNotificationScreen
 import com.obsidianmedia.learnwithalphonso.ui.onboarding.NameOnboardingScreen
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
@@ -271,6 +272,15 @@ private fun SignedInApp(
         }
     }
 
+    // The last onboarding step: the one-time notification explanation screen (owner: ask at first launch, not inside a
+    // feature). It waits until the name prompt and placement are behind the learner and the app is on a tab.
+    val notificationsVersion by flow.version.collectAsState()
+    val notificationsShownFor by flow.notifications.collectAsState()
+    LaunchedEffect(userId, notificationsVersion, currentRoute, namePresentation, firstRunCover) {
+        val id = userId ?: return@LaunchedEffect
+        flow.presentNotificationsIfNext(id, appIsReady = currentRoute in Routes.tabs && namePresentation == null && firstRunCover == null)
+    }
+
     LaunchedEffect(userId) {
         val id = userId ?: return@LaunchedEffect
         // Once per account per process: a rotation neither redoes the launch work nor loses the prompt. If this run is
@@ -295,7 +305,9 @@ private fun SignedInApp(
                         runCatching { container.progressClient.fetchCefrLevel("en") }.isSuccess -> false
                         else -> null
                     }
-                    flow.record(id, nameConfirmed = status?.nameConfirmed, placementTaken = placementTaken)
+                    // Whether the notification screen is due is read here, with the other checks; a failure skips it this launch.
+                    val notificationsDue = runCatching { container.notificationCards.firstLaunchDue() }.getOrNull()
+                    flow.record(id, nameConfirmed = status?.nameConfirmed, placementTaken = placementTaken, notificationsDue = notificationsDue)
                     if (flow.next(id) == OnboardingStep.DISPLAY_NAME) {
                         val names = container.session.fetchUserNames()
                         flow.presentName(id, status?.let { DisplayNameOnboarding.start(DisplayNameOnboarding.prefill(names, it.displayName), it.displayName) })
@@ -599,6 +611,11 @@ private fun SignedInApp(
             userId?.let { flow.finish(it, OnboardingStep.DISPLAY_NAME) }
             advanceOnboarding()
         }
+    }
+
+    // The one-time notification screen covers the app until the learner answers; only for the signed-in account.
+    if (userId != null && notificationsShownFor == userId) {
+        FirstLaunchNotificationScreen(container) { flow.finish(userId, OnboardingStep.NOTIFICATIONS) }
     }
 }
 

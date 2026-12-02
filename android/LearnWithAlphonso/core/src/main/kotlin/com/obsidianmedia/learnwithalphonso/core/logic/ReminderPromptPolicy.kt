@@ -22,7 +22,16 @@ object ReminderPromptPolicy {
     const val MAX_DISMISSALS = 2
     private const val DAY_MS = 86_400_000L
 
-    fun shouldShowCard(completedLessons: Int, permission: ReminderPermission, state: ReminderPromptState, nowMs: Long): Boolean {
+    /**
+     * [firstLaunch] is this account's answer to the first-launch notification screen. Owner decision ("we should do allow
+     * notification in a way that when user start the app for the first time it should ask them not when they open a
+     * specific feature"): once it was answered, Allow or "Not now", this older card never shows (Not now means no nag).
+     */
+    fun shouldShowCard(
+        completedLessons: Int, permission: ReminderPermission, state: ReminderPromptState, nowMs: Long,
+        firstLaunch: FirstLaunchAskOutcome? = null,
+    ): Boolean {
+        if (firstLaunch != null) return false
         if (permission != ReminderPermission.UNDETERMINED || completedLessons < MIN_COMPLETED_LESSONS) return false
         if (state.dismissals >= MAX_DISMISSALS) return false
         val last = state.lastDismissedAtMs ?: return true

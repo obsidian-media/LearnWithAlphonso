@@ -363,7 +363,7 @@ final class RehearsalReminderTests: XCTestCase {
 
     func testTheCardOffersTurnOnWhileTheSwitchIsOffOrThePermissionIsNotGranted() {
         XCTAssertEqual(card(.notDetermined), .turnOn)
-        XCTAssertEqual(card(.granted), .turnOn, "granted at the system level is not opted in to a new kind")
+        XCTAssertEqual(card(.granted), .hidden, "granted: the first-launch screen was the ask, the card is only the fallback for Not now")
         XCTAssertEqual(card(.notDetermined, prefs: NotificationPrefs(rehearsal: true)), .turnOn, "on, but never asked: the card asks")
     }
 

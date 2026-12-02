@@ -23,6 +23,8 @@ struct SettingsView: View {
     /// (SignOutGuard). Optional for previews; without it sign-out goes straight through, which no longer
     /// deletes anything queued (AccountQueueRetention).
     var syncQueueStore: SyncQueueStore? = nil
+    /// For Settings > Notifications' "Allow notifications" (the same flow as the first-launch screen).
+    var notificationScheduler: NotificationScheduler? = nil
     @EnvironmentObject private var aiConsent: AIConsentStore
     @AppStorage(AvatarPreference.key) private var showAlphonso = AvatarPreference.defaultValue
     @State private var showAIDisclosure = false
@@ -117,7 +119,7 @@ struct SettingsView: View {
                 VoicesSettingsSection(session: session).dsListRow()
 
                 DSOverline("Notifications").dsListRow(bottom: AlphonsoDS.Space.s2)
-                NotificationSettingsSection(session: session).dsListRow()
+                NotificationSettingsSection(session: session, scheduler: notificationScheduler).dsListRow()
 
                 if Analytics.isAvailable {
                     DSOverline("Analytics").dsListRow(bottom: AlphonsoDS.Space.s2)

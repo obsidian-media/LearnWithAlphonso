@@ -24,7 +24,8 @@ object NotificationSettingsCopy {
     const val DENIED_TITLE = "Notifications are off for this app"
     const val DENIED_BODY = "Turn them on in the system settings to get any of these reminders."
     const val OPEN_SETTINGS = "Open settings"
-    const val ASKED_LATER = "You will be asked to allow notifications after a lesson. Your choices here are saved until then."
+    const val ASKED_LATER = "Notifications are not on yet. Allow them to get any of these reminders."
+    const val ALLOW = "Allow notifications"
 }
 
 /**

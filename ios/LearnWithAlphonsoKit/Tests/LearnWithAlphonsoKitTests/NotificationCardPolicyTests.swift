@@ -28,7 +28,8 @@ final class NotificationCardPolicyTests: XCTestCase {
 
     func testHeartsCardOffersTurnOnToAFreeLearner() {
         XCTAssertEqual(hearts(.notDetermined), .turnOn)
-        XCTAssertEqual(hearts(.granted), .turnOn)
+        // Granted: the first-launch screen was the ask; the card is only a fallback and never shows to someone who granted.
+        XCTAssertEqual(hearts(.granted), .hidden)
     }
 
     func testHeartsCardNeverShowsToProLearners() {
@@ -52,7 +53,7 @@ final class NotificationCardPolicyTests: XCTestCase {
 
     func testFriendsCardOffersTurnOnAndProDoesNotMatter() {
         XCTAssertEqual(friends(.notDetermined), .turnOn)
-        XCTAssertEqual(friends(.granted, isPro: true), .turnOn)
+        XCTAssertEqual(friends(.granted, isPro: true), .hidden)
         XCTAssertEqual(friends(isPro: nil), .turnOn)
     }
 

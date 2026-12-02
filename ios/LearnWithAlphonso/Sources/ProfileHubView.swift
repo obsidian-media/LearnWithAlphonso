@@ -71,7 +71,7 @@ struct ProfileHubView: View {
                     notificationScheduler: notificationScheduler
                 )
             case .settings:
-                SettingsView(session: session, entitlementStore: entitlementStore, syncQueueStore: syncQueueStore)
+                SettingsView(session: session, entitlementStore: entitlementStore, syncQueueStore: syncQueueStore, notificationScheduler: notificationScheduler)
             case .review:
                 ReviewQueueView(contentStore: contentStore, session: session, notificationScheduler: notificationScheduler,
                                 networkMonitor: networkMonitor, syncQueueStore: syncQueueStore)

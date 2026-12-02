@@ -174,16 +174,19 @@ data class DisplayNameOnboarding(
     }
 }
 
-enum class OnboardingStep { DISPLAY_NAME, PLACEMENT }
+/** NOTIFICATIONS is the one-time notification explanation screen, last: after sign-up and onboarding have finished. */
+enum class OnboardingStep { DISPLAY_NAME, PLACEMENT, NOTIFICATIONS }
 
 /**
  * What to show after a sign-in: the public-name prompt first, then English placement. A null input means that check
  * failed this launch; a failed check skips its step rather than blocking the app.
  */
 object OnboardingSequence {
-    fun next(nameConfirmed: Boolean?, placementTaken: Boolean?, done: Set<OnboardingStep>): OnboardingStep? {
+    /** [notificationsDue] is [FirstLaunchAskStore.isDue]; null (unknown) or false skips the notification step. */
+    fun next(nameConfirmed: Boolean?, placementTaken: Boolean?, done: Set<OnboardingStep>, notificationsDue: Boolean? = null): OnboardingStep? {
         if (nameConfirmed == false && OnboardingStep.DISPLAY_NAME !in done) return OnboardingStep.DISPLAY_NAME
         if (placementTaken == false && OnboardingStep.PLACEMENT !in done) return OnboardingStep.PLACEMENT
+        if (notificationsDue == true && OnboardingStep.NOTIFICATIONS !in done) return OnboardingStep.NOTIFICATIONS
         return null
     }
 }

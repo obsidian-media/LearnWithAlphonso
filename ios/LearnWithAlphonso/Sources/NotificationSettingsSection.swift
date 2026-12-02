@@ -4,10 +4,12 @@ import LearnWithAlphonsoKit
 
 /// Settings > Notifications: one switch per kind of reminder, the time of the daily study reminder, and the quiet
 /// hours (a fixed rule, shown). The switches are the learner's wish; the operating system's permission is the gate, so
-/// with it off every row is disabled and a button opens the system Settings. This screen never asks for permission:
-/// that only happens from an in-app card the learner accepted.
+/// with it off every row is disabled and a button opens the system Settings. The permission is asked on the
+/// first-launch screen; here a learner who said "Not now" can still tap "Allow notifications" themselves.
 struct NotificationSettingsSection: View {
     let session: Session
+    /// Needed for "Allow notifications"; without it (previews) the button is not offered.
+    var scheduler: NotificationScheduler? = nil
 
     @ObservedObject private var store = NotificationPrefsStore.shared
     @Environment(\.alphonsoDS) private var ds
@@ -31,10 +33,18 @@ struct NotificationSettingsSection: View {
                 deniedBanner
                 SettingsDivider()
             } else if store.authorization == .notDetermined {
-                Text("You will be asked to allow notifications after a lesson. Your choices here are saved until then.")
+                // Said "Not now" on the first-launch screen (or never reached it): the way back is here, one tap.
+                Text("Notifications are not on yet. Allow them to get any of these reminders.")
                     .dsText(.caption)
                     .foregroundStyle(ds.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
+                if let scheduler {
+                    Button(FirstLaunchNotificationCopy.allow) {
+                        Task { await FirstLaunchNotificationFlow.allow(session: session, scheduler: scheduler, store: store) }
+                    }
+                    .buttonStyle(.dsButton(.secondary, compact: true, fullWidth: false))
+                    .accessibilityIdentifier("notificationAllowFromSettings")
+                }
                 SettingsDivider()
             }
 
