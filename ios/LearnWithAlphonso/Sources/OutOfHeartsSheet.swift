@@ -49,7 +49,7 @@ struct OutOfHeartsSheet: View {
                         Text("\(model.hearts)").dsText(.numeralXL).foregroundStyle(ds.heart)
                     }
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(model.hearts) hearts")
+                    .accessibilityLabel(HeartsEconomy.countText(model.hearts))
                     if model.showsBuy(isOnline: isOnline) {
                         Button {
                             Task { await buy() }

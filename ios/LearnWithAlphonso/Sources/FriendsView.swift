@@ -123,9 +123,13 @@ struct FriendsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    NavigationLink("Duels") {
+                    // Said with its icon, so the way to a Duel is seen as a feature and not read as a stray word.
+                    NavigationLink {
                         DuelsView(session: session)
+                    } label: {
+                        Label("Duels", systemImage: "bolt.horizontal.fill").labelStyle(.titleAndIcon)
                     }
+                    .accessibilityHint("Challenge a friend to a duel")
                 }
             }
         }
