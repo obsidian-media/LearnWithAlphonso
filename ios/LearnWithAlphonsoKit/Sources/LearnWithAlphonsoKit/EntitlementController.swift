@@ -180,18 +180,40 @@ public final class EntitlementController: EntitlementResetting {
 
     /// Aliases RevenueCat's identity to the Supabase user id. On failure this never keeps a
     /// value read for a different identity. It refreshes only when RevenueCat already holds
-    /// this user; otherwise it fails closed.
+    /// this user; otherwise it fails closed. Only an explicit call here sets the account that retries repeat.
     public func login(userID: String) async {
-        guard let provider else {
+        guard provider != nil else {
             state.isProKnown = true  // no key: known free, see refresh()
             return
         }
-        let started = generation
         expectedUserID = userID
+        await performLogin(userID, started: generation, onlyIfCurrent: false)
+    }
+
+    /// Whether `retryIfUnknown` has anything to do: an account to repeat the login for, or no key (known free at once).
+    public var canRetry: Bool { provider == nil || expectedUserID != nil }
+
+    /// Asks again while Pro is still unread (offline at launch, an outage). It repeats the LOGIN for the account this
+    /// controller was identified as, never a bare read: a failed login leaves RevenueCat on an anonymous identity, and
+    /// reading that would answer "free" for a paying learner. It never sets the account itself, and it drops its
+    /// result if a sign-out or an account switch happened since it began (the generation is read BEFORE the call and
+    /// the account is checked again before and after RevenueCat answers), so a stale retry cannot put the previous
+    /// account's Pro on a signed-out device. Nothing to do once known, or with no account.
+    public func retryIfUnknown() async {
+        guard !state.isProKnown else { return }
+        if provider == nil { await refresh(); return }
+        guard let id = expectedUserID else { return }
+        await performLogin(id, started: generation, onlyIfCurrent: true)
+    }
+
+    private func performLogin(_ userID: String, started: Int, onlyIfCurrent: Bool) async {
+        guard let provider else { return }
+        // A retry that began before a reset or account switch must not even call RevenueCat.
+        if onlyIfCurrent, resetsInFlight > 0 || started != generation || expectedUserID != userID { return }
         do {
             let snapshot = try await provider.logIn(userID)
-            guard started == generation else {
-                // Signed out while this was in flight: RevenueCat may now hold the old account.
+            guard started == generation, !onlyIfCurrent || expectedUserID == userID else {
+                // Signed out (or switched) while this was in flight: RevenueCat may now hold the old account.
                 await dropIdentityIfSignedOut(provider)
                 return
             }
@@ -200,7 +222,7 @@ public final class EntitlementController: EntitlementResetting {
             state.isGift = snapshot.isGift
             state.isProKnown = true
         } catch {
-            guard started == generation else { return }
+            guard started == generation, !onlyIfCurrent || expectedUserID == userID else { return }
             if provider.currentAppUserID() == userID {
                 await refresh()
             } else {
@@ -210,15 +232,6 @@ public final class EntitlementController: EntitlementResetting {
                 state.isGift = false
             }
         }
-    }
-
-    /// Asks again while Pro is still unread (offline at launch, an outage). It repeats the LOGIN for the account this
-    /// controller was identified as, never a bare read: a failed login leaves RevenueCat on an anonymous identity, and
-    /// reading that would answer "free" for a paying learner. Nothing to do once known, or with no account.
-    public func retryIfUnknown() async {
-        guard !state.isProKnown else { return }
-        if provider == nil { await refresh(); return }
-        if let id = expectedUserID { await login(userID: id) }
     }
 
     /// Launch with no stored session: RevenueCat may still hold a previous account's

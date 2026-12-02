@@ -93,15 +93,22 @@ describe("the checking copy is the same on iOS, Android and web", () => {
 });
 
 describe("an unread Pro is asked again, by login and never by a bare read", () => {
-  it("iOS and Android retry through retryIfUnknown with the same capped pause", () => {
-    expect(code(`${IOS}/HectorView.swift`)).toContain("entitlementStore.retryIfUnknown()");
-    expect(code(`${IOS}/HectorView.swift`)).toContain(
+  it("one owner per platform, connectivity-aware, repeating the login", () => {
+    // iOS: RootView owns it; the loading view only waits.
+    expect(code(`${IOS}/RootView.swift`)).toContain(
+      "entitlementStore.retryWhileUnknown(online: networkMonitor.isConnected)",
+    );
+    expect(code(`${IOS}/EntitlementStore.swift`)).toContain(
       "ProStatusRetry.delayMilliseconds(attempt: attempt)",
     );
+    expect(code(`${IOS}/HectorView.swift`)).not.toContain("retryIfUnknown");
+    // Android: AppContainer owns it; the loading screen only waits.
+    const container = code(`${AND}/AppContainer.kt`);
+    expect(container).toContain("entitlements.retryIfUnknown()");
+    expect(container).toContain("while (entitlements.shouldRetry())");
+    expect(container).toContain("ProStatusRetry.delayMs(attempt++)");
     const loading = code(`${AND}/ui/paywall/ProStatusLoading.kt`);
-    expect(loading).toContain("container.entitlements.retryIfUnknown()");
-    expect(loading).toContain("ProStatusRetry.delayMs(attempt++)");
+    expect(loading).not.toContain("retryIfUnknown");
     expect(loading).not.toContain("entitlements.refresh()");
-    expect(code(`${AND}/AppContainer.kt`)).toContain("entitlements.retryIfUnknown()");
   });
 });

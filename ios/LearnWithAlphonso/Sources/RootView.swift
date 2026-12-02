@@ -287,6 +287,10 @@ struct RootView: View {
         .overlay {
             if let updateRequired { UpdateRequiredView(requirement: updateRequired) }
         }
+        // The one owner of "Pro is still unread": retries the login, only while online, at once when the network returns.
+        .task(id: entitlementStore.retryTrigger(online: networkMonitor.isConnected)) {
+            await entitlementStore.retryWhileUnknown(online: networkMonitor.isConnected)
+        }
         .task {
             // An under-13 device asks nothing of the server, not even the update check.
             guard !FirstRunDevice.isBlocked else { return }

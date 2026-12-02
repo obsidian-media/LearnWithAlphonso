@@ -76,17 +76,7 @@ private struct HectorProStatusLoadingView: View {
         .background(ds.surface)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("hectorProStatusLoading")
-        // A read that failed (offline at launch) is asked for again with a growing pause, so the wait ends when the
-        // network does and never hammers RevenueCat. It repeats the login, not a bare read (see retryIfUnknown).
-        .task {
-            var attempt = 0
-            while entitlementStore.isProIfKnown == nil, !Task.isCancelled {
-                await entitlementStore.retryIfUnknown()
-                if entitlementStore.isProIfKnown != nil { break }
-                try? await Task.sleep(nanoseconds: ProStatusRetry.delayMilliseconds(attempt: attempt) * 1_000_000)
-                attempt += 1
-            }
-        }
+        // No retry loop here: RootView owns the single retry (connectivity-aware, login not a bare read).
     }
 }
 

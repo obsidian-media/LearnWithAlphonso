@@ -208,6 +208,78 @@ final class EntitlementControllerTests: XCTestCase {
         XCTAssertFalse(controller.state.isPro)
     }
 
+    @MainActor
+    func testARetryRepeatsTheLoginAndNeverReadsTheAnonymousIdentity() async {
+        let mock = MockPurchases()
+        mock.logInResult = .failure(MockPurchasesError())
+        // A bare read of the anonymous identity would say "free"; it must never be what the retry uses.
+        mock.customerInfoResult = .success(free)
+        let controller = EntitlementController(provider: mock)
+        await controller.login(userID: "user-a")
+        XCTAssertFalse(controller.state.isProKnown)
+
+        mock.logInResult = .success(pro)
+        await controller.retryIfUnknown()
+
+        XCTAssertEqual(mock.calls.filter { $0 == "logIn:user-a" }.count, 2)
+        XCTAssertFalse(mock.calls.contains("customerInfo"))
+        XCTAssertTrue(controller.state.isProKnown)
+        XCTAssertTrue(controller.state.isPro)
+    }
+
+    @MainActor
+    func testARetryNeverSetsTheAccount() async {
+        let mock = MockPurchases()
+        let controller = EntitlementController(provider: mock)
+        await controller.retryIfUnknown()
+        XCTAssertEqual(mock.calls, [])
+        XCTAssertFalse(controller.canRetry)
+    }
+
+    @MainActor
+    func testSignOutDuringARetryLeavesTheDeviceSignedOutNeverPro() async {
+        let mock = MockPurchases()
+        mock.logInResult = .failure(MockPurchasesError())
+        let controller = EntitlementController(provider: mock)
+        await controller.login(userID: "user-a")
+        XCTAssertFalse(controller.state.isProKnown)
+
+        let gate = Gate()
+        mock.logInGate = gate
+        mock.logInResult = .success(pro)
+        let retry = Task { await controller.retryIfUnknown() }
+        await waitUntil { mock.calls.filter { $0 == "logIn:user-a" }.count == 2 }
+        await controller.reset()
+        gate.open()
+        await retry.value
+
+        XCTAssertFalse(controller.state.isPro)
+        XCTAssertFalse(controller.state.isProKnown)
+        XCTAssertFalse(controller.canRetry, "the retry must not have re-set the signed-out account")
+        // The retry did not leave RevenueCat identified as the old account.
+        XCTAssertTrue(mock.appUserID.hasPrefix("$RCAnonymousID:"))
+    }
+
+    @MainActor
+    func testARetryThatBeganBeforeAnAccountSwitchDropsItsResult() async {
+        let mock = MockPurchases()
+        mock.logInResult = .failure(MockPurchasesError())
+        let controller = EntitlementController(provider: mock)
+        await controller.login(userID: "user-a")
+        let gate = Gate()
+        mock.logInGate = gate
+        mock.logInResult = .success(pro)
+        let retry = Task { await controller.retryIfUnknown() }
+        await waitUntil { mock.calls.filter { $0 == "logIn:user-a" }.count == 2 }
+        await controller.reset()
+        mock.logInGate = nil
+        mock.logInResult = .success(free)
+        await controller.login(userID: "user-b")
+        gate.open()
+        await retry.value
+        XCTAssertFalse(controller.state.isPro, "user-a's Pro must not land on user-b")
+    }
+
     func testRetryPauseGrowsAndIsCapped() {
         XCTAssertEqual(ProStatusRetry.delayMilliseconds(attempt: 0), 2_000)
         XCTAssertEqual(ProStatusRetry.delayMilliseconds(attempt: 1), 4_000)

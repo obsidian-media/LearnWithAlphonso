@@ -74,28 +74,47 @@ class EntitlementStore(private val port: BillingPort?) {
     /** One store identity change at a time: a logout still on the network must not land after the next account's login. */
     private val identityLock = Mutex()
 
-    /** The account the store was last identified as; retries repeat this login, never a bare read (see [retryIfUnknown]). */
+    /** The account the store was last identified as. ONLY an explicit [login] sets it; retries repeat it, never set it. */
     @Volatile private var loginId: String? = null
+    private val _identity = MutableStateFlow<String?>(null)
+
+    /** The signed-in account's id once [login] was called, null again after [reset]: what the retry owner keys on. */
+    val identity: StateFlow<String?> = _identity.asStateFlow()
+
+    /** Whether [retryIfUnknown] has anything to do: Pro unread and an account to repeat the login for (or no key at all). */
+    fun shouldRetry(): Boolean = !_state.value.known && (port == null || loginId != null)
 
     /**
      * Asks again while Pro is still unread (offline at cold start, an outage). It repeats the LOGIN, because a failed
      * login leaves the store on an anonymous identity and reading that would answer "free" for a paying learner.
-     * Nothing to do once known or with no account; with no store key at all the answer is known-free at once.
+     * The generation is read BEFORE the call, and inside the identity lock the retry checks that nothing was reset
+     * and the account is still the one it read; otherwise it drops its result, so a stale retry cannot put the
+     * previous account's Pro on a signed-out device. With no store key the answer is known-free at once.
      */
     suspend fun retryIfUnknown() {
         if (_state.value.known) return
         if (port == null) { refresh(); return }
-        login(loginId ?: return)
+        val id = loginId ?: return
+        loginInternal(id, startedGeneration = generation, onlyIfCurrent = true)
     }
 
     suspend fun login(userId: String) {
         loginId = userId
+        _identity.value = userId
+        loginInternal(userId, startedGeneration = null, onlyIfCurrent = false)
+    }
+
+    private suspend fun loginInternal(userId: String, startedGeneration: Int?, onlyIfCurrent: Boolean) {
         val p = port ?: return
         identityLock.withLock {
-            val started = generation
+            val started = startedGeneration ?: generation
+            if (onlyIfCurrent && (generation != started || loginId != userId)) return@withLock
             runCatching { p.logIn(userId) }.getOrNull()?.let { pro ->
                 val gift = pro && runCatching { p.isGift() }.getOrDefault(false)
-                if (started == generation) _state.update { it.copy(isPro = pro, isGift = gift, known = true) }
+                val info = if (pro) runCatching { p.subscriptionInfo() }.getOrNull() else null
+                if (started == generation && (!onlyIfCurrent || loginId == userId)) {
+                    _state.update { it.copy(isPro = pro, isGift = gift, subscription = info, known = true) }
+                }
             }
         }
     }
@@ -115,6 +134,7 @@ class EntitlementStore(private val port: BillingPort?) {
         generation++
         val started = generation
         loginId = null
+        _identity.value = null
         _state.value = EntitlementUiState()
         val p = port ?: return
         identityLock.withLock {
