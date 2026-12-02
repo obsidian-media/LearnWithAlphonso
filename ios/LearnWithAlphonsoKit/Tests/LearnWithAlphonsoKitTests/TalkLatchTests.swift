@@ -40,6 +40,35 @@ final class TalkLatchTests: XCTestCase {
         XCTAssertFalse(latch.release(now: later.addingTimeInterval(0.1), completed: true))
     }
 
+    func testACancelledGestureEndsTheTurnSoNoRecordingRunsToTheCap() {
+        var latch = TalkLatch()
+        _ = latch.press(recording: false, now: t0)
+        let id = latch.pressID
+        // No onEnded ever came: the check for that press ends the turn.
+        XCTAssertTrue(latch.cancel(ifPressID: id, now: t0.addingTimeInterval(0.08)))
+        XCTAssertNil(latch.pressStartedAt)
+    }
+
+    func testACancelCheckNeverTouchesANewerPress() {
+        var latch = TalkLatch()
+        _ = latch.press(recording: false, now: t0)
+        let stale = latch.pressID
+        // A new press begins inside the check's delay.
+        _ = latch.press(recording: false, now: t0.addingTimeInterval(0.04))
+        XCTAssertFalse(latch.cancel(ifPressID: stale, now: t0.addingTimeInterval(0.08)))
+        XCTAssertNotNil(latch.pressStartedAt)
+        // The newer press still behaves: a quick release is a tap that keeps recording.
+        XCTAssertFalse(latch.release(now: t0.addingTimeInterval(0.1), completed: true))
+    }
+
+    func testACancelCheckAfterANormalEndDoesNothing() {
+        var latch = TalkLatch()
+        _ = latch.press(recording: false, now: t0)
+        let id = latch.pressID
+        _ = latch.release(now: t0.addingTimeInterval(0.6), completed: true)
+        XCTAssertFalse(latch.cancel(ifPressID: id, now: t0.addingTimeInterval(0.7)))
+    }
+
     func testAReleaseWithNoPressDoesNothing() {
         var latch = TalkLatch()
         XCTAssertFalse(latch.release(now: t0, completed: true))

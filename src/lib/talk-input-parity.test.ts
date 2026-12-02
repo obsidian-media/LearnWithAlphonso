@@ -81,7 +81,12 @@ describe("every talk button is hold OR tap, not hold only", () => {
     expect(button).toContain("guard Date().timeIntervalSince(lastActionAt) > 0.5 else { return }");
     // A cancelled gesture resets the press.
     expect(button).toContain("@GestureState private var fingerDown");
-    expect(button).toContain("if latch.pressStartedAt != nil { latch.reset() }");
+    expect(button).toContain("if latch.cancel(ifPressID: id, now: Date()) { onRelease() }");
+    // The check is keyed to the press (a new press inside the pause is left alone), not a blanket reset.
+    expect(button).toContain("let id = latch.pressID");
+    expect(button).not.toContain(
+      "Task.sleep(for: .milliseconds(80))\n                    if latch.pressStartedAt",
+    );
     expect(button).toContain(".accessibilityHint(TalkInput.hint)");
     expect(button).toContain("TalkInput.maxRecordSeconds");
     const kit = read("ios/LearnWithAlphonsoKit/Sources/LearnWithAlphonsoKit/TalkLatch.swift");
