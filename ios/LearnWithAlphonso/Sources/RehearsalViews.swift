@@ -662,7 +662,7 @@ struct RehearsalPresetPreviewView: View {
             VStack(alignment: .leading, spacing: AlphonsoDS.Space.s2) {
                 DatePicker("Date", selection: $pickedDate, in: Date()..., displayedComponents: .date)
                     .datePickerStyle(.compact)
-                    .tint(ds.action)
+                    .tint(ds.choice)
                 Button { withDate = false } label: {
                     Text(RehearsalPresetCopy.removeDate).dsText(.footnote).foregroundStyle(ds.inkSoft)
                         .frame(minHeight: AlphonsoDS.Space.minTouch)
@@ -714,6 +714,8 @@ struct RehearsalIntakeView: View {
     @State private var pickedDate = Date().addingTimeInterval(86_400)
     @State private var loaded = false
     @State private var error: RehearsalError?
+    /// The two text steps: lets the keyboard be put away, and keeps Next reachable while it is up.
+    @FocusState private var fieldFocused: Bool
     @Environment(\.alphonsoDS) private var ds
 
     var body: some View {
@@ -725,11 +727,29 @@ struct RehearsalIntakeView: View {
                 Text(RehearsalIntakeCopy.titles[step - 1]).dsText(.title).foregroundStyle(ds.ink)
                     .accessibilityAddTraits(.isHeader)
                 stepBody
-                RehearsalErrorLine(error: error)
-                buttons
             }
             .padding(AlphonsoDS.Space.gutter)
         }
+        // Dragging the form puts the keyboard away.
+        .scrollDismissesKeyboard(.interactively)
+        // Next, Skip and Back ride above the keyboard instead of sitting under it, so a field never hides the way on.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(alignment: .leading, spacing: AlphonsoDS.Space.s2) {
+                RehearsalErrorLine(error: error)
+                buttons
+            }
+            .padding(.horizontal, AlphonsoDS.Space.gutter)
+            .padding(.top, AlphonsoDS.Space.s2)
+            .frame(maxWidth: .infinity)
+            .background(ds.surface)
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { fieldFocused = false }
+            }
+        }
+        .onChange(of: step) { _, _ in fieldFocused = false }
         .onAppear {
             guard !loaded else { return }
             loaded = true
@@ -771,7 +791,7 @@ struct RehearsalIntakeView: View {
                 DatePicker("When is it?", selection: $pickedDate, in: Date()..., displayedComponents: .date)
                     .datePickerStyle(.graphical)
                     .labelsHidden()
-                    .tint(ds.action)
+                    .tint(ds.choice)
                     .onChange(of: pickedDate) { _, new in draft.eventDate = RehearsalDates.string(from: new) }
                 Button {
                     draft.eventDate = nil
@@ -790,6 +810,7 @@ struct RehearsalIntakeView: View {
         case 3:
             VStack(alignment: .leading, spacing: AlphonsoDS.Space.s2) {
                 TextField(draft.counterpartPlaceholder, text: $draft.counterpart, axis: .vertical)
+                    .focused($fieldFocused)
                     .dsText(.body)
                     .padding(AlphonsoDS.Space.s3)
                     .alphonsoInputBackground()
@@ -801,7 +822,8 @@ struct RehearsalIntakeView: View {
             }
         default:
             VStack(alignment: .leading, spacing: AlphonsoDS.Space.s2) {
-                TextField("Questions about salary, and my English when I am nervous", text: $draft.worries, axis: .vertical)
+                TextField(draft.worriesPlaceholder, text: $draft.worries, axis: .vertical)
+                    .focused($fieldFocused)
                     .dsText(.body)
                     .lineLimit(2...4)
                     .padding(AlphonsoDS.Space.s3)
@@ -1451,7 +1473,7 @@ struct RehearsalOutcomeView: View {
             Text(RehearsalOutcomeChoice.movedTitle).dsText(.headline).foregroundStyle(ds.ink)
             Text("Your rehearsal continues. Stage 2 comes back before the new date.").dsText(.footnote).foregroundStyle(ds.inkSoft)
             DatePicker("New date", selection: $newDate, in: (Calendar.current.date(byAdding: .day, value: 1, to: Date()) ?? Date())..., displayedComponents: .date)
-                .datePickerStyle(.graphical).labelsHidden().tint(ds.action)
+                .datePickerStyle(.graphical).labelsHidden().tint(ds.choice)
             Button(RehearsalOutcomeChoice.moveButton(newDay)) { Task { await finish { await model.outcome(id: rehearsal.id, choice: .moved, newDate: newDay) } } }
                 .buttonStyle(.alphonsoPrimary(fullWidth: true))
                 .disabled(model.busy)
