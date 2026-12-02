@@ -226,13 +226,13 @@ private fun WatchPoster(video: LibraryVideo, modifier: Modifier, onOpen: (Librar
                 Text(it, color = ds.choice, fontWeight = FontWeight.Bold, style = CaptionType, modifier = Modifier.align(Alignment.TopStart).padding(6.dp).background(ds.choiceTint, RoundedCornerShape(8.dp)).padding(horizontal = 6.dp))
             }
             if (state == VideoState.NEW) {
-                Text("NEW", color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.ExtraBold, style = CaptionType, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).background(ds.heart, RoundedCornerShape(8.dp)).padding(horizontal = 6.dp))
+                Text("NEW", color = ds.onWrong, fontWeight = FontWeight.ExtraBold, style = CaptionType, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).background(ds.heart, RoundedCornerShape(8.dp)).padding(horizontal = 6.dp))
             }
             Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.align(Alignment.Center).size(28.dp))
             if (state == VideoState.DONE) {
                 Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = ds.right, modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp).size(20.dp).background(ds.card, CircleShape))
             } else {
-                Text(length, color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold, style = CaptionType, modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp).background(ds.hero.copy(alpha = 0.7f), RoundedCornerShape(8.dp)).padding(horizontal = 6.dp))
+                Text(length, color = ds.onHero, fontWeight = FontWeight.Bold, style = CaptionType, modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp).background(ds.hero.copy(alpha = 0.7f), RoundedCornerShape(8.dp)).padding(horizontal = 6.dp))
             }
             if (state == VideoState.IN_PROGRESS) {
                 LinearProgressIndicator(progress = { VideoShelf.fraction(video).toFloat() }, color = ds.xp, trackColor = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.3f), modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth())
