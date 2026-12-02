@@ -257,7 +257,7 @@ struct HelpChatView: View {
     private var composerBar: some View {
         VStack(spacing: AlphonsoDS.Space.s1) {
             HStack(alignment: .bottom, spacing: AlphonsoDS.Space.s2) {
-                TextField("", text: $model.draft, prompt: Text(composer.placeholder).foregroundStyle(ds.inkFaint), axis: .vertical)
+                TextField("", text: $model.draft, prompt: Text(composer.placeholder).foregroundStyle(ds.inkSoft), axis: .vertical)
                     .dsText(.body)
                     .foregroundStyle(ds.ink)
                     .lineLimit(1...5)

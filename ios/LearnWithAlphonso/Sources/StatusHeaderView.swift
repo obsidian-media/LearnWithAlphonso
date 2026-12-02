@@ -183,7 +183,7 @@ struct StatusHeaderView: View {
     private func leagueBadge(progress: LessonCompletionProgress) -> some View {
         Text(LeagueTierPalette.label(for: progress.leagueTier))
             .dsText(.caption)
-            .foregroundStyle(ds.onHero)
+            .foregroundStyle(LeagueTierPalette.textColor(for: progress.leagueTier))
             .padding(.horizontal, AlphonsoDS.Space.s3)
             .padding(.vertical, AlphonsoDS.Space.s1 + 2)
             .background(LeagueTierPalette.color(for: progress.leagueTier), in: Capsule())

@@ -201,9 +201,10 @@ struct PracticeCallView<Sheet: View>: View {
                         .fill(mode == .speaking ? ds.heart : ds.inkFaint)
                         .frame(width: 8, height: 8)
                         .accessibilityHidden(true)
+                    // The title can be the learner's own words (a scenario or journey name): two lines, not one cut off.
                     Text(title)
                         .dsText(.footnote)
-                        .lineLimit(1)
+                        .lineLimit(2)
                 }
                 }
             }

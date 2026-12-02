@@ -16,6 +16,19 @@ public enum NotificationPolicy {
     public static let quietEnd = 8 * 60
     /// At most this many notifications a learner-local day.
     public static let dailyCap = 2
+
+    /// A minute after midnight as a 12-hour clock ("9:30 pm", "8 am"): the words Settings shows for the quiet hours.
+    public static func clockText(minute: Int) -> String {
+        let hour = minute / 60, mins = minute % 60
+        let hour12 = hour % 12 == 0 ? 12 : hour % 12
+        let time = mins == 0 ? "\(hour12)" : "\(hour12):\(mins < 10 ? "0" : "")\(mins)"
+        return "\(time) \(hour < 12 ? "am" : "pm")"
+    }
+
+    /// The line under the reminder settings, built from the rules themselves so it cannot drift from them.
+    public static var quietHoursLine: String {
+        "Quiet hours: \(clockText(minute: quietStart)) to \(clockText(minute: quietEnd)). No reminders then. At most \(dailyCap) a day."
+    }
     /// The study picker's range (08:00 to 21:00) and its default (18:00).
     public static let studyMin = 8 * 60
     public static let studyMax = 21 * 60
