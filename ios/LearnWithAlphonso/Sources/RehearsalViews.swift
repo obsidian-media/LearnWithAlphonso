@@ -420,7 +420,7 @@ struct RehearsalFlowView: View {
     /// The server's answer wins; the entitlement store counts only when it says Pro. Unknown while loading or after a
     /// failed read, so a Pro learner never meets "Your Pro ended" or a blocked Add.
     private var pro: RehearsalProStatus {
-        RehearsalProStatus.resolve(hectorAvailable: model.state?.hectorAvailable, storeIsPro: entitlementStore?.isPro)
+        RehearsalProStatus.resolve(hectorAvailable: model.state?.hectorAvailable, storeIsPro: entitlementStore?.isProIfKnown)
     }
 
     /// "Add a rehearsal": the phone checks what it knows (the server still decides at create).

@@ -231,7 +231,7 @@ describe("hands-free in Practice is free", () => {
 
   it("leaves Hector's own Pro gate where it was", () => {
     const hector = code(`${APP}/HectorView.swift`);
-    expect(hector).toContain("if !entitlementStore.isPro");
+    expect(hector).toContain("entitlementStore.isProIfKnown == false || showingWelcome");
   });
 });
 
