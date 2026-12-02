@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from "react";
 import { AI_CONSENT_COPY } from "@/lib/ai-consent-copy";
 import { useAiConsent } from "@/lib/ai-consent-context";
 import { DsButton, DsEmptyState } from "@/components/ds/Blocks";
+import { MobileFrame } from "./AppShell";
 
 /**
  * Whole-screen gate for the screens that ARE AI (practice conversations, campaigns). Never used on lessons, review
@@ -11,8 +12,19 @@ import { DsButton, DsEmptyState } from "@/components/ds/Blocks";
  * good: if consent is withdrawn elsewhere, or a check fails, the prompt appears as an overlay over the (inert)
  * screen, so the conversation, the typed text and the scene progress are all still there when the learner allows AI
  * again.
+ *
+ * `framed`: the screen is a tab (Hector) and draws its own shell once mounted, so while it is NOT mounted the prompt
+ * is drawn inside the shell too, and a failed check keeps the tab bar instead of leaving one card on a blank page.
  */
-export function AiConsentGate({ children, backTo }: { children: ReactNode; backTo: string }) {
+export function AiConsentGate({
+  children,
+  backTo,
+  framed = false,
+}: {
+  children: ReactNode;
+  backTo: string;
+  framed?: boolean;
+}) {
   const consent = useAiConsent();
   const shown = useRef(false);
   if (consent.granted) shown.current = true;
@@ -57,7 +69,7 @@ export function AiConsentGate({ children, backTo }: { children: ReactNode; backT
       </div>
     );
 
-  if (!mountChildren) return prompt;
+  if (!mountChildren) return framed ? <MobileFrame>{prompt}</MobileFrame> : prompt;
 
   const blocked = !consent.granted && consent.status !== "loading";
   return (
@@ -77,7 +89,10 @@ export function AiConsentGate({ children, backTo }: { children: ReactNode; backT
 function BackLink({ backTo }: { backTo: string }) {
   return (
     <p>
-      <a href={backTo} className="ds-type-footnote text-ds-ink-soft underline">
+      <a
+        href={backTo}
+        className="inline-flex min-h-11 items-center px-3 ds-type-footnote text-ds-ink underline"
+      >
         Back
       </a>
     </p>
