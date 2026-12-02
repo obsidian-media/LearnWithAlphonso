@@ -21,6 +21,12 @@ class LearnFixedItemsTest {
     }
 
     @Test
+    fun `the saved-freeze card adds one item only when drawn`() {
+        assertEquals(4, learnFixedItems(hasClimb = false, forYouDetailOpen = false, showsPlacement = false, freezeSavedCard = false))
+        assertEquals(5, learnFixedItems(hasClimb = false, forYouDetailOpen = false, showsPlacement = false, freezeSavedCard = true))
+    }
+
+    @Test
     fun `the journey strip and card each add one item only when drawn, and the unit chip adds none`() {
         assertEquals(4, learnFixedItems(hasClimb = false, forYouDetailOpen = false, showsPlacement = false))
         assertEquals(5, learnFixedItems(hasClimb = false, forYouDetailOpen = false, showsPlacement = false, journeyStrip = true))

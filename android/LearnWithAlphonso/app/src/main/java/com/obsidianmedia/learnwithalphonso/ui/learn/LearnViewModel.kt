@@ -7,6 +7,10 @@ import com.obsidianmedia.learnwithalphonso.core.content.ContentStore
 import com.obsidianmedia.learnwithalphonso.core.content.Course
 import com.obsidianmedia.learnwithalphonso.core.content.Unit
 import com.obsidianmedia.learnwithalphonso.core.logic.LevelSave
+import com.obsidianmedia.learnwithalphonso.core.logic.StreakFreezeCopy
+import com.obsidianmedia.learnwithalphonso.core.logic.localDateString
+import com.obsidianmedia.learnwithalphonso.data.FreezeSavedSeen
+import com.obsidianmedia.learnwithalphonso.data.MemoryFreezeSavedSeen
 import com.obsidianmedia.learnwithalphonso.core.logic.ReviewBadge
 import com.obsidianmedia.learnwithalphonso.core.logic.mondayDateString
 import com.obsidianmedia.learnwithalphonso.core.logic.weeklyQuestClaimMessage
@@ -49,6 +53,8 @@ data class LearnUiState(
     /** The last read of the weekly challenges or quests failed: the card says so with Try again, and keeps what it had. */
     val weeklyLoadFailed: Boolean = false,
     val notice: String? = null,
+    /** The learner's local day a freeze saved their streak, while the "saved" card should show for it; null hides the card. */
+    val freezeSavedOn: String? = null,
 ) {
     fun unitsForLevel(content: ContentStore): List<Unit> = content.bundle(course).units.filter { it.level == selectedLevel }
 
@@ -74,6 +80,8 @@ class LearnViewModel(
     initialCourse: Course = Course.ENGLISH,
     /** The signed-in account: queued work and lost lessons are shown for this account only. */
     userId: String? = null,
+    /** The saved day the learner already dismissed, for this account. */
+    private val freezeSavedSeen: FreezeSavedSeen = MemoryFreezeSavedSeen(),
     /** Between the level save's tries ([LevelSave]); tests pass a no-op. Before [nowMillis], the trailing lambda. */
     private val levelSavePause: suspend (Int) -> kotlin.Unit = { delay(it * 1_000L) },
     private val nowMillis: () -> Long = System::currentTimeMillis,
@@ -107,7 +115,8 @@ class LearnViewModel(
     /** Every action returns its Job so callers (tests) can join it rather than wait on a side effect. */
     fun selectCourse(course: Course): Job {
         if (course == _state.value.course) return COMPLETED
-        _state.value = LearnUiState(course = course)
+        // The saved-freeze card is about the account, not the course: it stays across a switch (the load re-reads it).
+        _state.value = LearnUiState(course = course, freezeSavedOn = _state.value.freezeSavedOn)
         savedLevel = null
         // A save still out for the course left keeps going; coming back, the load and that save's result settle it.
         levelSave = null
@@ -202,6 +211,15 @@ class LearnViewModel(
         }
     }
 
+    /** "Nice" on the saved card: remember the day so only a later save shows it again, and hide it. */
+    fun dismissFreezeSaved() {
+        _state.value.freezeSavedOn?.let { freezeSavedSeen.markSeen(it) }
+        _state.update { it.copy(freezeSavedOn = null) }
+    }
+
+    /** Today in the learner's local zone, the day a "saved today" card is compared against. */
+    fun today(): String = localDateString(nowMillis(), java.time.ZoneId.systemDefault())
+
     fun clearNotice() = _state.update { it.copy(notice = null) }
 
     /** A newer load supersedes (cancels) the previous one, so nothing is left running after a course switch. */
@@ -215,6 +233,8 @@ class LearnViewModel(
             val placed = runCatching { client.fetchPlacementTakenAt(course.code) }
             val challengesRead = runCatching { client.getWeeklyChallenges() }
             val questsRead = runCatching { client.getWeeklyQuests(course.code, mondayDateString(0, nowMillis())) }
+            // The server's record of a spend, read on every visit; a failed read shows nothing new and never guesses.
+            val savedRead = runCatching { client.fetchFreezeSavedOn() }
             if (_state.value.course != course) return@launch
             // A pick made while this read was out, or still saving, outranks the level it read.
             val saving = levelSave?.let { (c, job) -> c == course && job.isActive } == true
@@ -230,6 +250,7 @@ class LearnViewModel(
                     challenges = challengesRead.getOrNull() ?: it.challenges,
                     quests = questsRead.getOrNull() ?: it.quests,
                     weeklyLoadFailed = challengesRead.isFailure || questsRead.isFailure,
+                    freezeSavedOn = if (savedRead.isSuccess) savedRead.getOrNull()?.takeIf { day -> StreakFreezeCopy.shouldShowSaved(day, freezeSavedSeen.seenOn()) } else it.freezeSavedOn,
                 )
             }
         }.also { loadJob = it }

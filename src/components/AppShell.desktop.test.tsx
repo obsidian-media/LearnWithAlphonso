@@ -307,7 +307,10 @@ describe("1280 and up: labelled rail, 720px main, 336px panel", () => {
     const aside = container.querySelector("aside")!;
     expect(await within(aside).findByText("6 of 10 min today")).toBeInTheDocument();
     expect(within(aside).getByLabelText("XP")).toHaveTextContent("170");
-    expect(within(aside).getByLabelText("Streak freezes: 1")).toBeInTheDocument();
+    // The shield is a button now: its label is the count and what it opens.
+    expect(
+      within(aside).getByRole("button", { name: "1 streak freeze. What are streak freezes?" }),
+    ).toBeInTheDocument();
     // The rows around the learner, ranked from the real board.
     const league = await within(aside).findByLabelText("League");
     expect(await within(league).findByText("Marta")).toBeInTheDocument();

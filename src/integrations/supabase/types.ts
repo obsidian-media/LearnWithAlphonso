@@ -3587,6 +3587,7 @@ export type Database = {
         Row: {
           cefr_level: string;
           day_basis: string;
+          freeze_saved_on: string | null;
           hearts: number;
           hearts_refill_at: string | null;
           last_active_date: string | null;
@@ -3605,6 +3606,7 @@ export type Database = {
         Insert: {
           cefr_level?: string;
           day_basis?: string;
+          freeze_saved_on?: string | null;
           hearts?: number;
           hearts_refill_at?: string | null;
           last_active_date?: string | null;
@@ -3623,6 +3625,7 @@ export type Database = {
         Update: {
           cefr_level?: string;
           day_basis?: string;
+          freeze_saved_on?: string | null;
           hearts?: number;
           hearts_refill_at?: string | null;
           last_active_date?: string | null;
