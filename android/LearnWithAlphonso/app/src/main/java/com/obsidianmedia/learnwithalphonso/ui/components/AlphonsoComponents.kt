@@ -1,5 +1,7 @@
 package com.obsidianmedia.learnwithalphonso.ui.components
 
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Check
 import com.obsidianmedia.learnwithalphonso.ui.firstrun.CaptionType
 import androidx.compose.foundation.layout.heightIn
 import com.obsidianmedia.learnwithalphonso.ui.firstrun.FootnoteType

@@ -1,5 +1,7 @@
 package com.obsidianmedia.learnwithalphonso.ui.learn
 
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import com.obsidianmedia.learnwithalphonso.core.content.hasVariantForGoal
 import com.obsidianmedia.learnwithalphonso.core.logic.StreakDisplay
 import com.obsidianmedia.learnwithalphonso.core.logic.StreakFreezeCopy
