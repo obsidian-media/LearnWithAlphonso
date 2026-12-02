@@ -50,8 +50,8 @@ const WORDS: Array<[string, string, string, string]> = [
 describe("the talk button says the same words on iOS, Android and the web", () => {
   for (const [swift, kotlin, name, value] of WORDS) {
     it(`${name}: "${value}"`, () => {
-      expect(swiftString(swift).replace(/\'/g, "'")).toBe(value);
-      expect(kotlinString(kotlin).replace(/\'/g, "'")).toBe(value);
+      expect(swiftString(swift)).toBe(value);
+      expect(kotlinString(kotlin)).toBe(value);
     });
   }
 
