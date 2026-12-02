@@ -25,12 +25,14 @@ const ANDROID_BUTTON = `${APP}/audio/HoldToTalkButton.kt`;
 const ANDROID_CALL = `${APP}/ui/practice/call/PracticeCallScreen.kt`;
 
 function swiftString(name: string): string {
-  const m = code(SWIFT).match(new RegExp(`public static let ${name} = "((?:[^"\\]|\\.)*)"`));
+  const m = code(SWIFT).match(
+    new RegExp(String.raw`public static let ${name} = "((?:[^"\\]|\\.)*)"`),
+  );
   expect(m, `Swift TalkInput.${name}`).not.toBeNull();
   return m![1];
 }
 function kotlinString(name: string): string {
-  const m = code(KOTLIN).match(new RegExp(`const val ${name} = "((?:[^"\\]|\\.)*)"`));
+  const m = code(KOTLIN).match(new RegExp(String.raw`const val ${name} = "((?:[^"\\]|\\.)*)"`));
   expect(m, `Kotlin TalkInput.${name}`).not.toBeNull();
   return m![1];
 }
@@ -68,10 +70,14 @@ describe("every talk button is hold OR tap, not hold only", () => {
   it("iOS: the shared HoldToTalkButton latches a quick press, and a second tap or a long hold sends", () => {
     const text = code(IOS_BUTTON);
     const button = text.slice(text.indexOf("struct HoldToTalkButton"));
-    expect(button).toContain("SayItRight.releaseStops(heldSeconds: held, wasRecording: wasRecordingAtPress)");
+    expect(button).toContain(
+      "SayItRight.releaseStops(heldSeconds: held, wasRecording: wasRecordingAtPress)",
+    );
     expect(button).toContain("wasRecordingAtPress = isRecording");
     // VoiceOver and Switch Control activate it with a toggle, so recording never needs a held press.
-    expect(button).toMatch(/\.accessibilityAction \{\s*if isRecording \{ onRelease\(\) \} else \{ onPress\(\) \}/);
+    expect(button).toMatch(
+      /\.accessibilityAction \{\s*if isRecording \{ onRelease\(\) \} else \{ onPress\(\) \}/,
+    );
     expect(button).toContain(".accessibilityHint(TalkInput.hint)");
     expect(button).toContain("TalkInput.maxRecordSeconds");
   });
@@ -79,7 +85,9 @@ describe("every talk button is hold OR tap, not hold only", () => {
   it("Android: the shared modifier latches a quick press and never restarts a recording on the second tap", () => {
     const text = code(ANDROID_BUTTON);
     const modifier = text.slice(text.indexOf("fun Modifier.holdOrTapToTalk"));
-    expect(modifier).toContain("SayItRight.releaseStops(System.currentTimeMillis() - pressedAt, wasRecording)");
+    expect(modifier).toContain(
+      "SayItRight.releaseStops(System.currentTimeMillis() - pressedAt, wasRecording)",
+    );
     expect(modifier).toMatch(/if \(!wasRecording\) onBegan\(\)/);
     // A cancelled press (the finger slid away, the screen went) always ends the turn.
     expect(modifier).toMatch(/finally \{\s*if \(!latched\) onEnded\(\)/);
@@ -91,7 +99,9 @@ describe("every talk button is hold OR tap, not hold only", () => {
       expect(text, file).toMatch(/\.holdOrTapToTalk\(/);
       expect(text, file).toContain("TalkInput.HINT");
       expect(text, file).toContain("TalkInput.MAX_RECORD_MS");
-      expect(text, file).toMatch(/onClick\(label = .*?\) \{\s*if \(recording\) onPressEnded\(\) else onPressBegan\(\)/);
+      expect(text, file).toMatch(
+        /onClick\(label = .*?\) \{\s*if \(recording\) onPressEnded\(\) else onPressBegan\(\)/,
+      );
     }
     expect(code(ANDROID_CALL)).not.toContain("Modifier.holdToTalk(");
   });

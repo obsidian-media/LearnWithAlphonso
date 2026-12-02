@@ -7,7 +7,8 @@
  * cannot hold a press (switch access, a motor impairment, a tired thumb) is shut out. Hands-free is the other half.
  */
 export const TALK_LABEL = "Hold to talk";
-export const TALK_HINT = "Hold, speak, then let go to send. Or tap once to start and tap again to stop.";
+export const TALK_HINT =
+  "Hold, speak, then let go to send. Or tap once to start and tap again to stop.";
 export const TALK_STATE_RECORDING = "Recording";
 export const TALK_STATE_READY = "Ready";
 export const TALK_IDLE_LINE = "Hold to talk, or tap to start and tap to stop.";
