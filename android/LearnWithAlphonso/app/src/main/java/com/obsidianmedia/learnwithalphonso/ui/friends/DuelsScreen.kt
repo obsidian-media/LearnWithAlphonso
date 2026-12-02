@@ -65,6 +65,8 @@ import com.obsidianmedia.learnwithalphonso.ui.theme.LocalAlphonsoTokens
  * Duels (the batch-1 redesign, the same screen as iOS DuelsView.swift): the same five sections and actions on the
  * stage scene, the two pickers as friend and course chips, the toggle as the DS switch, and the head-to-head as a card.
  */
+private const val MATCH_BY_LEVEL_LABEL = "Match me with someone at my level"
+
 @Composable
 fun DuelsScreen(container: AppContainer, onBack: () -> Unit, seededVm: DuelsViewModel? = null) {
     val ds = LocalAlphonsoTokens.current
@@ -160,8 +162,8 @@ fun DuelsScreen(container: AppContainer, onBack: () -> Unit, seededVm: DuelsView
                         Modifier.fillMaxWidth().heightIn(min = AlphonsoTokens.Space.minTouch).semantics(mergeDescendants = true) { },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("Match me with someone at my level", style = HeadlineType, color = ds.ink, modifier = Modifier.weight(1f))
-                        DsSwitch(matchByLevel, { matchByLevel = it }, modifier = Modifier.semantics { contentDescription = "Match me with someone at my level" })
+                        Text(MATCH_BY_LEVEL_LABEL, style = HeadlineType, color = ds.ink, modifier = Modifier.weight(1f))
+                        DsSwitch(matchByLevel, { matchByLevel = it })
                     }
                     if (state.waitingInQueue) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3)) {

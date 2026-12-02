@@ -19,17 +19,19 @@ import com.obsidianmedia.learnwithalphonso.AppContainer
 import com.obsidianmedia.learnwithalphonso.core.avatar.AvatarPreference
 
 /** "Show Alphonso while practicing": on by default, kept on this device, same key as the iOS and web settings. */
+private const val TITLE = "Show Alphonso while practicing"
+
 @Composable
 internal fun AvatarSection(container: AppContainer) {
     val ds = LocalAlphonsoTokens.current
     var on by remember { mutableStateOf(container.prefs.getBoolean(AvatarPreference.KEY, AvatarPreference.DEFAULT)) }
     Section(
-        "Show Alphonso while practicing",
+        TITLE,
         footer = "Alphonso (and Hector, on the Hector tab) fill the screen in a speaking conversation and move their mouths as they talk. It is only a picture: the conversation text is the same either way.",
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Show Alphonso while practicing", style = HeadlineType, color = ds.ink, modifier = Modifier.weight(1f))
-            DsSwitch(checked = on, onChange = { on = it; container.prefs.edit().putBoolean(AvatarPreference.KEY, it).apply() }, modifier = Modifier.semantics { contentDescription = "Show Alphonso while practicing" })
+            Text(TITLE, style = HeadlineType, color = ds.ink, modifier = Modifier.weight(1f))
+            DsSwitch(checked = on, onChange = { on = it; container.prefs.edit().putBoolean(AvatarPreference.KEY, it).apply() }, modifier = Modifier.semantics { contentDescription = TITLE })
         }
     }
 }

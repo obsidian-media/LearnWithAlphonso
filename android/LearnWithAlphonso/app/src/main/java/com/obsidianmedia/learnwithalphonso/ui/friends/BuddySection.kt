@@ -284,7 +284,7 @@ fun BuddySection(vm: BuddyViewModel, friends: List<FriendProgress>, knownAgeRang
                     Text(BuddyCopy.POOL_INTRO, style = FootnoteType, color = ds.inkSoft)
                     if (asksAge) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = AlphonsoTokens.Space.minTouch).semantics(mergeDescendants = true) { }) {
                         Text(BuddyCopy.AGE_CONFIRM, style = HeadlineType, color = ds.ink, modifier = Modifier.weight(1f))
-                        DsSwitch(ageConfirmed, { ageConfirmed = it }, modifier = Modifier.semantics { contentDescription = BuddyCopy.AGE_CONFIRM })
+                        DsSwitch(ageConfirmed, { ageConfirmed = it })
                     }
                     pool.courses.forEachIndexed { index, course ->
                         LessonEdgeButton(
