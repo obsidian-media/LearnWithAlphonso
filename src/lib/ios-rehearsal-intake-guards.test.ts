@@ -22,7 +22,11 @@ function between(text: string, start: string, end: string): string {
 
 describe("the Rehearsal intake keeps the way on above the keyboard", () => {
   const rehearsal = code(read("RehearsalViews.swift"));
-  const intake = between(rehearsal, "struct RehearsalIntakeView: View {", "struct RehearsalPlanView");
+  const intake = between(
+    rehearsal,
+    "struct RehearsalIntakeView: View {",
+    "struct RehearsalPlanView",
+  );
 
   it("both text fields share one focus, so the keyboard can be put away", () => {
     expect(intake).toContain("@FocusState private var fieldFocused: Bool");
