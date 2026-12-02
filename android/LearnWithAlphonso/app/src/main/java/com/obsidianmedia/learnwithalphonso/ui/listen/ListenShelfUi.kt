@@ -309,7 +309,7 @@ private fun CourseChip(course: String, onSelect: (String) -> Unit) {
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s1),
         ) {
             Text(course.uppercase(), color = ds.ink, fontWeight = FontWeight.ExtraBold, style = FootnoteType)
-            Text("▾", color = ds.ink, style = FootnoteType)
+            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = ds.ink, modifier = Modifier.size(16.dp))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             COURSES.forEach { (code, label) ->

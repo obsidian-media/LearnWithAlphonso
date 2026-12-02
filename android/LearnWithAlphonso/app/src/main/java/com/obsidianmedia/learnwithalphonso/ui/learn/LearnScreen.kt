@@ -757,7 +757,10 @@ private fun StatPill(icon: String, value: String, label: String, hint: String? =
         Text(value, style = FootnoteType, fontWeight = FontWeight.Bold, color = ds.ink)
         if (hint != null) Text(hint, style = CaptionType, color = ds.inkSoft)
         // A tappable pill says so: the chevron shows (and flips) the streak-freeze shop.
-        if (onClick != null) Text(if (stateText != null && stateText.startsWith("Streak freezes shown")) "▴" else "▾", style = CaptionType, color = ds.inkSoft, modifier = Modifier.clearAndSetSemantics { })
+        if (onClick != null) androidx.compose.material3.Icon(
+            if (stateText != null && stateText.startsWith("Streak freezes shown")) androidx.compose.material.icons.Icons.Filled.KeyboardArrowUp else androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown,
+            contentDescription = null, tint = ds.inkSoft, modifier = Modifier.size(16.dp).clearAndSetSemantics { },
+        )
     }
 }
 

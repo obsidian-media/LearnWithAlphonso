@@ -252,8 +252,8 @@ fun ChoiceButton(
     ) {
         Text(choice, style = MaterialTheme.typography.bodyLarge, color = p.ink, modifier = Modifier.weight(1f))
         when {
-            checked && isCorrectChoice -> Text("✓", color = p.moss, fontWeight = FontWeight.Bold)
-            checked && selected -> Text("✗", color = p.destructive, fontWeight = FontWeight.Bold)
+            checked && isCorrectChoice -> androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Check, contentDescription = null, tint = p.moss)
+            checked && selected -> androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Close, contentDescription = null, tint = p.destructive)
         }
     }
 }
