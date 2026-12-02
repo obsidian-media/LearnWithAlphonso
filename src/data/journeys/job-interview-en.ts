@@ -76,11 +76,11 @@ export const jobInterviewEn: JourneyTemplate = {
             id: "h2",
             label: "A word you do not know",
             prompt:
-              "Use one everyday British word, such as 'queue' or 'brolly'. If the learner asks, explain it simply and kindly.",
+              "Use one everyday British word, such as 'queue' or 'lift'. If the learner asks, explain it simply and kindly.",
           },
           {
             id: "h3",
-            label: "A question you cannot answer yet",
+            label: "How are you feeling?",
             prompt:
               "Ask how the learner is feeling about the day. Let them say they are a bit nervous, and answer kindly.",
           },
@@ -250,12 +250,12 @@ export const jobInterviewEn: JourneyTemplate = {
             meaning: "Say politely that you hoped for more.",
           },
           {
-            text: "Is there any room to discuss that?",
+            text: "Is there any flexibility on that?",
             meaning: "Ask if the offer can change.",
           },
           {
-            text: "I'll need to give one month's notice.",
-            meaning: "Say how long your notice period is.",
+            text: "I'll need to give notice.",
+            meaning: "Say you will give your employer notice.",
           },
           {
             text: "Could I have a day or two to think about it?",
@@ -265,8 +265,8 @@ export const jobInterviewEn: JourneyTemplate = {
         coreExchanges: [
           "The hiring manager raises pay and the learner asks about the pay range",
           "The manager asks what the learner is hoping for and the learner answers politely",
-          "The learner asks if there is any room to discuss it",
-          "The manager asks when the learner could start and the learner says their notice",
+          "The learner asks if there is any flexibility",
+          "The manager asks when the learner could start and the learner says they must give notice",
           "The learner asks for a day or two to think and thanks the manager",
         ],
         hardMoments: [
@@ -280,7 +280,7 @@ export const jobInterviewEn: JourneyTemplate = {
             id: "h2",
             label: "A lower offer than hoped",
             prompt:
-              "Say the offer is a little lower than the learner hoped, without a figure. Let them answer politely and ask if there is any room.",
+              "Say the offer is a little lower than the learner hoped, without a figure. Let them answer politely and ask about flexibility.",
           },
           {
             id: "h3",

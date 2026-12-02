@@ -26,7 +26,7 @@ export const VARIETY_LINES: Record<"fr-CA" | "es-ES" | "en-GB", string> = {
   "es-ES":
     "Habla el español de España tal como se usa en la vida diaria en España (por ejemplo «vosotros» entre compañeros, «piso», «cita previa»). No des nunca consejos jurídicos, de inmigración ni médicos: solo haces una conversación de práctica.",
   "en-GB":
-    'Speak British English as it is used in everyday working life in the UK (for example "CV", "notice period", "brilliant", "Kind regards"). Never give legal, immigration, employment-law or financial advice, and never say what a fair salary is: you are only running a practice conversation.',
+    'Speak British English as it is used in everyday working life in the UK (for example "CV", "notice period", "brilliant"). Never give legal, immigration, employment-law or financial advice, and never say what a fair salary is: you are only running a practice conversation.',
 };
 
 const VARIETY_COURSE: Record<"fr-CA" | "es-ES" | "en-GB", Course> = {

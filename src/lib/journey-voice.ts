@@ -11,12 +11,14 @@ import { JOURNEYS } from "@/data/journeys/journeys";
 export { journeyVoice } from "./journey-voice-pick";
 
 /**
- * The lines of every registered journey that are spoken aloud, for the shared spoken-line cache (tts-cache.ts): each
+ * The lines of every approved journey that are spoken aloud, for the shared spoken-line cache (tts-cache.ts): each
  * rehearsal step's counterpart opener and key phrases, hand-written and fixed. Deduplicated, in registry order.
  */
 export function journeySpokenLines(): string[] {
   const out = new Set<string>();
   for (const template of JOURNEYS) {
+    // A draft is shown to preview accounts only: do not pre-generate speech for it.
+    if (template.status !== "approved") continue;
     for (const step of template.steps) {
       if (step.kind !== "rehearsal") continue;
       out.add(step.content.opener);
