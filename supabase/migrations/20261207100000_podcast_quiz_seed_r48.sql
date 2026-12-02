@@ -5,43 +5,43 @@
 
 -- en/mind-fools-you/why-we-cant-take-our-own-advice-v2
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q1', 'What is Solomon''s paradox?', '["Being famous for wisdom but never sharing it with anyone","Judging other people''s lives wisely while making a mess of your own","Giving advice to friends that nobody wants to hear"]'::jsonb, 1, 1
+SELECT e.id, 'q1', 'What is Solomon''s paradox?', '["Gaining wisdom from your own failures but never from anyone else''s","Judging other people''s lives wisely while making a mess of your own","Giving excellent advice that the people you advise rarely follow"]'::jsonb, 1, 1
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-we-cant-take-our-own-advice-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q2', 'Why does a friend''s problem look clearer than your own?', '["You see it from a distance, without the emotions attached to it","Friends always describe their problems very simply","You have more experience with other people''s situations"]'::jsonb, 0, 2
+SELECT e.id, 'q2', 'Why does a friend''s problem look clearer than your own?', '["You see it from a distance, without the emotions attached to it","Friends tend to describe their problems in far simpler terms","You have more experience of other situations"]'::jsonb, 0, 2
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-we-cant-take-our-own-advice-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q3', 'When you are not personally involved, how do you naturally think?', '["In terms of small practical details","In terms of what the person wants most","In terms of broad principles"]'::jsonb, 2, 3
+SELECT e.id, 'q3', 'When you are not personally involved, how do you naturally think?', '["In terms of the smallest practical details of the case","In terms of what the person involved wants most right now","In terms of broad principles"]'::jsonb, 2, 3
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-we-cant-take-our-own-advice-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q4', 'What simple trick do researchers suggest?', '["Wait a few days and then decide","Imagine the problem is happening to a friend and ask what you would tell them","Ask three different people to vote on the answer"]'::jsonb, 1, 4
+SELECT e.id, 'q4', 'What simple trick do researchers suggest?', '["Wait a few days and let the emotions settle before deciding anything","Picture a friend facing the problem and ask what you''d advise","Ask three different people to vote on the best way forward"]'::jsonb, 1, 4
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-we-cant-take-our-own-advice-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q5', 'What is a sunk cost?', '["A price that keeps falling over time","A debt you have to repay very soon","Money or effort already spent that should not drive a future decision"]'::jsonb, 2, 5
+SELECT e.id, 'q5', 'What is a sunk cost?', '["A hidden expense that only becomes visible after a project has ended","A bill that keeps growing the longer a project stays unfinished","Effort or money already spent that shouldn''t steer what you do next"]'::jsonb, 2, 5
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-we-cant-take-our-own-advice-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q6', 'In the Learning Corner, what does "an exception to the rule" mean?', '["A case that does not follow the usual pattern","A rule that nobody has ever broken","A law that applies only to experts"]'::jsonb, 0, 6
+SELECT e.id, 'q6', 'In the Learning Corner, what does "an exception to the rule" mean?', '["A case that does not follow the usual pattern","A rule that people have stopped enforcing","A special permission granted by someone in charge of the rules"]'::jsonb, 0, 6
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-we-cant-take-our-own-advice-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q7', 'What does it mean to strip an argument down?', '["To make it louder and more forceful","To remove extra detail and get to the simple core","To prove that every part of it is wrong"]'::jsonb, 1, 7
+SELECT e.id, 'q7', 'What does it mean to strip an argument down?', '["To weaken it by exposing its hidden assumptions","To remove extra detail and get to the simple core","To state it again more slowly so that everyone can follow it"]'::jsonb, 1, 7
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-we-cant-take-our-own-advice-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
@@ -49,43 +49,43 @@ ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = E
 
 -- en/mind-fools-you/why-first-impressions-stick-v2
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q1', 'What is anchoring?', '["Remembering a name because of a place","The first thing you learn becomes the frame for judging everything after it","Changing your mind whenever someone disagrees with you"]'::jsonb, 1, 1
+SELECT e.id, 'q1', 'What is anchoring?', '["Remembering a person''s name because you met them in a memorable place","Staying loyal to an old opinion for the sake of consistency","Whatever you learn first becomes the frame everything else is measured against"]'::jsonb, 2, 1
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-first-impressions-stick-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q2', 'How quickly do people form impressions of a stranger?', '["After about two minutes of talking","After a full day together","In under a tenth of a second"]'::jsonb, 2, 2
+SELECT e.id, 'q2', 'How quickly do people form impressions of a stranger?', '["After roughly half a minute of eye contact and small talk","In under a tenth of a second","Within the first minute, once they hear the person speak"]'::jsonb, 1, 2
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-first-impressions-stick-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q3', 'What happens once you have decided someone seems arrogant?', '["You notice moments that confirm it and explain away the ones that don''t","You become more curious about their true personality","You forget the impression after a few weeks"]'::jsonb, 0, 3
+SELECT e.id, 'q3', 'What happens once you have decided someone seems arrogant?', '["You notice what confirms it and explain away what doesn''t","You look for evidence that you may have misjudged them","You treat them more politely than before"]'::jsonb, 0, 3
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-first-impressions-stick-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q4', 'According to researchers, what is the most effective tool against anchoring?', '["Meeting people in large groups","A deliberate delay before you judge","Asking friends for their opinion"]'::jsonb, 1, 4
+SELECT e.id, 'q4', 'According to researchers, what is the most effective tool against anchoring?', '["Building in a deliberate delay before you form a judgment","Training yourself to ignore your first impression","Asking friends for their honest opinion of the person"]'::jsonb, 0, 4
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-first-impressions-stick-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q5', 'Which question can loosen an old anchor?', '["How can I prove my opinion was right all along?","Who else has formed the same opinion of this person?","If I had met this person for the first time today, what would I think?"]'::jsonb, 2, 5
+SELECT e.id, 'q5', 'Which question can loosen an old anchor?', '["What was the first thing I noticed about this person?","Which of my early judgments about people have turned out wrong?","If we met for the first time today, what would I think?"]'::jsonb, 2, 5
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-first-impressions-stick-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q6', 'In the Learning Corner, canceling three plans in a row is called "a red flag." What is a red flag?', '["A warning sign that something is wrong","A signal that you should celebrate","A mistake that is easy to forgive"]'::jsonb, 0, 6
+SELECT e.id, 'q6', 'In the Learning Corner, canceling three plans in a row is called "a red flag." What is a red flag?', '["A mild disagreement that should be settled calmly","A warning sign that something is wrong","A signal that it is safe to carry on as planned"]'::jsonb, 1, 6
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-first-impressions-stick-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q7', 'What does "provisional" mean?', '["Completely certain and final","Temporary, and open to change later","Prepared well in advance"]'::jsonb, 1, 7
+SELECT e.id, 'q7', 'What does "provisional" mean?', '["Prepared carefully and kept ready in advance","Officially approved by the people in charge","Temporary, and open to change later"]'::jsonb, 2, 7
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-first-impressions-stick-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
@@ -93,43 +93,43 @@ ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = E
 
 -- en/mind-fools-you/why-we-lie-to-ourselves-v2
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q1', 'How does the host describe the brain in motivated reasoning?', '["A scientist testing a new theory","A teacher marking an exam","A lawyer who already knows the verdict it wants"]'::jsonb, 2, 1
+SELECT e.id, 'q1', 'How does the host describe the brain in motivated reasoning?', '["A lawyer who already knows the verdict it wants","A scientist testing each new theory","A judge who hears both sides"]'::jsonb, 0, 1
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-we-lie-to-ourselves-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q2', 'What is self-deception mainly about?', '["Managing your own emotions","Making other people feel better","Avoiding a difficult conversation"]'::jsonb, 0, 2
+SELECT e.id, 'q2', 'What is self-deception mainly about?', '["Protecting your reputation in front of other people","Avoiding a difficult conversation with someone close to you","Managing your own emotions"]'::jsonb, 2, 2
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-we-lie-to-ourselves-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q3', 'Why does the host call self-deception a kind of emotional insurance?', '["It guarantees you will never make a mistake","It feels free now but is expensive in the long run","It pays you back when a decision fails"]'::jsonb, 1, 3
+SELECT e.id, 'q3', 'Why does the host call self-deception a kind of emotional insurance?', '["It guarantees that you will never have to face a bad decision","It pays out when a decision fails and spares you the blame","It feels free now but is expensive in the long run"]'::jsonb, 2, 3
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-we-lie-to-ourselves-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q4', 'What benefit might a little self-deception bring?', '["It helps you notice mistakes sooner","It makes other people trust you more","It can make you more resilient and more willing to try"]'::jsonb, 2, 4
+SELECT e.id, 'q4', 'What benefit might a little self-deception bring?', '["It helps you notice your own mistakes sooner","It can make you more resilient and more willing to try","It makes colleagues and friends trust your decisions more"]'::jsonb, 1, 4
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-we-lie-to-ourselves-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q5', 'Which sign of self-deception does the host describe?', '["You are defending a decision more than evaluating it","You feel nervous before every choice","You ask too many people for advice"]'::jsonb, 0, 5
+SELECT e.id, 'q5', 'Which sign of self-deception does the host describe?', '["You are defending a decision more than evaluating it","You feel anxious before making almost every choice","You keep asking different people to approve your plans"]'::jsonb, 0, 5
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-we-lie-to-ourselves-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q6', 'What does "to weigh the evidence" mean?', '["To measure how heavy an object is","To carefully consider all the facts before deciding","To choose the answer you prefer"]'::jsonb, 1, 6
+SELECT e.id, 'q6', 'What does "to weigh the evidence" mean?', '["To collect facts that support your view","To carefully consider all the facts before deciding","To ask other people which side is stronger"]'::jsonb, 1, 6
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-we-lie-to-ourselves-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q7', 'In the Learning Corner, what does "to surface" mean?', '["To hide a feeling for a long time","To explain something in simple words","For a hidden truth or feeling to finally become visible"]'::jsonb, 2, 7
+SELECT e.id, 'q7', 'In the Learning Corner, what does "to surface" mean?', '["For a hidden feeling or truth to become visible","To feel better after a long period of stress","To cover up a feeling with something more pleasant"]'::jsonb, 0, 7
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-we-lie-to-ourselves-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
@@ -137,43 +137,43 @@ ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = E
 
 -- en/mind-fools-you/why-groups-decide-worse-v2
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q1', 'Why do people stay quiet in a group decision?', '["Speaking up risks looking difficult or wrong in front of people they respect","They are usually too tired to follow the discussion","They believe the leader is always right"]'::jsonb, 0, 1
+SELECT e.id, 'q1', 'Why do people stay quiet in a group decision?', '["They assume the leader has already considered every objection","Speaking up risks looking difficult or simply wrong","They are worried the meeting will run too long if they talk"]'::jsonb, 1, 1
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-groups-decide-worse-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q2', 'In a false consensus, why do people vote for the plan?', '["They have studied it carefully","They were promised a reward","They assume everyone else is convinced, from the silence around them"]'::jsonb, 2, 2
+SELECT e.id, 'q2', 'In a false consensus, why do people vote for the plan?', '["They have each studied the plan carefully on their own time","They were told that a vote against it would be remembered","They assume everyone else is convinced, from the silence around them"]'::jsonb, 2, 2
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-groups-decide-worse-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q3', 'What second ingredient makes groupthink worse?', '["A tight deadline imposed from above","A strong, confident voice speaking early","Too many people in one meeting"]'::jsonb, 1, 3
+SELECT e.id, 'q3', 'What second ingredient makes groupthink worse?', '["A strong, confident voice speaking early","A tight deadline set by someone above you","A meeting that includes far too many different people"]'::jsonb, 0, 3
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-groups-decide-worse-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q4', 'Why does assigning someone to argue the opposite case help?', '["It lets disagreement exist without feeling personal or risky","It guarantees the group will choose the opposite plan","It makes the meeting finish more quickly"]'::jsonb, 0, 4
+SELECT e.id, 'q4', 'Why does assigning someone to argue the opposite case help?', '["It proves to everyone that the original plan was the stronger one","It lets disagreement exist without feeling personal or risky","It gives the leader a reason to end the meeting sooner"]'::jsonb, 1, 4
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-groups-decide-worse-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q5', 'What second fix does the host suggest?', '["Let the most senior person speak first","End the meeting with a public vote","Ask for opinions in writing, in private, before the discussion"]'::jsonb, 2, 5
+SELECT e.id, 'q5', 'What second fix does the host suggest?', '["Ask for opinions in writing, in private, before the discussion","Let the most senior person speak first","End the meeting with a public vote so that everyone is accountable"]'::jsonb, 0, 5
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-groups-decide-worse-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q6', 'What does "to have a seat at the table" mean?', '["To arrive early for a meal","To be included and have your view genuinely considered","To lead the meeting"]'::jsonb, 1, 6
+SELECT e.id, 'q6', 'What does "to have a seat at the table" mean?', '["To be invited to a formal dinner with the leadership","To take charge of the meeting and make the final decision","To be included and have your view genuinely considered"]'::jsonb, 2, 6
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-groups-decide-worse-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q7', 'In the Learning Corner, what does "to sound backwards" mean?', '["To seem to contradict common sense or logic","To speak in a very quiet voice","To repeat a sentence in reverse"]'::jsonb, 0, 7
+SELECT e.id, 'q7', 'In the Learning Corner, what does "to sound backwards" mean?', '["To sound old-fashioned and out of date","To describe events in the opposite order from how they happened","To seem to contradict common sense or logic"]'::jsonb, 2, 7
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-groups-decide-worse-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
@@ -181,43 +181,43 @@ ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = E
 
 -- en/mind-fools-you/why-criticism-stings-more-v2
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q1', 'In the example, which comment do you replay that night?', '["The loudest compliment you received","The one that said the talk felt a little long","None of them, because you forget quickly"]'::jsonb, 1, 1
+SELECT e.id, 'q1', 'In the example, which comment do you replay that night?', '["The kindest compliment, from the person you respect most","The questions people asked at the end of the talk","The one that said the talk felt a little long"]'::jsonb, 2, 1
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-criticism-stings-more-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q2', 'Why did our brains evolve to weigh negative information heavily?', '["Good news was too rare to remember","Criticism helped early humans learn to speak","Missing a threat was far more dangerous than missing an opportunity"]'::jsonb, 2, 2
+SELECT e.id, 'q2', 'Why did our brains evolve to weigh negative information heavily?', '["Missing a threat cost far more than missing an opportunity","Praise was rare and so easy to forget","Criticism helped early humans work in groups"]'::jsonb, 0, 2
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-criticism-stings-more-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q3', 'According to the five-to-one ratio, what balances one negative interaction?', '["Roughly five positive ones","Roughly ten positive ones","Two or three positive ones"]'::jsonb, 0, 3
+SELECT e.id, 'q3', 'According to the five-to-one ratio, what balances one negative interaction?', '["About eight or nine positive ones","Roughly five positive ones","Just one very strong positive one"]'::jsonb, 1, 3
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-criticism-stings-more-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q4', 'Why can one piece of social criticism feel so heavy?', '["The brain keeps criticism in a separate memory","It is processed by some of the same alarm systems as physical danger","Most criticism is actually true"]'::jsonb, 1, 4
+SELECT e.id, 'q4', 'Why can one piece of social criticism feel so heavy?', '["The brain stores criticism in a separate memory","It triggers some of the same alarm systems as physical danger","Most criticism turns out to be accurate"]'::jsonb, 1, 4
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-criticism-stings-more-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q5', 'What does the host mean by "loud, in your head, doesn''t mean correct"?', '["You should ignore every criticism you hear","Praise is always more reliable than criticism","A criticism can feel very intense without being accurate"]'::jsonb, 2, 5
+SELECT e.id, 'q5', 'What does the host mean by "loud, in your head, doesn''t mean correct"?', '["A criticism can feel very intense without being accurate","You should ignore every criticism you hear","Praise is always more reliable than criticism, however mild"]'::jsonb, 0, 5
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-criticism-stings-more-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q6', 'What does "to raise an eyebrow" mean?', '["To show mild surprise, doubt, or disapproval, often silently","To greet someone warmly","To ask a question out loud"]'::jsonb, 0, 6
+SELECT e.id, 'q6', 'What does "to raise an eyebrow" mean?', '["To greet someone with a quick, friendly expression","To ask a pointed question in a polite, formal manner","To show mild doubt or disapproval, often without a word"]'::jsonb, 2, 6
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-criticism-stings-more-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q7', 'In the Learning Corner, what does "to inflate something" mean?', '["To describe it in careful detail","To make it seem bigger or better than it really is","To hide it from other people"]'::jsonb, 1, 7
+SELECT e.id, 'q7', 'In the Learning Corner, what does "to inflate something" mean?', '["To describe it in too much detail","To make it seem bigger or better than it really is","To hide it from other people"]'::jsonb, 1, 7
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-criticism-stings-more-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
@@ -225,43 +225,43 @@ ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = E
 
 -- en/mind-fools-you/why-its-hard-to-say-no-v2
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q1', 'Why does the host say saying no feels so uncomfortable?', '["Most requests at work are reasonable","Saying no is a skill most people never learn","The brain has a fast discomfort response to the risk of disappointing people"]'::jsonb, 2, 1
+SELECT e.id, 'q1', 'Why does the host say saying no feels so uncomfortable?', '["The brain reacts fast to the risk of disappointing people","Most people were never taught to decline politely","Saying no usually damages working relationships"]'::jsonb, 0, 1
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-its-hard-to-say-no-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q2', 'What does the host compare that discomfort to?', '["A built-in social smoke alarm","A warning light on a car dashboard","A school bell"]'::jsonb, 0, 2
+SELECT e.id, 'q2', 'What does the host compare that discomfort to?', '["A tight knot in the stomach before a speech","A built-in social smoke alarm","A warning light on a car dashboard"]'::jsonb, 1, 2
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-its-hard-to-say-no-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q3', 'What is the yes momentum effect?', '["Saying yes makes you feel more energetic","After saying yes several times, saying no feels like betraying the pattern","People agree faster when others are watching"]'::jsonb, 1, 3
+SELECT e.id, 'q3', 'What is the yes momentum effect?', '["Saying yes gives you a burst of energy that lasts all day","People agree to things faster when others are watching them","After several yeses, saying no feels like betraying the pattern"]'::jsonb, 2, 3
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-its-hard-to-say-no-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q4', 'Which phrase does the host suggest to remove the pressure of an instant answer?', '["Maybe, but please ask me again","I''d love to, if nothing changes","I''ll check and get back to you"]'::jsonb, 2, 4
+SELECT e.id, 'q4', 'Which phrase does the host suggest to remove the pressure of an instant answer?', '["I''ll check and get back to you","Maybe, but please ask me again later","I''d love to, as long as nothing changes"]'::jsonb, 0, 4
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-its-hard-to-say-no-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q5', 'What reframe does the host offer about saying yes?', '["Every unwanted yes is quietly a no to something else, like your own time","Saying yes always strengthens a friendship","A yes is easy to take back later"]'::jsonb, 0, 5
+SELECT e.id, 'q5', 'What reframe does the host offer about saying yes?', '["Saying yes always strengthens a friendship","A yes can easily be taken back once the situation changes","Each unwanted yes is quietly a no to your own time"]'::jsonb, 2, 5
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-its-hard-to-say-no-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q6', 'What does "your standing" mean?', '["How tall you are among your friends","Your reputation or position within a group","Your opinion about a decision"]'::jsonb, 1, 6
+SELECT e.id, 'q6', 'What does "your standing" mean?', '["How confident you feel when speaking in public","Your reputation or position within a group","Your opinion about a decision that affects others"]'::jsonb, 1, 6
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-its-hard-to-say-no-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q7', 'In the Learning Corner, what does "to sit with something" mean?', '["To argue about it with someone","To write it down immediately","To think about an idea for a while without rushing to react"]'::jsonb, 2, 7
+SELECT e.id, 'q7', 'In the Learning Corner, what does "to sit with something" mean?', '["To discuss it at length with someone you trust","To think about an idea without rushing to react","To postpone it indefinitely until it stops mattering"]'::jsonb, 1, 7
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-its-hard-to-say-no-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
@@ -269,43 +269,43 @@ ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = E
 
 -- en/mind-fools-you/why-we-fear-being-forgotten-v2
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q1', 'How does the host contrast being disliked with being forgotten?', '["Being disliked is loud and obvious, while being forgotten is silent","Being disliked is rare, while being forgotten is common","Being disliked is temporary, while being forgotten is dramatic"]'::jsonb, 0, 1
+SELECT e.id, 'q1', 'How does the host contrast being disliked with being forgotten?', '["Being disliked is rare, while being forgotten is almost universal","Being disliked is loud and obvious, while being forgotten is silent","Being disliked is private and hidden, while being forgotten is loud"]'::jsonb, 1, 1
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-we-fear-being-forgotten-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q2', 'What is the need for significance?', '["A wish to be famous among strangers","A wish to have mattered and left a trace of your existence","A wish to avoid every kind of conflict"]'::jsonb, 1, 2
+SELECT e.id, 'q2', 'What is the need for significance?', '["A wish to be famous and widely recognized by strangers","A wish to be liked by everyone you meet each day","A wish to have mattered and left a trace of your existence"]'::jsonb, 2, 2
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-we-fear-being-forgotten-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q3', 'What does being disliked still confirm?', '["That you should change your behavior","That other people are being unfair","That you existed and had an impact, even a negative one"]'::jsonb, 2, 3
+SELECT e.id, 'q3', 'What does being disliked still confirm?', '["That you need to change how you behave","That you existed and had an impact, even a negative one","That the people who dislike you are wrong"]'::jsonb, 1, 3
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-we-fear-being-forgotten-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q4', 'Which ordinary habit does the host link to this fear?', '["Keeping old photos and saving text conversations","Checking social media every hour","Avoiding parties altogether"]'::jsonb, 0, 4
+SELECT e.id, 'q4', 'Which ordinary habit does the host link to this fear?', '["Keeping old photos and saving text conversations","Checking social media several times every hour","Writing a long to-do list at the start of every week"]'::jsonb, 0, 4
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-we-fear-being-forgotten-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q5', 'What reframe does the host offer about significance?', '["It comes from being remembered by as many people as possible","It comes from the real impact you had while you were present","It comes from avoiding mistakes in front of others"]'::jsonb, 1, 5
+SELECT e.id, 'q5', 'What reframe does the host offer about significance?', '["It comes from the real impact you had while you were present","It comes from being remembered by as many people as possible for years","It comes from avoiding mistakes in front of other people"]'::jsonb, 0, 5
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-we-fear-being-forgotten-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q6', 'What is "a slow fade"?', '["A sudden and dramatic ending","A quiet change in the weather","A gradual, quiet ending rather than a sudden one"]'::jsonb, 2, 6
+SELECT e.id, 'q6', 'What is "a slow fade"?', '["A dramatic argument that ends a friendship","A gradual improvement in how well people get along","A gradual, quiet ending rather than a sudden one"]'::jsonb, 2, 6
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-we-fear-being-forgotten-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q7', 'In the Learning Corner, what does "to leave a mark" mean?', '["To have a lasting impact or influence on someone or something","To damage something by accident","To sign your name on a document"]'::jsonb, 0, 7
+SELECT e.id, 'q7', 'In the Learning Corner, what does "to leave a mark" mean?', '["To have a lasting influence on someone or something","To damage something permanently, often by accident","To sign your name on something to show it is yours"]'::jsonb, 0, 7
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'mind-fools-you' AND e.slug = 'why-we-fear-being-forgotten-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
@@ -313,43 +313,43 @@ ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = E
 
 -- en/why-we-love/what-a-red-flag-predicts-v2
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q1', 'What makes something a genuine red flag?', '["Any behavior that annoys you early on","A pattern that predicts how someone treats people when things require real effort","Something your friends dislike about a person"]'::jsonb, 1, 1
+SELECT e.id, 'q1', 'What makes something a genuine red flag?', '["Any odd habit that irritates you in the first few weeks","A habit that your closest friends openly dislike about a person","A pattern that predicts how someone treats people when it takes real effort"]'::jsonb, 2, 1
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'what-a-red-flag-predicts-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q2', 'Which behavior may be the most reliable predictor of trouble?', '["How quickly someone replies to your texts","How tidy someone keeps their home","How someone treats people who have no power over them"]'::jsonb, 2, 2
+SELECT e.id, 'q2', 'Which behavior may be the most reliable predictor of trouble?', '["How someone treats people who have no power over them","How quickly someone replies to messages in the first month","How closely someone''s habits match your own routine"]'::jsonb, 0, 2
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'what-a-red-flag-predicts-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q3', 'What happens in the halo effect?', '["We explain away behavior that contradicts our good impression","We judge everyone by their worst moment","We copy the habits of people we admire"]'::jsonb, 0, 3
+SELECT e.id, 'q3', 'What happens in the halo effect?', '["We explain away behavior that contradicts our good impression","We judge a person entirely by the worst moment we ever witnessed","We copy the habits of the people we most admire"]'::jsonb, 0, 3
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'what-a-red-flag-predicts-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q4', 'Why do many people avoid naming a red flag out loud?', '["They are afraid of being proven wrong by friends","It means admitting something might need to end or change","They do not notice the warning signs at all"]'::jsonb, 1, 4
+SELECT e.id, 'q4', 'Why do many people avoid naming a red flag out loud?', '["They are afraid their friends will prove them wrong later","They believe that naming a problem will make it worse","It means admitting something might need to end or change"]'::jsonb, 2, 4
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'what-a-red-flag-predicts-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q5', 'Which question does the host suggest asking?', '["How long have I already invested in this?","Would other people approve of this partner?","What would I tell a friend who described this exact behavior?"]'::jsonb, 2, 5
+SELECT e.id, 'q5', 'Which question does the host suggest asking?', '["How much time have I already invested in this person?","What would I tell a friend describing this exact behavior?","Would the people I admire approve of this partner?"]'::jsonb, 1, 5
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'what-a-red-flag-predicts-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q6', 'What does "to look the other way" mean?', '["To deliberately ignore something you know is wrong","To change direction while walking","To look for a better option"]'::jsonb, 0, 6
+SELECT e.id, 'q6', 'What does "to look the other way" mean?', '["To turn to a better alternative","To deliberately ignore something you know is wrong","To admit that you misjudged a situation from the start"]'::jsonb, 1, 6
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'what-a-red-flag-predicts-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q7', 'In the Learning Corner, what does "to hold someone accountable" mean?', '["To forgive them completely","To make someone responsible for their actions","To keep them company during a difficult time"]'::jsonb, 1, 7
+SELECT e.id, 'q7', 'In the Learning Corner, what does "to hold someone accountable" mean?', '["To forgive them once they apologize","To stay beside them in hard times","To make someone responsible for their actions"]'::jsonb, 2, 7
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'what-a-red-flag-predicts-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
@@ -357,43 +357,43 @@ ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = E
 
 -- en/why-we-love/why-silent-treatment-hurts-v2
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q1', 'What is stonewalling?', '["Shouting until the other person gives in","Agreeing to everything to avoid a fight","Withdrawing from a conflict and refusing to engage at all"]'::jsonb, 2, 1
+SELECT e.id, 'q1', 'What is stonewalling?', '["Withdrawing from a conflict and refusing to engage at all","Raising your voice and repeating the same point until the other person gives in","Agreeing to everything the other person says just to avoid a long fight"]'::jsonb, 0, 1
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-silent-treatment-hurts-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q2', 'What message does the other person usually receive?', '["That you don''t matter enough right now to even get a response","That the argument is already forgotten","That the other person wants to make peace"]'::jsonb, 0, 2
+SELECT e.id, 'q2', 'What message does the other person usually receive?', '["That the argument has been forgotten and everything is fine again","That you don''t matter enough right now to even get a response","That you are calmly thinking about how to make peace"]'::jsonb, 1, 2
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-silent-treatment-hurts-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q3', 'What do brain imaging studies find about social exclusion?', '["It makes people calmer over time","It activates some of the same neural regions as physical pain","It affects only people who are shy"]'::jsonb, 1, 3
+SELECT e.id, 'q3', 'What do brain imaging studies find about social exclusion?', '["It calms the nervous system and lowers stress levels over time","It activates some of the same neural regions as physical pain","It affects only people who are naturally shy or anxious"]'::jsonb, 1, 3
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-silent-treatment-hurts-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q4', 'Why can stonewalling feel unbearable even compared with conflict?', '["It always lasts for several days","It is usually done on purpose to be cruel","There is nothing to solve because the other person has left the interaction"]'::jsonb, 2, 4
+SELECT e.id, 'q4', 'Why can stonewalling feel unbearable even compared with conflict?', '["There is nothing to solve once the other person has left","It usually lasts for several days without any contact","The person doing it almost always means to be cruel"]'::jsonb, 0, 4
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-silent-treatment-hurts-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q5', 'What is often behind stonewalling?', '["Being flooded, and withdrawing as a self-protective shutdown","A calm decision to end the relationship","A plan to win the argument"]'::jsonb, 0, 5
+SELECT e.id, 'q5', 'What is often behind stonewalling?', '["A calm, deliberate decision to end the relationship","A deliberate strategy to make the other person feel punished","Being flooded, and withdrawing as a self-protective shutdown"]'::jsonb, 2, 5
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-silent-treatment-hurts-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q6', 'What does saying "I need fifteen minutes" turn the silence into?', '["A permanent decision","A visible, temporary pause","A hidden form of punishment"]'::jsonb, 1, 6
+SELECT e.id, 'q6', 'What does saying "I need fifteen minutes" turn the silence into?', '["A permanent decision to leave the conversation","A polite way of ending the discussion for the day","A visible, temporary pause"]'::jsonb, 2, 6
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-silent-treatment-hurts-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q7', 'In the Learning Corner, what is "a verdict on something"?', '["A short conversation about it","A question you ask a friend","A final judgment about its value or worth"]'::jsonb, 2, 7
+SELECT e.id, 'q7', 'In the Learning Corner, what is "a verdict on something"?', '["A short, informal conversation about it afterwards","A final judgment about its value or worth","A formal complaint made to someone in authority"]'::jsonb, 1, 7
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-silent-treatment-hurts-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
@@ -401,43 +401,43 @@ ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = E
 
 -- en/why-we-love/why-small-arguments-escalate-v2
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q1', 'What separated couples who stayed together from those who split?', '["What happened in their bodies in the first few minutes of a disagreement","How frequently they argued","How much they had in common"]'::jsonb, 0, 1
+SELECT e.id, 'q1', 'What separated couples who stayed together from those who split?', '["How often they argued about money and household chores","What happened in their bodies in the first few minutes","How closely their interests and values matched"]'::jsonb, 1, 1
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-small-arguments-escalate-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q2', 'What happens in the body during flooding?', '["Your muscles relax and your mind slows down","Heart rate spikes and stress hormones rise","You become more patient with your partner"]'::jsonb, 1, 2
+SELECT e.id, 'q2', 'What happens in the body during flooding?', '["Heart rate spikes and stress hormones rise","Your breathing slows and you feel calm","Your muscles relax and your mind clears"]'::jsonb, 0, 2
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-small-arguments-escalate-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q3', 'Why is an irrational fight usually not a character flaw?', '["Most couples argue about the same topics","Both people usually want to win","Flooding makes the calm, reasoning part of the brain go quiet"]'::jsonb, 2, 3
+SELECT e.id, 'q3', 'Why is an irrational fight usually not a character flaw?', '["Tiredness and hunger make almost everyone more irritable than usual","Most people learned to argue this way from their parents","Flooding makes the calm, reasoning part of the brain go quiet"]'::jsonb, 2, 3
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-small-arguments-escalate-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q4', 'How long a break do researchers recommend?', '["At least twenty minutes","About two minutes","Until the next day"]'::jsonb, 0, 4
+SELECT e.id, 'q4', 'How long a break do researchers recommend?', '["Roughly five minutes, long enough to take a breath","Until the following morning, once everyone has slept","At least twenty minutes"]'::jsonb, 2, 4
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-small-arguments-escalate-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q5', 'What should go along with the break?', '["A promise never to raise the topic again","An agreement to return to the conversation once both people are calm","Silence, so the other person feels the consequences"]'::jsonb, 1, 5
+SELECT e.id, 'q5', 'What should go along with the break?', '["A firm promise that neither person will ever raise the topic again","An agreement to return to the conversation when both are calm","Silence, so that the other person feels the consequences"]'::jsonb, 1, 5
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-small-arguments-escalate-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q6', 'What does "to feel heard" mean?', '["To hear a sound from far away","To be given a lot of advice","To feel that someone is genuinely listening to and understanding you"]'::jsonb, 2, 6
+SELECT e.id, 'q6', 'What does "to feel heard" mean?', '["To be told clearly that you were right all along","To feel that someone truly listens to and understands you","To receive a great deal of advice from people around you"]'::jsonb, 1, 6
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-small-arguments-escalate-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q7', 'In the Learning Corner, what does "to build something in" mean?', '["To include a feature or habit as a regular part of a routine","To construct a house quickly","To remove a problem completely"]'::jsonb, 0, 7
+SELECT e.id, 'q7', 'In the Learning Corner, what does "to build something in" mean?', '["To include a habit as a regular part of a routine","To hide a flaw inside a design so nobody notices it","To rely on someone else to supply it when needed"]'::jsonb, 0, 7
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-small-arguments-escalate-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
@@ -445,43 +445,43 @@ ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = E
 
 -- en/why-we-love/why-small-moments-matter-more-v2
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q1', 'How did the researchers study real couples?', '["By asking couples to describe their marriage","By watching how they behaved in ordinary, everyday moments","By interviewing their closest friends"]'::jsonb, 1, 1
+SELECT e.id, 'q1', 'How did the researchers study real couples?', '["By asking each partner to describe the marriage in their own words","By interviewing the friends and family who knew them best","By watching how they behaved in ordinary, everyday moments"]'::jsonb, 2, 1
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-small-moments-matter-more-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q2', 'What is a bid for connection?', '["A formal request to change the relationship","A competition between two partners","A small, easy-to-miss attempt to get another person''s attention, interest, or support"]'::jsonb, 2, 2
+SELECT e.id, 'q2', 'What is a bid for connection?', '["A formal request to change something about the relationship","An offer one partner makes to settle a disagreement quickly","A small, easy-to-miss attempt to get someone''s attention or support"]'::jsonb, 2, 2
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-small-moments-matter-more-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q3', 'Which is an example of a bid for connection?', '["Sighing after a long day","Planning a surprise trip","Making a formal apology"]'::jsonb, 0, 3
+SELECT e.id, 'q3', 'Which is an example of a bid for connection?', '["Sighing after a long day","Booking a surprise weekend away for the two of you","Making a formal apology after a serious argument"]'::jsonb, 0, 3
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-small-moments-matter-more-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q4', 'What was one of the strongest predictors of whether a relationship lasted?', '["How rarely the couple argued","How consistently a partner turns toward small bids","How often the couple took holidays"]'::jsonb, 1, 4
+SELECT e.id, 'q4', 'What was one of the strongest predictors of whether a relationship lasted?', '["How rarely the couple argued","How consistently a partner turns toward small bids","How often the couple took holidays together each year"]'::jsonb, 1, 4
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-small-moments-matter-more-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q5', 'What matters most about turning toward a bid?', '["A big and emotional response","A perfect romantic gesture","Consistency across many small moments, not intensity"]'::jsonb, 2, 5
+SELECT e.id, 'q5', 'What matters most about turning toward a bid?', '["A big, emotional response that shows how much you care","A perfect romantic gesture made at the right moment","Consistency across many small moments, not intensity"]'::jsonb, 2, 5
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-small-moments-matter-more-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q6', 'What is "a grand gesture"?', '["A large, dramatic romantic action","A quiet moment at home","A hand movement during a speech"]'::jsonb, 0, 6
+SELECT e.id, 'q6', 'What is "a grand gesture"?', '["A large, dramatic romantic action","A calm evening that the two of you spend at home","A hand movement used to emphasize a point in a speech"]'::jsonb, 0, 6
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-small-moments-matter-more-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q7', 'In the Learning Corner, what does "to erode" mean?', '["To grow stronger over time","To gradually wear away or weaken over time","To end suddenly"]'::jsonb, 1, 7
+SELECT e.id, 'q7', 'In the Learning Corner, what does "to erode" mean?', '["To become stronger as the years go by","To gradually wear away or weaken over time","To end suddenly, without any warning at all"]'::jsonb, 1, 7
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-small-moments-matter-more-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
@@ -489,43 +489,43 @@ ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = E
 
 -- en/why-we-love/why-sorry-doesnt-always-fix-it-v2
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q1', 'How do researchers describe an apology?', '["A single sentence with one clear meaning","A payment for a mistake","A bundle of different ingredients, and different people need different ones"]'::jsonb, 2, 1
+SELECT e.id, 'q1', 'How do researchers describe an apology?', '["A bundle of ingredients, and different people need different ones","A single sentence whose meaning is the same for everybody who hears it","A payment that settles a debt for a mistake"]'::jsonb, 0, 1
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-sorry-doesnt-always-fix-it-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q2', 'Why can a genuine "I''m sorry" still land as empty?', '["You offer the version that matters to you while they need a different one","You said it too quietly to be heard","You apologized for the wrong person''s mistake"]'::jsonb, 0, 2
+SELECT e.id, 'q2', 'Why can a genuine "I''m sorry" still land as empty?', '["You said it too quietly for the other person to hear","You offer the version that matters to you, but they need another","You apologized for something that was someone else''s fault"]'::jsonb, 1, 2
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-sorry-doesnt-always-fix-it-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q3', 'Why can an apology offered too early fail?', '["The other person has not yet noticed the mistake","It can be received as an attempt to end the discomfort quickly","It sounds too formal"]'::jsonb, 1, 3
+SELECT e.id, 'q3', 'Why can an apology offered too early fail?', '["It can be received as an attempt to end the discomfort quickly","The other person has not yet noticed that anything went wrong","It sounds too formal and rehearsed for a close relationship like yours"]'::jsonb, 0, 3
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-sorry-doesnt-always-fix-it-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q4', 'What matters more than good intentions in an apology?', '["Offering a long explanation","Apologizing as quickly as possible","Acknowledging the real impact"]'::jsonb, 2, 4
+SELECT e.id, 'q4', 'What matters more than good intentions in an apology?', '["Offering a long, detailed explanation of your reasons","Apologizing as soon as possible, before the mood changes","Acknowledging the real impact"]'::jsonb, 2, 4
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-sorry-doesnt-always-fix-it-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q5', 'How should words be paired with action?', '["With a specific next step about what you will do differently","With a gift that shows you care","With a promise that you will explain later"]'::jsonb, 0, 5
+SELECT e.id, 'q5', 'How should words be paired with action?', '["A thoughtful gift that shows how much you care about them","A specific next step about what you will do differently","A promise that you will talk about it again next week"]'::jsonb, 1, 5
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-sorry-doesnt-always-fix-it-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q6', 'What does "in good faith" mean?', '["With a religious purpose","With honest and sincere intentions","With a lot of experience"]'::jsonb, 1, 6
+SELECT e.id, 'q6', 'What does "in good faith" mean?', '["With a religious or spiritual purpose behind it","With plenty of experience in similar situations","With honest and sincere intentions"]'::jsonb, 2, 6
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-sorry-doesnt-always-fix-it-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q7', 'In the Learning Corner, how is "a bridge" used figuratively?', '["To mean an unfinished task","To mean a place to stop and rest","To mean something that connects two people or positions"]'::jsonb, 2, 7
+SELECT e.id, 'q7', 'In the Learning Corner, how is "a bridge" used figuratively?', '["Something that connects two people or positions","A task that is still waiting for a decision","A short pause that gives both sides time to cool off"]'::jsonb, 0, 7
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-sorry-doesnt-always-fix-it-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
@@ -533,43 +533,43 @@ ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = E
 
 -- en/why-we-love/why-we-love-potential-v2
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q1', 'Who tends to show the fixer dynamic?', '["People who learned early that love has to be earned through effort","People who have never had a serious relationship","People who dislike being alone"]'::jsonb, 0, 1
+SELECT e.id, 'q1', 'Who tends to show the fixer dynamic?', '["People who have never had a serious relationship","People who learned early that love must be earned","People who dislike being alone"]'::jsonb, 1, 1
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-we-love-potential-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q2', 'What is the subtler trap of falling for potential?', '["You choose a partner who is too busy","You fall for a story you write yourself, not the actual person","You compare your partner with your friends'' partners"]'::jsonb, 1, 2
+SELECT e.id, 'q2', 'What is the subtler trap of falling for potential?', '["You choose a partner who is too busy for you","You keep comparing your partner with the partners your friends have","You fall for a story you write yourself, not the actual person"]'::jsonb, 2, 2
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-we-love-potential-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q3', 'Which kind of growth tends to last?', '["Growth that happens because a partner pushes for it","Growth that happens quickly in a crisis","Growth that comes from the person''s own internal decision"]'::jsonb, 2, 3
+SELECT e.id, 'q3', 'Which kind of growth tends to last?', '["Growth that happens because a partner keeps encouraging and pushing for it","Growth that happens quickly in the middle of a crisis","Growth that comes from the person''s own internal decision"]'::jsonb, 2, 3
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-we-love-potential-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q4', 'What often happens months or years later?', '["The partner hasn''t changed much and the one who loved the potential is exhausted","Both people have grown and feel grateful","The couple moves on without any regrets"]'::jsonb, 0, 4
+SELECT e.id, 'q4', 'What often happens months or years later?', '["The partner has barely changed and the other person is exhausted","Both people have grown a great deal and feel grateful to each other","The couple moves on without regrets and stays on good terms"]'::jsonb, 0, 4
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-we-love-potential-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q5', 'Which question does the host suggest asking?', '["Would my friends approve of this person''s plans?","Would I still choose this relationship if they never changed again?","How soon will this person be ready to change?"]'::jsonb, 1, 5
+SELECT e.id, 'q5', 'Which question does the host suggest asking?', '["Would my friends approve of this person?","Would I choose this if they never changed again?","How much longer am I willing to wait for this person to change?"]'::jsonb, 1, 5
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-we-love-potential-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q6', 'In the Learning Corner, what does "to lean in" mean?', '["To rest your body against a wall","To listen very quietly","To commit more deeply to something rather than step back"]'::jsonb, 2, 6
+SELECT e.id, 'q6', 'In the Learning Corner, what does "to lean in" mean?', '["To commit more deeply to something rather than step back","To pay closer attention to what someone is saying","To depend on someone else''s strength for support"]'::jsonb, 0, 6
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-we-love-potential-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q7', 'What does "to hold something together" mean?', '["To keep something functioning, often through significant effort","To carry something heavy","To collect things in one place"]'::jsonb, 0, 7
+SELECT e.id, 'q7', 'What does "to hold something together" mean?', '["To bind two objects with glue or tape until they dry","To collect scattered things and put them in one place","To keep something functioning, often through significant effort"]'::jsonb, 2, 7
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-we-love-potential-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
@@ -577,43 +577,43 @@ ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = E
 
 -- en/why-we-love/why-we-push-away-good-people-v2
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q1', 'Which behavior does the host mention?', '["Planning dates far in advance","Picking small fights and pulling away when things start to feel good","Asking a partner for constant reassurance"]'::jsonb, 1, 1
+SELECT e.id, 'q1', 'Which behavior does the host mention?', '["Picking small fights and pulling away when things feel good","Planning every date well in advance","Demanding constant reassurance from a partner"]'::jsonb, 0, 1
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-we-push-away-good-people-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q2', 'What is the fear really about?', '["Losing your independence","Being too dependent on money","Being truly seen, flaws and all"]'::jsonb, 2, 2
+SELECT e.id, 'q2', 'What is the fear really about?', '["Giving up your independence and your free time","Being truly seen, flaws and all","Being responsible for your partner''s happiness"]'::jsonb, 1, 2
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-we-push-away-good-people-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q3', 'Why does distance feel safe?', '["If no one fully knows you, they can''t fully reject the real you","It gives you time to meet other people","It proves that you are independent"]'::jsonb, 0, 3
+SELECT e.id, 'q3', 'Why does distance feel safe?', '["It leaves you free to meet other people in the meantime","It shows everyone that you can manage on your own","If nobody fully knows you, nobody can fully reject you"]'::jsonb, 2, 3
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-we-push-away-good-people-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q4', 'Why might steady love feel suspicious?', '["Steady partners are often boring","If you never experienced reliable love early on, it feels unfamiliar","Calm relationships rarely last"]'::jsonb, 1, 4
+SELECT e.id, 'q4', 'Why might steady love feel suspicious?', '["Reliable love was missing early on, so it feels unfamiliar","Steady partners are usually dull, and dull relationships rarely last","Calm relationships tend to end without any warning at all"]'::jsonb, 0, 4
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-we-push-away-good-people-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q5', 'What does the host suggest telling yourself?', '["This person must be hiding something","I should end this before it ends me","This isn''t about them, this is the old alarm going off"]'::jsonb, 2, 5
+SELECT e.id, 'q5', 'What does the host suggest telling yourself?', '["This isn''t about them, this is the old alarm going off","This person must be hiding something, so I should look closer","I should end this before it has the chance to end me"]'::jsonb, 0, 5
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-we-push-away-good-people-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q6', 'What does "to let someone in" mean?', '["To allow someone emotional closeness or access to your true feelings","To open a door for a guest","To invite someone to a party"]'::jsonb, 0, 6
+SELECT e.id, 'q6', 'What does "to let someone in" mean?', '["To open a door so that a guest can come inside","To allow someone emotional closeness to your true feelings","To invite someone to join a group you belong to"]'::jsonb, 1, 6
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-we-push-away-good-people-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q7', 'In the Learning Corner, what does "to brace for something" mean?', '["To celebrate in advance","To mentally prepare yourself for something difficult","To forget about a problem"]'::jsonb, 1, 7
+SELECT e.id, 'q7', 'In the Learning Corner, what does "to brace for something" mean?', '["To pretend a problem will not happen so you can avoid it","To hold something steady so that it cannot fall","To prepare yourself mentally for something difficult"]'::jsonb, 2, 7
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'why-we-love' AND e.slug = 'why-we-push-away-good-people-v2'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,

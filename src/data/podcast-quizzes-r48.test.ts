@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildPodcastQuizSeedSql } from "../lib/podcast-quiz-seed";
@@ -101,6 +101,43 @@ describe("round 48 podcast quizzes (14 re-voiced C1 episodes, not yet published)
       buildPodcastQuizSeedSql(PODCAST_QUIZZES_R48),
     );
     expect(file > "20261112140000_podcast_quiz_review.sql").toBe(true);
+    // The seed must sort after EVERY other migration, so a later landing forces a bump rather than a silent reorder.
+    const others = readdirSync(dir).filter((f) => f.endsWith(".sql") && f !== file);
+    expect(others.filter((f) => f >= file)).toEqual([]);
+  });
+
+  it("does not give any quiz a repeating answer key, or park most answers in one position", () => {
+    for (const quiz of PODCAST_QUIZZES_R48) {
+      const key = quiz.questions.map((x) => x.answerIndex);
+      const id = `${quiz.slug}: ${key.join("")}`;
+      for (const period of [2, 3])
+        expect(
+          key.every((v, i) => v === key[i % period]),
+          `${id} repeats with period ${period}`,
+        ).toBe(false);
+      for (const pos of [0, 1, 2])
+        expect(
+          key.filter((v) => v === pos).length,
+          `${id} overuses position ${pos}`,
+        ).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it("does not let the longest option be the right one in more than 60% of questions", () => {
+    let total = 0;
+    let longest = 0;
+    for (const quiz of PODCAST_QUIZZES_R48)
+      for (const question of quiz.questions) {
+        total++;
+        const right = question.choices[question.answerIndex]!.length;
+        const others = question.choices.filter((_, i) => i !== question.answerIndex);
+        if (others.every((x) => x.length <= right)) longest++;
+      }
+    expect(total).toBe(98);
+    expect(
+      longest / total,
+      `${longest} of ${total} right answers are the longest option`,
+    ).toBeLessThanOrEqual(0.6);
   });
 
   it("never ships a transcript excerpt in the seed", () => {
