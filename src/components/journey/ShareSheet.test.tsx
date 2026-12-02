@@ -277,3 +277,69 @@ describe("sending the link", () => {
     expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: URL_ONCE }));
   });
 });
+
+describe("a slow or failing refresh never holds the buttons down", () => {
+  const makeLink = async () => {
+    const sheet = await openSheet();
+    await userEvent.click(within(sheet).getByRole("button", { name: copy.share_create }));
+    await within(sheet).findByDisplayValue(URL_ONCE);
+    return sheet;
+  };
+
+  it("Stop sharing sends its request when the refresh after Create never answers", async () => {
+    refetch.mockImplementation(() => new Promise<void>(() => {}));
+    show("active_dated");
+    const sheet = await makeLink();
+    const stop = within(sheet).getByRole("button", { name: copy.share_stop });
+    expect(stop).toBeEnabled();
+    await userEvent.click(stop);
+    expect(api.revokeJourneyShare).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(within(sheet).queryByDisplayValue(URL_ONCE)).toBeNull());
+  });
+
+  it("Stop sharing sends its request when the refresh after Create throws", async () => {
+    refetch.mockRejectedValue(new Error("boom"));
+    show("active_dated");
+    const sheet = await makeLink();
+    await userEvent.click(within(sheet).getByRole("button", { name: copy.share_stop }));
+    expect(api.revokeJourneyShare).toHaveBeenCalledTimes(1);
+  });
+
+  it("after a stop the sheet no longer offers Stop, even when the refresh brings back the old state", async () => {
+    refetch.mockImplementation(() => new Promise<void>(() => {}));
+    show("share_active");
+    const sheet = await openSheet();
+    await userEvent.click(within(sheet).getByRole("button", { name: copy.share_stop }));
+    await waitFor(() =>
+      expect(within(sheet).queryByRole("button", { name: copy.share_stop })).toBeNull(),
+    );
+    expect(within(sheet).getByRole("button", { name: copy.share_create })).toBeEnabled();
+    expect(sheet.querySelector("[data-share-active]")).toBeNull();
+  });
+
+  it("a request that never answers ends in the error words and frees the buttons", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      api.revokeJourneyShare.mockImplementation(() => new Promise(() => {}));
+      show("share_active");
+      const sheet = await openSheet();
+      const stop = within(sheet).getByRole("button", { name: copy.share_stop });
+      await userEvent.click(stop);
+      expect(stop).toBeDisabled();
+      await vi.advanceTimersByTimeAsync(16_000);
+      expect(await within(sheet).findByText(copy.error_retry)).toBeInTheDocument();
+      expect(within(sheet).getByRole("button", { name: copy.share_stop })).toBeEnabled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a request that throws shows the error words and frees the buttons", async () => {
+    api.revokeJourneyShare.mockRejectedValueOnce(new Error("boom"));
+    show("share_active");
+    const sheet = await openSheet();
+    await userEvent.click(within(sheet).getByRole("button", { name: copy.share_stop }));
+    expect(await within(sheet).findByText(copy.error_retry)).toBeInTheDocument();
+    expect(within(sheet).getByRole("button", { name: copy.share_stop })).toBeEnabled();
+  });
+});

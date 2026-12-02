@@ -131,6 +131,11 @@ describe("JourneyCard: the offer", () => {
     card(stateOf("none_available_only"));
     expect(screen.getByText(copy.card_offer)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: copy.card_offer })).toHaveAttribute("href", "/journey");
+    // A visible primary button, not only the underlined title.
+    expect(screen.getByRole("link", { name: copy.card_offer_action })).toHaveAttribute(
+      "href",
+      "/journey",
+    );
     expect(screen.getByText(copy.pick_free_line)).toBeInTheDocument();
   });
 

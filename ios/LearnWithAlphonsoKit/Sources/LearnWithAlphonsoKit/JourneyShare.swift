@@ -434,8 +434,9 @@ public final class JourneyShareModel {
         case .success(let link):
             // A sheet that closed while this was in flight has no place to show the address: it is dropped, not kept.
             if !closed { made = link }
-            await refresh()
+            // The buttons are freed BEFORE the refresh: a refresh that is slow must never leave them held down.
             busy = false
+            await refresh()
         }
     }
 
@@ -457,8 +458,8 @@ public final class JourneyShareModel {
         case .success:
             made = nil
             copied = false
-            await refresh()
             busy = false
+            await refresh()
         }
     }
 

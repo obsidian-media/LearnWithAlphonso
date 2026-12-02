@@ -123,6 +123,8 @@ public struct JourneyOfferCard: Equatable, Sendable {
     public let label: String
     public let title: String
     public let line: String
+    /// The visible primary button ("Plan a journey"): the title alone is not a button a learner can see.
+    public let action: String
     public let notNow: String
 }
 
@@ -190,8 +192,9 @@ public enum JourneyLearnLogic {
         if state.available.isEmpty || dismissedThisVisit.contains(key)
             || JourneyOfferDismissal.isHidden(key: key, store: store, now: now) { return .none }
         guard let label = copy.text("card_label_offer"), let title = copy.text("card_offer"),
-              let line = copy.text("pick_free_line"), let notNow = copy.text("pick_not_now") else { return .none }
-        return .offer(JourneyOfferCard(label: label, title: title, line: line, notNow: notNow))
+              let line = copy.text("pick_free_line"), let action = copy.text("card_offer_action"),
+              let notNow = copy.text("pick_not_now") else { return .none }
+        return .offer(JourneyOfferCard(label: label, title: title, line: line, action: action, notNow: notNow))
     }
 
     private static func active(_ j: JourneyOut, copy: JourneyCopy) -> JourneyActiveCard? {

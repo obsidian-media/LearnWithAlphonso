@@ -225,9 +225,9 @@ class JourneyShareController(
             is JourneyResult.Failed -> _ui.update { it.copy(busy = false, error = if (closed) null else text.error(result.error)) }
             is JourneyResult.Ok -> {
                 // A sheet that closed while this was in flight has no place to show the address: it is dropped, not kept.
-                if (!closed) _ui.update { it.copy(made = result.value) }
-                refresh()
-                _ui.update { it.copy(busy = false) }
+                // The buttons are freed BEFORE the refresh: a refresh that hangs or throws must never leave them held down.
+                _ui.update { it.copy(made = if (closed) it.made else result.value, busy = false) }
+                refreshQuietly()
             }
         }
     }
@@ -239,10 +239,19 @@ class JourneyShareController(
         when (val result = api.revokeShare(journeyId)) {
             is JourneyResult.Failed -> _ui.update { it.copy(busy = false, error = if (closed) null else text.error(result.error)) }
             is JourneyResult.Ok -> {
-                _ui.update { it.copy(made = null, copied = false) }
-                refresh()
-                _ui.update { it.copy(busy = false) }
+                _ui.update { it.copy(made = null, copied = false, busy = false) }
+                refreshQuietly()
             }
+        }
+    }
+
+    /** Re-reads the journey after a change. A failure here changes nothing the learner did, so it is not shown as one. */
+    private suspend fun refreshQuietly() {
+        try {
+            refresh()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
         }
     }
 

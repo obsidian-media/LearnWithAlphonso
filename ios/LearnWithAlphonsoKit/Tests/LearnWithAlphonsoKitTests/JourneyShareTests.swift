@@ -479,6 +479,25 @@ final class JourneyShareTests: XCTestCase {
         XCTAssertEqual(JourneyRequests.shareRevoke(id: "j1")["action"] as? String, "share_revoke")
     }
 
+    func testTheButtonsAreFreeBeforeTheRefreshStartsSoASlowRefreshCannotHoldThemDown() async throws {
+        let wire = ShareWire()
+        let stateAfter = try apiBody("active_dated")
+        wire.answer = { request in
+            let action = (try? shareRequestBody(request))?["action"] as? String
+            if action == "share_revoke" { return (stateAfter, 200) }
+            return (Data(madeJSON.utf8), 200)
+        }
+        var busyDuringRefresh: [Bool] = []
+        var modelRef: JourneyShareModel?
+        let model = makeModel(journey: try journey("active_dated"), wire: wire, refresh: {
+            busyDuringRefresh.append(modelRef?.busy ?? true)
+        })
+        modelRef = model
+        await model.create()
+        await model.stop()
+        XCTAssertEqual(busyDuringRefresh, [false, false], "each refresh began with the buttons already free")
+    }
+
     // MARK: Helpers
 
     private func body(_ request: URLRequest?) throws -> [String: Any] { try shareRequestBody(request) }

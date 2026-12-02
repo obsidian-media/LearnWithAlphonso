@@ -210,6 +210,41 @@ class JourneyShareTest {
         assertEquals(2, wire.refreshes)
     }
 
+    @Test fun theButtonsAreFreeBeforeTheRefreshStartsSoAHungRefreshCannotHoldThemDown() = runTest {
+        val wire = Wire().also { it.create = JourneyResult.Ok(made()); it.revoke = JourneyResult.Ok(state("active_dated")) }
+        var busyDuringRefresh: List<Boolean> = emptyList()
+        lateinit var share: JourneyShareController
+        val dated = journey("active_dated")
+        share = JourneyShareController(wire, dated.id, dated.share, text, { true }, {
+            busyDuringRefresh = busyDuringRefresh + share.ui.value.busy
+            CompletableDeferred<Unit>().await() // never answers
+        })
+        val creating = launch { share.create() }
+        advanceUntilIdle()
+        assertEquals(listOf(false), busyDuringRefresh, "the refresh began with the buttons free")
+        assertFalse(share.ui.value.busy)
+        assertNotNull(share.ui.value.made)
+        val stopping = launch { share.stop() }
+        advanceUntilIdle()
+        assertEquals(1, wire.revokes.size, "Stop sharing reached the server although the refresh after Create never answered")
+        assertNull(share.ui.value.made)
+        creating.cancel()
+        stopping.cancel()
+    }
+
+    @Test fun aRefreshThatThrowsNeverLeavesTheButtonsHeldDown() = runTest {
+        val wire = Wire().also { it.create = JourneyResult.Ok(made()); it.revoke = JourneyResult.Ok(state("active_dated")) }
+        val dated = journey("active_dated")
+        val share = JourneyShareController(wire, dated.id, dated.share, text, { true }, { error("offline") })
+        share.create()
+        assertFalse(share.ui.value.busy)
+        assertNotNull(share.ui.value.made)
+        share.stop()
+        assertEquals(1, wire.revokes.size)
+        assertFalse(share.ui.value.busy)
+        assertNull(share.ui.value.made)
+    }
+
     @Test fun aRefusedLabelSendsNothing() = runTest {
         val wire = Wire().also { it.create = JourneyResult.Ok(made()) }
         val share = controller(wire, journey("active_dated"))

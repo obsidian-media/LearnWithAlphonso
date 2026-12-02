@@ -79,7 +79,7 @@ sealed interface JourneyCardModel {
     data class OtherCourse(val line: String) : JourneyCardModel
 
     /** The dismissible offer; its title opens the journey home. */
-    data class Offer(val label: String, val title: String, val line: String, val notNow: String) : JourneyCardModel
+    data class Offer(val label: String, val title: String, val line: String, val action: String, val notNow: String) : JourneyCardModel
 
     data class Retry(val message: String, val retry: String) : JourneyCardModel
 }
@@ -152,6 +152,7 @@ object JourneyLearn {
             label = copy.line("card_label_offer").orEmpty(),
             title = copy.line("card_offer").orEmpty(),
             line = copy.line("pick_free_line").orEmpty(),
+            action = copy.line("card_offer_action").orEmpty(),
             notNow = copy.line("pick_not_now").orEmpty(),
         )
     }
