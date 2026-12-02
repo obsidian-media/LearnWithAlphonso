@@ -1,5 +1,7 @@
 package com.obsidianmedia.learnwithalphonso.ui.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -58,6 +60,14 @@ fun AlphonsoTheme(
         LocalAlphonsoPalette provides palette,
         LocalAlphonsoTokens provides AlphonsoTokens.colors(paletteId, systemDark),
     ) {
-        MaterialTheme(colorScheme = colorSchemeFor(palette), typography = alphonsoTypography(palette), content = content)
+        // Material dialogs and menus (AlertDialog, DropdownMenu) read these slots: a DS card face, DS corner radii.
+        val tokens = AlphonsoTokens.colors(paletteId, systemDark)
+        val scheme = colorSchemeFor(palette).copy(surfaceContainer = tokens.card, surfaceContainerHigh = tokens.card, surfaceContainerLow = tokens.card)
+        val shapes = Shapes(
+            extraSmall = RoundedCornerShape(AlphonsoTokens.Radius.control), small = RoundedCornerShape(AlphonsoTokens.Radius.control),
+            medium = RoundedCornerShape(AlphonsoTokens.Radius.control), large = RoundedCornerShape(AlphonsoTokens.Radius.bubble),
+            extraLarge = RoundedCornerShape(AlphonsoTokens.Radius.sheet),
+        )
+        MaterialTheme(colorScheme = scheme, shapes = shapes, typography = alphonsoTypography(palette), content = content)
     }
 }
