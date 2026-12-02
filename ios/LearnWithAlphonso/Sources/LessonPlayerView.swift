@@ -1021,7 +1021,8 @@ struct LessonPlayerView: View {
         // The learner may have tapped Continue while the fetch ran; never show a stale lesson's card.
         guard lesson.id == decidingFor, result != nil else { return }
         let show = ReminderPromptPolicy.shouldShowCard(
-            completedLessons: completed, permission: permission, state: ReminderPromptStore().load(), now: Date())
+            completedLessons: completed, permission: permission, state: ReminderPromptStore().load(), now: Date(),
+            firstLaunch: session.userID.flatMap { FirstLaunchAskStore(userID: $0).outcome() })
         withAnimation(UIAccessibility.isReduceMotionEnabled ? .linear(duration: 0.15) : .spring(duration: 0.35)) {
             showReminderCard = show
         }

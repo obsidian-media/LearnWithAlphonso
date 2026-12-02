@@ -140,6 +140,17 @@ class FirstLaunchNotificationAskTest {
         assertEquals(NotificationCardDecision.HIDDEN, card(ReminderPermission.GRANTED, FirstLaunchAskOutcome.ALLOWED, hasRuntimePrompt = false))
     }
 
+    // ---- the lesson-complete card ----
+
+    @Test
+    fun `the lesson-complete card never shows after the first-launch answer`() {
+        fun show(outcome: FirstLaunchAskOutcome?) =
+            ReminderPromptPolicy.shouldShowCard(5, ReminderPermission.UNDETERMINED, ReminderPromptState(), now, outcome)
+        assertTrue(show(null), "no answer yet: the older card is unchanged")
+        assertFalse(show(FirstLaunchAskOutcome.NOT_NOW), "Not now means no nag")
+        assertFalse(show(FirstLaunchAskOutcome.ALLOWED))
+    }
+
     // ---- the onboarding order ----
 
     @Test

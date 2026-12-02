@@ -31,7 +31,14 @@ public enum ReminderPromptPolicy {
     public static let minDaysBetweenOffers = 3
     public static let maxDismissals = 2
 
-    public static func shouldShowCard(completedLessons: Int, permission: ReminderPermission, state: ReminderPromptState, now: Date) -> Bool {
+    /// `firstLaunch` is this account's answer to the first-launch notification screen. Owner decision ("we should do allow
+    /// notification in a way that when user start the app for the first time it should ask them not when they open a
+    /// specific feature"): once it was answered, Allow or "Not now", this older card never shows (Not now means no nag).
+    public static func shouldShowCard(
+        completedLessons: Int, permission: ReminderPermission, state: ReminderPromptState, now: Date,
+        firstLaunch: FirstLaunchAskOutcome? = nil
+    ) -> Bool {
+        guard firstLaunch == nil else { return false }
         guard permission == .notDetermined, completedLessons >= minCompletedLessons else { return false }
         guard state.dismissals < maxDismissals else { return false }
         guard let last = state.lastDismissedAt else { return true }

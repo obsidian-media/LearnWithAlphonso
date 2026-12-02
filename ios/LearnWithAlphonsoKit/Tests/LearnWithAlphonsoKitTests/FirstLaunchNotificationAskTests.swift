@@ -112,6 +112,19 @@ final class FirstLaunchNotificationAskTests: XCTestCase {
         XCTAssertEqual(card(.notDetermined, firstLaunch: .notNow, state: twice), .hidden)
     }
 
+    // MARK: the lesson-complete card
+
+    func testLessonCompleteCardNeverShowsAfterTheFirstLaunchAnswer() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func show(_ outcome: FirstLaunchAskOutcome?) -> Bool {
+            ReminderPromptPolicy.shouldShowCard(
+                completedLessons: 5, permission: .notDetermined, state: ReminderPromptState(), now: now, firstLaunch: outcome)
+        }
+        XCTAssertTrue(show(nil), "no answer yet: the older card is unchanged")
+        XCTAssertFalse(show(.notNow), "Not now means no nag")
+        XCTAssertFalse(show(.allowed))
+    }
+
     // MARK: in the onboarding sequence
 
     func testTheNotificationScreenComesLastAndOnlyWhenDue() {

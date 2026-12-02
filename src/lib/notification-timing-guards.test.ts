@@ -233,6 +233,11 @@ describe("the first-launch notification screen", () => {
     );
   });
 
+  it("the lesson-complete card is gated on the first-launch answer on both platforms", () => {
+    expect(ios).toContain("FirstLaunchAskStore(userID: $0).outcome()");
+    expect(android).toContain("container.notificationCards.firstLaunchOutcome()");
+  });
+
   it("the in-context cards are only a fallback: both platforms pass the first-launch answer to the decision", () => {
     expect(read("ios/LearnWithAlphonso/Sources/NotificationAskCard.swift")).toContain(
       "firstLaunch: firstLaunch?.outcome()",
