@@ -359,8 +359,8 @@ private fun QuizStage(vm: LessonViewModel, state: LessonUiState, course: Course,
             }
         }
         when {
-            state.isSubmitting -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            state.isChecking -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { Text("Checking...") }
+            state.isSubmitting -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = LocalAlphonsoTokens.current.choice) }
+            state.isChecking -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { Text("Checking...", color = LocalAlphonsoTokens.current.ink, modifier = Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }) }
             !answered -> Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 LessonEdgeButton("Check", EdgeVariant.PRIMARY, { vm.check() }, enabled = !state.picked.isNullOrBlank())
             }
