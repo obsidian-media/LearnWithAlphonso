@@ -528,7 +528,10 @@ private struct HectorConversationView: View {
         }
         .fullScreenCover(isPresented: $showingPlacement) {
             if let contentStore {
-                PlacementView(contentStore: contentStore, session: session, course: course) {
+                PlacementView(contentStore: contentStore, session: session, course: course, onExit: {
+                    // Walking away is not taking the test: the offer stays.
+                    showingPlacement = false
+                }) {
                     showingPlacement = false
                     placementTaken = true
                 }

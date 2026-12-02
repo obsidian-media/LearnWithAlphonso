@@ -459,6 +459,23 @@ describe("Placement test", () => {
     await user.click(screen.getByRole("button", { name: "Exit placement test" }));
     expect(navigate).toHaveBeenCalledWith({ to: "/learn" });
   });
+
+  it("asks before leaving once an answer is in: Keep going stays, Leave test goes", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole("button", { name: "right" }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    navigate.mockClear();
+    await user.click(screen.getByRole("button", { name: "Exit placement test" }));
+    expect(screen.getByRole("dialog", { name: "Leave the placement test?" })).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Keep going" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Exit placement test" }));
+    await user.click(screen.getByRole("button", { name: "Leave test" }));
+    expect(navigate).toHaveBeenCalledWith({ to: "/learn" });
+  });
 });
 
 describe("Adaptive band sequencing", () => {
