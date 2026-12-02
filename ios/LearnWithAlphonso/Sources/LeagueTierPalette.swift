@@ -18,12 +18,12 @@ enum LeagueTierPalette {
     }
 
     /// The words on a tier's colour. White fails on bronze (3.9:1) and silver (3.2:1) and on the default grey (3.6:1),
-    /// so those three take a near-black that clears 4.5:1; the other tiers keep white (4.6:1 or better).
+    /// so those three take black (4.8:1 or better); the other tiers keep white (4.6:1 or better).
     static func textColor(for tier: String) -> Color {
         switch tier {
-        case "bronze", "silver": return Color(hex: 0x0F1115)
+        case "bronze", "silver": return .black
         case "sapphire", "ruby", "diamond": return .white
-        default: return Color(hex: 0x0F1115)
+        default: return .black
         }
     }
 

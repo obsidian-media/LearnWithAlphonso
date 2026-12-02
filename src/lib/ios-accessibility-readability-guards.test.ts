@@ -19,7 +19,8 @@ function between(text: string, start: string, end: string): string {
 
 /** WCAG relative luminance and contrast of two 0xRRGGBB colours. */
 const lum = (hex: number) => {
-  const f = (c: number) => (c / 255 <= 0.03928 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
+  const f = (c: number) =>
+    c / 255 <= 0.03928 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4;
   return 0.2126 * f((hex >> 16) & 255) + 0.7152 * f((hex >> 8) & 255) + 0.0722 * f(hex & 255);
 };
 const contrast = (a: number, b: number) => {
@@ -34,11 +35,15 @@ describe("league badge text is readable on every tier colour (P2-9)", () => {
     expect(m, tier).not.toBeNull();
     return Number(m![1]);
   };
-  const text = between(palette, "static func textColor(for tier: String) -> Color {", "static func label");
+  const text = between(
+    palette,
+    "static func textColor(for tier: String) -> Color {",
+    "static func label",
+  );
 
   it.each(["bronze", "silver", "sapphire", "ruby", "diamond"])("%s clears 4.5:1", (tier) => {
-    const onDark = new RegExp(`case[^\\n]*"${tier}"[^\\n]*: return Color\\(hex: 0x0F1115\\)`).test(text);
-    const ink = onDark ? 0x0f1115 : 0xffffff;
+    const onBlack = new RegExp(String.raw`case[^\n]*"${tier}"[^\n]*: return \.black`).test(text);
+    const ink = onBlack ? 0x000000 : 0xffffff;
     expect(contrast(ink, fill(tier)), `${tier} text`).toBeGreaterThanOrEqual(4.5);
   });
 
@@ -54,8 +59,14 @@ describe("the path stop is a button when it opens something (P2-10)", () => {
   const path = code(app("PathViews.swift"));
   it("is a Button, not a tap gesture", () => {
     expect(path).not.toContain(".onTapGesture");
-    const row = between(path, "private func stopRow(_ stop: PathStop)", "private func stopRowContent(");
-    expect(row).toContain("if let destination = PathStopRouting.destination(for: stop.ref, done: done) {");
+    const row = between(
+      path,
+      "private func stopRow(_ stop: PathStop)",
+      "private func stopRowContent(",
+    );
+    expect(row).toContain(
+      "if let destination = PathStopRouting.destination(for: stop.ref, done: done) {",
+    );
     expect(row).toContain("Button {");
     expect(row).toContain(".buttonStyle(.plain)");
   });
@@ -71,16 +82,26 @@ describe("one-line limits give way at large Dynamic Type (P2-8, P3-6)", () => {
     expect(code(app("RehearsalViews.swift"))).toContain(
       "Text(info.title).dsText(.questionSmall).lineLimit(dynamicType.isAccessibilitySize ? 3 : 2)",
     );
-    const call = between(code(app("PracticeCallView.swift")), "Text(title)\n                        .dsText(.footnote)", ".foregroundStyle(ds.onHero)");
+    const call = between(
+      code(app("PracticeCallView.swift")),
+      "Text(title)\n                        .dsText(.footnote)",
+      ".foregroundStyle(ds.onHero)",
+    );
     expect(call).toContain(".lineLimit(2)");
-    const climb = between(code(app("LearnClimbMap.swift")), "Text(title)\n                    .dsText(.caption)", ".fixedSize()");
+    const climb = between(
+      code(app("LearnClimbMap.swift")),
+      "Text(title)\n                    .dsText(.caption)",
+      ".fixedSize()",
+    );
     expect(climb).toContain(".lineLimit(2)");
   });
 });
 
 describe("a single heart is not '1 hearts' (P3-1)", () => {
   it("the out-of-hearts sheet and the lesson's hearts pill say it through one helper", () => {
-    expect(app("OutOfHeartsSheet.swift")).toContain(".accessibilityLabel(HeartsEconomy.countText(model.hearts))");
+    expect(app("OutOfHeartsSheet.swift")).toContain(
+      ".accessibilityLabel(HeartsEconomy.countText(model.hearts))",
+    );
     expect(app("LessonStageViews.swift")).toContain("HeartsEconomy.countText($0)");
     expect(app("OutOfHeartsSheet.swift")).not.toContain('" hearts")');
     const kit = ios("LearnWithAlphonsoKit/Sources/LearnWithAlphonsoKit/HeartsEconomy.swift");
@@ -89,13 +110,16 @@ describe("a single heart is not '1 hearts' (P3-1)", () => {
 });
 
 describe("placeholders are readable (P3-3)", () => {
-  it.each(["FirstRunFlowView.swift", "HectorParts.swift", "HelpChatView.swift", "LessonStageViews.swift", "PracticeReplyBar.swift"])(
-    "%s: a field's prompt is not the faint ink",
-    (file) => {
-      expect(app(file)).not.toMatch(/prompt: Text\([^\n]*\)\.foregroundStyle\(ds\.inkFaint\)/);
-      expect(app(file)).toMatch(/prompt: Text\([^\n]*\)\.foregroundStyle\(ds\.inkSoft\)/);
-    },
-  );
+  it.each([
+    "FirstRunFlowView.swift",
+    "HectorParts.swift",
+    "HelpChatView.swift",
+    "LessonStageViews.swift",
+    "PracticeReplyBar.swift",
+  ])("%s: a field's prompt is not the faint ink", (file) => {
+    expect(app(file)).not.toMatch(/prompt: Text\([^\n]*\)\.foregroundStyle\(ds\.inkFaint\)/);
+    expect(app(file)).toMatch(/prompt: Text\([^\n]*\)\.foregroundStyle\(ds\.inkSoft\)/);
+  });
 });
 
 describe("the quiet-hours line comes from the rules (P3-4)", () => {
@@ -123,6 +147,8 @@ describe("League's bar has one menu and an icon, and Duels is said with its icon
     expect(view).toContain(".navigationDestination(item: $destination)");
   });
   it("Friends: the Duels link carries its icon", () => {
-    expect(code(app("FriendsView.swift"))).toContain('Label("Duels", systemImage: "bolt.horizontal.fill").labelStyle(.titleAndIcon)');
+    expect(code(app("FriendsView.swift"))).toContain(
+      'Label("Duels", systemImage: "bolt.horizontal.fill").labelStyle(.titleAndIcon)',
+    );
   });
 });
