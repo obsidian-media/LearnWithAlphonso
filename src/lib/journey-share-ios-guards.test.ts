@@ -72,3 +72,24 @@ describe("journey share link on iPhone never persists or reports the link", () =
     expect(SHEET).toMatch(/\.onDisappear\s*\{[^}]*share\.close\(\)/);
   });
 });
+
+/**
+ * Owner decision 2026-12-02 ("2. yes"): the iPhone journey share is copy-only, like Android, for privacy parity. There is
+ * no share sheet to hand the address to another app; Copy (device-local, expiring) is the one way out.
+ */
+describe("the iPhone share is copy-only", () => {
+  it("has no ShareLink and no Send link button", () => {
+    expect(SHEET).not.toContain("ShareLink");
+    expect(SHEET).not.toContain(".shareSend");
+  });
+  it("keeps Copy as the way out", () => {
+    expect(SHEET).toContain("Button(JourneyText.text(.shareCopy)) { copy() }");
+  });
+  it("hides the address when the app is not in front or the screen is being recorded", () => {
+    expect(SHEET).toContain(
+      "var addressVisible: Bool { scenePhase == .active && !screenCaptured }",
+    );
+    expect(SHEET).toContain("UIScreen.capturedDidChangeNotification");
+    expect(SHEET).not.toMatch(/Text\(scenePhase == \.active/);
+  });
+});

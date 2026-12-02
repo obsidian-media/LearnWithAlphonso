@@ -22,6 +22,9 @@ struct JourneyShareSheet: View {
 
     @Environment(\.alphonsoDS) private var ds
     @Environment(\.scenePhase) private var scenePhase
+    /// A screen recording or mirroring is running: the address is hidden while it is (a screenshot cannot be refused
+    /// on iOS, but it can be kept off a recording).
+    @State private var screenCaptured = UIScreen.main.isCaptured
 
     init(journeyModel: JourneyModel, journey: JourneyOut, onClose: @escaping () -> Void) {
         self.journeyModel = journeyModel
@@ -29,6 +32,9 @@ struct JourneyShareSheet: View {
         self.onClose = onClose
         _share = StateObject(wrappedValue: journeyModel.makeShareModel(journey: journey))
     }
+
+    /// The address shows only while the app is in front and nothing is recording the screen.
+    private var addressVisible: Bool { scenePhase == .active && !screenCaptured }
 
     private var journey: JourneyOut {
         if let live = journeyModel.state?.journey, live.id == opened.id { return live }
@@ -61,6 +67,9 @@ struct JourneyShareSheet: View {
         .onAppear { share.open() }
         // However the sheet goes (the button, a swipe down), the address goes with it.
         .onDisappear { share.close() }
+        .onReceive(NotificationCenter.default.publisher(for: UIScreen.capturedDidChangeNotification)) { _ in
+            screenCaptured = UIScreen.main.isCaptured
+        }
     }
 
     // MARK: Preview
@@ -155,35 +164,22 @@ struct JourneyShareSheet: View {
         VStack(alignment: .leading, spacing: AlphonsoDS.Space.s2) {
             // Not selectable (Copy is the one way out), and hidden whenever the app is not in front, so the app switcher's
             // snapshot never shows the address.
-            Text(scenePhase == .active ? made.url : String(repeating: "\u{2022}", count: 24))
+            Text(addressVisible ? made.url : String(repeating: "\u{2022}", count: 24))
                 .dsText(.footnote).foregroundStyle(ds.ink)
                 .privacySensitive()
-                .accessibilityLabel(scenePhase == .active ? made.url : JourneyText.text(.shareOnce))
+                .accessibilityLabel(addressVisible ? made.url : JourneyText.text(.shareOnce))
                 .padding(AlphonsoDS.Space.s3)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous).fill(ds.sunk))
                 .overlay(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous).strokeBorder(ds.line, lineWidth: 1))
             Text(JourneyText.text(.shareOnce)).dsText(.footnote).foregroundStyle(ds.inkSoft)
-            // Side by side, or stacked when the text is too big for that.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: AlphonsoDS.Space.s2) { copyAndSend(made) }
-                VStack(alignment: .leading, spacing: AlphonsoDS.Space.s2) { copyAndSend(made) }
-            }
+            // Copy is the one way out. Owner decision 2026-12-02 ("2. yes"): the iPhone share is copy-only like Android, for
+            // privacy parity, so there is no share sheet to hand the address to another app.
+            Button(JourneyText.text(.shareCopy)) { copy() }
+                .buttonStyle(.dsButton())
             Text(share.copied ? JourneyText.text(.shareCopied) : "")
                 .dsText(.footnote).foregroundStyle(ds.rightInk)
                 .accessibilityAddTraits(.updatesFrequently)
-        }
-    }
-
-    @ViewBuilder
-    private func copyAndSend(_ made: JourneyShareMade) -> some View {
-        Button(JourneyText.text(.shareCopy)) { copy() }
-            .buttonStyle(.alphonsoPrimary)
-        if let url = URL(string: made.url) {
-            ShareLink(item: url, subject: Text(JourneyText.text(.shareTitle))) {
-                Text(JourneyText.text(.shareSend))
-            }
-            .buttonStyle(.alphonsoSecondary)
         }
     }
 
