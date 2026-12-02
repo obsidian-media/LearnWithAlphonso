@@ -600,7 +600,7 @@ public enum JourneyListEntry: Equatable, Sendable {
     }
 
     case hidden
-    /// The learner has no journey and one is on offer: "Moving or starting a job abroad? Plan your conversations".
+    /// The learner has no journey and one is on offer: "Got a big conversation coming up? Plan it.".
     case offer(text: String)
     case section(heading: String, rows: [Row], seeAll: String)
 

@@ -643,7 +643,7 @@ final class JourneyScreensTests: XCTestCase {
         XCTAssertEqual(rows[0].tag, "Journey: Moving to Québec \u{00B7} step 3 of 6")
 
         XCTAssertEqual(JourneyListEntry.make(flag: .on, load: .loaded(try journeyState("none_available_only")), course: "fr"),
-                       .offer(text: "Moving or starting a job abroad? Plan your conversations"))
+                       .offer(text: "Got a big conversation coming up? Plan it."))
         XCTAssertEqual(JourneyListEntry.make(flag: .on, load: .loaded(try journeyState("active_dated")), course: "es"), .hidden,
                        "another course's journey is not in this course's list")
         for flag in [JourneyFlag.off, .unknown, .checking] {

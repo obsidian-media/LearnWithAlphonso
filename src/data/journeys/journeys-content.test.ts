@@ -20,9 +20,9 @@ function curriculum(course: "fr" | "es") {
 const both = [quebecMove, spainJob].map((t) => [t.id, t] as const);
 
 describe("the two approved journeys", () => {
-  it("are registered, in order, as approved with the AI-panel review (the English draft follows them)", () => {
+  it("are registered, in order, as approved with the AI-panel review", () => {
     expect(JOURNEYS.map((t) => t.id)).toEqual(["quebec-move", "spain-job", "job-interview-en"]);
-    for (const t of JOURNEYS.filter((j) => j.course !== "en")) {
+    for (const t of JOURNEYS) {
       expect(t.status).toBe("approved");
       expect(t.review).toMatchObject({ kind: "ai-panel" });
     }
@@ -90,8 +90,8 @@ describe("the two approved journeys", () => {
     ]);
     expect(servedTemplates("fr", true).map((t) => t.id)).toEqual(["quebec-move"]);
     expect(servedTemplates("es", true).map((t) => t.id)).toEqual(["spain-job"]);
-    // The English job interview is a draft: no review is recorded, so it is served to preview accounts only.
-    expect(servedTemplates("en", false)).toEqual([]);
+    // The English job interview is approved (AI panel), so it is served to everyone on the English course.
+    expect(servedTemplates("en", false).map((t) => t.id)).toEqual(["job-interview-en"]);
     expect(servedTemplates("en", true).map((t) => t.id)).toEqual(["job-interview-en"]);
   });
 });
