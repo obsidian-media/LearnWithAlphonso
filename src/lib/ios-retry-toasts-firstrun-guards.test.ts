@@ -100,7 +100,9 @@ describe("the first-launch notification screen", () => {
     expect(view).toMatch(/private func notNow\(\) \{\s*guard !answered else \{ return \}/);
   });
   it("says which Settings, the same on iPhone and Android", () => {
-    const kit = read("LearnWithAlphonsoKit/Sources/LearnWithAlphonsoKit/FirstLaunchNotificationAsk.swift");
+    const kit = read(
+      "LearnWithAlphonsoKit/Sources/LearnWithAlphonsoKit/FirstLaunchNotificationAsk.swift",
+    );
     const android = readFileSync(
       new URL(
         "../../android/LearnWithAlphonso/core/src/main/kotlin/com/obsidianmedia/learnwithalphonso/core/logic/FirstLaunchNotificationAsk.kt",
@@ -120,7 +122,9 @@ describe("the call's captions", () => {
     const task = between(view, ".task(id: caption.text) {", "\n            }\n");
     expect(task).toContain("if !caption.mine {");
     expect(task).toContain("if case .speaking = voice.phase { return }");
-    expect(task).toContain("UIAccessibility.post(notification: .announcement, argument: caption.text)");
+    expect(task).toContain(
+      "UIAccessibility.post(notification: .announcement, argument: caption.text)",
+    );
     expect(view).not.toContain(".onChange(of: caption.text)");
   });
 });
