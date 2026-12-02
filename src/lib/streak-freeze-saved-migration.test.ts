@@ -4,6 +4,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { asUser, buildFullSchema } from "./__testutils__/full-schema";
 import { computeStreakUpdate } from "./progress-math";
+import { PODCAST_QUIZZES } from "../data/podcast-quizzes";
 
 /**
  * 20261206100000_streak_freeze_saved.sql, EXECUTED against the whole migration history in PGlite: the real
@@ -177,5 +178,59 @@ describe("freeze_saved_on (real Postgres)", () => {
     const sql = readFileSync(path.join(process.cwd(), "supabase/migrations", FILE), "utf8");
     expect(sql).toMatch(/ADD COLUMN freeze_saved_on date/);
     expect(sql).toMatch(/BEFORE UPDATE ON public\.user_progress/);
+  });
+});
+
+describe("freeze_saved_on through the podcast quiz (real submit_podcast_quiz)", () => {
+  const quiz = PODCAST_QUIZZES[0]!;
+  let episode: string;
+
+  async function episodeId(): Promise<string> {
+    if (episode) return episode;
+    const f = await db.query<{ id: string }>(
+      "INSERT INTO public.podcast_folders (slug, title) VALUES ($1, 'Quiz folder') ON CONFLICT DO NOTHING RETURNING id",
+      [quiz.folder],
+    );
+    const e = await db.query<{ id: string }>(
+      "INSERT INTO public.podcast_episodes (folder_id, slug, title, audio_path, duration_seconds, source, voice_provider, course, published) VALUES ($1,$2,'Quiz episode','a.mp3',60,'tts','deepgram',$3,true) RETURNING id",
+      [f.rows[0]!.id, quiz.slug, quiz.course],
+    );
+    episode = e.rows[0]!.id;
+    // The questions are seeded by episode slug, so the seed migration runs once the episode exists.
+    await db.exec(
+      readFileSync(
+        path.join(process.cwd(), "supabase/migrations/20261104100300_podcast_quiz_seed.sql"),
+        "utf8",
+      ),
+    );
+    return episode;
+  }
+  const answers = () =>
+    quiz.questions.map((q) => ({ questionId: q.id, choiceIndex: q.answerIndex }));
+  async function submitOn(id: string, at: string) {
+    const { rows } = await db.query<{ r: { status: string } }>(
+      "SELECT public.submit_podcast_quiz($1::uuid,$2::uuid,$3::jsonb,$4::timestamptz,NULL,60) AS r",
+      [id, await episodeId(), JSON.stringify(answers()), at],
+    );
+    expect(rows[0]!.r.status).toBe("applied");
+  }
+
+  it("is set when a quiz carries the learner across one missed day with a freeze held", async () => {
+    const id = await learner({ streak: 5, last: "2026-11-18", freezes: 2, basis: "local" });
+    await submitOn(id, "2026-11-20T12:00:00Z");
+    const row = (
+      await db.query<{ streak: number; streak_freezes: number }>(
+        "SELECT streak, streak_freezes FROM public.user_progress WHERE user_id = $1",
+        [id],
+      )
+    ).rows[0]!;
+    expect(row).toEqual({ streak: 6, streak_freezes: 1 });
+    expect(await savedOn(id)).toBe("2026-11-20");
+  });
+
+  it("is not set on a consecutive day", async () => {
+    const id = await learner({ streak: 5, last: "2026-11-19", freezes: 2, basis: "local" });
+    await submitOn(id, "2026-11-20T12:00:00Z");
+    expect(await savedOn(id)).toBeNull();
   });
 });
