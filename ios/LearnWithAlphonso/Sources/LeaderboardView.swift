@@ -83,7 +83,7 @@ struct LeaderboardView: View {
                 }
                 .dsSceneList(.profile)
                 // Pull down to read the board again, the same as Practice and Profile.
-                .refreshable { await load(); await loadHero() }
+                .refreshable { await load(refreshing: true); await loadHero() }
 
                 if let overtakeToastMessage {
                     ToastBanner(message: overtakeToastMessage, iconName: "arrow.up.arrow.down.circle.fill")
@@ -205,12 +205,12 @@ struct LeaderboardView: View {
             if result.ok {
                 BlockedUserSignal.post(userID: target.id)
                 rows.removeAll { $0.userID == target.id }
-                showToast("\(target.displayName) blocked.", into: $overtakeToastMessage)
+                showToast("\(target.displayName) blocked.", into: $overtakeToastMessage, key: "league")
             } else {
-                showToast("Couldn't block \(target.displayName). Try again.", into: $overtakeToastMessage)
+                showToast("Couldn't block \(target.displayName). Try again.", into: $overtakeToastMessage, key: "league")
             }
         } catch {
-            showToast("Couldn't block \(target.displayName). Try again.", into: $overtakeToastMessage)
+            showToast("Couldn't block \(target.displayName). Try again.", into: $overtakeToastMessage, key: "league")
         }
     }
 
@@ -230,8 +230,9 @@ struct LeaderboardView: View {
         }
     }
 
-    private func load() async {
-        isLoading = true
+    /// `refreshing` is a pull-down: the rows stay on screen while it reads, and a failed read leaves them there.
+    private func load(refreshing: Bool = false) async {
+        if !refreshing { isLoading = true }
         errorMessage = nil
         guard let accessToken = session.accessToken else {
             errorMessage = "You've been signed out. Please sign in again."
@@ -242,7 +243,7 @@ struct LeaderboardView: View {
         do {
             rows = try await client.fetchLeaderboard(scope: scope.rawValue, period: period.rawValue)
         } catch {
-            errorMessage = "Check your connection and try again."
+            if !refreshing || rows.isEmpty { errorMessage = "Check your connection and try again." }
         }
         isLoading = false
     }
@@ -264,7 +265,7 @@ struct LeaderboardView: View {
         let current = liveRows.map { LeaderboardSnapshotEntry(userID: $0.userID, xp: $0.xp) }
 
         if let previous = LeaderboardSnapshotCache.lastSnapshot, wasOvertaken(previous: previous, current: current, me: userID) {
-            showToast("Someone passed you on the leaderboard!", into: $overtakeToastMessage)
+            showToast("Someone passed you on the leaderboard!", into: $overtakeToastMessage, key: "league")
         }
         LeaderboardSnapshotCache.lastSnapshot = current
     }

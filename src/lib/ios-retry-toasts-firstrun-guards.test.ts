@@ -29,14 +29,19 @@ describe("a failed load can be tried again", () => {
     expect(view).toMatch(
       /title: "Couldn't load the leaderboard"[\s\S]*?actionTitle: "Try again", action: \{ Task \{ await load\(\) \} \}/,
     );
-    expect(view).toContain(".refreshable { await load(); await loadHero() }");
+    expect(view).toContain(".refreshable { await load(refreshing: true); await loadHero() }");
+    // A pull-down keeps the rows on screen: it does not flip to the full loading card, and a failed read leaves them.
+    expect(view).toContain("if !refreshing { isLoading = true }");
+    expect(view).toContain("if !refreshing || rows.isEmpty { errorMessage =");
   });
   it("Friends: the error has Try again, and the list refreshes by pulling down", () => {
     const view = code(app("FriendsView.swift"));
     expect(view).toMatch(
       /title: "Couldn't load your friends"[\s\S]*?actionTitle: "Try again", action: \{ Task \{ await loadAll\(\) \} \}/,
     );
-    expect(view).toContain(".refreshable { await loadAll() }");
+    expect(view).toContain(".refreshable { await loadAll(refreshing: true) }");
+    expect(view).toContain("if !refreshing { isLoading = true }");
+    expect(view).toContain("if !refreshing || friends.isEmpty { errorMessage =");
   });
   it("Review: the failed-queue card has Try again", () => {
     const view = code(app("ReviewQueueView.swift"));
@@ -57,7 +62,10 @@ describe("toasts", () => {
   });
   it("are cleared only by the timer that belongs to them", () => {
     const show = between(toast, "func showToast(", "\n}\n");
-    expect(show).toContain("ToastTimers.running[message]?.cancel()");
+    expect(show).toContain("ToastTimers.running[key]?.cancel()");
+    expect(show).toContain("ToastTimers.running[key] = Task {");
+    // One timer per screen's banner (a key the call site gives), not per message text.
+    expect(toast).toContain("key: String");
     expect(show).toContain("guard !Task.isCancelled else { return }");
     expect(show).toContain("if binding.wrappedValue == message {");
   });
@@ -68,12 +76,20 @@ describe("first run", () => {
   it("holds the launch screen while a new account's answers wait for their cover, then lets go", () => {
     expect(root).toContain(".overlay { if firstRunCoverComing { LaunchRestoringView() } }");
     const coming = between(root, "private var firstRunCoverComing: Bool {", "\n    }\n");
-    expect(coming).toContain("FirstRun.answersToSend(FirstRunDevice.store) != nil");
     expect(coming).toContain("!firstRunChecked");
     // A slow or offline check must not hold the launch screen for ever.
     expect(coming).toContain("!firstRunWaitExpired");
     expect(root).toContain("try? await Task.sleep(for: .seconds(6))");
     expect(root).toMatch(/let coverShowing = await checkFirstRun\(\)\s*firstRunChecked = true/);
+    // The check runs BEFORE login, sync and the other network work, so a slow network cannot let Learn show first,
+    // and the old place only acts on its answer.
+    const task = root.slice(root.indexOf("let coverShowing = await checkFirstRun()"));
+    expect(task.indexOf("if coverShowing { return }")).toBeGreaterThan(
+      task.indexOf("await triggerSync()"),
+    );
+    expect(root.indexOf("let coverShowing = await checkFirstRun()")).toBeLessThan(
+      root.indexOf("SubscriptionLogin.resolve("),
+    );
   });
 });
 
@@ -96,8 +112,22 @@ describe("the first-launch notification screen", () => {
     expect(notNow).not.toContain(".disabled(");
   });
   it("finishes once, whichever button was first", () => {
-    expect(view).toMatch(/guard !answered else \{ return \}\s*answered = true\s*onFinish\(\)/);
+    expect(view).toMatch(
+      /guard !Task\.isCancelled, !answered else \{ return \}\s*answered = true\s*onFinish\(\)/,
+    );
     expect(view).toMatch(/private func notNow\(\) \{\s*guard !answered else \{ return \}/);
+  });
+  it("Not now cancels an Allow in flight, so nothing is recorded or scheduled after a decline", () => {
+    expect(view).toContain("@State private var allowTask: Task<Void, Never>?");
+    expect(view).toMatch(/allowTask\?\.cancel\(\)/);
+    const flow = between(view, "static func allow(", "\n    }\n}");
+    // Cancelled before the answer is recorded, and again before the reminders are planned.
+    expect(flow).toMatch(
+      /guard !Task\.isCancelled else \{ return \}\s*if let userID = session\.userID \{ FirstLaunchAskStore\(userID: userID\)\.record\(\.allowed\) \}/,
+    );
+    expect(flow).toMatch(
+      /guard !Task\.isCancelled else \{[\s\S]*?\.record\(\.notNow\)[\s\S]*?return\s*\}\s*scheduler\.replan\(\)/,
+    );
   });
   it("says which Settings, the same on iPhone and Android", () => {
     const kit = read(

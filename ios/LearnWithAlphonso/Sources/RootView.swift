@@ -217,6 +217,11 @@ struct RootView: View {
                         // PodcastAccountCleanup handlers, registered in LearnWithAlphonsoApp). Same reason
                         // as above for registering it here.
                         PodcastLifecycleHooks.stopPlayback = { [weak podcastPlayer] in podcastPlayer?.stopForAccountChange() }
+                        // The first-run cover is decided FIRST, before login, sync and the other network work below: the
+                        // device's own answers are read locally and Complete your profile needs one profile read, so Learn
+                        // never shows ahead of either (the launch screen holds until this answers, or six seconds pass).
+                        let coverShowing = await checkFirstRun()
+                        firstRunChecked = true
                         // Identity first: RevenueCat can still hold a previous account
                         // (an upgrade, an interrupted sign-out), and nothing here should
                         // run, or show Pro, before it is aliased to this account. See
@@ -242,8 +247,6 @@ struct RootView: View {
                         await session.checkAppleCredential()
                         // The first run's answers (or Complete your profile) come first; the name prompt and placement
                         // follow when that cover closes (firstRunDismissed).
-                        let coverShowing = await checkFirstRun()
-                        firstRunChecked = true
                         if coverShowing { return }
                         let onboardingUser = session.userID
                         await checkOnboarding()
@@ -464,11 +467,11 @@ struct RootView: View {
         firstRunBlocked = true
     }
 
-    /// A signed-in account whose first-run answers are still on this device: its cover is coming, so Learn must not
-    /// show first. False once the cover is up, the check found none, or the wait ran out.
+    /// A signed-in account whose first-run check has not answered yet: a cover (the device's answers, or Complete your
+    /// profile) may be coming, so Learn must not show first. False once the cover is up, the check found none, or the
+    /// wait ran out.
     private var firstRunCoverComing: Bool {
         session.userID != nil && firstRunCover == nil && !firstRunChecked && !firstRunWaitExpired
-            && FirstRun.answersToSend(FirstRunDevice.store) != nil
     }
 
     /// Picks the first-run cover for this account, if any. True when one is showing.

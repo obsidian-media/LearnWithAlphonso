@@ -21,6 +21,8 @@ struct FirstLaunchNotificationView: View {
     @State private var busy = false
     /// The learner has answered (either button): a save that is still running must not finish the screen a second time.
     @State private var answered = false
+    /// The running "Allow" work, so "Not now" can stop it before it records or schedules anything.
+    @State private var allowTask: Task<Void, Never>?
 
     var body: some View {
         ScrollView {
@@ -58,7 +60,7 @@ struct FirstLaunchNotificationView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: AlphonsoDS.Space.s2) {
                 Button {
-                    Task { await allow() }
+                    allow()
                 } label: {
                     if busy { ProgressView() } else { Text(FirstLaunchNotificationCopy.allow) }
                 }
@@ -85,20 +87,25 @@ struct FirstLaunchNotificationView: View {
     /// Alphonso, from the art the Practice call already ships (the `AlphonsoAvatar` folder reference).
     private static let art: UIImage? = UIImage(contentsOfFile: Bundle.main.bundlePath + "/AlphonsoAvatar/base.webp")
 
-    private func allow() async {
+    private func allow() {
         guard !busy, !answered else { return }
         busy = true
-        await FirstLaunchNotificationFlow.allow(session: session, scheduler: scheduler, store: store)
-        busy = false
-        // "Not now" may have been tapped while this ran: that already finished the screen.
-        guard !answered else { return }
-        answered = true
-        onFinish()
+        allowTask = Task {
+            await FirstLaunchNotificationFlow.allow(session: session, scheduler: scheduler, store: store)
+            busy = false
+            // "Not now" may have been tapped while this ran: that already finished the screen.
+            guard !Task.isCancelled, !answered else { return }
+            answered = true
+            onFinish()
+        }
     }
 
     private func notNow() {
         guard !answered else { return }
         answered = true
+        // A decline wins over an Allow still in flight: it stops before it records or schedules anything.
+        allowTask?.cancel()
+        busy = false
         if let userID = session.userID { FirstLaunchAskStore(userID: userID).record(.notNow) }
         onFinish()
     }
@@ -111,6 +118,7 @@ struct FirstLaunchNotificationView: View {
 enum FirstLaunchNotificationFlow {
     static func allow(session: Session, scheduler: NotificationScheduler, store: NotificationPrefsStore) async {
         await store.refreshAuthorization()
+        guard !Task.isCancelled else { return }
         // iOS shows the system dialog once ever, so it is asked only while still undetermined.
         if store.authorization == .notDetermined {
             if await scheduler.requestAuthorization() {
@@ -118,8 +126,16 @@ enum FirstLaunchNotificationFlow {
             }
             await store.refreshAuthorization()
         }
+        // Declined while the dialog or a read was open: nothing is recorded or scheduled.
+        guard !Task.isCancelled else { return }
         if let userID = session.userID { FirstLaunchAskStore(userID: userID).record(.allowed) }
         await store.update(FirstLaunchNotificationAsk.patch, session: session)
+        guard !Task.isCancelled else {
+            // Declined while the switches were being saved: put them back, and answer "Not now".
+            if let userID = session.userID { FirstLaunchAskStore(userID: userID).record(.notNow) }
+            await store.update(NotificationPrefsPatch(streak: false, rehearsal: false, friends: false), session: session)
+            return
+        }
         scheduler.replan()
     }
 }

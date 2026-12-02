@@ -47,8 +47,8 @@ struct ToastBanner: View {
     }
 }
 
-/// The running dismiss timer for each message, so showing the same message again restarts its clock instead of the
-/// first timer clearing the second early.
+/// The running dismiss timer for each toast slot (one per screen's banner), so a newer toast, even with the same words,
+/// takes over the clock instead of the older timer clearing it early.
 @MainActor
 private enum ToastTimers {
     static var running: [String: Task<Void, Never>] = [:]
@@ -59,13 +59,13 @@ private enum ToastTimers {
 /// site needs. A timer only clears the message it was started for: an older toast's timer must not
 /// take down a newer one (UI/UX audit 2026-12-02, iOS P2-3).
 @MainActor
-func showToast(_ message: String, into binding: Binding<String?>, for seconds: Double = 4) {
-    ToastTimers.running[message]?.cancel()
+func showToast(_ message: String, into binding: Binding<String?>, key: String, for seconds: Double = 4) {
+    ToastTimers.running[key]?.cancel()
     withAnimation { binding.wrappedValue = message }
-    ToastTimers.running[message] = Task {
+    ToastTimers.running[key] = Task {
         try? await Task.sleep(for: .seconds(seconds))
         guard !Task.isCancelled else { return }
-        ToastTimers.running[message] = nil
+        ToastTimers.running[key] = nil
         if binding.wrappedValue == message {
             withAnimation { binding.wrappedValue = nil }
         }
