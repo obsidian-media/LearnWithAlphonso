@@ -27,6 +27,10 @@ import androidx.compose.ui.unit.dp
 import com.obsidianmedia.learnwithalphonso.BuildConfig
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -330,6 +334,9 @@ private fun SignedInApp(
         }
     }
 
+    // While a full-screen cover (first run, name, notifications) is up, the app beneath it is hidden from TalkBack.
+    val coverShown = firstRunCover != null || namePresentation?.takeIf { it.userId == userId } != null || (userId != null && notificationsShownFor == userId)
+    Box(Modifier.fillMaxSize().then(if (coverShown) Modifier.clearAndSetSemantics { } else Modifier)) {
     Scaffold(
         containerColor = ds.surface,
         bottomBar = {
@@ -385,7 +392,15 @@ private fun SignedInApp(
         androidx.compose.runtime.CompositionLocalProvider(
             com.obsidianmedia.learnwithalphonso.ui.support.LocalOpenHelp provides { nav.navigate(Routes.HELP_REPLY) { launchSingleTop = true } },
         ) {
-        NavHost(nav, startDestination = Routes.LEARN, modifier = Modifier.padding(padding)) {
+        // Scaffold's bottomBar is an empty column on screens without the tab bar, so its padding has no bottom inset there: add
+        // the navigation bar, then mark what the padding covers as consumed and lift the whole screen above the keyboard once
+        // (imePadding), so no screen's field or Check/Send button sits under the keyboard or the 3-button bar.
+        val noBar = padding.calculateBottomPadding() == 0.dp
+        NavHost(
+            nav, startDestination = Routes.LEARN,
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding)
+                .then(if (noBar) Modifier.navigationBarsPadding() else Modifier).imePadding(),
+        ) {
             composable(Routes.LEARN) {
                 LearnScreen(
                     container,
@@ -565,6 +580,7 @@ private fun SignedInApp(
             }
         }
         }
+    }
     }
 
     firstRunCover?.let { cover ->

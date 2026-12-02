@@ -10,6 +10,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +30,7 @@ import com.obsidianmedia.learnwithalphonso.core.net.TimeZoneReporter
 import com.obsidianmedia.learnwithalphonso.core.net.setMyTimeZone
 import com.obsidianmedia.learnwithalphonso.ui.RootScreen
 import com.obsidianmedia.learnwithalphonso.ui.theme.AlphonsoPalettes
+import com.obsidianmedia.learnwithalphonso.ui.theme.AlphonsoTokens
 import com.obsidianmedia.learnwithalphonso.ui.theme.AlphonsoTheme
 import com.obsidianmedia.learnwithalphonso.ui.theme.SystemBars
 import kotlinx.coroutines.launch
@@ -78,6 +81,9 @@ class MainActivity : ComponentActivity() {
                 }
                 onDispose {}
             }
+            // The window behind the app is the active theme's own surface (Meadow stays light in system dark), never a flash of another colour.
+            val windowSurface = AlphonsoTokens.colors(paletteId, systemDark).surface
+            SideEffect { window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(windowSurface.toArgb())) }
             AlphonsoTheme(themeId, systemDark, paletteId) {
                 RootScreen(
                     container, pendingInviteCode, onInviteConsumed = { pendingInviteCode = null },
