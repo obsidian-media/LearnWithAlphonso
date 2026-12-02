@@ -38,6 +38,8 @@ public enum AlphonsoDS {
         public let card: Color
         /// Borders and the idle pressable edge.
         public let line: Color
+        /// The 2px outline of a lesson answer, word tile, sentence slot and step card. Equal to line in the light looks; in Royal night it is the lighter #6672AC so the outline reaches 3:1 on the card (owner-approved lesson-night mock, 2026-12-02).
+        public let edge: Color
         /// Secondary text, meta lines.
         public let inkSoft: Color
         /// Disabled text only (exempt from 4.5:1).
@@ -122,6 +124,7 @@ public enum AlphonsoDS {
         sunk: Color(hex: 0xF4ECDC),
         card: Color(hex: 0xFFFFFF),
         line: Color(hex: 0xE6DCC6),
+        edge: Color(hex: 0xE6DCC6),
         inkSoft: Color(hex: 0x5A5873),
         inkFaint: Color(hex: 0x9A9384),
         hero: Color(hex: 0x1D2B64),
@@ -173,8 +176,9 @@ public enum AlphonsoDS {
         sunk: Color(hex: 0x0A0E26),
         card: Color(hex: 0x161C40),
         line: Color(hex: 0x2A3363),
+        edge: Color(hex: 0x6672AC),
         inkSoft: Color(hex: 0xA9AEC9),
-        inkFaint: Color(hex: 0x6B7096),
+        inkFaint: Color(hex: 0x8286AB),
         hero: Color(hex: 0x1D2B64),
         onHeroSoft: Color(hex: 0xD5DBF5),
         onHeroKick: Color(hex: 0xF6D88A),
@@ -224,6 +228,7 @@ public enum AlphonsoDS {
         sunk: Color(hex: 0xEDE4D8),
         card: Color(hex: 0xFFFFFF),
         line: Color(hex: 0xE2D8C8),
+        edge: Color(hex: 0xE2D8C8),
         inkSoft: Color(hex: 0x4A564D),
         inkFaint: Color(hex: 0x9A9384),
         hero: Color(hex: 0x153C25),

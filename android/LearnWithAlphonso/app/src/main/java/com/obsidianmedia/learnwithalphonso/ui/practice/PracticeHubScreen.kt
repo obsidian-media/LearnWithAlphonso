@@ -83,14 +83,15 @@ fun PracticeScreen(container: AppContainer, onOpenScenario: (String, String) -> 
     val entitlement by container.entitlements.state.collectAsState()
     var sayingPicture by rememberSaveable { mutableStateOf(false) }
     var sayingItRight by rememberSaveable { mutableStateOf(false) }
-    val palette by container.themeManager.palette.collectAsState()
     val initialMode = if (container.prefs.getBoolean(com.obsidianmedia.learnwithalphonso.core.avatar.AvatarPreference.KEY, com.obsidianmedia.learnwithalphonso.core.avatar.AvatarPreference.DEFAULT)) "call" else "chat"
     LaunchedEffect(course, reload) {
         runCatching { container.aiClient.practiceHub(course.code) }.onSuccess { data = it; failed = false }.onFailure { failed = true }
     }
-    CompositionLocalProvider(LocalAlphonsoTokens provides AlphonsoTokens.colors(palette, false)) {
-        if (sayingPicture) { SayThePictureScreen(container, course) { sayingPicture = false }; return@CompositionLocalProvider }
-        if (sayingItRight) { PronunciationScreen(container, course) { sayingItRight = false }; return@CompositionLocalProvider }
+    // Follows the theme like the rest of the app, Royal night included (it was pinned light). Owner, 2026-12-02: "lesson should
+    // follow the theme and go dark also"; iPhone's Practice already follows it, so the platforms now match.
+    run {
+        if (sayingPicture) { SayThePictureScreen(container, course) { sayingPicture = false }; return@run }
+        if (sayingItRight) { PronunciationScreen(container, course) { sayingItRight = false }; return@run }
         PracticeHubContent(course, container.content.scenarios(course), container.content.campaigns(course), data, failed,
             initialMode, !entitlement.isPro, { reload++ }, onOpenScenario, onOpenCampaign, onHector, onSayPicture = { sayingPicture = true }, onSayItRight = { sayingItRight = true })
     }

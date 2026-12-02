@@ -144,13 +144,17 @@ describe("The stage", () => {
     expect(stage).toContain(".dsText(.answer)");
   });
 
-  it("lessons stay light in night mode, with the chosen palette (so Meadow works)", () => {
-    expect(from(player, "var body: some View {").slice(0, 200)).toContain(".lessonLightScope()");
-    const scope = between(stage, "private struct LessonLightScope", "\n}\n");
-    expect(scope).toContain(
-      "AlphonsoDS.colors(AlphonsoThemeManager.shared.paletteID, night: false)",
+  it("the lesson follows the theme (owner, 2026-12-02: 'lesson should follow the theme and go dark also')", () => {
+    // It used to be pinned light with .lessonLightScope(); that scope stays for first-run and profile screens only.
+    expect(from(player, "var body: some View {").slice(0, 400)).not.toContain(
+      ".lessonLightScope()",
     );
-    expect(scope).toContain(".environment(\\.colorScheme, .light)");
+    // Night dims only the painting and gives Alphonso a rim light; the outlines use the edge token.
+    const room = between(stage, "struct LessonRoomView", "// MARK: - Speech bubble");
+    expect(room).toContain(".colorMultiply(night ? Color(white: 0.6) : .white)");
+    expect(room).toContain(".saturation(night ? 0.85 : 1)");
+    expect(room).toContain("usesNight(deviceDark: colorScheme == .dark)");
+    expect(stage).toContain("strokeBorder(ds.edge, lineWidth: 2)");
   });
 
   it("the HUD shows ∞ hearts for Pro and says the question number to VoiceOver", () => {

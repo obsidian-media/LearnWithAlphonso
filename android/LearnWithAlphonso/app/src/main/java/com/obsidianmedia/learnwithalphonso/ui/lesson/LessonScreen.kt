@@ -172,8 +172,6 @@ fun LessonScreen(container: AppContainer, course: Course, lessonId: String, onEx
     }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val themeId by container.themeManager.theme.collectAsState()
-    val paletteId by container.themeManager.palette.collectAsState()
     val unitRooms = remember { runCatching { UnitRooms.fromJson(context.assets.open("content/unit-rooms.json").bufferedReader().use { it.readText() }) }.getOrDefault(emptyMap()) }
     val timing = remember { runCatching { LessonTiming.fromJson(context.assets.open("content/lesson-timing.json").bufferedReader().use { it.readText() }) }.getOrNull() }
     val unit = container.content.findLesson(state.lesson.id, course)?.first
@@ -202,7 +200,10 @@ fun LessonScreen(container: AppContainer, course: Course, lessonId: String, onEx
     }
 
     SaveWordHost(container) {
-        LessonLightScope(themeId, paletteId) {
+        // The lesson follows the theme, Royal night included. It was pinned light (LessonLightScope) because each room is
+        // a lit painting. Owner, 2026-12-02: "lesson should follow the theme and go dark also", then "Approve" on the Royal
+        // light vs night mock. The room art is dimmed in night (LessonStage), Meadow has no night.
+        run {
             val gate = state.outOfHearts
             val phase = state.phase
             val locked = state.lessonLocked
