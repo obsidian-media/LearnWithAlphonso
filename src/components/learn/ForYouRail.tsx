@@ -67,7 +67,7 @@ export function ForYouRail({ course, dueCount }: { course: Course; dueCount: num
           the page's own gutter, so at the end of the scroll the last card is clear of the fade. */}
       <div
         data-rail-fade=""
-        className="relative -mx-4 after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-6 after:bg-gradient-to-l after:from-ds-surface after:to-transparent after:content-['']"
+        className="relative -mx-4 min-w-0 after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-6 after:bg-gradient-to-l after:from-ds-surface after:to-transparent after:content-['']"
       >
         <div className="flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
           {/* First, so it is seen without scrolling the rail sideways. Absent unless the server has Rehearsals on. */}
