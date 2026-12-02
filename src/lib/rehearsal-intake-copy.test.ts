@@ -27,7 +27,15 @@ const kotlin = readFileSync(
   "utf8",
 ).replace(/\r\n/g, "\n");
 
-const KINDS = ["interview", "meeting", "presentation", "appointment", "housing", "first_day", "other"];
+const KINDS = [
+  "interview",
+  "meeting",
+  "presentation",
+  "appointment",
+  "housing",
+  "first_day",
+  "other",
+];
 const swiftCase = (k: string) => (k === "first_day" ? ".firstDay" : `.${k}`);
 
 describe("the intake examples are one set of words per kind", () => {
