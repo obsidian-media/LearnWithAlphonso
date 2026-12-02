@@ -34,6 +34,7 @@ import {
 import { learnMap, type MapUnit } from "../../lib/learn-map";
 import { lessonsInLearningOrder } from "../../lib/lesson-unlock";
 import { vocabForLesson } from "../../data/vocab";
+import { RefreshError } from "../../components/ds/RefreshError";
 import { FreezeSavedCard, ZeroFreezesLine } from "../../components/FreezeSavedCard";
 import { LearnMap } from "../../components/LearnMap";
 import { PlacementOfferCard } from "../../components/PlacementOffer";
@@ -43,6 +44,9 @@ import {
   placementOffer,
   readFirstRunLevel,
 } from "../../lib/placement-offer";
+
+/** How long Learn waits for the learner's progress before it offers to try again. */
+const PROGRESS_SLOW_MS = 10_000;
 
 export const Route = createFileRoute("/_authenticated/learn")({
   component: LearnPage,
@@ -108,7 +112,8 @@ function LessonRow({
   blocked,
   onBlockedClick,
 }: {
-  state: "done" | "active" | "locked";
+  /** `pending`: the learner's progress has not loaded yet, so the row says nothing about done, now or locked. */
+  state: "done" | "active" | "locked" | "pending";
   number: number;
   lessonId: string;
   title: string;
@@ -133,7 +138,9 @@ function LessonRow({
     ) : (
       <span
         aria-hidden="true"
-        className="grid size-8 shrink-0 place-items-center rounded-full bg-ds-action text-sm font-bold text-ds-on-action"
+        className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold ${
+          state === "pending" ? "bg-ds-sunk text-ds-ink-soft" : "bg-ds-action text-ds-on-action"
+        }`}
       >
         {number}
       </span>
@@ -241,6 +248,28 @@ function LearnPage() {
       alive = false;
     };
   }, [hydrated, course, loadDueReviews]);
+
+  // Progress that never loads (the request failed) leaves the page in its loading shape for good: after a wait, say so,
+  // with one Try again that asks for it once more.
+  const [progressSlow, setProgressSlow] = useState(false);
+  useEffect(() => {
+    if (hydrated) {
+      setProgressSlow(false);
+      return;
+    }
+    const t = setTimeout(() => setProgressSlow(true), PROGRESS_SLOW_MS);
+    return () => clearTimeout(t);
+  }, [hydrated]);
+  async function retryProgress() {
+    setProgressSlow(false);
+    const asked = course;
+    try {
+      const snap = await loadProgress({ data: { course: asked } });
+      if (useProgress.getState().course === asked) hydrate(snap);
+    } catch {
+      setProgressSlow(true);
+    }
+  }
 
   function pick(next: Level) {
     setCefrLevelLocal(next);
@@ -482,6 +511,11 @@ function LearnPage() {
           </div>
         )}
 
+        {!hydrated && progressSlow && (
+          <div className="mb-4">
+            <RefreshError what="your progress" onRetry={() => void retryProgress()} />
+          </div>
+        )}
         <RehearsalFirstRunLine course={course} />
         <PathCards course={course} />
         <div className="my-4">
@@ -596,7 +630,7 @@ function LearnPage() {
                   controls={id}
                   onToggle={() => toggle(isCurrent ? `closed-${row.key}` : row.key)}
                   label={`${unit.eyebrow} · ${unit.title}`}
-                  count={`${hydrated ? row.done : 0} / ${row.total}`}
+                  count={hydrated ? `${row.done} / ${row.total}` : ""}
                 />
                 <HelpsWithChip unitId={unit.id} course={course} state={journeyState} />
                 {open && (
@@ -611,7 +645,7 @@ function LearnPage() {
                           ? "active"
                           : hydrated
                             ? "locked"
-                            : "active";
+                            : "pending";
                       return (
                         <LessonRow
                           key={lesson.id}
