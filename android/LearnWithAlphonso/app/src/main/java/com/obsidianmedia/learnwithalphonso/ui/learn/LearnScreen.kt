@@ -704,7 +704,12 @@ fun StatusHeader(progress: LessonCompletionProgress?, showFreezeShop: Boolean = 
     var showFreezeInfo by rememberSaveable { mutableStateOf(false) }
     if (showFreezeInfo) StreakFreezeSheet(progress.streakFreezes, onDismiss = { showFreezeInfo = false })
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        // A FlowRow, so at a large font size the pills wrap onto a second line instead of clipping.
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             // Missed days a streak freeze covers: the snowflake the freeze row uses, as on iOS.
             StatPill(
                 "🔥", "${streak.streak}", StreakDisplay.accessibilityLabel(streak), hint = if (streak.state == StreakDisplay.State.PROTECTED) "❄️" else null,

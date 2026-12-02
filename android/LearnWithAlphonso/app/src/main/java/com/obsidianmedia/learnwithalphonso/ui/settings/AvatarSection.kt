@@ -13,6 +13,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.obsidianmedia.learnwithalphonso.AppContainer
 import com.obsidianmedia.learnwithalphonso.core.avatar.AvatarPreference
 
@@ -27,7 +29,7 @@ internal fun AvatarSection(container: AppContainer) {
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Show Alphonso while practicing", style = HeadlineType, color = ds.ink, modifier = Modifier.weight(1f))
-            DsSwitch(checked = on, onChange = { on = it; container.prefs.edit().putBoolean(AvatarPreference.KEY, it).apply() })
+            DsSwitch(checked = on, onChange = { on = it; container.prefs.edit().putBoolean(AvatarPreference.KEY, it).apply() }, modifier = Modifier.semantics { contentDescription = "Show Alphonso while practicing" })
         }
     }
 }

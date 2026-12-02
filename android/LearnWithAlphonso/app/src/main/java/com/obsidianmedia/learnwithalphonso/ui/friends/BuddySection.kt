@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -283,7 +284,7 @@ fun BuddySection(vm: BuddyViewModel, friends: List<FriendProgress>, knownAgeRang
                     Text(BuddyCopy.POOL_INTRO, style = FootnoteType, color = ds.inkSoft)
                     if (asksAge) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = AlphonsoTokens.Space.minTouch).semantics(mergeDescendants = true) { }) {
                         Text(BuddyCopy.AGE_CONFIRM, style = HeadlineType, color = ds.ink, modifier = Modifier.weight(1f))
-                        DsSwitch(ageConfirmed, { ageConfirmed = it })
+                        DsSwitch(ageConfirmed, { ageConfirmed = it }, modifier = Modifier.semantics { contentDescription = BuddyCopy.AGE_CONFIRM })
                     }
                     pool.courses.forEachIndexed { index, course ->
                         LessonEdgeButton(

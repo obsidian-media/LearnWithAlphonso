@@ -211,7 +211,7 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
         horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s2),
     ) {
         Text(label, style = FootnoteType, color = ds.ink, modifier = Modifier.weight(1f))
-        DsSwitch(checked, onChange)
+        DsSwitch(checked, onChange, modifier = Modifier.semantics { contentDescription = label })
     }
 }
 

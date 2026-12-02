@@ -113,7 +113,10 @@ fun LessonScreen(container: AppContainer, course: Course, lessonId: String, onEx
     val ds = LocalAlphonsoTokens.current
     val found = container.content.findLesson(lessonId, course)
     if (found == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Lesson not found", color = palette.ink) }
+        Column(Modifier.fillMaxSize().systemBarsPadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
+            Text("Lesson not found", color = palette.ink)
+            com.obsidianmedia.learnwithalphonso.ui.components.AlphonsoSecondaryButton("Back", onClick = onExit)
+        }
         return
     }
     val vm: LessonViewModel = viewModel(key = "lesson-$lessonId") {

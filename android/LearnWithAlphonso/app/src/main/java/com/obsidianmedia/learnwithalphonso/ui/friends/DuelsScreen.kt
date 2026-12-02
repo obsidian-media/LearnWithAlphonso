@@ -161,7 +161,7 @@ fun DuelsScreen(container: AppContainer, onBack: () -> Unit, seededVm: DuelsView
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text("Match me with someone at my level", style = HeadlineType, color = ds.ink, modifier = Modifier.weight(1f))
-                        DsSwitch(matchByLevel, { matchByLevel = it })
+                        DsSwitch(matchByLevel, { matchByLevel = it }, modifier = Modifier.semantics { contentDescription = "Match me with someone at my level" })
                     }
                     if (state.waitingInQueue) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3)) {
