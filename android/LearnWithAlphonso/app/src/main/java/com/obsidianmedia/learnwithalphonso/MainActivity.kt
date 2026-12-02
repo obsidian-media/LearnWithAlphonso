@@ -10,7 +10,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -83,7 +83,8 @@ class MainActivity : ComponentActivity() {
             }
             // The window behind the app is the active theme's own surface (Meadow stays light in system dark), never a flash of another colour.
             val windowSurface = AlphonsoTokens.colors(paletteId, systemDark).surface
-            SideEffect { window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(windowSurface.toArgb())) }
+            // Only when the colour changes, not on every recomposition.
+            LaunchedEffect(windowSurface) { window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(windowSurface.toArgb())) }
             AlphonsoTheme(themeId, systemDark, paletteId) {
                 RootScreen(
                     container, pendingInviteCode, onInviteConsumed = { pendingInviteCode = null },

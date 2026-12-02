@@ -340,7 +340,8 @@ private fun SignedInApp(
     Scaffold(
         containerColor = ds.surface,
         bottomBar = {
-            Column {
+            // Off the tabs the bar holds only the mini-player (or nothing): it clears the 3-button bar itself, keyed on showBar and never on the padding's size.
+            Column(if (showBar) Modifier else Modifier.navigationBarsPadding()) {
             // Docked above the tab bar on every screen, as View.podcastMiniBar does per tab on iOS.
             PodcastMiniBar(container)
             if (showBar) {
@@ -392,14 +393,13 @@ private fun SignedInApp(
         androidx.compose.runtime.CompositionLocalProvider(
             com.obsidianmedia.learnwithalphonso.ui.support.LocalOpenHelp provides { nav.navigate(Routes.HELP_REPLY) { launchSingleTop = true } },
         ) {
-        // Scaffold's bottomBar is an empty column on screens without the tab bar, so its padding has no bottom inset there: add
-        // the navigation bar, then mark what the padding covers as consumed and lift the whole screen above the keyboard once
+        // Off the tabs the bottomBar column carries the navigation-bar inset itself (see above), so the padding always clears the
+        // 3-button bar, with or without the mini-player. Mark what the padding covers as consumed and lift the whole screen above the keyboard once
         // (imePadding), so no screen's field or Check/Send button sits under the keyboard or the 3-button bar.
-        val noBar = padding.calculateBottomPadding() == 0.dp
         NavHost(
             nav, startDestination = Routes.LEARN,
             modifier = Modifier.padding(padding).consumeWindowInsets(padding)
-                .then(if (noBar) Modifier.navigationBarsPadding() else Modifier).imePadding(),
+                .imePadding(),
         ) {
             composable(Routes.LEARN) {
                 LearnScreen(
