@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { JOURNEYS } from "./journeys";
 import { jobInterviewEn } from "./job-interview-en";
@@ -38,22 +38,28 @@ describe("job-interview-en", () => {
     }
   });
 
-  it("is a draft with no review: it cannot be approved without a recorded review", () => {
-    expect(jobInterviewEn.status).toBe("draft");
-    expect(jobInterviewEn.review).toBeNull();
-    expect(journeyReviewKind(jobInterviewEn.review)).toBeNull();
-    // Mutation check on the right axis: flipping the status with no review is rejected by the validator.
-    expect(validateTemplate({ ...jobInterviewEn, status: "approved" })).toContain(
+  it("is approved with the AI-panel review recorded (AI-reviewed, never native-reviewed)", () => {
+    expect(jobInterviewEn.status).toBe("approved");
+    expect(jobInterviewEn.review).toEqual({
+      kind: "ai-panel",
+      report: "docs/content-review/job-interview-en-ai-panel.md",
+      date: "2026-12-02",
+    });
+    expect(journeyReviewKind(jobInterviewEn.review)).toBe("ai-panel");
+    expect(existsSync("docs/content-review/job-interview-en-ai-panel.md")).toBe(true);
+    // Mutation check on the right axis: removing the review from an approved template is rejected by the validator.
+    expect(validateTemplate({ ...jobInterviewEn, review: null })).toContain(
       "approved needs a recorded review",
     );
   });
 
-  it("is registered, and only a preview account on the English course is served it", () => {
+  it("is registered, and served to every English-course learner (not other courses) once journeys are on", () => {
     expect(findJourneyTemplate("job-interview-en")).toBe(jobInterviewEn);
     expect(JOURNEYS).toContain(jobInterviewEn);
-    expect(servedTemplates("en", false).map((t) => t.id)).toEqual([]);
+    expect(servedTemplates("en", false).map((t) => t.id)).toEqual(["job-interview-en"]);
     expect(servedTemplates("en", true).map((t) => t.id)).toEqual(["job-interview-en"]);
     // Not offered on the other courses, even to a preview account.
+    expect(servedTemplates("fr", false).map((t) => t.id)).not.toContain("job-interview-en");
     expect(servedTemplates("fr", true).map((t) => t.id)).not.toContain("job-interview-en");
     expect(servedTemplates("es", true).map((t) => t.id)).not.toContain("job-interview-en");
   });

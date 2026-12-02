@@ -37,15 +37,24 @@ const approvedWith = (t: JourneyTemplate, native: typeof named | null): JourneyT
 });
 
 describe("the real registry", () => {
-  it("has the two approved journeys on the AI-panel review (AI-reviewed, never native-reviewed), and the English draft", () => {
+  it("has the three approved journeys on the AI-panel review (AI-reviewed, never native-reviewed)", () => {
     expect(JOURNEYS.map((t) => t.id)).toEqual(["quebec-move", "spain-job", "job-interview-en"]);
+    expect(APPROVED.map((t) => t.id)).toEqual(["quebec-move", "spain-job", "job-interview-en"]);
     for (const t of APPROVED) {
       expect(t.status).toBe("approved");
-      expect(t.review).toEqual({
-        kind: "ai-panel",
-        report: "docs/content-review/journeys-notification-ai-panel.md",
-        date: "2026-11-30",
-      });
+      expect(t.review).toEqual(
+        t.id === "job-interview-en"
+          ? {
+              kind: "ai-panel",
+              report: "docs/content-review/job-interview-en-ai-panel.md",
+              date: "2026-12-02",
+            }
+          : {
+              kind: "ai-panel",
+              report: "docs/content-review/journeys-notification-ai-panel.md",
+              date: "2026-11-30",
+            },
+      );
       expect(journeyReviewLabel(t.review)).toBe("AI-reviewed");
       const report = readFileSync((t.review as { report: string }).report, "utf8");
       expect(aiPanelReportProblems(report, t.id)).toEqual([]);
@@ -279,8 +288,8 @@ describe("the variety rubric", () => {
 
   it("each journey's variety belongs to its course", () => {
     for (const t of APPROVED) {
-      expect(t.variety).not.toBe("en-GB");
-      if (t.variety !== "en-GB") expect(VARIETY_RULES[t.variety].course).toBe(t.course);
+      if (t.variety === "en-GB") expect(t.course).toBe("en");
+      else expect(VARIETY_RULES[t.variety].course).toBe(t.course);
     }
   });
 });
