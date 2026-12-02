@@ -127,9 +127,9 @@ export function ForYouRail({ course, dueCount }: { course: Course; dueCount: num
               aria-controls="for-you-detail"
               aria-label={`Team mission: ${teamValue}`}
               onClick={() => {
-              if (team.showError) team.retry();
-              setOpen(open === "team" ? null : "team");
-            }}
+                if (team.showError) team.retry();
+                setOpen(open === "team" ? null : "team");
+              }}
               className={CARD}
             >
               <CardBody icon="handshake" label="Team mission" value={teamValue} />
@@ -142,9 +142,9 @@ export function ForYouRail({ course, dueCount }: { course: Course; dueCount: num
               aria-controls="for-you-detail"
               aria-label={`Weekly challenges: ${weeklyValue}${claimReady ? ", reward ready to claim" : ""}`}
               onClick={() => {
-              if (challenges.failed) challenges.retry();
-              setOpen(open === "weekly" ? null : "weekly");
-            }}
+                if (challenges.failed) challenges.retry();
+                setOpen(open === "weekly" ? null : "weekly");
+              }}
               className={CARD}
             >
               <CardBody
