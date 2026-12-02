@@ -12,6 +12,7 @@ import {
   SERVER_ONLY_COPY,
 } from "../../../supabase/functions/_shared/notification-copy";
 import type { JourneyTemplate } from "../journey-templates";
+import type { Variety } from "../content-review/variety";
 import type { PanelItem, PanelLang } from "./panel";
 
 export const SELECTORS = ["journeys", "notification-copy"] as const;
@@ -27,6 +28,10 @@ const fixture = <T>(name: string): T =>
 
 // ---- Journeys ---------------------------------------------------------------------------------------------------
 
+/** The panel reviews French and Spanish only; an English journey (course "en") never reaches it, and has no panel variety. */
+const panelVariety = (t: JourneyTemplate): Variety | undefined =>
+  t.variety === "en-GB" ? undefined : t.variety;
+
 const JOURNEY_NOTE =
   "A journey template: the learner-facing lines of a guided rehearsal. Lines in the target language are the content under review; lines in English (meanings, notes, exchange outlines, hard-moment briefs) are intended and explain the practice, judge them only for sense and for contradicting the target-language lines. No line may state a rule or a fact about a system (flag one as 'other').";
 
@@ -37,7 +42,7 @@ function headerItem(t: JourneyTemplate): PanelItem {
     lang: t.course as PanelLang,
     source: "journey",
     level: "A2",
-    variety: t.variety,
+    variety: panelVariety(t),
     text: [
       `journey: ${t.id} (${t.variety})`,
       JOURNEY_NOTE,
@@ -67,7 +72,7 @@ export function journeyItems(
             lang,
             source: "journey",
             level: "A2",
-            variety: t.variety,
+            variety: panelVariety(t),
             text: [
               `journey: ${t.id} (${t.variety}), rehearsal step "${s.title}" (${s.eventKind})`,
               JOURNEY_NOTE,

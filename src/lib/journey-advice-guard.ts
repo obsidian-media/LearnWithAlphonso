@@ -8,7 +8,7 @@
  * Polite idioms are not advice: "con permiso" (excuse me) and "¿Está seguro?" (are you sure) must stay allowed, so the
  * Spanish `permiso` and `seguro` patterns are narrow.
  */
-export type AdviceLang = "fr" | "es";
+export type AdviceLang = "fr" | "es" | "en";
 
 export const ADVICE_PATTERNS: Record<AdviceLang | "en", readonly RegExp[]> = {
   fr: [
@@ -61,13 +61,20 @@ export const ADVICE_PATTERNS: Record<AdviceLang | "en", readonly RegExp[]> = {
     /\b(is|are) required\b/i,
     /\bmandatory\b/i,
     /\bcompulsory\b/i,
+    // A fact about pay or employment law, where a step may only practise asking and saying.
+    /\b(is|are) (illegal|against the law)\b/i,
+    /\byou('re| are) entitled\b/i,
+    /\bthe law (says|requires)\b/i,
+    /\b(a )?fair (salary|wage|rate)\b/i,
+    /\bthe (average|going rate|minimum wage)\b/i,
     /\bvisa\b/i,
     /\bNIE\b/,
   ],
 };
 
 /** Scripted entities go stale and imply advice (spec 13.2): prices, company suffixes, street words. */
-export const ENTITY_PATTERN = /\d\s*(€|\$|CAD)|S\.A\.|\b(rue|avenue|boulevard|calle|paseo)\b/i;
+export const ENTITY_PATTERN =
+  /\d\s*(€|\$|£|CAD)|£\s*\d|S\.A\.|\b(rue|avenue|boulevard|calle|paseo)\b/i;
 
 /**
  * The strings that match an advice pattern of the language, the English list or a scripted entity (empty = clean).
@@ -75,9 +82,11 @@ export const ENTITY_PATTERN = /\d\s*(€|\$|CAD)|S\.A\.|\b(rue|avenue|boulevard|
  */
 export function adviceFindings(strings: readonly string[], lang: AdviceLang | undefined): string[] {
   const lists =
-    lang === "fr" || lang === "es"
-      ? [ADVICE_PATTERNS[lang], ADVICE_PATTERNS.en]
-      : [ADVICE_PATTERNS.fr, ADVICE_PATTERNS.es, ADVICE_PATTERNS.en];
+    lang === "en"
+      ? [ADVICE_PATTERNS.en]
+      : lang === "fr" || lang === "es"
+        ? [ADVICE_PATTERNS[lang], ADVICE_PATTERNS.en]
+        : [ADVICE_PATTERNS.fr, ADVICE_PATTERNS.es, ADVICE_PATTERNS.en];
   return strings.filter(
     (s) => lists.some((l) => l.some((p) => p.test(s))) || ENTITY_PATTERN.test(s),
   );

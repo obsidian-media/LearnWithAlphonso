@@ -16,7 +16,7 @@ import {
 import { existsSync } from "node:fs";
 
 const RES = "ios/LearnWithAlphonsoKit/Sources/LearnWithAlphonsoKit/Resources";
-function curriculum(course: "fr" | "es") {
+function curriculum(course: "en" | "fr" | "es") {
   const c = JSON.parse(readFileSync(`${RES}/curriculum-${course}.json`, "utf8")) as {
     units: { id: string; lessons: { id: string }[] }[];
   };
@@ -26,6 +26,9 @@ function curriculum(course: "fr" | "es") {
   };
 }
 
+/** The journeys that carry a recorded review. The English job interview is a draft and is pinned in its own test. */
+const APPROVED = JOURNEYS.filter((t) => t.status === "approved");
+
 const named = { name: "Native Reviewer", date: "2026-12-01" };
 const approvedWith = (t: JourneyTemplate, native: typeof named | null): JourneyTemplate => ({
   ...structuredClone(t),
@@ -34,9 +37,9 @@ const approvedWith = (t: JourneyTemplate, native: typeof named | null): JourneyT
 });
 
 describe("the real registry", () => {
-  it("has the two journeys, both approved on the AI-panel review (AI-reviewed, never native-reviewed)", () => {
-    expect(JOURNEYS.map((t) => t.id)).toEqual(["quebec-move", "spain-job"]);
-    for (const t of JOURNEYS) {
+  it("has the two approved journeys on the AI-panel review (AI-reviewed, never native-reviewed), and the English draft", () => {
+    expect(JOURNEYS.map((t) => t.id)).toEqual(["quebec-move", "spain-job", "job-interview-en"]);
+    for (const t of APPROVED) {
       expect(t.status).toBe("approved");
       expect(t.review).toEqual({
         kind: "ai-panel",
@@ -52,7 +55,7 @@ describe("the real registry", () => {
   it.each(JOURNEYS.map((t) => [t.id, t] as const))(
     "%s: lesson ids and helpsUnits exist in the course curriculum",
     (_id, t) => {
-      const cur = curriculum(t.course as "fr" | "es");
+      const cur = curriculum(t.course);
       for (const s of t.steps) {
         for (const u of s.helpsUnits) expect(cur.units.has(u), `${s.key}: unit ${u}`).toBe(true);
         if (s.kind === "lesson")
@@ -65,7 +68,7 @@ describe("the real registry", () => {
   it.each(JOURNEYS.map((t) => [t.id, t] as const))(
     "%s: no string matches the advice guard, and no scripted entity",
     (_id, t) => {
-      expect(adviceFindings(templateStrings(t), t.course as "fr" | "es")).toEqual([]);
+      expect(adviceFindings(templateStrings(t), t.course)).toEqual([]);
       for (const s of templateStrings(t)) {
         expect(s, "a digit followed by a currency").not.toMatch(/\d\s*(€|\$|CAD)/);
         expect(s, "a company suffix").not.toMatch(/S\.A\./);
@@ -275,6 +278,9 @@ describe("the variety rubric", () => {
   });
 
   it("each journey's variety belongs to its course", () => {
-    for (const t of JOURNEYS) expect(VARIETY_RULES[t.variety].course).toBe(t.course);
+    for (const t of APPROVED) {
+      expect(t.variety).not.toBe("en-GB");
+      if (t.variety !== "en-GB") expect(VARIETY_RULES[t.variety].course).toBe(t.course);
+    }
   });
 });

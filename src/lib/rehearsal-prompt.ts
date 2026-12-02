@@ -20,14 +20,20 @@ const OPENER_RULE: Record<Course, string> = {
  * carries legal, immigration or medical advice (the journeys practise asking and saying, not rules). A closed list keyed
  * by the brief's variety: only a hand-written journey brief carries one, and nothing a learner types ever reaches it.
  */
-export const VARIETY_LINES: Record<"fr-CA" | "es-ES", string> = {
+export const VARIETY_LINES: Record<"fr-CA" | "es-ES" | "en-GB", string> = {
   "fr-CA":
     "Parle le français du Québec tel qu'on le parle dans la vie de tous les jours au Québec (par exemple « fin de semaine », « dépanneur », « courriel »). Ne donne jamais de conseil juridique, d'immigration ou médical : tu fais seulement une conversation d'entraînement.",
   "es-ES":
     "Habla el español de España tal como se usa en la vida diaria en España (por ejemplo «vosotros» entre compañeros, «piso», «cita previa»). No des nunca consejos jurídicos, de inmigración ni médicos: solo haces una conversación de práctica.",
+  "en-GB":
+    'Speak British English as it is used in everyday working life in the UK (for example "CV", "notice period", "brilliant", "Kind regards"). Never give legal, immigration, employment-law or financial advice, and never say what a fair salary is: you are only running a practice conversation.',
 };
 
-const VARIETY_COURSE: Record<"fr-CA" | "es-ES", Course> = { "fr-CA": "fr", "es-ES": "es" };
+const VARIETY_COURSE: Record<"fr-CA" | "es-ES" | "en-GB", Course> = {
+  "fr-CA": "fr",
+  "es-ES": "es",
+  "en-GB": "en",
+};
 
 /** The variety line for a brief, or null (an ordinary brief, an unknown value, or a variety of another course). */
 function varietyLine(course: Course, variety: unknown): string | null {

@@ -9,7 +9,7 @@ import { EVENT_KINDS, INTAKE_TEXT_MAX, type EventKind } from "./rehearsal-rules"
  * authoring rules; the tests run `validateTemplate` over every template.
  */
 
-export type JourneyVariety = "fr-CA" | "es-ES";
+export type JourneyVariety = "fr-CA" | "es-ES" | "en-GB";
 export type JourneyStatus = "draft" | "approved";
 /** A named native reviewer (the original kind; `kind` may be left out). */
 export type NativeReview = {
@@ -121,7 +121,7 @@ export const JOURNEY_MIN_STEPS = 4;
 export const JOURNEY_STRING_MAX = INTAKE_TEXT_MAX;
 export const JOURNEY_KEY_PATTERN = /^[a-z][a-z0-9_]{0,23}$/;
 export const JOURNEY_ID_PATTERN = /^[a-z][a-z0-9-]{1,39}$/;
-const VARIETY_OF: Partial<Record<Course, JourneyVariety>> = { fr: "fr-CA", es: "es-ES" };
+const VARIETY_OF: Record<Course, JourneyVariety> = { fr: "fr-CA", es: "es-ES", en: "en-GB" };
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -145,8 +145,8 @@ export function validateTemplate(t: unknown): string[] {
   if (!isObj(t)) return ["template is not an object"];
   const id = t.id;
   if (!isStr(id) || !JOURNEY_ID_PATTERN.test(id)) errors.push("id is not a short slug");
-  if (t.course !== "fr" && t.course !== "es") {
-    errors.push("course must be fr or es (no English journey in v4.0)");
+  if (t.course !== "fr" && t.course !== "es" && t.course !== "en") {
+    errors.push("course must be en, fr or es");
   } else if (t.variety !== VARIETY_OF[t.course]) {
     errors.push(`variety must be ${VARIETY_OF[t.course]} for course ${t.course}`);
   }
@@ -257,7 +257,7 @@ export function validateTemplate(t: unknown): string[] {
 
 /**
  * The templates a learner may be shown for a course. An approved template needs a recorded review (a named native
- * reviewer, or an AI-panel report) to count as approved; a draft (or anything short of that) is served only to preview accounts. English has none in v4.0.
+ * reviewer, or an AI-panel report) to count as approved; a draft (or anything short of that) is served only to preview accounts. English has one draft (job interview).
  * `list` defaults to the registry; tests pass their own.
  */
 export function servedTemplates(

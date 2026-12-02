@@ -124,8 +124,8 @@ describe("an unknown course does not throw", () => {
       "Es obligatorio",
     ]);
   });
-  it("the template scan of a template with a course outside fr and es", () => {
-    const odd = { ...structuredClone(quebecMove), course: "en" } as unknown as JourneyTemplate;
+  it("the template scan of a template with a course outside en, fr and es", () => {
+    const odd = { ...structuredClone(quebecMove), course: "de" } as unknown as JourneyTemplate;
     expect(() => templateFindings(odd)).not.toThrow();
     odd.title = "Vous devez signer";
     expect(templateFindings(odd)).toEqual(["Vous devez signer"]);

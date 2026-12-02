@@ -164,13 +164,21 @@ describe("validateTemplate refuses what the authoring rules forbid", () => {
     fails(t, "eventKind");
   });
 
-  it("a variety that does not belong to the course, and an English journey", () => {
+  it("a variety that does not belong to the course; an English journey is en-GB; an unknown course fails", () => {
     const t = clone();
     t.variety = "es-ES";
     fails(t, "variety");
     const en = clone();
     en.course = "en";
-    fails(en, "course");
+    fails(en, "variety must be en-GB");
+    en.variety = "en-GB";
+    expect(validateTemplate(en)).toEqual([]);
+    const fr = clone();
+    fr.variety = "en-GB";
+    fails(fr, "variety must be fr-CA");
+    const de = clone();
+    (de as { course: string }).course = "de";
+    fails(de, "course must be en, fr or es");
   });
 
   it("approved with an AI-panel review passes; without a report path or a date it fails", () => {
