@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
  */
 
 let mockPathname = "/learn";
+let mockHash = "";
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({
@@ -25,8 +26,11 @@ vi.mock("@tanstack/react-router", () => ({
       {children}
     </a>
   ),
-  useRouterState: ({ select }: { select: (s: { location: { pathname: string } }) => unknown }) =>
-    select({ location: { pathname: mockPathname } }),
+  useRouterState: ({
+    select,
+  }: {
+    select: (s: { location: { pathname: string; hash: string } }) => unknown;
+  }) => select({ location: { pathname: mockPathname, hash: mockHash } }),
 }));
 
 // The panel's server reads, answered with plain data (the panel imports them on demand).
@@ -76,6 +80,7 @@ function shell(ui: ReactNode) {
 
 beforeEach(() => {
   mockPathname = "/learn";
+  mockHash = "";
   useProgress.getState().reset();
   usePodcastPlayer.getState().close();
 });
@@ -127,7 +132,7 @@ describe("the phone layout below 768px is unchanged", () => {
       );
       expect(tabs.firstElementChild!.children).toHaveLength(5);
       expect(container.querySelector("[data-shell-rail]")).toBeNull();
-      expect(container.querySelector("aside")).toBeNull();
+      expect(container.querySelector("[data-shell-panel]")).toBeNull();
       expect(screen.getAllByRole("navigation")).toHaveLength(1);
       expect(screen.getByRole("link", { name: "Learn with Alphonso, home" })).toBeInTheDocument();
     });
@@ -171,7 +176,7 @@ describe("768 to 1023: icon rail, one wide column, stats as a strip", () => {
     expect(within(nav).queryByText("Learn")).toBeNull();
     expect(within(nav).getByRole("link", { name: "Learn" })).toHaveAttribute("href", "/learn");
     // No panel; the stats are a strip above the page, with the same numbers.
-    expect(container.querySelector("aside")).toBeNull();
+    expect(container.querySelector("[data-shell-panel]")).toBeNull();
     expect(screen.getByLabelText("XP")).toHaveTextContent("120");
     expect(screen.getByLabelText("Hearts")).toHaveTextContent("3");
     expect(screen.getByTestId("bottom-dock").querySelector("nav")).toBeNull();
@@ -193,7 +198,7 @@ describe("the journey screen in the shell", () => {
       "page",
     );
     expect(within(nav).getAllByRole("link")).toHaveLength(5);
-    expect(container.querySelector("aside")).toBeNull();
+    expect(container.querySelector("[data-shell-panel]")).toBeNull();
   });
 
   it("below 768 the same page is the one-column phone layout with the tab bar", () => {
@@ -224,7 +229,7 @@ describe("1024 to 1279: icon rail, main column and a 280px panel", () => {
         <p>page</p>
       </MobileFrame>,
     );
-    const aside = container.querySelector("aside")!;
+    const aside = container.querySelector("[data-shell-panel]")!;
     expect(aside).toHaveAttribute("aria-label", "Your progress");
     expect(aside.className).toContain("w-[280px]");
     expect(await within(aside).findByText("Daily goal")).toBeInTheDocument();
@@ -263,7 +268,7 @@ describe("1280 and up: labelled rail, 720px main, 336px panel", () => {
     expect(container.querySelector("[data-rail-me]")).toHaveTextContent("English");
     // 720px main, 336px panel, the whole layout capped.
     expect(container.querySelector("[data-shell-main]")!.className).toContain("w-[720px]");
-    expect(container.querySelector("aside")!.className).toContain("xl:w-[336px]");
+    expect(container.querySelector("[data-shell-panel]")!.className).toContain("xl:w-[336px]");
     expect(container.querySelector("[data-shell-rail]")!.parentElement!.className).toContain(
       "max-w-[1400px]",
     );
@@ -279,6 +284,84 @@ describe("1280 and up: labelled rail, 720px main, 336px panel", () => {
     expect(screen.getByRole("link", { name: "Profile" })).toHaveAttribute("aria-current", "page");
   });
 
+  it("the rail is a labelled Sidebar landmark, so its logo, Settings and learner card are inside a region", () => {
+    const { container } = shell(
+      <MobileFrame>
+        <p>page</p>
+      </MobileFrame>,
+    );
+    const sidebar = screen.getByRole("complementary", { name: "Sidebar" });
+    expect(sidebar).toBe(container.querySelector("[data-shell-rail]"));
+    expect(within(sidebar).getByRole("navigation", { name: "Main" })).toBeInTheDocument();
+    expect(within(sidebar).getByRole("link", { name: "Settings" })).toBeInTheDocument();
+    expect(
+      within(sidebar).getByRole("link", { name: "Learn with Alphonso, home" }),
+    ).toBeInTheDocument();
+  });
+
+  it("Settings opens Profile at #settings and is the lit item there; Profile is not lit at the same time", () => {
+    mockPathname = "/profile";
+    shell(
+      <MobileFrame>
+        <p>page</p>
+      </MobileFrame>,
+    );
+    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("hash", "settings");
+    // On Profile itself, Profile is the lit item and Settings is not...
+    expect(screen.getByRole("link", { name: "Profile" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Settings" })).not.toHaveAttribute("aria-current");
+    cleanup();
+    // ...and at #settings it is the other way round.
+    mockHash = "settings";
+    shell(
+      <MobileFrame>
+        <p>page</p>
+      </MobileFrame>,
+    );
+    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Profile" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("the lit rail item is a filled pill with no outline of its own, so it never looks like the focus ring", () => {
+    mockPathname = "/listen";
+    shell(
+      <MobileFrame>
+        <p>page</p>
+      </MobileFrame>,
+    );
+    const lit = screen.getByRole("link", { name: "Library" });
+    expect(lit.className).toContain("bg-ds-choice-tint");
+    expect(lit.className).not.toMatch(/(^|\s)border(-2)?(\s|$)/);
+    expect(lit.className).not.toContain("border-ds-choice");
+    expect(lit.className).toContain("focus-visible:outline-ds-choice");
+  });
+
+  it("the English / Level card is plain text, not a bordered filled card that looks like a button", () => {
+    const { container } = shell(
+      <MobileFrame>
+        <p>page</p>
+      </MobileFrame>,
+    );
+    const card = container.querySelector("[data-rail-me]") as HTMLElement;
+    expect(card).toHaveTextContent("English");
+    expect(card.className.split(/\s+/).some((c) => c === "border" || c.startsWith("bg-"))).toBe(
+      false,
+    );
+  });
+
+  it("rail labels are written in the same case as the page titles, not shouted", () => {
+    shell(
+      <MobileFrame>
+        <p>page</p>
+      </MobileFrame>,
+    );
+    for (const link of within(screen.getByRole("navigation", { name: "Main" })).getAllByRole(
+      "link",
+    )) {
+      expect(link.className).not.toContain("uppercase");
+    }
+  });
+
   it("is reachable by keyboard: every rail link is a link with a visible focus style", () => {
     shell(
       <MobileFrame>
@@ -291,10 +374,12 @@ describe("1280 and up: labelled rail, 720px main, 336px panel", () => {
       expect(link.tabIndex).toBeGreaterThanOrEqual(0);
     }
     // Tab order: the rail comes first, then the page, then the panel.
-    const all = Array.from(document.querySelectorAll("[data-shell-rail], main, aside"));
+    const all = Array.from(
+      document.querySelectorAll("[data-shell-rail], main, [data-shell-panel]"),
+    );
     expect(
       all.map((e) => e.tagName.toLowerCase() + (e.hasAttribute("data-shell-rail") ? "-rail" : "")),
-    ).toEqual(["div-rail", "main", "aside"]);
+    ).toEqual(["aside-rail", "main", "aside"]);
   });
 
   it("the standard panel holds the stats, the daily goal, a league snippet and Talk to Hector, from real data", async () => {
@@ -304,7 +389,7 @@ describe("1280 and up: labelled rail, 720px main, 336px panel", () => {
         <p>page</p>
       </MobileFrame>,
     );
-    const aside = container.querySelector("aside")!;
+    const aside = container.querySelector("[data-shell-panel]")!;
     expect(await within(aside).findByText("6 of 10 min today")).toBeInTheDocument();
     expect(within(aside).getByLabelText("XP")).toHaveTextContent("170");
     // The shield is a button now: its label is the count and what it opens.
@@ -330,7 +415,7 @@ describe("1280 and up: labelled rail, 720px main, 336px panel", () => {
         <p>page</p>
       </MobileFrame>,
     );
-    const aside = container.querySelector("aside")!;
+    const aside = container.querySelector("[data-shell-panel]")!;
     expect(await within(aside).findByText("Daily goal")).toBeInTheDocument();
     expect(within(aside).queryByLabelText("Now playing")).toBeNull();
     unmount();
@@ -345,7 +430,7 @@ describe("1280 and up: labelled rail, 720px main, 336px panel", () => {
         <p>page</p>
       </MobileFrame>,
     );
-    const card = await within(again.container.querySelector("aside")!).findByLabelText(
+    const card = await within(again.container.querySelector("[data-shell-panel]")!).findByLabelText(
       "Now playing",
     );
     expect(card).toHaveTextContent("Ordering a coffee");
@@ -358,7 +443,7 @@ describe("1280 and up: labelled rail, 720px main, 336px panel", () => {
         <p>page</p>
       </MobileFrame>,
     );
-    const aside = container.querySelector("aside")!;
+    const aside = container.querySelector("[data-shell-panel]")!;
     expect(await within(aside).findByText("Daily goal")).toBeInTheDocument();
     expect(within(aside).getByLabelText("Your stats")).toBeInTheDocument();
     expect(within(aside).queryByLabelText("League")).toBeNull();
@@ -372,7 +457,7 @@ describe("1280 and up: labelled rail, 720px main, 336px panel", () => {
       </MobileFrame>,
     );
     expect(PROFILE_PANEL).toBe(STANDARD_PANEL);
-    const aside = container.querySelector("aside")!;
+    const aside = container.querySelector("[data-shell-panel]")!;
     expect(await within(aside).findByText("Daily goal")).toBeInTheDocument();
     expect(within(aside).getByLabelText("League")).toBeInTheDocument();
     expect(container.querySelector("[data-shell-main]")!.className).toContain("w-[720px]");
@@ -388,7 +473,7 @@ describe("1280 and up: labelled rail, 720px main, 336px panel", () => {
       </MobileFrame>,
     );
     expect(
-      within(own.container.querySelector("aside")!).getByText("scenario and memory"),
+      within(own.container.querySelector("[data-shell-panel]")!).getByText("scenario and memory"),
     ).toBeInTheDocument();
     own.unmount();
     const none = shell(
@@ -396,7 +481,7 @@ describe("1280 and up: labelled rail, 720px main, 336px panel", () => {
         <p>page</p>
       </MobileFrame>,
     );
-    expect(none.container.querySelector("aside")).toBeNull();
+    expect(none.container.querySelector("[data-shell-panel]")).toBeNull();
   });
 
   it("docks the player and the page's dock (Hector's composer) at the bottom of the main column", () => {
