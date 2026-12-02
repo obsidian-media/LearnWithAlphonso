@@ -397,7 +397,7 @@ export function PracticeHub({
               type="button"
               aria-pressed={level === l}
               onClick={() => setLevel(l)}
-              className={`min-h-9 shrink-0 whitespace-nowrap rounded-full px-3 ds-type-caption font-extrabold ${level === l ? "bg-ds-choice-tint text-ds-ink" : "bg-ds-card text-ds-ink-soft"}`}
+              className={`min-h-11 shrink-0 whitespace-nowrap rounded-full px-3.5 ds-type-caption font-extrabold ${level === l ? "bg-ds-choice-tint text-ds-ink" : "bg-ds-card text-ds-ink-soft"}`}
             >
               {l}
             </button>

@@ -16,6 +16,8 @@ const JOURNEYS = "20261205100000_journeys.sql";
 const SHARES = "20261205110000_journey_shares.sql";
 // The streak-freeze record (20261206100000) lands later; it depends on local_days only, not on journeys.
 const FREEZE_SAVED = "20261206100000_streak_freeze_saved.sql";
+// The round-48 podcast quiz seed (20261207100000) lands later still; it depends only on the podcast tables, not on journeys.
+const QUIZ_SEED_R48 = "20261207100000_podcast_quiz_seed_r48.sql";
 
 describe("the journeys migration sorts after what it depends on", () => {
   it("exists under the version the plan names", () => {
@@ -37,7 +39,11 @@ describe("the journeys migration sorts after what it depends on", () => {
   it("is not behind any file other than the shares migration (a later landing forces a bump)", () => {
     const behind = files.filter(
       (f) =>
-        version(f) >= version(JOURNEYS) && f !== JOURNEYS && f !== SHARES && f !== FREEZE_SAVED,
+        version(f) >= version(JOURNEYS) &&
+        f !== JOURNEYS &&
+        f !== SHARES &&
+        f !== FREEZE_SAVED &&
+        f !== QUIZ_SEED_R48,
     );
     expect(behind).toEqual([]);
   });
@@ -59,7 +65,13 @@ describe("the journeys migration sorts after what it depends on", () => {
 
   it("nothing else sorts at or after the shares migration (a later landing forces a bump)", () => {
     expect(
-      files.filter((f) => version(f) >= version(SHARES) && f !== SHARES && f !== FREEZE_SAVED),
+      files.filter(
+        (f) =>
+          version(f) >= version(SHARES) &&
+          f !== SHARES &&
+          f !== FREEZE_SAVED &&
+          f !== QUIZ_SEED_R48,
+      ),
     ).toEqual([]);
   });
 });
