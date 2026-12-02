@@ -6,6 +6,8 @@ import Foundation
 public struct TalkLatch: Equatable, Sendable {
     /// When the press in progress began; nil when none is.
     public private(set) var pressStartedAt: Date?
+    /// Counts presses, so a late check about an earlier press cannot touch a newer one.
+    public private(set) var pressID = 0
     private var wasRecording = false
 
     public init() {}
@@ -15,6 +17,7 @@ public struct TalkLatch: Equatable, Sendable {
     @discardableResult
     public mutating func press(recording: Bool, now: Date) -> Bool {
         pressStartedAt = now
+        pressID += 1
         wasRecording = recording
         return !recording
     }
@@ -26,6 +29,14 @@ public struct TalkLatch: Equatable, Sendable {
         guard let start = pressStartedAt else { return false }
         guard completed else { return true }
         return SayItRight.releaseStops(heldSeconds: now.timeIntervalSince(start), wasRecording: wasRecording)
+    }
+
+    /// The finger is up and the press `id` is still open: its gesture was cancelled (a call, a system sheet) and never
+    /// reported an end. True when the turn should end, like a cancelled press on Android and the web; false (and nothing
+    /// changes) when the press already ended, or a newer press has begun since.
+    public mutating func cancel(ifPressID id: Int, now: Date) -> Bool {
+        guard pressStartedAt != nil, pressID == id else { return false }
+        return release(now: now, completed: false)
     }
 
     /// Forgets the press in progress (a cancelled gesture, or an activation that handled the turn itself).

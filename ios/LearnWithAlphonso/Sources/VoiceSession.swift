@@ -625,12 +625,14 @@ struct HoldToTalkButton: View {
             )
             .onChange(of: fingerDown) { _, down in
                 guard !down else { return }
-                // The finger is up. A normal end has already been handled by onEnded; if a press is still open a moment
-                // later the gesture was cancelled (a call, a system sheet), and a stale start must not turn the next tap
-                // into a "long hold". The pause covers either order of the two callbacks.
+                // The finger is up. A normal end has already been handled by onEnded; if THIS press is still open a moment
+                // later the gesture was cancelled (a call, a system sheet), so the turn ends like it does on Android and
+                // the web instead of recording on to the cap. Keyed to the press, so a new press inside the pause is
+                // left alone; the pause covers either order of the two callbacks.
+                let id = latch.pressID
                 Task {
                     try? await Task.sleep(for: .milliseconds(80))
-                    if latch.pressStartedAt != nil { latch.reset() }
+                    if latch.cancel(ifPressID: id, now: Date()) { onRelease() }
                 }
             }
             .accessibilityAction {
