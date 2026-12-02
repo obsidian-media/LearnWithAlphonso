@@ -150,10 +150,19 @@ struct JourneyLearnCardView: View {
                 }
                 .buttonStyle(.plain)
                 Text(o.line).dsText(.footnote).foregroundStyle(ds.inkSoft)
-                Button(o.notNow, action: onNotNow)
-                    .dsText(.footnote)
-                    .foregroundStyle(ds.inkSoft)
-                    .frame(minHeight: AlphonsoDS.Space.minTouch)
+                HStack(spacing: AlphonsoDS.Space.s3) {
+                    Button { onOpen(nil) } label: {
+                        Text(o.action).dsText(.footnote).foregroundStyle(ds.onAction)
+                            .padding(.horizontal, AlphonsoDS.Space.s3)
+                            .frame(minHeight: AlphonsoDS.Space.minTouch)
+                            .background(Capsule().fill(ds.action))
+                    }
+                    .buttonStyle(.plain)
+                    Button(o.notNow, action: onNotNow)
+                        .dsText(.footnote)
+                        .foregroundStyle(ds.inkSoft)
+                        .frame(minHeight: AlphonsoDS.Space.minTouch)
+                }
             }
             .accessibilityLabel(o.label)
         }

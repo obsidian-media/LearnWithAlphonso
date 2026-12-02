@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withTimeoutOrNull
 
 /*
  * The journey share link on Android (Rehearsals v4, "share a summary by link"). The twin of the iPhone's JourneyShare.swift and of the
@@ -162,6 +163,8 @@ data class JourneyShareUi(
     val busy: Boolean = false,
     val error: String? = null,
     val copied: Boolean = false,
+    /** Lapse moments of the links this sheet knows the server stopped: a stale re-read bringing one back never re-offers Stop. */
+    val stoppedLapses: Set<String> = emptySet(),
 )
 
 /**
@@ -188,6 +191,9 @@ class JourneyShareController(
     val ui: StateFlow<JourneyShareUi> = _ui.asStateFlow()
     private var closed = false
 
+    /** The lapse moments of the links this sheet owns: the one it opened with and each one it made. */
+    private val ownLapses = HashSet<String>().also { set -> existing?.let { set += it.expiresAt } }
+
     val defaultLabel: String get() = text.line("share_default_label")
 
     fun labelCheck(): JourneyShareLabel.Check = JourneyShareLabel.check(_ui.value.label)
@@ -208,10 +214,13 @@ class JourneyShareController(
         return JourneySharePreview.of(journey, value, _ui.value.include, defaultLabel)
     }
 
-    fun hasLink(journey: Journey): Boolean = _ui.value.made != null || journey.share != null
+    /** The journey's link, unless this sheet already stopped it (a stale re-read may still describe it). */
+    fun knownShare(journey: Journey): JourneyShare? = journey.share?.takeIf { it.expiresAt !in _ui.value.stoppedLapses }
+
+    fun hasLink(journey: Journey): Boolean = _ui.value.made != null || knownShare(journey) != null
 
     /** When the current link lapses: the new one's, else the one the journey describes. */
-    fun lapse(journey: Journey): String? = _ui.value.made?.expiresAt ?: journey.share?.expiresAt
+    fun lapse(journey: Journey): String? = _ui.value.made?.expiresAt ?: knownShare(journey)?.expiresAt
 
     /** "Create link" / "New link". Nothing is sent for a label the rule refuses. */
     suspend fun create() {
@@ -220,14 +229,23 @@ class JourneyShareController(
         val value = (JourneyShareLabel.check(cur.label) as? JourneyShareLabel.Check.Valid)?.value ?: return
         if (enabled() != true) return
         _ui.update { it.copy(busy = true, error = null, copied = false) }
-        val result = api.createShare(journeyId, value, cur.include)
+        // Bounded: a call that never answers ends in the error words, and is cancelled so a late answer is never shown.
+        val result = withTimeoutOrNull(WAIT_MS) { api.createShare(journeyId, value, cur.include) }
         when (result) {
-            is JourneyResult.Failed -> _ui.update { it.copy(busy = false, error = if (closed) null else text.error(result.error)) }
+            null -> {
+                _ui.update { it.copy(busy = false, error = if (closed) null else text.error(JourneyError.FAILED)) }
+                refreshQuietly() // the server may have made it: re-read so the link shows up with Stop
+            }
+            is JourneyResult.Failed -> {
+                _ui.update { it.copy(busy = false, error = if (closed) null else text.error(result.error)) }
+                if (result.error == JourneyError.FAILED) refreshQuietly()
+            }
             is JourneyResult.Ok -> {
+                ownLapses += result.value.expiresAt
                 // A sheet that closed while this was in flight has no place to show the address: it is dropped, not kept.
-                if (!closed) _ui.update { it.copy(made = result.value) }
-                refresh()
-                _ui.update { it.copy(busy = false) }
+                // The buttons are freed BEFORE the refresh: a refresh that hangs or throws must never leave them held down.
+                _ui.update { it.copy(made = if (closed) it.made else result.value, busy = false) }
+                refreshQuietly()
             }
         }
     }
@@ -236,13 +254,29 @@ class JourneyShareController(
     suspend fun stop() {
         if (_ui.value.busy || closed) return
         _ui.update { it.copy(busy = true, error = null) }
-        when (val result = api.revokeShare(journeyId)) {
-            is JourneyResult.Failed -> _ui.update { it.copy(busy = false, error = if (closed) null else text.error(result.error)) }
-            is JourneyResult.Ok -> {
-                _ui.update { it.copy(made = null, copied = false) }
-                refresh()
-                _ui.update { it.copy(busy = false) }
+        when (val result = withTimeoutOrNull(WAIT_MS) { api.revokeShare(journeyId) }) {
+            null -> {
+                _ui.update { it.copy(busy = false, error = if (closed) null else text.error(JourneyError.FAILED)) }
+                refreshQuietly()
             }
+            is JourneyResult.Failed -> {
+                _ui.update { it.copy(busy = false, error = if (closed) null else text.error(result.error)) }
+                if (result.error == JourneyError.FAILED) refreshQuietly()
+            }
+            is JourneyResult.Ok -> {
+                _ui.update { it.copy(made = null, copied = false, busy = false, stoppedLapses = it.stoppedLapses + ownLapses) }
+                refreshQuietly()
+            }
+        }
+    }
+
+    /** Re-reads the journey after a change. A failure here changes nothing the learner did, so it is not shown as one. */
+    private suspend fun refreshQuietly() {
+        try {
+            refresh()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
         }
     }
 
@@ -250,6 +284,11 @@ class JourneyShareController(
     fun addressToCopy(): String? = _ui.value.made?.url
 
     fun didCopy() = _ui.update { it.copy(copied = true) }
+
+    companion object {
+        /** The longest the sheet waits on the server before it says so. */
+        const val WAIT_MS = 15_000L
+    }
 
     /** The sheet is going away: the address goes with it. */
     fun close() {

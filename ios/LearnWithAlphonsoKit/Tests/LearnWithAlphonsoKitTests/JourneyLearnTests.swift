@@ -178,6 +178,8 @@ final class JourneyLearnTests: XCTestCase {
         guard case .offer(let offer) = result else { return XCTFail("expected the offer, got \(result)") }
         XCTAssertEqual(offer.title, copy.text("card_offer"))
         XCTAssertEqual(offer.line, copy.text("pick_free_line"))
+        XCTAssertEqual(offer.action, copy.text("card_offer_action"), "the offer has a visible primary button")
+        XCTAssertEqual(offer.action, "Plan a journey")
         XCTAssertEqual(offer.notNow, copy.text("pick_not_now"))
         XCTAssertEqual(offer.label, copy.text("card_label_offer"))
     }
@@ -351,7 +353,7 @@ final class JourneyLearnTests: XCTestCase {
     }
 
     func testLearnWordsAreAllInTheBundledCopy() {
-        for key in ["card_draft", "strip_title", "card_label_active", "card_label_offer", "card_title", "card_offer",
+        for key in ["card_draft", "strip_title", "card_label_active", "card_label_offer", "card_title", "card_offer", "card_offer_action",
                     "card_other_course", "unit_helps_with", "status_from", "status_no_date", "error_load", "retry",
                     "pick_not_now", "pick_free_line", "home_continue", "strip_all_steps", "ai_label"] {
             XCTAssertNotNil(copy.text(key), "journey-copy.json is missing \(key)")

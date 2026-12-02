@@ -368,6 +368,9 @@ function LearnPage() {
   const shown = useMemo(() => limitAhead(rows, showAllUnits), [rows, showAllUnits]);
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const [hereVisible, setHereVisible] = useState(true);
+  // The journey card is where the learner acts: the floating "Jump to current" pill never sits on top of it.
+  const [cardVisible, setCardVisible] = useState(false);
+  const cardSlot = useRef<HTMLDivElement | null>(null);
   const hereRef = useRef<HTMLElement | null>(null);
   const pendingJump = useRef(false);
   const toggle = (key: string) =>
@@ -403,6 +406,17 @@ function LearnPage() {
     io.observe(el);
     return () => io.disconnect();
   }, [currentKey, level]);
+  const journeyCardKey = `${journeysOn}:${journey.status}:${journey.state?.journey?.id ?? ""}`;
+  useEffect(() => {
+    const card = cardSlot.current?.firstElementChild;
+    if (!card || typeof IntersectionObserver === "undefined") {
+      setCardVisible(false);
+      return;
+    }
+    const io = new IntersectionObserver(([e]) => setCardVisible(e.isIntersecting));
+    io.observe(card);
+    return () => io.disconnect();
+  }, [journeyCardKey]);
 
   return (
     <MobileFrame>
@@ -470,13 +484,15 @@ function LearnPage() {
           <ForYouRail course={course} dueCount={dueCount} />
         </div>
         {journeysOn && (
-          <JourneyCard
-            course={course}
-            userId={journeysFlag.userId}
-            status={journey.status}
-            state={journey.state}
-            onRetry={() => void journey.refetch()}
-          />
+          <div ref={cardSlot}>
+            <JourneyCard
+              course={course}
+              userId={journeysFlag.userId}
+              status={journey.status}
+              state={journey.state}
+              onRetry={() => void journey.refetch()}
+            />
+          </div>
         )}
 
         <div className="mb-3 flex items-center justify-between gap-3" data-learn-units-header="">
@@ -620,7 +636,7 @@ function LearnPage() {
           )}
         </div>
       </div>
-      {here && !hereVisible && (
+      {here && !hereVisible && !cardVisible && (
         <button
           type="button"
           onClick={jumpToCurrent}

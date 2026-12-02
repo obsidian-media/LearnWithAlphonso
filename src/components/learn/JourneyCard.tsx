@@ -123,7 +123,8 @@ export function JourneyCard({
         </JourneyLink>
       </h2>
       <p className="ds-type-footnote text-ds-ink-soft">{journeyText("pick_free_line")}</p>
-      <div className="mt-1 flex flex-wrap items-center gap-3">
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <JourneyLink className={LINK}>{journeyText("card_offer_action")}</JourneyLink>
         <button
           type="button"
           onClick={() => {
