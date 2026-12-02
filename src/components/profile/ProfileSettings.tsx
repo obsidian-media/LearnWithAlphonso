@@ -193,7 +193,10 @@ export function ProfileSettings({ headingRef }: { headingRef: Ref<HTMLHeadingEle
 
       <DsCard flush>
         <DsRow first className="min-h-12">
-          <Link to="/privacy" className="ds-type-headline min-w-0 flex-1 text-ds-ink">
+          <Link
+            to="/privacy"
+            className="ds-type-headline flex min-h-12 min-w-0 flex-1 items-center self-stretch text-ds-ink"
+          >
             Privacy
           </Link>
           <span aria-hidden="true" className="text-ds-ink-soft">
@@ -201,7 +204,10 @@ export function ProfileSettings({ headingRef }: { headingRef: Ref<HTMLHeadingEle
           </span>
         </DsRow>
         <DsRow className="min-h-12">
-          <Link to="/terms" className="ds-type-headline min-w-0 flex-1 text-ds-ink">
+          <Link
+            to="/terms"
+            className="ds-type-headline flex min-h-12 min-w-0 flex-1 items-center self-stretch text-ds-ink"
+          >
             Terms
           </Link>
           <span aria-hidden="true" className="text-ds-ink-soft">
@@ -209,7 +215,10 @@ export function ProfileSettings({ headingRef }: { headingRef: Ref<HTMLHeadingEle
           </span>
         </DsRow>
         <DsRow className="min-h-12">
-          <Link to="/cookies" className="ds-type-headline min-w-0 flex-1 text-ds-ink">
+          <Link
+            to="/cookies"
+            className="ds-type-headline flex min-h-12 min-w-0 flex-1 items-center self-stretch text-ds-ink"
+          >
             Cookies
           </Link>
           <span aria-hidden="true" className="text-ds-ink-soft">
