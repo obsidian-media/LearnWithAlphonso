@@ -1,5 +1,6 @@
 package com.obsidianmedia.learnwithalphonso.ui.practice
 
+import com.obsidianmedia.learnwithalphonso.core.logic.TalkInput
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -155,8 +156,8 @@ private fun ConversationBody(container: AppContainer, vm: BaseConversationViewMo
         Column(Modifier.padding(AlphonsoTokens.Space.s4)) {
             if (vm.chatMode) PracticeTextComposer(vm) else HoldToTalkButton(
                 phase = phase, busyLabel = busy, tint = tint,
-                hint = if (phase == TurnPhase.RECORDING) "Listening. Release to send" else "Hold to talk",
-                accessibilityLabel = "Hold to talk", onPressBegan = vm::pressBegan, onPressEnded = vm::pressEnded,
+                hint = if (phase == TurnPhase.RECORDING) TalkInput.RECORDING_LINE else TalkInput.IDLE_LINE,
+                accessibilityLabel = TalkInput.LABEL, onPressBegan = vm::pressBegan, onPressEnded = vm::pressEnded,
             )
         }
     }
