@@ -43,7 +43,8 @@ struct StreakFreezeSheet: View {
     private var countBlock: some View {
         HStack(spacing: AlphonsoDS.Space.s3) {
             Image(systemName: "shield.fill")
-                .font(.system(size: 28))
+                .imageScale(.large)
+                .dsText(.title)
                 .foregroundStyle(ds.choice)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: AlphonsoDS.Space.s1) {
@@ -69,7 +70,7 @@ struct StreakFreezeSheet: View {
     private func factRow(icon: String, fact: StreakFreezeCopy.Fact) -> some View {
         HStack(alignment: .top, spacing: AlphonsoDS.Space.s3) {
             Image(systemName: icon)
-                .font(.system(size: 16, weight: .semibold))
+                .dsText(.footnote)
                 .foregroundStyle(ds.choice)
                 .frame(width: 36, height: 36)
                 .background(Circle().fill(ds.choiceTint))

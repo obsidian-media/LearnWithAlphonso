@@ -70,7 +70,7 @@ struct StreakFreezeRow: View {
         let text = status.map { "\(StreakFreezeShop.ownedText($0.streakFreezes)) \u{00B7} \($0.xp) XP" }
             ?? StreakFreezeShop.ownedText(freezes)
         // A button: tapping the count opens "What are streak freezes?".
-        return Button { showingExplainer = true } label: {
+        return Button(action: { showingExplainer = true }) {
             Label {
                 Text(text)
                     .dsText(.footnote)
@@ -80,13 +80,14 @@ struct StreakFreezeRow: View {
             } icon: {
                 Image(systemName: "snowflake").foregroundStyle(ds.choice)
             }
-            .frame(minHeight: AlphonsoDS.Space.minTouch, alignment: .leading)
+            .padding(.vertical, AlphonsoDS.Space.s2)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(StreakFreezeCopy.countText(freezes)). What are streak freezes?")
-        .accessibilityHint("Double tap for how streak freezes work")
+        .accessibilityLabel(StreakFreezeShop.accessibilityLabel(freezes: freezes, xp: status?.xp))
+        .accessibilityHint("Double tap to learn how streak freezes work")
         .accessibilityAddTraits(.isButton)
     }
 
