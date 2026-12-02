@@ -147,3 +147,16 @@ describe("ForYouRail", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("ForYouRail: the row scrolls sideways", () => {
+  it("carries a soft fade on its right edge, so a card cut off by the edge reads as 'more to scroll'", async () => {
+    const { container } = renderRail();
+    await screen.findByRole("link", { name: /Review missed items/ });
+    const fade = container.querySelector("[data-rail-fade]");
+    expect(fade).not.toBeNull();
+    expect(fade!.className).toContain("after:bg-gradient-to-l");
+    expect(fade!.className).toContain("after:pointer-events-none");
+    // The fade sits over the scroller, never inside it: it does not scroll away with the cards.
+    expect(fade!.querySelector(".overflow-x-auto")).not.toBeNull();
+  });
+});

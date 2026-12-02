@@ -421,7 +421,7 @@ function LearnPage() {
 
   return (
     <MobileFrame>
-      <div className="relative z-10 min-h-dvh bg-ds-surface px-6 pb-24 pt-6">
+      <div className="relative z-10 min-h-dvh bg-ds-surface px-4 pb-24 pt-6">
         <h1 className="mb-4 font-display text-3xl font-extrabold text-ds-ink">Learn</h1>
         <FreezeSavedCard />
         {/* The desktop panel's streak card carries this line itself; everywhere else it sits here. */}

@@ -63,81 +63,30 @@ export function ForYouRail({ course, dueCount }: { course: Course; dueCount: num
   return (
     <section aria-label="For you" className="grid gap-2">
       <h2 className="font-display text-lg font-extrabold text-ds-ink">For you</h2>
-      <div className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none]">
-        {/* First, so it is seen without scrolling the rail sideways. Absent unless the server has Rehearsals on. */}
-        <RehearsalRailCard course={course} />
-        <Link
-          to="/review"
-          aria-label={
-            dueCount > 0
-              ? `Review missed items, ${dueCount} item${dueCount === 1 ? "" : "s"} due`
-              : "Review missed items"
-          }
-          className={CARD}
-        >
-          <CardBody
-            icon="books"
-            label="Review"
-            value={dueCount > 0 ? `${dueCount} due` : "All caught up"}
-            badge={
-              dueCount > 0 ? (
-                <span
-                  aria-hidden="true"
-                  className="absolute right-2.5 top-2.5 size-2 rounded-full bg-ds-heart"
-                />
-              ) : null
-            }
-          />
-        </Link>
-        {pathKnown ? (
+      {/* A soft fade on the right edge says the row scrolls: without it the fourth card was just cut off. The row ends with
+          the page's own gutter, so at the end of the scroll the last card is clear of the fade. */}
+      <div
+        data-rail-fade=""
+        className="relative -mx-4 after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-6 after:bg-gradient-to-l after:from-ds-surface after:to-transparent after:content-['']"
+      >
+        <div className="flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+          {/* First, so it is seen without scrolling the rail sideways. Absent unless the server has Rehearsals on. */}
+          <RehearsalRailCard course={course} />
           <Link
-            to={pathHref}
-            aria-label={`${pathLabel}: ${goal.headline}. ${goal.detail}`}
-            className={CARD}
-          >
-            <CardBody icon="compass" label={pathLabel} value={pathValue} />
-          </Link>
-        ) : state.kind === "loading" ? (
-          <div aria-busy="true" aria-label="My path: loading" role="group" className={CARD}>
-            <CardBody icon="compass" label="My path" value="Loading" />
-          </div>
-        ) : (
-          <button
-            type="button"
-            aria-label="My path: couldn't load. Try again"
-            onClick={() => void reload()}
-            className={CARD}
-          >
-            <CardBody icon="compass" label="My path" value="Couldn't load" />
-          </button>
-        )}
-        {showTeam && (
-          <button
-            type="button"
-            aria-expanded={open === "team"}
-            aria-controls="for-you-detail"
-            aria-label={`Team mission: ${teamValue}`}
-            onClick={() => setOpen(open === "team" ? null : "team")}
-            className={CARD}
-          >
-            <CardBody icon="handshake" label="Team mission" value={teamValue} />
-          </button>
-        )}
-        {showWeekly && (
-          <button
-            type="button"
-            aria-expanded={open === "weekly"}
-            aria-controls="for-you-detail"
-            aria-label={`Weekly challenges: ${weeklyValue}${claimReady ? ", reward ready to claim" : ""}`}
-            onClick={() => setOpen(open === "weekly" ? null : "weekly")}
+            to="/review"
+            aria-label={
+              dueCount > 0
+                ? `Review missed items, ${dueCount} item${dueCount === 1 ? "" : "s"} due`
+                : "Review missed items"
+            }
             className={CARD}
           >
             <CardBody
-              icon="star"
-              label="Weekly"
-              value={weeklyValue}
+              icon="books"
+              label="Review"
+              value={dueCount > 0 ? `${dueCount} due` : "All caught up"}
               badge={
-                claimReady ? (
+                dueCount > 0 ? (
                   <span
                     aria-hidden="true"
                     className="absolute right-2.5 top-2.5 size-2 rounded-full bg-ds-heart"
@@ -145,8 +94,66 @@ export function ForYouRail({ course, dueCount }: { course: Course; dueCount: num
                 ) : null
               }
             />
-          </button>
-        )}
+          </Link>
+          {pathKnown ? (
+            <Link
+              to={pathHref}
+              aria-label={`${pathLabel}: ${goal.headline}. ${goal.detail}`}
+              className={CARD}
+            >
+              <CardBody icon="compass" label={pathLabel} value={pathValue} />
+            </Link>
+          ) : state.kind === "loading" ? (
+            <div aria-busy="true" aria-label="My path: loading" role="group" className={CARD}>
+              <CardBody icon="compass" label="My path" value="Loading" />
+            </div>
+          ) : (
+            <button
+              type="button"
+              aria-label="My path: couldn't load. Try again"
+              onClick={() => void reload()}
+              className={CARD}
+            >
+              <CardBody icon="compass" label="My path" value="Couldn't load" />
+            </button>
+          )}
+          {showTeam && (
+            <button
+              type="button"
+              aria-expanded={open === "team"}
+              aria-controls="for-you-detail"
+              aria-label={`Team mission: ${teamValue}`}
+              onClick={() => setOpen(open === "team" ? null : "team")}
+              className={CARD}
+            >
+              <CardBody icon="handshake" label="Team mission" value={teamValue} />
+            </button>
+          )}
+          {showWeekly && (
+            <button
+              type="button"
+              aria-expanded={open === "weekly"}
+              aria-controls="for-you-detail"
+              aria-label={`Weekly challenges: ${weeklyValue}${claimReady ? ", reward ready to claim" : ""}`}
+              onClick={() => setOpen(open === "weekly" ? null : "weekly")}
+              className={CARD}
+            >
+              <CardBody
+                icon="star"
+                label="Weekly"
+                value={weeklyValue}
+                badge={
+                  claimReady ? (
+                    <span
+                      aria-hidden="true"
+                      className="absolute right-2.5 top-2.5 size-2 rounded-full bg-ds-heart"
+                    />
+                  ) : null
+                }
+              />
+            </button>
+          )}
+        </div>
       </div>
       <div id="for-you-detail" data-sheet>
         {open === "team" && showTeam ? <TeamMissionCard nested /> : null}
