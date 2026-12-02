@@ -18,6 +18,7 @@ struct StreakFreezeRow: View {
     @State private var buying = false
     @State private var notice: String?
     @State private var status: StreakFreezeStatus?
+    @State private var showingExplainer = false
 
     private var freezes: Int { status?.streakFreezes ?? cachedFreezes }
     private var disabledReason: String? {
@@ -50,6 +51,9 @@ struct StreakFreezeRow: View {
         .padding(.horizontal, AlphonsoDS.Space.gutter)
         .padding(.top, AlphonsoDS.Space.s1)
         .padding(.bottom, AlphonsoDS.Space.s2)
+        .sheet(isPresented: $showingExplainer) {
+            StreakFreezeSheet(freezes: freezes, onClose: { showingExplainer = false })
+        }
         // Another course has another balance: forget the old one at once, then read the new one.
         .task(id: "\(course.wireCode)-\(isOnline)") {
             status = nil
@@ -65,16 +69,26 @@ struct StreakFreezeRow: View {
     private var summary: some View {
         let text = status.map { "\(StreakFreezeShop.ownedText($0.streakFreezes)) \u{00B7} \($0.xp) XP" }
             ?? StreakFreezeShop.ownedText(freezes)
-        return Label {
-            Text(text)
-                .dsText(.footnote)
-                .foregroundStyle(ds.ink)
-                .fixedSize(horizontal: false, vertical: true)
-        } icon: {
-            Image(systemName: "snowflake").foregroundStyle(ds.choice)
+        // A button: tapping the count opens "What are streak freezes?".
+        return Button(action: { showingExplainer = true }) {
+            Label {
+                Text(text)
+                    .dsText(.footnote)
+                    .foregroundStyle(ds.ink)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "snowflake").foregroundStyle(ds.choice)
+            }
+            .padding(.vertical, AlphonsoDS.Space.s2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(StreakFreezeShop.accessibilityLabel(freezes: freezes, xp: status?.xp))
+        .accessibilityHint("Double tap to learn how streak freezes work")
+        .accessibilityAddTraits(.isButton)
     }
 
     private var buyButton: some View {

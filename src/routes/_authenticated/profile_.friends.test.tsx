@@ -167,9 +167,13 @@ describe("Friends page", () => {
     );
     expect(await screen.findByText("Link copied!")).toBeInTheDocument();
 
-    await waitFor(() => expect(screen.getByRole("button")).toHaveTextContent("Copy invite link"), {
-      timeout: 3000,
-    });
+    await waitFor(
+      () =>
+        expect(
+          screen.getByRole("button", { name: /Copy invite link|Link copied/ }),
+        ).toHaveTextContent("Copy invite link"),
+      { timeout: 3000 },
+    );
   });
 
   it("shows a cancel/confirm toggle for removing a friend, and cancel reverts it", async () => {

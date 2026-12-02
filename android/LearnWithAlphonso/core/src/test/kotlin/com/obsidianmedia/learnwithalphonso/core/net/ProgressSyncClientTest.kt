@@ -92,6 +92,19 @@ class ProgressSyncClientTest {
     }
 
     @Test
+    fun `fetchFreezeSavedOn reads the own row's freeze_saved_on and maps no row or null to null`() = runTest {
+        val dated = FakeSupabase { json("""[{"freeze_saved_on":"2026-12-01"}]""") }
+        assertEquals("2026-12-01", client(dated).fetchFreezeSavedOn())
+        val req = dated.seen.single()
+        assertEquals("GET", req.method)
+        assertEquals("/rest/v1/user_progress", req.path)
+        assertEquals("freeze_saved_on", req.query["select"])
+        assertEquals("Bearer user-access-token", req.headers["Authorization"])
+        assertNull(client(FakeSupabase { json("""[{"freeze_saved_on":null}]""") }).fetchFreezeSavedOn())
+        assertNull(client(FakeSupabase { json("[]") }).fetchFreezeSavedOn())
+    }
+
+    @Test
     fun `completeLesson sends one answer object per question and decodes a null heartsBonus`() = runTest {
         val fake = FakeSupabase { json("""{"xpGain":50,"newlyUnlocked":["first_lesson"],"heartsBonus":null,"progress":$progressJson}""") }
         val result = client(fake).completeLesson(

@@ -232,6 +232,14 @@ class ProgressSyncClient(
         )
     }
 
+    /**
+     * The learner's local day a streak freeze last saved their streak (`user_progress.freeze_saved_on`, "YYYY-MM-DD"),
+     * from their own row. No row, or a null, is null. Only the server writes it; the app never infers a spend.
+     */
+    suspend fun fetchFreezeSavedOn(): String? =
+        rowsOf(http.rest(HttpMethod.Get, "user_progress", mapOf("select" to "freeze_saved_on", "limit" to "1")))
+            .firstOrNull()?.string("freeze_saved_on")?.takeIf { it.isNotEmpty() }
+
     /** Most recently completed first, so the caller can scroll to where the learner left off. */
     suspend fun fetchCompletedLessonIds(course: String): List<String> =
         rowsOf(

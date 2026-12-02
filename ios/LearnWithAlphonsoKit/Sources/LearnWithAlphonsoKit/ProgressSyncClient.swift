@@ -979,6 +979,24 @@ public final class ProgressSyncClient: Sendable {
         return StreakFreezeStatus(xp: xp, streakFreezes: freezes)
     }
 
+    /// The learner's local day (YYYY-MM-DD) a streak freeze last saved their streak, from the caller's own
+    /// `user_progress` row (RLS), or nil when no freeze has saved it or there is no row. The server writes it; the
+    /// client never infers a spend.
+    public func fetchFreezeSavedOn() async throws -> String? {
+        var request = restRequest(path: "user_progress", query: [
+            URLQueryItem(name: "select", value: "freeze_saved_on"),
+            URLQueryItem(name: "limit", value: "1"),
+        ])
+        request.httpMethod = "GET"
+        let (data, response) = try await requester(request)
+        try Self.requireSuccess(data: data, response: response)
+        guard let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
+            throw ProgressSyncError.invalidPayload
+        }
+        guard let day = rows.first?["freeze_saved_on"] as? String, !day.isEmpty else { return nil }
+        return day
+    }
+
     /// Spends the fixed heart price in XP of `course` for one heart, through the same RPC as the web. Used by the
     /// out-of-hearts sheet. Hearts-full and insufficient-XP are outcomes, not errors.
     public func buyHeartWithXp(course: String) async throws -> BuyHeartResult {

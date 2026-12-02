@@ -474,6 +474,35 @@ final class ProgressSyncClientTests: XCTestCase {
         XCTAssertEqual(status, StreakFreezeStatus(xp: 0, streakFreezes: 0))
     }
 
+    func testFetchFreezeSavedOnSelectsOnlyThatColumnFromUserProgress() async throws {
+        let captured = TestCapture<URLRequest?>(nil)
+        let client = makeClient { request in
+            captured.value = request
+            return self.jsonResponse(for: request.url!, body: [["freeze_saved_on": "2026-12-01"]])
+        }
+        let day = try await client.fetchFreezeSavedOn()
+        XCTAssertEqual(day, "2026-12-01")
+        let request = try XCTUnwrap(captured.value)
+        XCTAssertEqual(request.httpMethod, "GET")
+        XCTAssertTrue(request.url!.path.hasSuffix("/user_progress"))
+        XCTAssertTrue(request.url!.absoluteString.contains("select=freeze_saved_on"))
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer user-access-token")
+    }
+
+    func testFetchFreezeSavedOnIsNilForANullColumn() async throws {
+        let client = makeClient { request in
+            self.jsonResponse(for: request.url!, body: [["freeze_saved_on": NSNull()]])
+        }
+        let day = try await client.fetchFreezeSavedOn()
+        XCTAssertNil(day)
+    }
+
+    func testFetchFreezeSavedOnIsNilWithoutARow() async throws {
+        let client = makeClient { request in self.jsonResponse(for: request.url!, body: [[String: Any]]()) }
+        let day = try await client.fetchFreezeSavedOn()
+        XCTAssertNil(day)
+    }
+
     // MARK: - duels (V3 package 2)
 
     func testCreateDuelPostsTheOpponentAndCourse() async throws {

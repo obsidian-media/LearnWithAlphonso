@@ -1,0 +1,57 @@
+{
+  "sheetTitle": "Streak freezes",
+  "sheetSubtitle": "Each one covers one missed day",
+  "sheetDone": "Got it",
+  "facts": [
+    {
+      "title": "Miss one day, keep your streak.",
+      "body": "A freeze is used on its own when you come back after one missed day. Nothing to tap."
+    },
+    { "title": "Earn one every 10 days.", "body": "Hit day 10, 20, 30 and so on." },
+    { "title": "Only covers one day.", "body": "Miss two days in a row and the streak starts over." },
+    { "title": "Friends can gift one.", "body": "Open a friend to send yours." }
+  ],
+  "savedKicker": "Streak saved",
+  "savedTitle": "Your freeze saved your streak",
+  "savedDone": "Nice",
+  "countCases": [
+    { "freezes": 0, "text": "0 streak freezes" },
+    { "freezes": 1, "text": "1 streak freeze" },
+    { "freezes": 2, "text": "2 streak freezes" }
+  ],
+  "zeroLineCases": [
+    { "streak": 0, "line": "Reach a 10-day streak to earn one." },
+    { "streak": 4, "line": "Reach a 10-day streak to earn one." },
+    { "streak": 9, "line": "Reach a 10-day streak to earn one." },
+    { "streak": 10, "line": "Reach a 20-day streak to earn one." },
+    { "streak": 12, "line": "Reach a 20-day streak to earn one." },
+    { "streak": 29, "line": "Reach a 30-day streak to earn one." },
+    { "streak": 100, "line": "Reach a 110-day streak to earn one." }
+  ],
+  "savedBodyCases": [
+    {
+      "savedToday": true,
+      "streak": 13,
+      "freezes": 1,
+      "body": "You missed yesterday, so a freeze covered it. Streak still 13. 1 freeze left."
+    },
+    {
+      "savedToday": true,
+      "streak": 8,
+      "freezes": 0,
+      "body": "You missed yesterday, so a freeze covered it. Streak still 8. No freezes left."
+    },
+    {
+      "savedToday": true,
+      "streak": 20,
+      "freezes": 3,
+      "body": "You missed yesterday, so a freeze covered it. Streak still 20. 3 freezes left."
+    },
+    {
+      "savedToday": false,
+      "streak": 15,
+      "freezes": 2,
+      "body": "You missed a day, so a freeze covered it. Your streak is 15. 2 freezes left."
+    }
+  ]
+}

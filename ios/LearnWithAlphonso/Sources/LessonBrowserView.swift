@@ -107,6 +107,8 @@ struct LessonBrowserView: View {
     @State private var forYouDetail: ForYouDetail?
     /// The streak-freeze shop row, shown from the streak pill on the slim status row.
     @State private var showingFreezeShop = false
+    /// The local day a streak freeze saved the streak, while that day is still unacknowledged (nil: no card).
+    @State private var freezeSavedDay: String?
     /// The path as the rail's card reads it (its own copy; the detail below loads another, like the road screen).
     @State private var railPath: PathModel?
     /// Bumped when the goal planner closes, so the opened path detail reads the new goal too.
@@ -456,6 +458,24 @@ struct LessonBrowserView: View {
         return items
     }
 
+    /// Reads the day the server says a freeze last saved the streak and shows the card when the learner has not
+    /// dismissed that day. Any failure shows nothing; the client never infers a spend.
+    private func loadFreezeSaved() async {
+        guard let userID = session.userID,
+              let accessToken = await session.freshAccessToken() else { return }
+        let client = ProgressSyncClient(supabaseURL: AppConfig.supabaseURL, anonKey: AppConfig.supabasePublishableKey, accessToken: accessToken)
+        guard let savedOn = try? await client.fetchFreezeSavedOn() else { return }
+        let seenOn = UserDefaults.standard.string(forKey: StreakFreezeCopy.seenKey(userID: userID))
+        freezeSavedDay = StreakFreezeCopy.shouldShowSaved(savedOn: savedOn, seenOn: seenOn) ? savedOn : nil
+    }
+
+    private func dismissFreezeSaved(_ day: String) {
+        if let userID = session.userID {
+            UserDefaults.standard.set(day, forKey: StreakFreezeCopy.seenKey(userID: userID))
+        }
+        withAnimation(learnFoldAnimation(reduceMotion: reduceMotion)) { freezeSavedDay = nil }
+    }
+
     /// Asks the server whether Rehearsals are on, when the retry policy says a look is due.
     private func checkRehearsalFeature() async {
         guard featureRetry.shouldCheck(now: Date()) else { return }
@@ -551,6 +571,33 @@ struct LessonBrowserView: View {
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
+
+                // A freeze saved the streak: the server's own record, shown until the learner says "Nice".
+                if let savedDay = freezeSavedDay {
+                    let progress = syncQueueStore.lastKnownProgress()
+                    FreezeSavedCard(
+                        message: StreakFreezeCopy.savedBody(
+                            savedToday: savedDay == localDateString(Date()),
+                            streak: StatusHeaderView.shownStreak(progress),
+                            freezes: progress?.streakFreezes ?? 0),
+                        onDismiss: { dismissFreezeSaved(savedDay) })
+                        .listRowInsets(EdgeInsets())
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                }
+
+                // No freezes: say how to earn the next one.
+                if let progress = syncQueueStore.lastKnownProgress(), progress.streakFreezes == 0 {
+                    Text(StreakFreezeCopy.zeroFreezesLine(streak: StatusHeaderView.shownStreak(progress)))
+                        .dsText(.footnote)
+                        .foregroundStyle(ds.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, AlphonsoDS.Space.gutter)
+                        .listRowInsets(EdgeInsets())
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                }
 
                 if showingFreezeShop, let progress = syncQueueStore.lastKnownProgress() {
                     // Only the freeze count goes back into the shared cache: its XP is whichever course updated last.
@@ -789,6 +836,8 @@ struct LessonBrowserView: View {
             // saved level while this screen is already on screen, and it used to keep showing A1 until relaunch.
             .task(id: "\(course.code)-\(onboardingSettled)-\(placementTaken)") { await loadLevel() }
             .task { await missionModel.load(session: session) }
+            // On every appearance of the tab, so a freeze a lesson just spent shows when the learner comes back.
+            .task { await loadFreezeSaved() }
             .task { await loadChallenges() }
             .task(id: course.code) { await loadQuests() }
             .task(id: course.translationCourseCode) {

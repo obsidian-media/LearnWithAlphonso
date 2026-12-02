@@ -2,6 +2,8 @@ package com.obsidianmedia.learnwithalphonso.ui.learn
 
 import com.obsidianmedia.learnwithalphonso.core.content.hasVariantForGoal
 import com.obsidianmedia.learnwithalphonso.core.logic.StreakDisplay
+import com.obsidianmedia.learnwithalphonso.core.logic.StreakFreezeCopy
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.obsidianmedia.learnwithalphonso.ui.components.DsCard
 import com.obsidianmedia.learnwithalphonso.ui.components.DsChip
@@ -179,7 +181,7 @@ fun LearnScreen(
     /** Journeys: a step KEY pins that step on the journey screen, null opens the journey home. Wired to the journey route by the nav graph. */
     onOpenJourney: (stepKey: String?) -> Unit = {},
 ) {
-    val vm: LearnViewModel = viewModel { LearnViewModel(container.content, container.progressClient, container.syncStore, initialCourse = container.activeCourse.course.value, userId = container.session.userId) }
+    val vm: LearnViewModel = viewModel { LearnViewModel(container.content, container.progressClient, container.syncStore, initialCourse = container.activeCourse.course.value, userId = container.session.userId, freezeSavedSeen = com.obsidianmedia.learnwithalphonso.data.PrefsFreezeSavedSeen(container.prefs, container.session.userId)) }
     val state by vm.state.collectAsState()
     // Learn follows the active course when the account changes. It writes the course only when the learner picks one
     // (below), never its initial state: a screen built from the default must not overwrite the account's saved choice.
@@ -190,7 +192,11 @@ fun LearnScreen(
     val units = state.unitsForLevel(container.content)
     val listState = rememberLazyListState()
 
-    LaunchedEffect(Unit) { vm.refresh() }
+    // Every visit, not just the first: a freeze a lesson just spent shows on return (the view-model reads the server's record).
+    androidx.lifecycle.compose.LifecycleResumeEffect(vm) {
+        vm.refresh()
+        onPauseOrDispose { }
+    }
 
     // The team mission: this view-model outlives the screen (kept with the Learn back-stack entry), so refresh on every
     // entry. Null (no team, loading, or a failed refresh) means no card, and no list item either.
@@ -281,7 +287,7 @@ fun LearnScreen(
     val firstRunLevel by produceState<String?>(null) { value = runCatching { container.learnerProfileClient.fetch().answers.level }.getOrNull() }
     val offerStyle = if (state.placementTaken == null) PlacementOffer.Style.NONE
         else PlacementOffer.style(firstRunLevel, placementTaken = state.placementTaken == true, dismissed = offerDismissed, surface = PlacementOffer.Surface.LEARN)
-    val fixedItems = learnFixedItems(hasClimb = climb != null && (pathUi as? PathUi.Ready)?.path?.heroPinned == null, forYouDetailOpen = forYouOpen.isNotEmpty(), showsPlacement = offerStyle != PlacementOffer.Style.NONE, pathCards = com.obsidianmedia.learnwithalphonso.ui.path.learnPathCardCount((pathUi as? PathUi.Ready)?.path) > 0, rehearsalHero = (pathUi as? PathUi.Ready)?.path?.heroPinned != null, journeyStrip = journeyStrip != null, journeyCard = journeyCard != null)
+    val fixedItems = learnFixedItems(hasClimb = climb != null && (pathUi as? PathUi.Ready)?.path?.heroPinned == null, forYouDetailOpen = forYouOpen.isNotEmpty(), showsPlacement = offerStyle != PlacementOffer.Style.NONE, pathCards = com.obsidianmedia.learnwithalphonso.ui.path.learnPathCardCount((pathUi as? PathUi.Ready)?.path) > 0, rehearsalHero = (pathUi as? PathUi.Ready)?.path?.heroPinned != null, journeyStrip = journeyStrip != null, journeyCard = journeyCard != null, freezeSavedCard = state.freezeSavedOn != null)
     val currentRowIndex = rows.indexOfFirst { it is FoldRow.UnitRow && it.current }.let { if (it < 0) -1 else fixedItems + it }
     // No scroll on first show: the status row and the climbing map are the top of the screen. "Jump to current" is the way down.
     Column(Modifier.fillMaxSize().background(ds.surface)) {
@@ -301,6 +307,16 @@ fun LearnScreen(
             // Stable keys on every item: the header, challenges and placement card come and go as data loads,
             // and unkeyed items shifting index is the one way a lazy list can show a row twice.
             // The slim status row (streak with its protected mark, hearts, XP, league). The streak pill opens the freeze shop.
+            // A2: the server says a freeze saved the streak and the learner has not dismissed that day. The body reads the streak the header shows.
+            state.freezeSavedOn?.let { savedOn ->
+                item(key = "freeze-saved") {
+                    val shownStreak = progress?.let { com.obsidianmedia.learnwithalphonso.core.logic.StreakDisplay.shown(it, System.currentTimeMillis()).streak } ?: 0
+                    StreakFreezeSavedCard(
+                        com.obsidianmedia.learnwithalphonso.core.logic.StreakFreezeCopy.savedBody(savedOn == vm.today(), shownStreak, progress?.streakFreezes ?: 0),
+                        onDone = vm::dismissFreezeSaved,
+                    )
+                }
+            }
             item(key = "header") { StatusHeader(progress, showFreezeShop = showFreezeShop, onToggleFreezeShop = { showFreezeShop = !showFreezeShop }, onBuyStreakFreeze = vm::buyStreakFreeze) }
             // The placement offer comes first, above the map, so it is never below the fold.
             if (offerStyle != PlacementOffer.Style.NONE) {
@@ -685,6 +701,8 @@ fun StatusHeader(progress: LessonCompletionProgress?, showFreezeShop: Boolean = 
     // The streak as it reads today (StreakDisplay, the server's own rule): alive only by a freeze reads as protected,
     // and a run the next lesson would restart reads 0 instead of the old number.
     val streak = StreakDisplay.shown(progress, System.currentTimeMillis())
+    var showFreezeInfo by rememberSaveable { mutableStateOf(false) }
+    if (showFreezeInfo) StreakFreezeSheet(progress.streakFreezes, onDismiss = { showFreezeInfo = false })
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             // Missed days a streak freeze covers: the snowflake the freeze row uses, as on iOS.
@@ -710,10 +728,18 @@ fun StatusHeader(progress: LessonCompletionProgress?, showFreezeShop: Boolean = 
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(ds.card).border(1.dp, ds.line, RoundedCornerShape(14.dp)).padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
             ) {
-                Text("\u2744\uFE0F ${progress.streakFreezes} streak freeze${if (progress.streakFreezes == 1) "" else "s"}", style = FootnoteType, color = ds.ink, modifier = Modifier.weight(1f))
+                Text("\u2744\uFE0F ${StreakFreezeCopy.countText(progress.streakFreezes)}", style = FootnoteType, color = ds.ink,
+                    // The count is also the way in to "How streak freezes work" (A1): a 48dp button, spoken as the count and what it opens.
+                    modifier = Modifier.weight(1f).heightIn(min = AlphonsoTokens.Space.minTouch)
+                        .clickable(role = Role.Button, onClickLabel = "How streak freezes work", onClick = { showFreezeInfo = true })
+                        .semantics { contentDescription = "${StreakFreezeCopy.countText(progress.streakFreezes)}. What are streak freezes?" }
+                        .wrapContentHeight(Alignment.CenterVertically),
+                )
                 DsCompactButton("Buy freeze ($STREAK_FREEZE_XP_COST XP)", onBuyStreakFreeze)
             }
         }
+        // A3: with none in hand, say what earns the next one.
+        if (progress.streakFreezes == 0) Text(StreakFreezeCopy.zeroFreezesLine(streak.streak), style = FootnoteType, color = ds.inkSoft)
     }
 }
 
@@ -768,7 +794,7 @@ private fun HeartsPill(progress: LessonCompletionProgress) {
  */
 internal fun learnFixedItems(
     hasClimb: Boolean, forYouDetailOpen: Boolean, showsPlacement: Boolean, pathCards: Boolean = false, rehearsalHero: Boolean = false,
-    journeyStrip: Boolean = false, journeyCard: Boolean = false,
+    journeyStrip: Boolean = false, journeyCard: Boolean = false, freezeSavedCard: Boolean = false,
 ): Int =
     4 + (if (rehearsalHero) 1 else 0) + (if (hasClimb) 1 else 0) + (if (forYouDetailOpen) 1 else 0) + (if (showsPlacement) 1 else 0) + (if (pathCards) 1 else 0) +
-        (if (journeyStrip) 1 else 0) + (if (journeyCard) 1 else 0)
+        (if (journeyStrip) 1 else 0) + (if (journeyCard) 1 else 0) + (if (freezeSavedCard) 1 else 0)

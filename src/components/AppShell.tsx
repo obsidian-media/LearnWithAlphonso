@@ -7,6 +7,7 @@ import { hasPanel, useViewportTier, type ViewportTier } from "../lib/use-viewpor
 import { DsIcon } from "./ds/DsIcon";
 import { PodcastPlayer } from "./PodcastPlayer";
 import { LeagueTierBadge } from "./LeagueTierBadge";
+import { FreezeShieldPill } from "./StreakFreezeSheet";
 import { StatPills, StatsAnnouncer } from "./shell/ShellStats";
 import { useShellStats } from "./shell/use-shell-stats";
 import { panelPlanFor } from "./shell/panel-config";
@@ -66,6 +67,7 @@ export function TopBar({ strip = false }: { strip?: boolean } = {}) {
             <LeagueTierBadge tier={hydrated ? leagueTier : "bronze"} size="sm" />
           </Link>
           <StatPills stats={stats} />
+          <FreezeShieldPill freezes={hydrated ? stats.streakFreezes : 0} />
         </div>
       </div>
     </header>

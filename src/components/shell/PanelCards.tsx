@@ -7,9 +7,10 @@ import { formatDuration, usePodcastPlayer } from "../../lib/podcast-player";
 import { dailyGoalProgress } from "../../lib/profile-data";
 import { DsIcon } from "../ds/DsIcon";
 import { DsBar, DsCard, DsLinkButton, RankBadge } from "../ds/Blocks";
-import { Icon3D } from "../Icon3D";
+import { ZeroFreezesLine } from "../FreezeSavedCard";
+import { FreezeShieldPill } from "../StreakFreezeSheet";
 import { LeagueTierBadge } from "../LeagueTierBadge";
-import { StatPill, StatPills, StatsAnnouncer } from "./ShellStats";
+import { StatPills, StatsAnnouncer } from "./ShellStats";
 import { useShellStats } from "./use-shell-stats";
 
 /*
@@ -54,13 +55,9 @@ export function StatsCard() {
             {LEAGUE_TIER_META[tier].label}
           </span>
         </Link>
-        <StatPill
-          icon={<Icon3D emoji="🛡️" size={20} />}
-          value={freezes}
-          color="text-ds-choice"
-          label={`Streak freezes: ${freezes}`}
-        />
+        <FreezeShieldPill freezes={freezes} />
       </div>
+      <ZeroFreezesLine />
     </DsCard>
   );
 }

@@ -8,6 +8,7 @@ import com.obsidianmedia.learnwithalphonso.MemorySyncStore
 import com.obsidianmedia.learnwithalphonso.core.content.Course
 import com.obsidianmedia.learnwithalphonso.core.logic.LevelSave
 import com.obsidianmedia.learnwithalphonso.core.net.ReviewItem
+import com.obsidianmedia.learnwithalphonso.data.MemoryFreezeSavedSeen
 import com.obsidianmedia.learnwithalphonso.core.sync.PendingLessonCompletion
 import com.obsidianmedia.learnwithalphonso.core.sync.PendingReviewGrade
 import com.obsidianmedia.learnwithalphonso.testContent
@@ -34,8 +35,15 @@ class LearnViewModelTest {
         completed: List<String> = listOf("u1l2", "u1l1"),
         placementTaken: Boolean = true,
         claim: String = """[{"ok":true,"xp":930}]""",
+        /** What user_progress.freeze_saved_on answers: a day, null, or "fail" for a server error. */
+        savedOn: String? = null,
     ): suspend MockRequestHandleScope.(SeenRequest) -> HttpResponseData = { req ->
         when {
+            req.query["select"] == "freeze_saved_on" -> when (savedOn) {
+                "fail" -> json("""{"message":"boom"}""", HttpStatusCode.InternalServerError)
+                null -> json("""[{"freeze_saved_on":null}]""")
+                else -> json("""[{"freeze_saved_on":"$savedOn"}]""")
+            }
             req.query["select"] == "cefr_level" -> json(if (level == null) "[]" else """[{"cefr_level":"$level"}]""")
             req.query["select"] == "lesson_id" -> json(completed.joinToString(",", "[", "]") { """{"lesson_id":"$it"}""" })
             req.query["select"] == "placement_taken_at" -> json(if (placementTaken) """[{"placement_taken_at":"2026-01-01T00:00:00+00:00"}]""" else """[{"placement_taken_at":null}]""")
@@ -336,5 +344,63 @@ class LearnViewModelTest {
         first.join()
         second.join()
         assertEquals(1, s.seen.count { it.path.endsWith("claim_weekly_quest") })
+    }
+
+    private fun savedVm(savedOn: String?, seen: MemoryFreezeSavedSeen = MemoryFreezeSavedSeen()) =
+        LearnViewModel(testContent, FakeServer(routes(savedOn = savedOn)).progressClient, MemorySyncStore(), freezeSavedSeen = seen)
+
+    @Test
+    fun `the saved card shows when the server names a day the learner has not seen`() = runBlocking {
+        val v = savedVm("2026-12-01")
+        v.initialLoad.join()
+        assertEquals("2026-12-01", v.state.value.freezeSavedOn)
+    }
+
+    @Test
+    fun `no saved day, a server error and an already seen day all show nothing`() = runBlocking {
+        val none = savedVm(null)
+        none.initialLoad.join()
+        assertNull(none.state.value.freezeSavedOn)
+        val failing = savedVm("fail")
+        failing.initialLoad.join()
+        assertNull(failing.state.value.freezeSavedOn)
+        val seen = savedVm("2026-12-01", MemoryFreezeSavedSeen("2026-12-01"))
+        seen.initialLoad.join()
+        assertNull(seen.state.value.freezeSavedOn)
+    }
+
+    @Test
+    fun `Nice hides the card and stores the day, so the same day never shows again`() = runBlocking {
+        val seen = MemoryFreezeSavedSeen()
+        val v = savedVm("2026-12-01", seen)
+        v.initialLoad.join()
+        v.dismissFreezeSaved()
+        assertNull(v.state.value.freezeSavedOn)
+        assertEquals("2026-12-01", seen.seenOn())
+        v.refresh().join()
+        assertNull("a second load of the same day stays hidden", v.state.value.freezeSavedOn)
+        // A fresh screen over the same remembered day, too.
+        val again = savedVm("2026-12-01", seen)
+        again.initialLoad.join()
+        assertNull(again.state.value.freezeSavedOn)
+    }
+
+    @Test
+    fun `a later saved day shows the card again after an earlier one was dismissed`() = runBlocking {
+        val v = savedVm("2026-12-05", MemoryFreezeSavedSeen("2026-12-01"))
+        v.initialLoad.join()
+        assertEquals("2026-12-05", v.state.value.freezeSavedOn)
+    }
+
+    @Test
+    fun `a failed re-read keeps a card that was showing`() = runBlocking {
+        var fail = false
+        val base = routes(savedOn = "2026-12-01")
+        val s = FakeServer { req -> if (fail && req.query["select"] == "freeze_saved_on") json("""{"message":"boom"}""", HttpStatusCode.InternalServerError) else base(this, req) }
+        val v = LearnViewModel(testContent, s.progressClient, MemorySyncStore())
+        v.initialLoad.join()
+        fail = true
+        v.refresh().join()
+        assertEquals("2026-12-01", v.state.value.freezeSavedOn)
     }
 }
