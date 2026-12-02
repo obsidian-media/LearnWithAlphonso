@@ -5,6 +5,10 @@ import LearnWithAlphonsoKit
 /// The state behind one in-context notification card (hearts, friends): its "Not now" history, and what accepting does.
 /// The decision itself is the Kit's `NotificationCardPolicy` (pure, tested); this only feeds it what the phone knows.
 ///
+/// Since the first-launch screen (FirstLaunchNotificationView; owner: "we should do allow notification in a way that
+/// when user start the app for the first time it should ask them not when they open a specific feature") these cards are
+/// only a quiet fallback for people who tapped "Not now" there. They never show to someone who granted or allowed.
+///
 /// A card is never shown from launch or from Settings. The system dialog is requested here, and only when the
 /// permission is still undetermined at the moment the learner taps the accept button: iOS shows it once ever, so the
 /// first card accepted spends it and later cards only turn their switch on.
@@ -17,6 +21,8 @@ final class NotificationCardModel: ObservableObject {
     @Published private(set) var inContext = false
     @Published private(set) var busy = false
     private var cards: NotificationCardStore?
+    /// This account's answer to the first-launch screen; read again on every decision so an answer given a moment ago counts.
+    private var firstLaunch: FirstLaunchAskStore?
 
     init(kind: NotificationCardKind) {
         self.kind = kind
@@ -26,12 +32,14 @@ final class NotificationCardModel: ObservableObject {
     func attach(userID: String?) {
         guard let userID else {
             cards = nil
+            firstLaunch = nil
             history = nil
             inContext = false
             return
         }
         let store = NotificationCardStore(kind: kind, userID: userID)
         cards = store
+        firstLaunch = FirstLaunchAskStore(userID: userID)
         history = store.load()
         // Hearts: always. Friends: after the first friend action. Rehearsal: set by the plan screen (`setInContext`).
         inContext = kind == .hearts || (kind == .friends && store.isInContext())
@@ -56,7 +64,7 @@ final class NotificationCardModel: ObservableObject {
         guard let history else { return .hidden }
         return NotificationCardPolicy.decide(
             kind: kind, permission: Self.permission(from: store.authorization), prefs: store.prefs, isPro: isPro,
-            state: history, now: now, inContext: inContext)
+            state: history, now: now, inContext: inContext, firstLaunch: firstLaunch?.outcome())
     }
 
     private static func permission(from status: UNAuthorizationStatus?) -> ReminderPermission? {

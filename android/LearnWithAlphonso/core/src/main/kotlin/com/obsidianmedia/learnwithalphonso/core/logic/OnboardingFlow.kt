@@ -18,10 +18,19 @@ class OnboardingFlow {
     private var launched = false
     private var nameConfirmed: Boolean? = null
     private var placementTaken: Boolean? = null
+    private var notificationsDue: Boolean? = null
     private val done = mutableSetOf<OnboardingStep>()
     private var nextId = 0
     private val _name = MutableStateFlow<NamePresentation?>(null)
     val name: StateFlow<NamePresentation?> = _name.asStateFlow()
+
+    /** Bumped by every [record], so a screen waiting on the notification step can look again. */
+    private val _version = MutableStateFlow(0)
+    val version: StateFlow<Int> = _version.asStateFlow()
+
+    /** The account the notification explanation screen is on screen for, or null. */
+    private val _notifications = MutableStateFlow<String?>(null)
+    val notifications: StateFlow<String?> = _notifications.asStateFlow()
 
     /** True when this account's launch work should run now; false when it already ran (a rotation) or is running. */
     fun tryBegin(userId: String): Boolean {
@@ -42,20 +51,24 @@ class OnboardingFlow {
         launched = false
         nameConfirmed = null
         placementTaken = null
+        notificationsDue = null
         done.clear()
         _name.value = null
+        _notifications.value = null
     }
 
     /** What the checks found; a null input means that check failed this launch and its step is skipped. */
-    fun record(userId: String, nameConfirmed: Boolean?, placementTaken: Boolean?) {
+    fun record(userId: String, nameConfirmed: Boolean?, placementTaken: Boolean?, notificationsDue: Boolean? = null) {
         if (this.userId != userId) return
         this.nameConfirmed = nameConfirmed
         this.placementTaken = placementTaken
+        this.notificationsDue = notificationsDue
+        _version.value += 1
     }
 
     /** The next step still to show for this account, or null. */
     fun next(userId: String): OnboardingStep? =
-        if (this.userId != userId) null else OnboardingSequence.next(nameConfirmed, placementTaken, done)
+        if (this.userId != userId) null else OnboardingSequence.next(nameConfirmed, placementTaken, done, notificationsDue)
 
     /** Puts the name prompt on screen for this account, or skips the step when it has no state to show. */
     fun presentName(userId: String, start: DisplayNameOnboarding?) {
@@ -70,9 +83,23 @@ class OnboardingFlow {
     /** The first run ended on Hector: its "See what Hector can do" opens Hector, never the placement test. */
     fun deferPlacementForHector(userId: String) = finish(userId, OnboardingStep.PLACEMENT)
 
+    /**
+     * Puts the notification screen on screen once every earlier step is behind the learner. True when it was put up now. The
+     * caller says whether the app is ready (the learner is on a tab, not in placement, nothing else covers the app).
+     */
+    fun presentNotificationsIfNext(userId: String, appIsReady: Boolean): Boolean {
+        if (this.userId != userId || !appIsReady || next(userId) != OnboardingStep.NOTIFICATIONS) return false
+        if (_notifications.value == userId) return false
+        _notifications.value = userId
+        return true
+    }
+
+    fun notificationsFor(userId: String?): Boolean = userId != null && _notifications.value == userId
+
     fun finish(userId: String, step: OnboardingStep) {
         if (this.userId != userId) return
         done.add(step)
         if (step == OnboardingStep.DISPLAY_NAME) _name.value = null
+        if (step == OnboardingStep.NOTIFICATIONS) _notifications.value = null
     }
 }

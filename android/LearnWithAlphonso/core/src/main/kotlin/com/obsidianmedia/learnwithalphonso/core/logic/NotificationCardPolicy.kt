@@ -87,9 +87,12 @@ object NotificationCardPolicy {
      *   screen; friends: after the learner's first friend action; rehearsal: the plan on screen has a dated event still ahead, see
      *   [RehearsalReminderCard.isDue]).
      *
-     * A switch that is already on hides the card only while the permission is granted: with the permission still
-     * undetermined the card is the way to ask for it (a default-on learner has never been asked), and with it denied the
-     * card offers the system settings.
+     * @param firstLaunch this account's answer to the first-launch explanation screen (null: not answered).
+     * @param hasRuntimePrompt false on Android 12 and below (no runtime permission dialog).
+     *
+     * A granted permission hides every card (the first-launch screen is the ask; the cards are the fallback for "Not now").
+     * With the permission still undetermined the card is the way to ask for it (a default-on learner has never been asked),
+     * and with it denied the card offers the system settings.
      */
     fun decide(
         card: NotificationCard,
@@ -99,8 +102,16 @@ object NotificationCardPolicy {
         state: ReminderPromptState,
         nowMs: Long,
         inContext: Boolean = true,
+        firstLaunch: FirstLaunchAskOutcome? = null,
+        hasRuntimePrompt: Boolean = true,
     ): NotificationCardDecision {
         if (!inContext || permission == null || prefs == null) return NotificationCardDecision.HIDDEN
+        // Owner decision: the ask moved to first launch ("we should do allow notification in a way that when user start the
+        // app for the first time it should ask them not when they open a specific feature"). These cards are only a quiet
+        // fallback for people who said "Not now", so they never show to anyone who granted. Where there is no runtime dialog
+        // (Android 12 and below) "granted" is not a decision, so only an Allow answer hides them.
+        if (firstLaunch == FirstLaunchAskOutcome.ALLOWED) return NotificationCardDecision.HIDDEN
+        if (permission == ReminderPermission.GRANTED && hasRuntimePrompt) return NotificationCardDecision.HIDDEN
         val switchIsOn = when (card) {
             NotificationCard.HEARTS -> {
                 if (pro != ProState.FREE) return NotificationCardDecision.HIDDEN

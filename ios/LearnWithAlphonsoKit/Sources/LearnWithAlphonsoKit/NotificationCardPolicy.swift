@@ -84,14 +84,20 @@ public enum NotificationCardPolicy {
     ///     sheet; friends: after the learner's first friend action; rehearsal: the plan on screen has a dated event
     ///     still ahead, see `RehearsalReminderCard.isDue`).
     ///
-    /// A switch that is already on hides the card only while the system permission is granted: with the permission
-    /// still undetermined the card is the way to ask for it (a default-on learner has never been asked), and with it
-    /// denied the card offers the system Settings.
+    ///   - firstLaunch: this account's answer to the first-launch explanation screen (nil: not answered).
+    ///
+    /// A granted permission hides every card (the first-launch screen is the ask; the cards are the fallback for "Not
+    /// now"). With the permission still undetermined the card is the way to ask for it (a default-on learner has never
+    /// been asked), and with it denied the card offers the system Settings.
     public static func decide(
         kind: NotificationCardKind, permission: ReminderPermission?, prefs: NotificationPrefs?, isPro: Bool?,
-        state: ReminderPromptState, now: Date, inContext: Bool = true
+        state: ReminderPromptState, now: Date, inContext: Bool = true, firstLaunch: FirstLaunchAskOutcome? = nil
     ) -> NotificationCardDecision {
         guard inContext, let permission, let prefs else { return .hidden }
+        // Owner decision: the ask moved to first launch ("we should do allow notification in a way that when user
+        // start the app for the first time it should ask them not when they open a specific feature"). These cards
+        // are only a quiet fallback for people who said "Not now", so they never show to anyone who granted.
+        if permission == .granted || firstLaunch == .allowed { return .hidden }
         let switchIsOn: Bool
         switch kind {
         case .hearts:

@@ -91,7 +91,11 @@ internal fun NotificationsSection(container: AppContainer) {
                 },
             ) { Text(Copy.OPEN_SETTINGS, color = ds.choice) }
         } else if (gate == NotificationPolicy.Permission.NOT_DETERMINED) {
+            // Said "Not now" on the first-launch screen: the way back is one tap here.
             Text(Copy.ASKED_LATER, style = CaptionType, color = ds.inkSoft)
+            TextButton(onClick = { scope.launch { container.notificationCards.acceptFirstLaunch(); gate = container.notificationPermission.gate() } }) {
+                Text(Copy.ALLOW, color = ds.choice)
+            }
         }
 
         SwitchRow(Copy.STREAK, Copy.STREAK_NOTE, prefs.streak, !denied) { change(NotificationPrefsPatch(streak = it)) }

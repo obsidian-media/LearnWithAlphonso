@@ -4,8 +4,8 @@ import LearnWithAlphonsoKit
 
 /// Settings > Notifications: one switch per kind of reminder, the time of the daily study reminder, and the quiet
 /// hours (a fixed rule, shown). The switches are the learner's wish; the operating system's permission is the gate, so
-/// with it off every row is disabled and a button opens the system Settings. This screen never asks for permission:
-/// that only happens from an in-app card the learner accepted.
+/// with it off every row is disabled and a button opens the system Settings. The permission is asked on the
+/// first-launch screen; here a learner who said "Not now" can still tap "Allow notifications" themselves.
 struct NotificationSettingsSection: View {
     let session: Session
 
@@ -31,10 +31,14 @@ struct NotificationSettingsSection: View {
                 deniedBanner
                 SettingsDivider()
             } else if store.authorization == .notDetermined {
-                Text("You will be asked to allow notifications after a lesson. Your choices here are saved until then.")
+                // Said "Not now" on the first-launch screen (or never reached it): the way back is here, one tap.
+                Text("Notifications are not on yet. Allow them to get any of these reminders.")
                     .dsText(.caption)
                     .foregroundStyle(ds.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
+                Button(FirstLaunchNotificationCopy.allow) { Task { await allowFromSettings() } }
+                    .buttonStyle(.dsButton(.secondary, compact: true, fullWidth: false))
+                    .accessibilityIdentifier("notificationAllowFromSettings")
                 SettingsDivider()
             }
 
@@ -98,6 +102,14 @@ struct NotificationSettingsSection: View {
             // Back from the system Settings: the permission may have changed.
             if phase == .active { Task { await store.refreshAuthorization() } }
         }
+    }
+
+    /// The learner's own tap on "Allow notifications" here: the system dialog (still undetermined), then push registration.
+    private func allowFromSettings() async {
+        if (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) == true {
+            UIApplication.shared.registerForRemoteNotifications()
+        }
+        await store.refreshAuthorization()
     }
 
     private var deniedBanner: some View {
