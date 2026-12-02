@@ -132,7 +132,7 @@ describe("the phone layout below 768px is unchanged", () => {
       );
       expect(tabs.firstElementChild!.children).toHaveLength(5);
       expect(container.querySelector("[data-shell-rail]")).toBeNull();
-      expect(container.querySelector("[data-shell-panel]")).toBeNull();
+      expect(container.querySelector<HTMLElement>("[data-shell-panel]")).toBeNull();
       expect(screen.getAllByRole("navigation")).toHaveLength(1);
       expect(screen.getByRole("link", { name: "Learn with Alphonso, home" })).toBeInTheDocument();
     });
@@ -176,7 +176,7 @@ describe("768 to 1023: icon rail, one wide column, stats as a strip", () => {
     expect(within(nav).queryByText("Learn")).toBeNull();
     expect(within(nav).getByRole("link", { name: "Learn" })).toHaveAttribute("href", "/learn");
     // No panel; the stats are a strip above the page, with the same numbers.
-    expect(container.querySelector("[data-shell-panel]")).toBeNull();
+    expect(container.querySelector<HTMLElement>("[data-shell-panel]")).toBeNull();
     expect(screen.getByLabelText("XP")).toHaveTextContent("120");
     expect(screen.getByLabelText("Hearts")).toHaveTextContent("3");
     expect(screen.getByTestId("bottom-dock").querySelector("nav")).toBeNull();
@@ -198,7 +198,7 @@ describe("the journey screen in the shell", () => {
       "page",
     );
     expect(within(nav).getAllByRole("link")).toHaveLength(5);
-    expect(container.querySelector("[data-shell-panel]")).toBeNull();
+    expect(container.querySelector<HTMLElement>("[data-shell-panel]")).toBeNull();
   });
 
   it("below 768 the same page is the one-column phone layout with the tab bar", () => {
@@ -229,7 +229,7 @@ describe("1024 to 1279: icon rail, main column and a 280px panel", () => {
         <p>page</p>
       </MobileFrame>,
     );
-    const aside = container.querySelector("[data-shell-panel]")!;
+    const aside = container.querySelector<HTMLElement>("[data-shell-panel]")!;
     expect(aside).toHaveAttribute("aria-label", "Your progress");
     expect(aside.className).toContain("w-[280px]");
     expect(await within(aside).findByText("Daily goal")).toBeInTheDocument();
@@ -268,7 +268,9 @@ describe("1280 and up: labelled rail, 720px main, 336px panel", () => {
     expect(container.querySelector("[data-rail-me]")).toHaveTextContent("English");
     // 720px main, 336px panel, the whole layout capped.
     expect(container.querySelector("[data-shell-main]")!.className).toContain("w-[720px]");
-    expect(container.querySelector("[data-shell-panel]")!.className).toContain("xl:w-[336px]");
+    expect(container.querySelector<HTMLElement>("[data-shell-panel]")!.className).toContain(
+      "xl:w-[336px]",
+    );
     expect(container.querySelector("[data-shell-rail]")!.parentElement!.className).toContain(
       "max-w-[1400px]",
     );
@@ -389,7 +391,7 @@ describe("1280 and up: labelled rail, 720px main, 336px panel", () => {
         <p>page</p>
       </MobileFrame>,
     );
-    const aside = container.querySelector("[data-shell-panel]")!;
+    const aside = container.querySelector<HTMLElement>("[data-shell-panel]")!;
     expect(await within(aside).findByText("6 of 10 min today")).toBeInTheDocument();
     expect(within(aside).getByLabelText("XP")).toHaveTextContent("170");
     // The shield is a button now: its label is the count and what it opens.
@@ -415,7 +417,7 @@ describe("1280 and up: labelled rail, 720px main, 336px panel", () => {
         <p>page</p>
       </MobileFrame>,
     );
-    const aside = container.querySelector("[data-shell-panel]")!;
+    const aside = container.querySelector<HTMLElement>("[data-shell-panel]")!;
     expect(await within(aside).findByText("Daily goal")).toBeInTheDocument();
     expect(within(aside).queryByLabelText("Now playing")).toBeNull();
     unmount();
@@ -430,9 +432,9 @@ describe("1280 and up: labelled rail, 720px main, 336px panel", () => {
         <p>page</p>
       </MobileFrame>,
     );
-    const card = await within(again.container.querySelector("[data-shell-panel]")!).findByLabelText(
-      "Now playing",
-    );
+    const card = await within(
+      again.container.querySelector<HTMLElement>("[data-shell-panel]")!,
+    ).findByLabelText("Now playing");
     expect(card).toHaveTextContent("Ordering a coffee");
   });
 
@@ -443,7 +445,7 @@ describe("1280 and up: labelled rail, 720px main, 336px panel", () => {
         <p>page</p>
       </MobileFrame>,
     );
-    const aside = container.querySelector("[data-shell-panel]")!;
+    const aside = container.querySelector<HTMLElement>("[data-shell-panel]")!;
     expect(await within(aside).findByText("Daily goal")).toBeInTheDocument();
     expect(within(aside).getByLabelText("Your stats")).toBeInTheDocument();
     expect(within(aside).queryByLabelText("League")).toBeNull();
@@ -457,7 +459,7 @@ describe("1280 and up: labelled rail, 720px main, 336px panel", () => {
       </MobileFrame>,
     );
     expect(PROFILE_PANEL).toBe(STANDARD_PANEL);
-    const aside = container.querySelector("[data-shell-panel]")!;
+    const aside = container.querySelector<HTMLElement>("[data-shell-panel]")!;
     expect(await within(aside).findByText("Daily goal")).toBeInTheDocument();
     expect(within(aside).getByLabelText("League")).toBeInTheDocument();
     expect(container.querySelector("[data-shell-main]")!.className).toContain("w-[720px]");
@@ -473,7 +475,9 @@ describe("1280 and up: labelled rail, 720px main, 336px panel", () => {
       </MobileFrame>,
     );
     expect(
-      within(own.container.querySelector("[data-shell-panel]")!).getByText("scenario and memory"),
+      within(own.container.querySelector<HTMLElement>("[data-shell-panel]")!).getByText(
+        "scenario and memory",
+      ),
     ).toBeInTheDocument();
     own.unmount();
     const none = shell(
@@ -481,7 +485,7 @@ describe("1280 and up: labelled rail, 720px main, 336px panel", () => {
         <p>page</p>
       </MobileFrame>,
     );
-    expect(none.container.querySelector("[data-shell-panel]")).toBeNull();
+    expect(none.container.querySelector<HTMLElement>("[data-shell-panel]")).toBeNull();
   });
 
   it("docks the player and the page's dock (Hector's composer) at the bottom of the main column", () => {
