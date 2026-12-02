@@ -401,7 +401,8 @@ final class JourneyShareTests: XCTestCase {
             XCTAssertNil(model.made, "\(status) \(code ?? "")")
             XCTAssertEqual(model.error, words, "\(status) \(code ?? "")")
             XCTAssertFalse(words.isEmpty)
-            XCTAssertEqual(refreshed, 0, "nothing changed, so nothing is re-read")
+            // A refusal changed nothing; a bare 500 is an unknown outcome (the link may have been made), so it is re-read.
+            XCTAssertEqual(refreshed, status == 500 ? 1 : 0, "\(status) re-read only when the outcome is unknown")
             XCTAssertFalse(model.busy)
         }
     }
