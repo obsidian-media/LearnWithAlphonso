@@ -25,6 +25,9 @@ struct JourneyShareSheet: View {
     /// A screen recording or mirroring is running: the address is hidden while it is (a screenshot cannot be refused
     /// on iOS, but it can be kept off a recording).
     @State private var screenCaptured = UIScreen.main.isCaptured
+    /// The pasteboard's change count right after Copy wrote the address: if it is still that number when the sheet
+    /// closes, nothing else has written since, so the address is ours to take back (Android's `clearOurClip`).
+    @State private var ourClipChangeCount: Int?
 
     init(journeyModel: JourneyModel, journey: JourneyOut, onClose: @escaping () -> Void) {
         self.journeyModel = journeyModel
@@ -66,7 +69,7 @@ struct JourneyShareSheet: View {
         .background(ds.surface)
         .onAppear { share.open() }
         // However the sheet goes (the button, a swipe down), the address goes with it.
-        .onDisappear { share.close() }
+        .onDisappear { clearOurClip(); share.close() }
         .onReceive(NotificationCenter.default.publisher(for: UIScreen.capturedDidChangeNotification)) { _ in
             screenCaptured = UIScreen.main.isCaptured
         }
@@ -190,7 +193,17 @@ struct JourneyShareSheet: View {
         UIPasteboard.general.setItems(
             [[UTType.utf8PlainText.identifier: address]],
             options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)])
+        ourClipChangeCount = UIPasteboard.general.changeCount
         share.didCopy()
+    }
+
+    /// Empties the pasteboard when it still holds what Copy put there. The change count is compared, not the text, so
+    /// nothing is read (reading another app's copy would raise the paste prompt) and something the learner copied
+    /// afterwards is never touched.
+    private func clearOurClip() {
+        guard let count = ourClipChangeCount else { return }
+        ourClipChangeCount = nil
+        if UIPasteboard.general.changeCount == count { UIPasteboard.general.items = [] }
     }
 
     // MARK: Existing link and the buttons
@@ -213,7 +226,7 @@ struct JourneyShareSheet: View {
                     .buttonStyle(.dsButton(.danger))
                     .disabled(share.busy)
             }
-            Button(JourneyText.text(.pickNotNow)) { share.close(); onClose() }
+            Button(JourneyText.text(.pickNotNow)) { clearOurClip(); share.close(); onClose() }
                 .buttonStyle(.alphonsoSecondary(fullWidth: true))
             if hasLink {
                 Text(JourneyText.text(.shareStopNote)).dsText(.footnote).foregroundStyle(ds.inkSoft)
