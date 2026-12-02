@@ -232,7 +232,7 @@ export function MemoryScreen({ view, actions }: { view: MemoryView; actions: Mem
 
       {view.kind === "loading" && (
         <p role="status" className="py-10 text-center ds-type-footnote text-ds-ink-soft">
-          Loading what Alphonso remembers...
+          Loading what Alphonso remembers…
         </p>
       )}
 

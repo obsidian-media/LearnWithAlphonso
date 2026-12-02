@@ -477,7 +477,7 @@ private fun StpTutor(pose: SayPicturePose, phase: SayPicturePhase, listening: Bo
     val image = rememberFirstRunAsset(pose.asset)
     val bubble = when {
         phase == SayPicturePhase.RIGHT -> if (combo >= 2) "$combo in a row!" else "First try. Brilliant!"
-        listening -> "Mm-hm, I'm listening..."
+        listening -> "Mm-hm, I'm listening…"
         phase == SayPicturePhase.REVEAL -> "Now say it with me."
         else -> "Have a look. What's this one?"
     }
@@ -522,7 +522,7 @@ private fun StpStage(
                 if (canCapture) {
                     StpMicRing(listening, busy, 98.dp, reduceMotion, onPressBegan, onPressEnded)
                     Text(
-                        when { listening -> "Listening. Let go or tap to send."; busy -> "Checking what you said..."; else -> "What is this? Hold to talk, or tap to start and tap to stop." },
+                        when { listening -> "Listening. Let go or tap to send."; busy -> "Checking what you said…"; else -> "What is this? Hold to talk, or tap to start and tap to stop." },
                         style = Type.footnote.toTextStyle(), color = ds.inkSoft, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 } else unavailable()
@@ -534,7 +534,7 @@ private fun StpStage(
             }
             SayPicturePhase.REVEAL -> {
                 Text(
-                    when { listening -> "Listening. Let go or tap to send."; busy -> "Checking what you said..."; session.heard != null -> "Nice. That is it for this word."; else -> "Now say it once yourself." },
+                    when { listening -> "Listening. Let go or tap to send."; busy -> "Checking what you said…"; session.heard != null -> "Nice. That is it for this word."; else -> "Now say it once yourself." },
                     style = Type.footnote.toTextStyle(), color = ds.inkSoft, textAlign = TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
                 error?.let { Text(it, style = Type.footnote.toTextStyle(), color = ds.wrongInk, textAlign = TextAlign.Center) }
@@ -567,7 +567,7 @@ internal fun StpMicRing(recording: Boolean, busy: Boolean, size: androidx.compos
     }
     val recordingNow by rememberUpdatedState(recording)
     if (busy) {
-        Text("Checking what you said...", style = Type.footnote.toTextStyle(), color = ds.inkSoft)
+        Text("Checking what you said…", style = Type.footnote.toTextStyle(), color = ds.inkSoft)
         return
     }
     val track = ds.ink.copy(alpha = 0.1f)
@@ -653,7 +653,7 @@ private fun StpSummary(
             if (canSave && savable) {
                 val saved = save is SayPictureSave.Saved
                 HubSecondaryButton(
-                    when { save is SayPictureSave.Saving -> "Adding..."; saved -> "Added to your review deck"; else -> "Add them to your review deck" },
+                    when { save is SayPictureSave.Saving -> "Adding…"; saved -> "Added to your review deck"; else -> "Add them to your review deck" },
                 ) { if (save !is SayPictureSave.Saving && !saved) onSave() }
             }
             when (save) {

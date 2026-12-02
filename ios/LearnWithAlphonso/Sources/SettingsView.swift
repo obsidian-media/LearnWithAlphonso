@@ -149,7 +149,7 @@ struct SettingsView: View {
                 // the conventional place a reviewer or user looks first.
                 linksCard.dsListRow()
 
-                Button(isPreparingSignOut ? "Syncing..." : "Sign out", role: .destructive) {
+                Button(isPreparingSignOut ? "Syncing…" : "Sign out", role: .destructive) {
                     Task { await signOutTapped() }
                 }
                     .buttonStyle(.dsButton(.danger, fullWidth: false))

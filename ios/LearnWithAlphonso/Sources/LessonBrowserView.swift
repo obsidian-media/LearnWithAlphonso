@@ -1339,7 +1339,7 @@ private struct WeeklyQuestsSection: View {
                                 .foregroundStyle(ds.inkSoft)
                             Spacer()
                             if q.claimable {
-                                Button(claimingID == q.id ? "Claiming..." : "Claim") { onClaim(q) }
+                                Button(claimingID == q.id ? "Claiming…" : "Claim") { onClaim(q) }
                                     .disabled(claimingID != nil)
                                     .buttonStyle(.borderedProminent)
                                     .accessibilityLabel("Claim \(q.title), \(q.xpReward) XP")

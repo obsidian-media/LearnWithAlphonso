@@ -296,7 +296,7 @@ fun PronunciationScreen(container: AppContainer, course: Course, seedWords: List
     ) {
         Text("Say it right", style = Type.headline.toTextStyle(), color = ds.ink, modifier = Modifier.semantics { heading() })
         when {
-            ui.loading -> SirNote("Getting your words...")
+            ui.loading -> SirNote("Getting your words…")
             ui.loadFailed -> {
                 SirNote("Couldn't read the words you have learned just now. Check your connection and try again.")
                 HubButton("Try again") { vm.startSession() }

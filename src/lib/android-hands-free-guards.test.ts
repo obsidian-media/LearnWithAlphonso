@@ -90,8 +90,8 @@ describe("the Kotlin loop is the iOS loop, number for number", () => {
     const kotlin = read(LOOP);
     for (const line of [
       "Listening. Just talk.",
-      "Hearing you...",
-      "is replying...",
+      "Hearing you…",
+      "is replying…",
       "Hands-free is paused.",
       "Paused because nobody spoke. Tap Resume to keep talking.",
       "Paused after a problem. Tap Resume to try again.",

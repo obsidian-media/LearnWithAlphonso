@@ -741,7 +741,7 @@ describe("web Hector hands-free", () => {
     await untilReads(room.reads + 5);
     room.rms = SPEECH;
     await waitFor(
-      () => expect(screen.getByTestId("hands-free-status")).toHaveTextContent("Hearing you..."),
+      () => expect(screen.getByTestId("hands-free-status")).toHaveTextContent("Hearing you…"),
       {
         timeout: 10_000,
       },

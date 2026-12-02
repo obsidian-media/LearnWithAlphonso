@@ -228,7 +228,7 @@ struct ReviewQueueView: View {
         if isSubmitting {
             ProgressView().tint(ds.choice).frame(maxWidth: .infinity, minHeight: AlphonsoDS.Space.s12 + AlphonsoDS.Space.s4).background(ds.surface)
         } else if isCheckingTranslation {
-            ProgressView("Checking...").tint(ds.choice)
+            ProgressView("Checking…").tint(ds.choice)
                 .frame(maxWidth: .infinity, minHeight: AlphonsoDS.Space.s12 + AlphonsoDS.Space.s4).background(ds.surface)
         } else if !checked {
             Button("Check") {
