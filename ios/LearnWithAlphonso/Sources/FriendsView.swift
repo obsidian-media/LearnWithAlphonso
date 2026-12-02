@@ -71,7 +71,9 @@ struct FriendsView: View {
                         DSCard { ProgressView().tint(ds.choice).frame(maxWidth: .infinity) }
                             .dsListRow()
                     } else if let errorMessage {
-                        DSCard { Text(errorMessage).dsText(.body).foregroundStyle(ds.inkSoft) }
+                        DSEmptyState(
+                            art: "Alphonso-thinking", title: "Couldn't load your friends", message: errorMessage,
+                            actionTitle: "Try again", action: { Task { await loadAll() } })
                             .dsListRow()
                     } else if friends.isEmpty {
                         DSEmptyState(art: "Alphonso-waving", title: "No friends yet. Share your invite link to get started.")
@@ -112,6 +114,8 @@ struct FriendsView: View {
                     }
                 }
                 .dsSceneList(.practice)
+                // Pull down to read the list again, the same as Practice and Profile.
+                .refreshable { await loadAll() }
 
                 if let nudgeBannerMessage {
                     ToastBanner(message: nudgeBannerMessage, iconName: "hand.wave.fill")

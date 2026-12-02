@@ -63,6 +63,11 @@ struct RootView: View {
     /// Signed in: saving the device's answers, or Complete your profile, then the placement test a first-run
     /// answer asked for. Shown before the name prompt, which waits its turn (the web's holdNamePrompt).
     @State private var firstRunCover: FirstRunCover?
+    /// The first-run check has run for this account (it answers after login, sync and the other network work), so a
+    /// cover that was never coming stops holding the launch screen up.
+    @State private var firstRunChecked = false
+    /// A check that is slow (offline, say) must not hold the launch screen up for ever.
+    @State private var firstRunWaitExpired = false
     @State private var firstRunNext: FirstRun.Destination?
     @State private var firstRunName: String?
     @State private var selectedTab = RootTab.learn
@@ -171,6 +176,14 @@ struct RootView: View {
                     .fullScreenCover(item: $firstRunCover, onDismiss: firstRunDismissed) { cover in
                         firstRunCoverView(cover)
                     }
+                    // A new account's answers sit on this device and its cover is decided only after login and sync, so
+                    // Learn would flash first. Hold the launch screen until the cover is up (or the check says none).
+                    .overlay { if firstRunCoverComing { LaunchRestoringView() } }
+                    .task(id: session.userID) {
+                        firstRunWaitExpired = false
+                        try? await Task.sleep(for: .seconds(6))
+                        firstRunWaitExpired = true
+                    }
                     .fullScreenCover(item: $onboarding, onDismiss: advanceOnboarding) { presentation in
                         switch presentation {
                         case .displayName(let nameOnboarding):
@@ -229,7 +242,9 @@ struct RootView: View {
                         await session.checkAppleCredential()
                         // The first run's answers (or Complete your profile) come first; the name prompt and placement
                         // follow when that cover closes (firstRunDismissed).
-                        if await checkFirstRun() { return }
+                        let coverShowing = await checkFirstRun()
+                        firstRunChecked = true
+                        if coverShowing { return }
                         let onboardingUser = session.userID
                         await checkOnboarding()
                         if session.userID == onboardingUser { onboardingChecked = true }
@@ -325,6 +340,7 @@ struct RootView: View {
             nameOnboarding = nil
             onboardingChecked = false
             firstRunCover = nil
+            firstRunChecked = false
             firstRunNext = nil
             firstRunName = nil
             showSignIn = false
@@ -446,6 +462,13 @@ struct RootView: View {
         CrashReporting.stop()
         Analytics.setConsent(false)
         firstRunBlocked = true
+    }
+
+    /// A signed-in account whose first-run answers are still on this device: its cover is coming, so Learn must not
+    /// show first. False once the cover is up, the check found none, or the wait ran out.
+    private var firstRunCoverComing: Bool {
+        session.userID != nil && firstRunCover == nil && !firstRunChecked && !firstRunWaitExpired
+            && FirstRun.answersToSend(FirstRunDevice.store) != nil
     }
 
     /// Picks the first-run cover for this account, if any. True when one is showing.

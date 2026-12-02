@@ -19,6 +19,8 @@ struct FirstLaunchNotificationView: View {
     @ObservedObject private var store = NotificationPrefsStore.shared
     @Environment(\.alphonsoDS) private var ds
     @State private var busy = false
+    /// The learner has answered (either button): a save that is still running must not finish the screen a second time.
+    @State private var answered = false
 
     var body: some View {
         ScrollView {
@@ -49,6 +51,12 @@ struct FirstLaunchNotificationView: View {
                         .accessibilityElement(children: .combine)
                     }
                 }
+            }
+            .padding(AlphonsoDS.Space.s4)
+        }
+        // The two buttons stay on screen at any text size; the benefits above scroll under them.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: AlphonsoDS.Space.s2) {
                 Button {
                     Task { await allow() }
                 } label: {
@@ -57,16 +65,18 @@ struct FirstLaunchNotificationView: View {
                 .buttonStyle(.dsButton(.primary))
                 .disabled(busy)
                 .accessibilityIdentifier("firstLaunchNotificationAllow")
+                // Never disabled: a save that hangs must not trap the learner on this screen.
                 Button(FirstLaunchNotificationCopy.notNow) { notNow() }
                     .buttonStyle(.dsButton(.secondary))
-                    .disabled(busy)
                     .accessibilityIdentifier("firstLaunchNotificationNotNow")
                 Text(FirstLaunchNotificationCopy.footer)
                     .dsText(.caption)
                     .foregroundStyle(ds.inkSoft)
                     .multilineTextAlignment(.center)
             }
-            .padding(AlphonsoDS.Space.s4)
+            .padding(.horizontal, AlphonsoDS.Space.s4)
+            .padding(.top, AlphonsoDS.Space.s2)
+            .background(ds.surface)
         }
         .background(ds.surface.ignoresSafeArea())
         .interactiveDismissDisabled()
@@ -76,14 +86,19 @@ struct FirstLaunchNotificationView: View {
     private static let art: UIImage? = UIImage(contentsOfFile: Bundle.main.bundlePath + "/AlphonsoAvatar/base.webp")
 
     private func allow() async {
-        guard !busy else { return }
+        guard !busy, !answered else { return }
         busy = true
         await FirstLaunchNotificationFlow.allow(session: session, scheduler: scheduler, store: store)
         busy = false
+        // "Not now" may have been tapped while this ran: that already finished the screen.
+        guard !answered else { return }
+        answered = true
         onFinish()
     }
 
     private func notNow() {
+        guard !answered else { return }
+        answered = true
         if let userID = session.userID { FirstLaunchAskStore(userID: userID).record(.notNow) }
         onFinish()
     }

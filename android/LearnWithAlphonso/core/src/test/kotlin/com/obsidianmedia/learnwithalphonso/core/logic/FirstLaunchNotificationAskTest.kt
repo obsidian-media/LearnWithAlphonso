@@ -98,7 +98,7 @@ class FirstLaunchNotificationAskTest {
         assertEquals("Want a nudge when it matters?", FirstLaunchNotificationCopy.TITLE)
         assertEquals("Allow notifications", FirstLaunchNotificationCopy.ALLOW)
         assertEquals("Not now", FirstLaunchNotificationCopy.NOT_NOW)
-        assertEquals("You can change this any time in Settings.", FirstLaunchNotificationCopy.FOOTER)
+        assertEquals("You can change this any time in the app's Settings, under Notifications.", FirstLaunchNotificationCopy.FOOTER)
         val lines = listOf(FirstLaunchNotificationCopy.TITLE, FirstLaunchNotificationCopy.SUBTITLE) +
             FirstLaunchNotificationCopy.BENEFITS.flatMap { listOf(it.title, it.note) }
         lines.forEach { assertFalse(it.contains('—'), it) }

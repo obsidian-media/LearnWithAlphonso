@@ -59,7 +59,9 @@ struct LeaderboardView: View {
                         DSCard { ProgressView().tint(ds.choice).frame(maxWidth: .infinity) }
                             .dsListRow()
                     } else if let errorMessage {
-                        DSEmptyState(art: "Alphonso-thinking", title: "Couldn't load the leaderboard", message: errorMessage)
+                        DSEmptyState(
+                            art: "Alphonso-thinking", title: "Couldn't load the leaderboard", message: errorMessage,
+                            actionTitle: "Try again", action: { Task { await load() } })
                             .dsListRow()
                     } else if rows.isEmpty {
                         DSEmptyState(art: "Alphonso-waving", title: emptyStateTitle, message: emptyStateDescription)
@@ -80,6 +82,8 @@ struct LeaderboardView: View {
                     }
                 }
                 .dsSceneList(.profile)
+                // Pull down to read the board again, the same as Practice and Profile.
+                .refreshable { await load(); await loadHero() }
 
                 if let overtakeToastMessage {
                     ToastBanner(message: overtakeToastMessage, iconName: "arrow.up.arrow.down.circle.fill")
