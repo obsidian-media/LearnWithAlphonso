@@ -16,6 +16,10 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import com.obsidianmedia.learnwithalphonso.AppContainer
 import com.obsidianmedia.learnwithalphonso.core.logic.ProStatusCopy
+import com.obsidianmedia.learnwithalphonso.core.logic.ProStatusRetry
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import kotlinx.coroutines.delay
 import com.obsidianmedia.learnwithalphonso.ui.firstrun.BodyType
 import com.obsidianmedia.learnwithalphonso.ui.theme.AlphonsoTokens
 import com.obsidianmedia.learnwithalphonso.ui.theme.LocalAlphonsoTokens
@@ -27,7 +31,16 @@ import com.obsidianmedia.learnwithalphonso.ui.theme.LocalAlphonsoTokens
 @Composable
 fun ProStatusLoading(container: AppContainer) {
     val ds = LocalAlphonsoTokens.current
-    LaunchedEffect(Unit) { container.entitlements.refresh() }
+    // Asks again with a growing pause, and at once when the network comes back (online is the effect's key).
+    val online by container.connectivity.isConnected.collectAsState()
+    LaunchedEffect(online) {
+        var attempt = 0
+        while (online && !container.entitlements.state.value.known) {
+            container.entitlements.retryIfUnknown()
+            if (container.entitlements.state.value.known) break
+            delay(ProStatusRetry.delayMs(attempt++))
+        }
+    }
     Column(
         Modifier.fillMaxSize().background(ds.surface).testTag("pro-status-loading").semantics { liveRegion = LiveRegionMode.Polite },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3, Alignment.CenterVertically),

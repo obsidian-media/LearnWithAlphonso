@@ -74,7 +74,22 @@ class EntitlementStore(private val port: BillingPort?) {
     /** One store identity change at a time: a logout still on the network must not land after the next account's login. */
     private val identityLock = Mutex()
 
+    /** The account the store was last identified as; retries repeat this login, never a bare read (see [retryIfUnknown]). */
+    @Volatile private var loginId: String? = null
+
+    /**
+     * Asks again while Pro is still unread (offline at cold start, an outage). It repeats the LOGIN, because a failed
+     * login leaves the store on an anonymous identity and reading that would answer "free" for a paying learner.
+     * Nothing to do once known or with no account; with no store key at all the answer is known-free at once.
+     */
+    suspend fun retryIfUnknown() {
+        if (_state.value.known) return
+        if (port == null) { refresh(); return }
+        login(loginId ?: return)
+    }
+
     suspend fun login(userId: String) {
+        loginId = userId
         val p = port ?: return
         identityLock.withLock {
             val started = generation
@@ -99,6 +114,7 @@ class EntitlementStore(private val port: BillingPort?) {
         if (!isSignedOut()) return
         generation++
         val started = generation
+        loginId = null
         _state.value = EntitlementUiState()
         val p = port ?: return
         identityLock.withLock {

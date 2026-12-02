@@ -149,8 +149,10 @@ public final class EntitlementController: EntitlementResetting {
 
     public func refresh() async {
         guard let provider else {
+            // No RevenueCat key this launch: nothing can ever make anyone Pro, so the answer is known and it is "free"
+            // (as Android's null store). Never "unknown", which would leave Hector on "Checking" forever.
             state.isPro = false
-            state.isProKnown = false
+            state.isProKnown = true
             state.webManagementURL = nil
             state.isGift = false
             return
@@ -180,7 +182,10 @@ public final class EntitlementController: EntitlementResetting {
     /// value read for a different identity. It refreshes only when RevenueCat already holds
     /// this user; otherwise it fails closed.
     public func login(userID: String) async {
-        guard let provider else { return }
+        guard let provider else {
+            state.isProKnown = true  // no key: known free, see refresh()
+            return
+        }
         let started = generation
         expectedUserID = userID
         do {
@@ -205,6 +210,15 @@ public final class EntitlementController: EntitlementResetting {
                 state.isGift = false
             }
         }
+    }
+
+    /// Asks again while Pro is still unread (offline at launch, an outage). It repeats the LOGIN for the account this
+    /// controller was identified as, never a bare read: a failed login leaves RevenueCat on an anonymous identity, and
+    /// reading that would answer "free" for a paying learner. Nothing to do once known, or with no account.
+    public func retryIfUnknown() async {
+        guard !state.isProKnown else { return }
+        if provider == nil { await refresh(); return }
+        if let id = expectedUserID { await login(userID: id) }
     }
 
     /// Launch with no stored session: RevenueCat may still hold a previous account's

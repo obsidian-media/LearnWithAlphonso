@@ -195,6 +195,25 @@ final class EntitlementControllerTests: XCTestCase {
         XCTAssertEqual(controller.state.load, .failed)
         XCTAssertFalse(controller.state.isPro)
         XCTAssertNil(controller.state.notice)
+        // No key: the answer is known and it is "free", never "Checking" forever.
+        XCTAssertTrue(controller.state.isProKnown)
+    }
+
+    @MainActor
+    func testRetryWithoutAKeyResolvesToKnownFree() async {
+        let controller = EntitlementController(provider: nil)
+        XCTAssertFalse(controller.state.isProKnown)
+        await controller.retryIfUnknown()
+        XCTAssertTrue(controller.state.isProKnown)
+        XCTAssertFalse(controller.state.isPro)
+    }
+
+    func testRetryPauseGrowsAndIsCapped() {
+        XCTAssertEqual(ProStatusRetry.delayMilliseconds(attempt: 0), 2_000)
+        XCTAssertEqual(ProStatusRetry.delayMilliseconds(attempt: 1), 4_000)
+        XCTAssertEqual(ProStatusRetry.delayMilliseconds(attempt: 3), 16_000)
+        XCTAssertEqual(ProStatusRetry.delayMilliseconds(attempt: 4), 30_000)
+        XCTAssertEqual(ProStatusRetry.delayMilliseconds(attempt: 99), 30_000)
     }
 
     // MARK: - Purchase outcomes

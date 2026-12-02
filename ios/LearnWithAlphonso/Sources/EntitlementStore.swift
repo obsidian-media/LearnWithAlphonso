@@ -42,6 +42,7 @@ final class EntitlementStore: EntitlementResetting {
     func reconcileSignedOut() async { await controller.reconcileSignedOut() }
 
     func refresh() async { await controller.refresh() }
+    func retryIfUnknown() async { await controller.retryIfUnknown() }
     func login(userID: String) async { await controller.login(userID: userID) }
     func loadOffering() async { await controller.loadOffering() }
     func purchase() async { await controller.purchase() }

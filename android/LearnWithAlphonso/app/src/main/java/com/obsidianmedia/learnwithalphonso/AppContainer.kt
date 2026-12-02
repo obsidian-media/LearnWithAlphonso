@@ -359,6 +359,11 @@ class AppContainer(context: Context) {
         entitlements.state.map { com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState.of(it.known, it.isPro) }.distinctUntilChanged().drop(1).collect { reminders.replan() }
     }
 
+    /** The network coming back while Pro is still unread asks again, wherever the learner is in the app. */
+    private val proStateRetryOnline = appScope.launch {
+        connectivity.isConnected.distinctUntilChanged().collect { online -> if (online) entitlements.retryIfUnknown() }
+    }
+
     /** A new time zone moves every wall-clock time: plan again. */
     private val timeZoneReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: android.content.Intent?) = reminders.replan()

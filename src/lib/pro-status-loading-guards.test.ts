@@ -91,3 +91,17 @@ describe("the checking copy is the same on iOS, Android and web", () => {
     expect(web).toContain('PRO_STATUS_CHECKING = "Checking your Pro status"');
   });
 });
+
+describe("an unread Pro is asked again, by login and never by a bare read", () => {
+  it("iOS and Android retry through retryIfUnknown with the same capped pause", () => {
+    expect(code(`${IOS}/HectorView.swift`)).toContain("entitlementStore.retryIfUnknown()");
+    expect(code(`${IOS}/HectorView.swift`)).toContain(
+      "ProStatusRetry.delayMilliseconds(attempt: attempt)",
+    );
+    const loading = code(`${AND}/ui/paywall/ProStatusLoading.kt`);
+    expect(loading).toContain("container.entitlements.retryIfUnknown()");
+    expect(loading).toContain("ProStatusRetry.delayMs(attempt++)");
+    expect(loading).not.toContain("entitlements.refresh()");
+    expect(code(`${AND}/AppContainer.kt`)).toContain("entitlements.retryIfUnknown()");
+  });
+});

@@ -189,6 +189,28 @@ class HectorAndBillingTest {
     }
 
     @Test
+    fun `an offline cold start asks again by logging in, and never reads the anonymous identity as free`() = runBlocking {
+        val port = FlakyPort(pro = true, offline = true)
+        val store = EntitlementStore(port)
+        store.login("u1")
+        assertFalse(store.state.value.known)
+        store.retryIfUnknown()
+        assertFalse("still offline: still unknown", store.state.value.known)
+        port.offline = false
+        store.retryIfUnknown()
+        assertTrue(store.state.value.known)
+        assertTrue(store.isPro)
+    }
+
+    @Test
+    fun `with no store key a retry resolves to known free`() = runBlocking {
+        val store = EntitlementStore(null)
+        store.retryIfUnknown()
+        assertTrue(store.state.value.known)
+        assertFalse(store.isPro)
+    }
+
+    @Test
     fun `restore reports whether anything was restored`() = runBlocking {
         val port = FlakyPort(pro = false)
         val store = EntitlementStore(port)
