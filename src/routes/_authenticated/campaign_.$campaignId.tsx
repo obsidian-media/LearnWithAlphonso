@@ -24,7 +24,7 @@ import { fetchProgress } from "../../lib/sync.functions";
 import { type AvatarReplyVerdict } from "../../components/AlphonsoAvatar";
 import { PracticeCall } from "../../components/PracticeCall";
 import { parseVerdict, type AvatarMode, type VoicePhase } from "../../lib/avatar/machine";
-import { useAvatarPreference } from "../../lib/avatar/preference";
+import { useStoredAvatarPreference } from "../../lib/avatar/preference";
 import { LESSON_STUDY_ROOM } from "../../lib/avatar/scenes";
 import { useReducedMotion } from "framer-motion";
 import { voiceFor } from "@/lib/voice-prefs";
@@ -221,9 +221,7 @@ function CampaignChatPage({
     verdict: "none",
   });
   const [avatarMode, setAvatarMode] = useState<AvatarMode>("idle");
-  const showAlphonso = useAvatarPreference((st) => st.enabled);
-  const hydrateAvatarPreference = useAvatarPreference((st) => st.hydrate);
-  useEffect(() => hydrateAvatarPreference(), [hydrateAvatarPreference]);
+  const showAlphonso = useStoredAvatarPreference();
   const reducedMotion = useReducedMotion() ?? false;
 
   useEffect(() => {

@@ -22,7 +22,7 @@ describe("useStoredAvatarPreference", () => {
     expect(seen.every((v) => v === false)).toBe(true);
   });
 
-  it("returns the stored 'on' on the very first render when the store held 'off'", () => {
+  it("returns the stored 'on' on the very first render even when the store still holds 'off'", () => {
     useAvatarPreference.setState({ enabled: false });
     localStorage.setItem(AVATAR_PREFERENCE_KEY, "true");
     const seen: boolean[] = [];
