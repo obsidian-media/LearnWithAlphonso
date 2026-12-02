@@ -11,10 +11,10 @@ import { describe, expect, it } from "vitest";
  *    needed no confirmation.
  */
 const read = (p: string) =>
-  readFileSync(new URL(`../../ios/LearnWithAlphonso/Sources/${p}`, import.meta.url), "utf8").replace(
-    /\r\n/g,
-    "\n",
-  );
+  readFileSync(
+    new URL(`../../ios/LearnWithAlphonso/Sources/${p}`, import.meta.url),
+    "utf8",
+  ).replace(/\r\n/g, "\n");
 const code = (s: string) => s.replace(/\/\/.*$/gm, "");
 /** The text from `start` up to (not including) `end`. */
 function between(text: string, start: string, end: string): string {
@@ -65,7 +65,9 @@ describe("the share sheet", () => {
 
   it("closes with Close, not Not now", () => {
     const actions = between(sheet, "private var actions: some View", "\n    }\n}");
-    expect(actions).toContain("Button(JourneyText.text(.commonClose)) { share.close(); onClose() }");
+    expect(actions).toContain(
+      "Button(JourneyText.text(.commonClose)) { share.close(); onClose() }",
+    );
     expect(actions).not.toContain("Button(JourneyText.text(.pickNotNow)) { share.close()");
   });
 
