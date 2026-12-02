@@ -7,7 +7,9 @@
  *
  * Named content instead of the lesson sample (owner decision 2026-11-29: AI panel, not a native reviewer; say
  * "AI-reviewed"): --journeys (every learner-facing line of the journey templates, judged in each journey's own variety)
- * and --notification-copy (the French and Spanish notification and rehearsal-reminder copy). Either or both replace the
+ * and --notification-copy (the French and Spanish notification and rehearsal-reminder copy), and --journeys-en (the English
+ * job-interview journey, judged as British English by an English rubric: owner decision 2026-12-02, "AI reviewers").
+ * Any of them replace the
  * sample; the modes (dry run, --check-models, --run) and the report are the same. --report <path> also writes the
  * summary there (a docs/ path to commit it). Every mode that does not call a model works with no key.
  *
@@ -42,7 +44,7 @@ import {
   summaryMarkdown,
   systemPrompt,
   type PanelItem,
-  type PanelLang,
+  type ReviewLang,
   type Pricing,
   type Verdict,
 } from "../../src/lib/content-panel/panel";
@@ -118,7 +120,7 @@ async function review(
   key: string,
   model: string,
   price: Pricing,
-  lang: PanelLang,
+  lang: ReviewLang,
   batch: PanelItem[],
 ): Promise<Call> {
   const variety = batchVariety(batch);
@@ -184,14 +186,18 @@ function readKey(): string {
   return process.env.OPENROUTER_API_KEY?.trim() ?? "";
 }
 
-const items: Record<PanelLang, PanelItem[]> = selectors.length
-  ? { fr: selectedItems("fr", selectors), es: selectedItems("es", selectors) }
-  : { fr: samplePanelItems("fr", seed), es: samplePanelItems("es", seed) };
-const work = (["fr", "es"] as const).flatMap((lang) =>
+const items: Record<ReviewLang, PanelItem[]> = selectors.length
+  ? {
+      fr: selectedItems("fr", selectors),
+      es: selectedItems("es", selectors),
+      en: selectedItems("en", selectors),
+    }
+  : { fr: samplePanelItems("fr", seed), es: samplePanelItems("es", seed), en: [] };
+const work = (["fr", "es", "en"] as const).flatMap((lang) =>
   batches(items[lang], BATCH_SIZE).map((batch) => ({ lang, batch })),
 );
-const all = [...items.fr, ...items.es];
-const bySource = (lang: PanelLang) =>
+const all = [...items.fr, ...items.es, ...items.en];
+const bySource = (lang: ReviewLang) =>
   Object.entries(
     items[lang].reduce<Record<string, number>>((acc, it) => {
       acc[it.source] = (acc[it.source] ?? 0) + 1;
@@ -201,7 +207,8 @@ const bySource = (lang: PanelLang) =>
     .map(([k, v]) => `${k} ${v}`)
     .join(", ");
 console.log(
-  `Items: FR ${items.fr.length} (${bySource("fr")}); ES ${items.es.length} (${bySource("es")})`,
+  `Items: FR ${items.fr.length} (${bySource("fr")}); ES ${items.es.length} (${bySource("es")})` +
+    (items.en.length ? `; EN ${items.en.length} (${bySource("en")})` : ""),
 );
 console.log(`Batches: ${work.length} per reviewer, ${work.length * 2} calls in all`);
 
@@ -347,7 +354,9 @@ const md = summaryMarkdown({
     ? {
         title: `# AI review panel: ${selectors.join(" and ")} (${stamp})`,
         intro: [
-          "This content is **AI-reviewed** (owner decision, 2026-11-29): two AI reviewers from different providers read every learner-facing line, journeys in their own variety (Québec French, Spain Spanish). It is not native-reviewed.",
+          items.en.length && !items.fr.length && !items.es.length
+            ? "This content is **AI-reviewed** (owner decision, 2026-12-02): two AI reviewers from different providers read every learner-facing line of the English journey as British English, at A2 to B1, in an interview register. It is not native-reviewed."
+            : "This content is **AI-reviewed** (owner decision, 2026-11-29): two AI reviewers from different providers read every learner-facing line, journeys in their own variety (Québec French, Spain Spanish). It is not native-reviewed.",
           'Fix or answer every row, re-run until clean, then record the review on each journey (`review: { kind: "ai-panel", report, date }`) in the same PR.',
         ],
       }
@@ -358,7 +367,7 @@ const md = summaryMarkdown({
     { label: "Claude", model: models.claude, providers: [...providers.claude] },
     { label: "Mistral", model: models.mistral, providers: [...providers.mistral] },
   ],
-  itemsByLang: { fr: items.fr.length, es: items.es.length },
+  itemsByLang: { fr: items.fr.length, es: items.es.length, en: items.en.length },
   combined,
   costUsd: spentBy.claude + spentBy.mistral,
   reviewedKeys: all.map((it) => it.key),

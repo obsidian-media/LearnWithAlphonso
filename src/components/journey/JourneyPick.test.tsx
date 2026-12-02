@@ -120,4 +120,29 @@ describe("JourneyPick", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(onStart).not.toHaveBeenCalled();
   });
+
+  it("an English journey (en-GB) is the only card: no language tile and no variety line, and its date sheet opens", async () => {
+    const user = userEvent.setup();
+    const english: JourneyAvailable = {
+      ...base,
+      id: "job-interview-en",
+      title: "Job interview in English",
+      blurb: "Practise a job interview in English.",
+      steps: 5,
+      variety: "en-GB",
+      dateLabel: "Interview date",
+    };
+    const { onStart } = setup({ available: [english] });
+    expect(screen.getByText("Job interview in English")).toBeInTheDocument();
+    expect(screen.getByText("5 steps")).toBeInTheDocument();
+    // An unknown variety says nothing rather than claiming the course lessons differ.
+    expect(screen.queryByText(/Some words differ from your course lessons/)).toBeNull();
+    expect(screen.queryByText(copy.pick_badge_fr)).toBeNull();
+    expect(screen.queryByText(copy.pick_badge_es)).toBeNull();
+    expect(screen.queryByText("Québec French")).toBeNull();
+    expect(screen.getByText(copy.pick_something_else)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Job interview in English/ }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(onStart).not.toHaveBeenCalled();
+  });
 });

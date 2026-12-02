@@ -3,12 +3,13 @@ import { describe, expect, it } from "vitest";
 import { REHEARSAL_TEMPLATES } from "@/data/rehearsal-templates";
 import { quebecMove } from "@/data/journeys/quebec-move";
 import { spainJob } from "@/data/journeys/spain-job";
+import { jobInterviewEn } from "@/data/journeys/job-interview-en";
 import { fallbackBrief, type RehearsalBrief } from "./rehearsal-brief";
 import { DATA_CLOSE, DATA_OPEN } from "./rehearsal-fence";
 import { VARIETY_LINES, buildRehearsalPrompt } from "./rehearsal-prompt";
 import { STAGES, type EventKind, type Stage } from "./rehearsal-rules";
 
-const build = (course: "fr" | "es", brief: RehearsalBrief, stage: Stage = "conversation") =>
+const build = (course: "en" | "fr" | "es", brief: RehearsalBrief, stage: Stage = "conversation") =>
   buildRehearsalPrompt({
     course,
     stage,
@@ -25,6 +26,11 @@ const frJourney = (): RehearsalBrief => ({
 const esJourney = (): RehearsalBrief => ({
   ...fallbackBrief("appointment", "es"),
   variety: "es-ES",
+});
+
+const enJourney = (): RehearsalBrief => ({
+  ...fallbackBrief("interview", "en"),
+  variety: "en-GB",
 });
 
 describe("golden: an ordinary prompt is byte-for-byte what main's code produced", () => {
@@ -135,7 +141,42 @@ describe("the variety line", () => {
     expect(VARIETY_LINES["es-ES"]).toMatch(/consejos jurídicos, de inmigración ni médicos/);
   });
 
-  it("the two real journeys carry the varieties the closed list knows", () => {
-    expect(Object.keys(VARIETY_LINES)).toEqual([quebecMove.variety, spainJob.variety]);
+  it("the real journeys carry the varieties the closed list knows", () => {
+    expect(Object.keys(VARIETY_LINES)).toEqual([
+      quebecMove.variety,
+      spainJob.variety,
+      jobInterviewEn.variety,
+    ]);
+  });
+});
+
+describe("the British English line (the English job interview)", () => {
+  it("is present for the English journey brief in each stage, outside the fenced block, and refuses advice", () => {
+    for (const stage of STAGES) {
+      const p = build("en", enJourney(), stage);
+      expect(p).toContain(VARIETY_LINES["en-GB"]);
+      expect(p.indexOf(VARIETY_LINES["en-GB"])).toBeGreaterThan(p.indexOf(DATA_CLOSE));
+    }
+    expect(VARIETY_LINES["en-GB"]).toMatch(
+      /legal, immigration, employment-law or financial advice/,
+    );
+  });
+
+  it("is the only difference it makes, and an ordinary English brief never carries it", () => {
+    const plain = build("en", fallbackBrief("interview", "en"));
+    expect(plain).not.toContain(VARIETY_LINES["en-GB"]);
+    expect(
+      build("en", enJourney()).replace(
+        `
+
+${VARIETY_LINES["en-GB"]}`,
+        "",
+      ),
+    ).toBe(plain);
+  });
+
+  it("does not apply to another course's prompt", () => {
+    expect(build("fr", { ...frJourney(), variety: "en-GB" })).not.toContain(VARIETY_LINES["en-GB"]);
+    expect(build("en", { ...enJourney(), variety: "fr-CA" })).not.toContain(VARIETY_LINES["fr-CA"]);
   });
 });

@@ -12,9 +12,10 @@ import {
   SERVER_ONLY_COPY,
 } from "../../../supabase/functions/_shared/notification-copy";
 import type { JourneyTemplate } from "../journey-templates";
-import type { PanelItem, PanelLang } from "./panel";
+import type { Variety } from "../content-review/variety";
+import type { PanelItem, PanelLang, ReviewLang } from "./panel";
 
-export const SELECTORS = ["journeys", "notification-copy"] as const;
+export const SELECTORS = ["journeys", "journeys-en", "notification-copy"] as const;
 export type Selector = (typeof SELECTORS)[number];
 
 const fixture = <T>(name: string): T =>
@@ -27,20 +28,27 @@ const fixture = <T>(name: string): T =>
 
 // ---- Journeys ---------------------------------------------------------------------------------------------------
 
+/** An English journey (course "en") is judged as British English by its own prompt, so it carries no panel variety. */
+const panelVariety = (t: JourneyTemplate): Variety | undefined =>
+  t.variety === "en-GB" ? undefined : t.variety;
+
 const JOURNEY_NOTE =
   "A journey template: the learner-facing lines of a guided rehearsal. Lines in the target language are the content under review; lines in English (meanings, notes, exchange outlines, hard-moment briefs) are intended and explain the practice, judge them only for sense and for contradicting the target-language lines. No line may state a rule or a fact about a system (flag one as 'other').";
+
+const JOURNEY_NOTE_EN =
+  "A journey template for the English course: the learner-facing lines of a guided job-interview rehearsal, written in British English for a learner at about A2 to B1. Key phrases are what the learner practises saying; the meaning line after each must only describe the phrase. Exchange outlines and hard-moment briefs are instructions for the AI partner. No line may state a rule or a fact about hiring, pay or employment law, and none may name a salary figure (flag one as 'other').";
 
 /** The template's own words: title, blurb, date label, and the title of every step. */
 function headerItem(t: JourneyTemplate): PanelItem {
   return {
     key: `${t.course}:journey:${t.id}/header`,
-    lang: t.course as PanelLang,
+    lang: t.course as ReviewLang,
     source: "journey",
     level: "A2",
-    variety: t.variety,
+    variety: panelVariety(t),
     text: [
       `journey: ${t.id} (${t.variety})`,
-      JOURNEY_NOTE,
+      t.course === "en" ? JOURNEY_NOTE_EN : JOURNEY_NOTE,
       `title: ${t.title}`,
       `blurb: ${t.blurb}`,
       `date label: ${t.dateLabel}`,
@@ -51,7 +59,7 @@ function headerItem(t: JourneyTemplate): PanelItem {
 
 /** One item per journey: the header, then one per rehearsal step. Lesson steps carry only a title (their lessons are course content). */
 export function journeyItems(
-  lang: PanelLang,
+  lang: ReviewLang,
   list: readonly JourneyTemplate[] = JOURNEYS,
 ): PanelItem[] {
   return list
@@ -67,10 +75,10 @@ export function journeyItems(
             lang,
             source: "journey",
             level: "A2",
-            variety: t.variety,
+            variety: panelVariety(t),
             text: [
               `journey: ${t.id} (${t.variety}), rehearsal step "${s.title}" (${s.eventKind})`,
-              JOURNEY_NOTE,
+              t.course === "en" ? JOURNEY_NOTE_EN : JOURNEY_NOTE,
               `counterpart: ${s.counterpart}`,
               `note shown to the learner: ${s.note}`,
               `setting: ${c.setting}`,
@@ -172,7 +180,8 @@ export function shippedCopyKeys(): string[] {
 }
 
 /** The items of the chosen selectors for one language, in a stable order. */
-export function selectedItems(lang: PanelLang, selectors: readonly Selector[]): PanelItem[] {
+export function selectedItems(lang: ReviewLang, selectors: readonly Selector[]): PanelItem[] {
+  if (lang === "en") return selectors.includes("journeys-en") ? journeyItems("en") : [];
   return [
     ...(selectors.includes("journeys") ? journeyItems(lang) : []),
     ...(selectors.includes("notification-copy") ? notificationItems(lang) : []),

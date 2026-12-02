@@ -18,12 +18,14 @@ import { PLACEMENT_QUESTIONS_FR } from "../../data/placement-fr";
 import { VARIETY_RULES, type Variety } from "../content-review/variety";
 
 export type PanelLang = "fr" | "es";
+/** What a run can review: the French and Spanish content, and (journeys only) English, judged as British English. */
+export type ReviewLang = PanelLang | "en";
 export type PanelSource = "lesson" | "campaign" | "placement" | "journey" | "notification";
 
 export type PanelItem = {
   /** Stable id the reviewers echo back: "fr:lesson:fra2p6q3", "es:placement:ep6". */
   key: string;
-  lang: PanelLang;
+  lang: ReviewLang;
   source: PanelSource;
   level: string;
   /** What the reviewer reads: the item exactly as a learner meets it, with the key marked. */
@@ -269,7 +271,32 @@ export function samplePanelItems(
 
 const LANG_NAME: Record<PanelLang, string> = { fr: "French", es: "Spanish" };
 
-export function systemPrompt(lang: PanelLang, opts: { variety?: Variety } = {}): string {
+/**
+ * What the reviewers are told for English content (the English journey, owner decision 2026-12-02: "AI reviewers"):
+ * British English, an interview register, A2 to B1, and no rule or pay fact. Same reply format and categories as
+ * the French and Spanish panel, so the report and the approval gate are the same.
+ */
+export function englishSystemPrompt(): string {
+  return [
+    "You are an experienced British English teacher reviewing a guided job-interview practice from a language-learning app. The learner speaks English as a second language; the English is British English (GB) on purpose.",
+    "Judge each item as you would before it reaches a learner. Look for:",
+    "- grammar: an error in the English text (phrases, meaning lines, exchanges, hard-moment briefs);",
+    "- naturalness: correct but not what a British speaker would say in this situation;",
+    "- register: not right for a job interview (too casual, too stiff, or inconsistent within the item);",
+    "- regional: American or other non-British spelling or usage where British is expected (for example 'program', 'resume', 'vacation', 'apartment');",
+    "- level: clearly beyond or below A2 to B1 for the learner;",
+    "- explanation: a meaning line that is wrong, or that states a language rule instead of describing what the phrase does;",
+    "- other: any line that states a rule or a fact about hiring, pay or employment law, names a salary figure, gives legal, employment or financial advice, or a hard-moment brief that is not plausible for the step.",
+    "A meaning line must only describe the phrase (what you are saying or asking), never teach grammar.",
+    "Only flag real problems a careful teacher would fix. When in doubt, say ok with a lower confidence.",
+    "Reply with JSON only, no prose, in exactly this shape:",
+    '{"items":[{"key":"<the item key>","verdict":"ok"|"defect","category":"<one of the categories above, defect only>","problem":"<one sentence, defect only>","fix":"<the corrected text, defect only>","confidence":<0 to 1>}]}',
+    "Return one entry for every item key you were given, in the same order.",
+  ].join("\n");
+}
+
+export function systemPrompt(lang: ReviewLang, opts: { variety?: Variety } = {}): string {
+  if (lang === "en") return englishSystemPrompt();
   const jv = opts.variety ? VARIETY_RULES[opts.variety] : null;
   if (jv && jv.course !== lang) {
     throw new Error(`variety ${opts.variety} does not belong to the ${lang} course`);
@@ -450,7 +477,7 @@ export const CHARS_PER_TOKEN = 3;
 /** A verdict entry with a defect, its problem and its fix is about 90 tokens; most items are "ok" and shorter. */
 export const OUTPUT_TOKENS_PER_ITEM = 120;
 
-export function estimateBatchTokens(lang: PanelLang, batch: PanelItem[]) {
+export function estimateBatchTokens(lang: ReviewLang, batch: PanelItem[]) {
   const prompt = Math.ceil(
     (systemPrompt(lang, { variety: batchVariety(batch) }).length + batchMessage(batch).length) /
       CHARS_PER_TOKEN,
@@ -459,7 +486,7 @@ export function estimateBatchTokens(lang: PanelLang, batch: PanelItem[]) {
 }
 
 export function estimateCost(
-  work: { lang: PanelLang; batch: PanelItem[] }[],
+  work: { lang: ReviewLang; batch: PanelItem[] }[],
   pricing: Pricing,
 ): { promptTokens: number; completionTokens: number; usd: number } {
   let promptTokens = 0;
@@ -529,6 +556,16 @@ function categoryCounts(
 
 const cell = (s: string | undefined) => (s ?? "").replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
 
+/** "41 French, 41 Spanish", or "9 English" for an English-only run. */
+function itemCounts(n: Partial<Record<ReviewLang, number>>): string {
+  const en = n.en ?? 0;
+  const parts: string[] = [];
+  if (en === 0 || (n.fr ?? 0) > 0 || (n.es ?? 0) > 0)
+    parts.push(`${n.fr ?? 0} French`, `${n.es ?? 0} Spanish`);
+  if (en > 0) parts.push(`${en} English`);
+  return parts.join(", ");
+}
+
 export function summaryMarkdown(params: {
   /** The report's heading; the default is the lesson-sample run. */
   title?: string;
@@ -537,7 +574,7 @@ export function summaryMarkdown(params: {
   date: string;
   seed: string;
   reviewers: [ReviewerInfo, ReviewerInfo];
-  itemsByLang: Record<PanelLang, number>;
+  itemsByLang: Partial<Record<ReviewLang, number>>;
   combined: Combined;
   costUsd: number;
   textOf: (key: string) => string;
@@ -554,7 +591,7 @@ export function summaryMarkdown(params: {
     "",
     ...(params.intro ? [...params.intro, ""] : []),
     `Two reviewers, seed \`${params.seed}\`: **${ra.label}** \`${ra.model}\` (served by ${ra.providers.join(", ") || "unknown"}) and **${rb.label}** \`${rb.model}\` (served by ${rb.providers.join(", ") || "unknown"}).`,
-    `Items: ${params.itemsByLang.fr} French, ${params.itemsByLang.es} Spanish. Cost: US$${params.costUsd.toFixed(2)} (OpenRouter's reported cost, or under BYOK, where it reports $0, the tokens at the model's list price).`,
+    `Items: ${itemCounts(params.itemsByLang)}. Cost: US$${params.costUsd.toFixed(2)} (OpenRouter's reported cost, or under BYOK, where it reports $0, the tokens at the model's list price).`,
     "",
     "| Outcome | Items |",
     "| --- | --- |",

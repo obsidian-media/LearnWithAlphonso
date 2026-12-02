@@ -71,7 +71,7 @@ describe("journeyVoice", () => {
 
 describe("journeySpokenLines", () => {
   const expected = new Set<string>();
-  for (const t of JOURNEYS)
+  for (const t of JOURNEYS.filter((j) => j.status === "approved"))
     for (const s of t.steps)
       if (s.kind === "rehearsal") {
         expected.add(s.content.opener);
@@ -82,6 +82,14 @@ describe("journeySpokenLines", () => {
     expect(expected.size).toBeGreaterThan(10);
     expect(new Set(lines).size).toBe(lines.length);
     expect(new Set(lines)).toEqual(expected);
+  });
+  it("skips a draft: the English job interview's lines are not pre-generated", () => {
+    const draft = JOURNEYS.find((t) => t.id === "job-interview-en")!;
+    expect(draft.status).toBe("draft");
+    const lines = new Set(journeySpokenLines());
+    const opener = draft.steps[0].kind === "rehearsal" ? draft.steps[0].content.opener : "";
+    expect(opener).not.toBe("");
+    expect(lines.has(opener)).toBe(false);
   });
   it("all of them are cacheable; a learner's own words are not", () => {
     for (const l of journeySpokenLines()) expect(isCacheableSpokenLine(l)).toBe(true);

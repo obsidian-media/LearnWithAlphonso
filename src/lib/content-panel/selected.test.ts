@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { templateStrings } from "../../data/journeys/journey-advice";
 import { JOURNEYS } from "../../data/journeys/journeys";
-import { BATCH_SIZE, batchVariety, batches, estimateCost, systemPrompt } from "./panel";
+import {
+  BATCH_SIZE,
+  batchVariety,
+  batches,
+  estimateCost,
+  summaryMarkdown,
+  systemPrompt,
+} from "./panel";
+import { aiPanelReportProblems, validateTemplate } from "../journey-templates";
+import { jobInterviewEn } from "../../data/journeys/job-interview-en";
 import {
   journeyItems,
   notificationItems,
@@ -90,7 +99,10 @@ describe("selectors", () => {
       "notification-copy",
     ]);
     expect(selectorsFromArgv(["--run", "--seed", "1"])).toEqual([]);
-    expect(SELECTORS).toEqual(["journeys", "notification-copy"]);
+    // --journeys-en is its own selector: it never selects the French and Spanish journeys, and --journeys never selects it.
+    expect(selectorsFromArgv(["--journeys-en"])).toEqual(["journeys-en"]);
+    expect(selectorsFromArgv(["--journeys"])).toEqual(["journeys"]);
+    expect(SELECTORS).toEqual(["journeys", "journeys-en", "notification-copy"]);
   });
 
   it("choose only what was named", () => {
@@ -111,5 +123,89 @@ describe("selectors", () => {
     const e = estimateCost(work, { prompt: 3, completion: 15 });
     expect(e.usd).toBeGreaterThan(0);
     expect(e.usd).toBeLessThan(1);
+  });
+});
+
+describe("the --journeys-en selector (the English job interview, judged as British English)", () => {
+  it("selects only English journey items, one header plus one per step, keyed so a report lists them", () => {
+    const en = selectedItems("en", ["journeys-en"]);
+    expect(en.map((i) => i.key)).toEqual([
+      "en:journey:job-interview-en/header",
+      ...jobInterviewEn.steps.map((s) => `en:journey:job-interview-en/${s.key}`),
+    ]);
+    expect(en.every((i) => i.lang === "en" && i.source === "journey")).toBe(true);
+    // Named selectors only: --journeys alone gives English nothing, and --journeys-en gives French and Spanish nothing.
+    expect(selectedItems("en", ["journeys"])).toEqual([]);
+    expect(selectedItems("en", ["notification-copy"])).toEqual([]);
+    expect(selectedItems("fr", ["journeys-en"])).toEqual([]);
+    expect(selectedItems("es", ["journeys-en"])).toEqual([]);
+  });
+
+  it("puts every learner-facing string of the template in front of the reviewers", () => {
+    const text = journeyItems("en")
+      .map((i) => i.text)
+      .join(" | ");
+    for (const s of templateStrings(jobInterviewEn)) expect(text, s).toContain(s);
+    expect(text).toContain("British English");
+  });
+
+  it("is judged with the British English rubric, not the French or Spanish teacher prompt", () => {
+    const p = systemPrompt("en");
+    expect(p).toContain("British English teacher");
+    expect(p).toContain("job interview");
+    expect(p).toContain("A2 to B1");
+    expect(p).toMatch(/meaning line/);
+    expect(p).toMatch(/salary figure/);
+    expect(p).not.toMatch(
+      /native (French|Spanish) teacher|tu\/vous|Latin American|European French/,
+    );
+    // The same reply format as the French and Spanish panel, so one parser reads it.
+    expect(p).toContain('{"items":[{"key"');
+    expect(systemPrompt("fr")).not.toContain("British English");
+    // The English items carry no FR/ES variety.
+    expect(batchVariety(journeyItems("en"))).toBeUndefined();
+  });
+
+  it("has a dry estimate under the owner's US$1 cap, with no key", () => {
+    const work = batches(selectedItems("en", ["journeys-en"]), BATCH_SIZE).map((batch) => ({
+      lang: "en" as const,
+      batch,
+    }));
+    expect(work.length).toBeGreaterThan(0);
+    const claude = estimateCost(work, { prompt: 3, completion: 15 });
+    const mistral = estimateCost(work, { prompt: 2, completion: 6 });
+    expect(claude.usd).toBeGreaterThan(0);
+    expect((claude.usd + mistral.usd) * 1.5).toBeLessThan(1);
+  });
+
+  it("its report passes the approval gate: heading, lists every item, and the ai-panel record validates", () => {
+    const items = selectedItems("en", ["journeys-en"]);
+    const md = summaryMarkdown({
+      title: "# AI review panel: journeys-en (2026-12-03)",
+      date: "2026-12-03",
+      seed: "1",
+      reviewers: [
+        { label: "Claude", model: "a", providers: [] },
+        { label: "Mistral", model: "b", providers: [] },
+      ],
+      itemsByLang: { fr: 0, es: 0, en: items.length },
+      combined: { bothDefect: [], disagree: [], bothOk: items.map((i) => i.key), missing: [] },
+      costUsd: 0,
+      textOf: () => "",
+      reviewedKeys: items.map((i) => i.key),
+    });
+    expect(md).toContain(`Items: ${items.length} English.`);
+    expect(aiPanelReportProblems(md, "job-interview-en")).toEqual([]);
+    expect(aiPanelReportProblems(md, "spain-job")).not.toEqual([]);
+    const approved = {
+      ...structuredClone(jobInterviewEn),
+      status: "approved" as const,
+      review: {
+        kind: "ai-panel" as const,
+        report: "docs/content-review/job-interview-en-ai-panel.md",
+        date: "2026-12-03",
+      },
+    };
+    expect(validateTemplate(approved)).toEqual([]);
   });
 });
