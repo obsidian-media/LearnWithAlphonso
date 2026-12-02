@@ -171,9 +171,6 @@ private val NIGHT_ROOM_MATRIX = ColorMatrix().apply {
     timesAssign(ColorMatrix(floatArrayOf(0.6f, 0f, 0f, 0f, 0f, 0f, 0.6f, 0f, 0f, 0f, 0f, 0f, 0.6f, 0f, 0f, 0f, 0f, 0f, 1f, 0f)))
 }
 
-/** The rim light's colour (#8EA2F5, the night choice colour). */
-private val NIGHT_RIM = Color(0xFF8EA2F5)
-
 /** The lesson's screen colour. */
 @Composable
 fun lessonSurface(): Color = LocalAlphonsoTokens.current.surface
@@ -434,7 +431,7 @@ fun LessonRoom(
         ) { e ->
             rememberAsset("lesson/${e.file}.webp")?.let {
                 // Night: a faint blurred halo behind him (the rim light; Modifier.blur does nothing below Android 12, so there it is just absent).
-                if (night) Image(it, null, contentScale = ContentScale.Fit, colorFilter = ColorFilter.tint(NIGHT_RIM, BlendMode.SrcIn), modifier = Modifier.fillMaxSize().blur(10.dp).alpha(0.38f))
+                if (night) Image(it, null, contentScale = ContentScale.Fit, colorFilter = ColorFilter.tint(ds.choice, BlendMode.SrcIn), modifier = Modifier.fillMaxSize().blur(10.dp).alpha(0.38f))
                 Image(it, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
             }
         }

@@ -220,7 +220,7 @@
    Alphonso gets a faint rim light so he separates from the dimmed room. Light and Meadow leave both unset (none). */
 :root:not([data-palette="meadow"])[data-ds-mode="night"] {
   --lesson-room-filter: brightness(0.6) saturate(0.85) contrast(1.05);
-  --lesson-rim: drop-shadow(0 0 10px rgb(142 162 245 / 0.38));
+  --lesson-rim: drop-shadow(0 0 10px color-mix(in srgb, var(--c-choice) 38%, transparent));
 }
 
 /* Meadow keeps its own display face; Royal's is Baloo 2 (the @theme default above). */

@@ -151,7 +151,7 @@ describe("The stage", () => {
     );
     // Night dims only the painting and gives Alphonso a rim light; the outlines use the edge token.
     const room = between(stage, "struct LessonRoomView", "// MARK: - Speech bubble");
-    expect(room).toContain(".colorMultiply(night ? Color(white: 0.6) : .white)");
+    expect(room).toContain(".brightness(night ? -0.25 : 0)");
     expect(room).toContain(".saturation(night ? 0.85 : 1)");
     expect(room).toContain("usesNight(deviceDark: colorScheme == .dark)");
     expect(stage).toContain("strokeBorder(ds.edge, lineWidth: 2)");

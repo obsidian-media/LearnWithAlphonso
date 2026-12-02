@@ -472,9 +472,9 @@ struct LessonRoomView<Overlay: View>: View {
                         // "center 38%": the room's focus sits a little above the middle.
                         .offset(y: -(scaledHeight - total) * 0.38)
                         .frame(width: width, height: total, alignment: .top)
-                        // Night: only the painting is dimmed (the mock's brightness .6, saturate .85), no new art.
+                        // Night: only the painting is dimmed (the mock: brightness .6, saturate .85, approximated with a token-only darkening), no new art.
                         .saturation(night ? 0.85 : 1)
-                        .colorMultiply(night ? Color(white: 0.6) : .white)
+                        .brightness(night ? -0.25 : 0)
                 }
                 LinearGradient(
                     stops: titleScrim
@@ -500,7 +500,7 @@ struct LessonRoomView<Overlay: View>: View {
                 }
                 .frame(width: alphonsoWidth, height: alphonsoWidth)
                 // Night: a faint rim light so he separates from the dimmed room.
-                .shadow(color: night ? Color(red: 142 / 255, green: 162 / 255, blue: 245 / 255).opacity(0.38) : .clear, radius: 10)
+                .shadow(color: night ? ds.choice.opacity(0.38) : .clear, radius: 10)
                 .position(x: width / 2, y: total - alphonsoWidth / 2 + LessonStage.alphonsoSink)
                 .animation(reduceMotion ? nil : .easeInOut(duration: AlphonsoDS.Motion.swap), value: expression)
                 .accessibilityElement()
