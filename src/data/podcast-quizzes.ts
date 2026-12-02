@@ -1152,3 +1152,1003 @@ export const PODCAST_QUIZZES_R47: PodcastQuiz[] = [
     ),
   ]),
 ];
+
+/**
+ * Quizzes for the 14 re-voiced English C1 episodes (round 48): seven from How Your Mind Fools You and seven from Why We
+ * Love the Way We Love. Like PODCAST_QUIZZES_R47 they are NOT in PODCAST_QUIZZES (that list is "the live episodes" and
+ * its seed migration is already applied); they are seeded by their own migration, which is a no-op for any episode
+ * that does not exist in the database, so it must merge only after the 14 -v2 episodes are published.
+ *
+ * `evidence` is verbatim from the scripts in the Podcast workspace (kept outside this repo), which are exactly what is
+ * spoken and published as the transcript.
+ */
+export const PODCAST_QUIZZES_R48: PodcastQuiz[] = [
+  quiz("en", "mind-fools-you", "why-we-cant-take-our-own-advice-v2", [
+    q(
+      "What is Solomon's paradox?",
+      [
+        "Being famous for wisdom but never sharing it with anyone",
+        "Judging other people's lives wisely while making a mess of your own",
+        "Giving advice to friends that nobody wants to hear",
+      ],
+      1,
+      "the biblical king who was famous for wise judgments about other people's lives, and reportedly made a mess of his own.",
+    ),
+    q(
+      "Why does a friend's problem look clearer than your own?",
+      [
+        "You see it from a distance, without the emotions attached to it",
+        "Friends always describe their problems very simply",
+        "You have more experience with other people's situations",
+      ],
+      0,
+      "When you look at someone else's problem, you see it from a distance. You're not flooded with the emotions attached to it",
+    ),
+    q(
+      "When you are not personally involved, how do you naturally think?",
+      [
+        "In terms of small practical details",
+        "In terms of what the person wants most",
+        "In terms of broad principles",
+      ],
+      2,
+      "When you're not personally involved, you naturally think in terms of broad principles",
+    ),
+    q(
+      "What simple trick do researchers suggest?",
+      [
+        "Wait a few days and then decide",
+        "Imagine the problem is happening to a friend and ask what you would tell them",
+        "Ask three different people to vote on the answer",
+      ],
+      1,
+      "Imagine the problem is happening to a friend, not to you. Ask, what would I tell them to do?",
+    ),
+    q(
+      "What is a sunk cost?",
+      [
+        "A price that keeps falling over time",
+        "A debt you have to repay very soon",
+        "Money or effort already spent that should not drive a future decision",
+      ],
+      2,
+      "Number two: sunk cost. This means time, money, or effort already spent, that shouldn't really affect a future decision, but often does.",
+    ),
+    q(
+      'In the Learning Corner, what does "an exception to the rule" mean?',
+      [
+        "A case that does not follow the usual pattern",
+        "A rule that nobody has ever broken",
+        "A law that applies only to experts",
+      ],
+      0,
+      "an exception to the rule. This means a case that doesn't follow the usual pattern.",
+    ),
+    q(
+      "What does it mean to strip an argument down?",
+      [
+        "To make it louder and more forceful",
+        "To remove extra detail and get to the simple core",
+        "To prove that every part of it is wrong",
+      ],
+      1,
+      "to strip something down. This means to remove extra detail and get to the simple core of something.",
+    ),
+  ]),
+  quiz("en", "mind-fools-you", "why-first-impressions-stick-v2", [
+    q(
+      "What is anchoring?",
+      [
+        "Remembering a name because of a place",
+        "The first thing you learn becomes the frame for judging everything after it",
+        "Changing your mind whenever someone disagrees with you",
+      ],
+      1,
+      "it becomes the frame everything else gets measured against.",
+    ),
+    q(
+      "How quickly do people form impressions of a stranger?",
+      [
+        "After about two minutes of talking",
+        "After a full day together",
+        "In under a tenth of a second",
+      ],
+      2,
+      "people form impressions of a stranger's competence and trustworthiness in under a tenth of a second, just from a glance at their face.",
+    ),
+    q(
+      "What happens once you have decided someone seems arrogant?",
+      [
+        "You notice moments that confirm it and explain away the ones that don't",
+        "You become more curious about their true personality",
+        "You forget the impression after a few weeks",
+      ],
+      0,
+      "you unconsciously start noticing the moments that confirm it, and quietly explaining away the moments that don't.",
+    ),
+    q(
+      "According to researchers, what is the most effective tool against anchoring?",
+      [
+        "Meeting people in large groups",
+        "A deliberate delay before you judge",
+        "Asking friends for their opinion",
+      ],
+      1,
+      "The most effective tool researchers point to isn't willpower, it's a delay.",
+    ),
+    q(
+      "Which question can loosen an old anchor?",
+      [
+        "How can I prove my opinion was right all along?",
+        "Who else has formed the same opinion of this person?",
+        "If I had met this person for the first time today, what would I think?",
+      ],
+      2,
+      "if I had met this person for the first time today, instead of that first day, what would I think?",
+    ),
+    q(
+      'In the Learning Corner, canceling three plans in a row is called "a red flag." What is a red flag?',
+      [
+        "A warning sign that something is wrong",
+        "A signal that you should celebrate",
+        "A mistake that is easy to forgive",
+      ],
+      0,
+      "a red flag. This means a warning sign that something is wrong.",
+    ),
+    q(
+      'What does "provisional" mean?',
+      [
+        "Completely certain and final",
+        "Temporary, and open to change later",
+        "Prepared well in advance",
+      ],
+      1,
+      "provisional. This means temporary, and open to change later.",
+    ),
+  ]),
+  quiz("en", "mind-fools-you", "why-we-lie-to-ourselves-v2", [
+    q(
+      "How does the host describe the brain in motivated reasoning?",
+      [
+        "A scientist testing a new theory",
+        "A teacher marking an exam",
+        "A lawyer who already knows the verdict it wants",
+      ],
+      2,
+      "It's more like a lawyer who already knows the verdict it wants, and only afterward goes looking for arguments to support it.",
+    ),
+    q(
+      "What is self-deception mainly about?",
+      [
+        "Managing your own emotions",
+        "Making other people feel better",
+        "Avoiding a difficult conversation",
+      ],
+      0,
+      "It's about managing your own emotions. Believing you're doing fine protects you from the discomfort of admitting you're not.",
+    ),
+    q(
+      "Why does the host call self-deception a kind of emotional insurance?",
+      [
+        "It guarantees you will never make a mistake",
+        "It feels free now but is expensive in the long run",
+        "It pays you back when a decision fails",
+      ],
+      1,
+      "expensive in the long run, but it feels free in the moment you take it out.",
+    ),
+    q(
+      "What benefit might a little self-deception bring?",
+      [
+        "It helps you notice mistakes sooner",
+        "It makes other people trust you more",
+        "It can make you more resilient and more willing to try",
+      ],
+      2,
+      "believing you're slightly more capable than you objectively are can make you more resilient, more willing to try.",
+    ),
+    q(
+      "Which sign of self-deception does the host describe?",
+      [
+        "You are defending a decision more than evaluating it",
+        "You feel nervous before every choice",
+        "You ask too many people for advice",
+      ],
+      0,
+      "notice when you're defending a decision more than you're evaluating it.",
+    ),
+    q(
+      'What does "to weigh the evidence" mean?',
+      [
+        "To measure how heavy an object is",
+        "To carefully consider all the facts before deciding",
+        "To choose the answer you prefer",
+      ],
+      1,
+      "to weigh the evidence. This means to carefully consider all the facts before deciding.",
+    ),
+    q(
+      'In the Learning Corner, what does "to surface" mean?',
+      [
+        "To hide a feeling for a long time",
+        "To explain something in simple words",
+        "For a hidden truth or feeling to finally become visible",
+      ],
+      2,
+      "to surface. Used here to mean when a hidden truth or feeling finally becomes visible.",
+    ),
+  ]),
+  quiz("en", "mind-fools-you", "why-groups-decide-worse-v2", [
+    q(
+      "Why do people stay quiet in a group decision?",
+      [
+        "Speaking up risks looking difficult or wrong in front of people they respect",
+        "They are usually too tired to follow the discussion",
+        "They believe the leader is always right",
+      ],
+      0,
+      "Speaking up against the direction the room seems to be heading risks looking difficult, overly negative, or simply wrong in front of people whose respect you want to keep.",
+    ),
+    q(
+      "In a false consensus, why do people vote for the plan?",
+      [
+        "They have studied it carefully",
+        "They were promised a reward",
+        "They assume everyone else is convinced, from the silence around them",
+      ],
+      2,
+      "they assumed, from the confident silence around them, that everyone else was convinced",
+    ),
+    q(
+      "What second ingredient makes groupthink worse?",
+      [
+        "A tight deadline imposed from above",
+        "A strong, confident voice speaking early",
+        "Too many people in one meeting",
+      ],
+      1,
+      "There's a second ingredient that makes it worse: a strong, early, confident voice.",
+    ),
+    q(
+      "Why does assigning someone to argue the opposite case help?",
+      [
+        "It lets disagreement exist without feeling personal or risky",
+        "It guarantees the group will choose the opposite plan",
+        "It makes the meeting finish more quickly",
+      ],
+      0,
+      "it gives permission for disagreement to exist in the room without it feeling personal or risky.",
+    ),
+    q(
+      "What second fix does the host suggest?",
+      [
+        "Let the most senior person speak first",
+        "End the meeting with a public vote",
+        "Ask for opinions in writing, in private, before the discussion",
+      ],
+      2,
+      "ask for opinions in writing, privately, before the group discussion starts.",
+    ),
+    q(
+      'What does "to have a seat at the table" mean?',
+      [
+        "To arrive early for a meal",
+        "To be included and have your view genuinely considered",
+        "To lead the meeting",
+      ],
+      1,
+      "to have a seat at the table. This means to be included, and have your view genuinely considered.",
+    ),
+    q(
+      'In the Learning Corner, what does "to sound backwards" mean?',
+      [
+        "To seem to contradict common sense or logic",
+        "To speak in a very quiet voice",
+        "To repeat a sentence in reverse",
+      ],
+      0,
+      "to sound backwards. This means to seem to contradict common sense or logic.",
+    ),
+  ]),
+  quiz("en", "mind-fools-you", "why-criticism-stings-more-v2", [
+    q(
+      "In the example, which comment do you replay that night?",
+      [
+        "The loudest compliment you received",
+        "The one that said the talk felt a little long",
+        "None of them, because you forget quickly",
+      ],
+      1,
+      "One person raises an eyebrow and says it felt a little long. Which comment do you replay in your head that night? For almost everyone, it's the eyebrow.",
+    ),
+    q(
+      "Why did our brains evolve to weigh negative information heavily?",
+      [
+        "Good news was too rare to remember",
+        "Criticism helped early humans learn to speak",
+        "Missing a threat was far more dangerous than missing an opportunity",
+      ],
+      2,
+      "missing a threat was far more dangerous than missing an opportunity.",
+    ),
+    q(
+      "According to the five-to-one ratio, what balances one negative interaction?",
+      ["Roughly five positive ones", "Roughly ten positive ones", "Two or three positive ones"],
+      0,
+      "it can take roughly five positive interactions to emotionally balance out the weight of one negative one.",
+    ),
+    q(
+      "Why can one piece of social criticism feel so heavy?",
+      [
+        "The brain keeps criticism in a separate memory",
+        "It is processed by some of the same alarm systems as physical danger",
+        "Most criticism is actually true",
+      ],
+      1,
+      "Social criticism gets processed by some of the same alarm systems as physical danger",
+    ),
+    q(
+      'What does the host mean by "loud, in your head, doesn\'t mean correct"?',
+      [
+        "You should ignore every criticism you hear",
+        "Praise is always more reliable than criticism",
+        "A criticism can feel very intense without being accurate",
+      ],
+      2,
+      "separate the volume of a criticism from its accuracy. Loud, in your head, doesn't mean correct.",
+    ),
+    q(
+      'What does "to raise an eyebrow" mean?',
+      [
+        "To show mild surprise, doubt, or disapproval, often silently",
+        "To greet someone warmly",
+        "To ask a question out loud",
+      ],
+      0,
+      "to raise an eyebrow. This means to show mild surprise, doubt, or disapproval, often silently.",
+    ),
+    q(
+      'In the Learning Corner, what does "to inflate something" mean?',
+      [
+        "To describe it in careful detail",
+        "To make it seem bigger or better than it really is",
+        "To hide it from other people",
+      ],
+      1,
+      "to inflate something. This means to make something seem bigger or better than it really is.",
+    ),
+  ]),
+  quiz("en", "mind-fools-you", "why-its-hard-to-say-no-v2", [
+    q(
+      "Why does the host say saying no feels so uncomfortable?",
+      [
+        "Most requests at work are reasonable",
+        "Saying no is a skill most people never learn",
+        "The brain has a fast discomfort response to the risk of disappointing people",
+      ],
+      2,
+      "So your brain built in a strong, fast discomfort response specifically around the risk of disappointing people",
+    ),
+    q(
+      "What does the host compare that discomfort to?",
+      ["A built-in social smoke alarm", "A warning light on a car dashboard", "A school bell"],
+      0,
+      "a kind of built-in social smoke alarm.",
+    ),
+    q(
+      "What is the yes momentum effect?",
+      [
+        "Saying yes makes you feel more energetic",
+        "After saying yes several times, saying no feels like betraying the pattern",
+        "People agree faster when others are watching",
+      ],
+      1,
+      "Once you've said yes to someone once, or several times, saying no later starts to feel like a betrayal of the pattern you've already established",
+    ),
+    q(
+      "Which phrase does the host suggest to remove the pressure of an instant answer?",
+      [
+        "Maybe, but please ask me again",
+        "I'd love to, if nothing changes",
+        "I'll check and get back to you",
+      ],
+      2,
+      "I'll check and get back to you removes the pressure of an instant social read",
+    ),
+    q(
+      "What reframe does the host offer about saying yes?",
+      [
+        "Every unwanted yes is quietly a no to something else, like your own time",
+        "Saying yes always strengthens a friendship",
+        "A yes is easy to take back later",
+      ],
+      0,
+      "every yes to something you don't actually want is quietly a no to something else, usually your own time, energy, or priorities",
+    ),
+    q(
+      'What does "your standing" mean?',
+      [
+        "How tall you are among your friends",
+        "Your reputation or position within a group",
+        "Your opinion about a decision",
+      ],
+      1,
+      "your standing. This means your reputation or position within a group.",
+    ),
+    q(
+      'In the Learning Corner, what does "to sit with something" mean?',
+      [
+        "To argue about it with someone",
+        "To write it down immediately",
+        "To think about an idea for a while without rushing to react",
+      ],
+      2,
+      "to sit with something. This means to think about an idea for a while without rushing to react.",
+    ),
+  ]),
+  quiz("en", "mind-fools-you", "why-we-fear-being-forgotten-v2", [
+    q(
+      "How does the host contrast being disliked with being forgotten?",
+      [
+        "Being disliked is loud and obvious, while being forgotten is silent",
+        "Being disliked is rare, while being forgotten is common",
+        "Being disliked is temporary, while being forgotten is dramatic",
+      ],
+      0,
+      "Being disliked is loud. It's an argument, a cold reaction, an obvious sign that something's wrong, and you usually know it the moment it happens. Being forgotten is silent. Nobody announces it.",
+    ),
+    q(
+      "What is the need for significance?",
+      [
+        "A wish to be famous among strangers",
+        "A wish to have mattered and left a trace of your existence",
+        "A wish to avoid every kind of conflict",
+      ],
+      1,
+      "a desire not just to be liked in this moment, but to have mattered, to leave some trace that your existence made a difference to someone, somewhere",
+    ),
+    q(
+      "What does being disliked still confirm?",
+      [
+        "That you should change your behavior",
+        "That other people are being unfair",
+        "That you existed and had an impact, even a negative one",
+      ],
+      2,
+      "Being disliked still confirms you existed, you registered, you had an impact, even a negative one.",
+    ),
+    q(
+      "Which ordinary habit does the host link to this fear?",
+      [
+        "Keeping old photos and saving text conversations",
+        "Checking social media every hour",
+        "Avoiding parties altogether",
+      ],
+      0,
+      "It's part of why people keep old photos, save text conversations, tell the same stories about themselves at parties.",
+    ),
+    q(
+      "What reframe does the host offer about significance?",
+      [
+        "It comes from being remembered by as many people as possible",
+        "It comes from the real impact you had while you were present",
+        "It comes from avoiding mistakes in front of others",
+      ],
+      1,
+      "Significance was never really about being remembered by everyone, forever. It was about the actual, specific impact you had while you were present",
+    ),
+    q(
+      'What is "a slow fade"?',
+      [
+        "A sudden and dramatic ending",
+        "A quiet change in the weather",
+        "A gradual, quiet ending rather than a sudden one",
+      ],
+      2,
+      "a slow fade. This means a gradual, quiet ending, rather than a sudden one.",
+    ),
+    q(
+      'In the Learning Corner, what does "to leave a mark" mean?',
+      [
+        "To have a lasting impact or influence on someone or something",
+        "To damage something by accident",
+        "To sign your name on a document",
+      ],
+      0,
+      "to leave a mark. This means to have a lasting impact or influence on someone or something.",
+    ),
+  ]),
+  quiz("en", "why-we-love", "what-a-red-flag-predicts-v2", [
+    q(
+      "What makes something a genuine red flag?",
+      [
+        "Any behavior that annoys you early on",
+        "A pattern that predicts how someone treats people when things require real effort",
+        "Something your friends dislike about a person",
+      ],
+      1,
+      "A genuine red flag isn't a single quirky behavior. It's a pattern that predicts how someone treats people when a relationship requires real effort, patience, or accountability.",
+    ),
+    q(
+      "Which behavior may be the most reliable predictor of trouble?",
+      [
+        "How quickly someone replies to your texts",
+        "How tidy someone keeps their home",
+        "How someone treats people who have no power over them",
+      ],
+      2,
+      "how someone treats people who have no power over them.",
+    ),
+    q(
+      "What happens in the halo effect?",
+      [
+        "We explain away behavior that contradicts our good impression",
+        "We judge everyone by their worst moment",
+        "We copy the habits of people we admire",
+      ],
+      0,
+      "once we decide someone is attractive or exciting, we unconsciously start explaining away behavior that contradicts that impression",
+    ),
+    q(
+      "Why do many people avoid naming a red flag out loud?",
+      [
+        "They are afraid of being proven wrong by friends",
+        "It means admitting something might need to end or change",
+        "They do not notice the warning signs at all",
+      ],
+      1,
+      "Naming a red flag clearly, out loud, means admitting that something might need to end, or at least change.",
+    ),
+    q(
+      "Which question does the host suggest asking?",
+      [
+        "How long have I already invested in this?",
+        "Would other people approve of this partner?",
+        "What would I tell a friend who described this exact behavior?",
+      ],
+      2,
+      "if a friend described this exact behavior to me, about their own relationship, what would I tell them?",
+    ),
+    q(
+      'What does "to look the other way" mean?',
+      [
+        "To deliberately ignore something you know is wrong",
+        "To change direction while walking",
+        "To look for a better option",
+      ],
+      0,
+      "to look the other way. This means to deliberately ignore something you know is wrong.",
+    ),
+    q(
+      'In the Learning Corner, what does "to hold someone accountable" mean?',
+      [
+        "To forgive them completely",
+        "To make someone responsible for their actions",
+        "To keep them company during a difficult time",
+      ],
+      1,
+      "to hold someone accountable. This means to make someone responsible for their actions.",
+    ),
+  ]),
+  quiz("en", "why-we-love", "why-silent-treatment-hurts-v2", [
+    q(
+      "What is stonewalling?",
+      [
+        "Shouting until the other person gives in",
+        "Agreeing to everything to avoid a fight",
+        "Withdrawing from a conflict and refusing to engage at all",
+      ],
+      2,
+      "one person emotionally and often physically withdrawing from a conflict, refusing to engage at all.",
+    ),
+    q(
+      "What message does the other person usually receive?",
+      [
+        "That you don't matter enough right now to even get a response",
+        "That the argument is already forgotten",
+        "That the other person wants to make peace",
+      ],
+      0,
+      "you don't matter enough right now to even get a response.",
+    ),
+    q(
+      "What do brain imaging studies find about social exclusion?",
+      [
+        "It makes people calmer over time",
+        "It activates some of the same neural regions as physical pain",
+        "It affects only people who are shy",
+      ],
+      1,
+      "social exclusion activates some of the same neural regions involved in processing physical pain.",
+    ),
+    q(
+      "Why can stonewalling feel unbearable even compared with conflict?",
+      [
+        "It always lasts for several days",
+        "It is usually done on purpose to be cruel",
+        "There is nothing to solve because the other person has left the interaction",
+      ],
+      2,
+      "stonewalling gives you nothing. There's no problem you can actually solve, because the other person has left the interaction entirely",
+    ),
+    q(
+      "What is often behind stonewalling?",
+      [
+        "Being flooded, and withdrawing as a self-protective shutdown",
+        "A calm decision to end the relationship",
+        "A plan to win the argument",
+      ],
+      0,
+      "the person doing the stonewalling is often not trying to be cruel. Very often, they're flooded, exactly like episode three described, and withdrawing is their nervous system's version of the same self-protective shutdown.",
+    ),
+    q(
+      'What does saying "I need fifteen minutes" turn the silence into?',
+      ["A permanent decision", "A visible, temporary pause", "A hidden form of punishment"],
+      1,
+      "That single sentence turns invisible, painful silence into a visible, temporary pause",
+    ),
+    q(
+      'In the Learning Corner, what is "a verdict on something"?',
+      [
+        "A short conversation about it",
+        "A question you ask a friend",
+        "A final judgment about its value or worth",
+      ],
+      2,
+      "a verdict on something. This means a final judgment about the value or worth of something.",
+    ),
+  ]),
+  quiz("en", "why-we-love", "why-small-arguments-escalate-v2", [
+    q(
+      "What separated couples who stayed together from those who split?",
+      [
+        "What happened in their bodies in the first few minutes of a disagreement",
+        "How frequently they argued",
+        "How much they had in common",
+      ],
+      0,
+      "They were separated by what happened physiologically in the first few minutes of a disagreement.",
+    ),
+    q(
+      "What happens in the body during flooding?",
+      [
+        "Your muscles relax and your mind slows down",
+        "Heart rate spikes and stress hormones rise",
+        "You become more patient with your partner",
+      ],
+      1,
+      "heart rate spikes, stress hormones rise, and your nervous system starts treating your partner, in that moment, less like a partner and more like a threat to respond to.",
+    ),
+    q(
+      "Why is an irrational fight usually not a character flaw?",
+      [
+        "Most couples argue about the same topics",
+        "Both people usually want to win",
+        "Flooding makes the calm, reasoning part of the brain go quiet",
+      ],
+      2,
+      "because the part of the brain responsible for calm reasoning is exactly the part that goes quiet under flooding.",
+    ),
+    q(
+      "How long a break do researchers recommend?",
+      ["At least twenty minutes", "About two minutes", "Until the next day"],
+      0,
+      "a genuine break of at least twenty minutes, long enough for heart rate and stress hormones to actually come back down",
+    ),
+    q(
+      "What should go along with the break?",
+      [
+        "A promise never to raise the topic again",
+        "An agreement to return to the conversation once both people are calm",
+        "Silence, so the other person feels the consequences",
+      ],
+      1,
+      "with an explicit agreement to return to the conversation once both people are calm.",
+    ),
+    q(
+      'What does "to feel heard" mean?',
+      [
+        "To hear a sound from far away",
+        "To be given a lot of advice",
+        "To feel that someone is genuinely listening to and understanding you",
+      ],
+      2,
+      "to feel heard. This means to feel that someone is genuinely listening to and understanding you.",
+    ),
+    q(
+      'In the Learning Corner, what does "to build something in" mean?',
+      [
+        "To include a feature or habit as a regular part of a routine",
+        "To construct a house quickly",
+        "To remove a problem completely",
+      ],
+      0,
+      "to build something in. This means to include a feature or habit as a regular part of a system or routine.",
+    ),
+  ]),
+  quiz("en", "why-we-love", "why-small-moments-matter-more-v2", [
+    q(
+      "How did the researchers study real couples?",
+      [
+        "By asking couples to describe their marriage",
+        "By watching how they behaved in ordinary, everyday moments",
+        "By interviewing their closest friends",
+      ],
+      1,
+      "not asking them about their relationship, but watching how they behaved together in ordinary, everyday moments",
+    ),
+    q(
+      "What is a bid for connection?",
+      [
+        "A formal request to change the relationship",
+        "A competition between two partners",
+        "A small, easy-to-miss attempt to get another person's attention, interest, or support",
+      ],
+      2,
+      "a bid for connection: a small, often easy-to-miss attempt to get another person's attention, interest, or support.",
+    ),
+    q(
+      "Which is an example of a bid for connection?",
+      ["Sighing after a long day", "Planning a surprise trip", "Making a formal apology"],
+      0,
+      "Someone sighs after a long day. Also a bid.",
+    ),
+    q(
+      "What was one of the strongest predictors of whether a relationship lasted?",
+      [
+        "How rarely the couple argued",
+        "How consistently a partner turns toward small bids",
+        "How often the couple took holidays",
+      ],
+      1,
+      "how consistently a partner turns toward these tiny bids, instead of turning away or barely acknowledging them, was one of the strongest predictors of whether a relationship lasted.",
+    ),
+    q(
+      "What matters most about turning toward a bid?",
+      [
+        "A big and emotional response",
+        "A perfect romantic gesture",
+        "Consistency across many small moments, not intensity",
+      ],
+      2,
+      "What matters isn't intensity. It's consistency",
+    ),
+    q(
+      'What is "a grand gesture"?',
+      [
+        "A large, dramatic romantic action",
+        "A quiet moment at home",
+        "A hand movement during a speech",
+      ],
+      0,
+      "a grand gesture. This means a large, dramatic romantic action.",
+    ),
+    q(
+      'In the Learning Corner, what does "to erode" mean?',
+      [
+        "To grow stronger over time",
+        "To gradually wear away or weaken over time",
+        "To end suddenly",
+      ],
+      1,
+      "to erode. This means to gradually wear away or weaken over time.",
+    ),
+  ]),
+  quiz("en", "why-we-love", "why-sorry-doesnt-always-fix-it-v2", [
+    q(
+      "How do researchers describe an apology?",
+      [
+        "A single sentence with one clear meaning",
+        "A payment for a mistake",
+        "A bundle of different ingredients, and different people need different ones",
+      ],
+      2,
+      "an apology isn't really one single thing. It's closer to a small bundle of different ingredients",
+    ),
+    q(
+      'Why can a genuine "I\'m sorry" still land as empty?',
+      [
+        "You offer the version that matters to you while they need a different one",
+        "You said it too quietly to be heard",
+        "You apologized for the wrong person's mistake",
+      ],
+      0,
+      "If you're offering the version of an apology that matters most to you, and the other person needs a different one entirely",
+    ),
+    q(
+      "Why can an apology offered too early fail?",
+      [
+        "The other person has not yet noticed the mistake",
+        "It can be received as an attempt to end the discomfort quickly",
+        "It sounds too formal",
+      ],
+      1,
+      "It's received as an attempt to end the discomfort quickly, which, if we're honest, it sometimes is.",
+    ),
+    q(
+      "What matters more than good intentions in an apology?",
+      [
+        "Offering a long explanation",
+        "Apologizing as quickly as possible",
+        "Acknowledging the real impact",
+      ],
+      2,
+      "Acknowledging real impact matters more than good intentions",
+    ),
+    q(
+      "How should words be paired with action?",
+      [
+        "With a specific next step about what you will do differently",
+        "With a gift that shows you care",
+        "With a promise that you will explain later",
+      ],
+      0,
+      "And where possible, pairing words with an actual next step: not just this won't happen again, but here's specifically what I'll do differently.",
+    ),
+    q(
+      'What does "in good faith" mean?',
+      [
+        "With a religious purpose",
+        "With honest and sincere intentions",
+        "With a lot of experience",
+      ],
+      1,
+      "in good faith. This means with honest and sincere intentions.",
+    ),
+    q(
+      'In the Learning Corner, how is "a bridge" used figuratively?',
+      [
+        "To mean an unfinished task",
+        "To mean a place to stop and rest",
+        "To mean something that connects two people or positions",
+      ],
+      2,
+      "a bridge. Used here figuratively, to mean something that connects two people or positions.",
+    ),
+  ]),
+  quiz("en", "why-we-love", "why-we-love-potential-v2", [
+    q(
+      "Who tends to show the fixer dynamic?",
+      [
+        "People who learned early that love has to be earned through effort",
+        "People who have never had a serious relationship",
+        "People who dislike being alone",
+      ],
+      0,
+      "it tends to show up in people who, for very understandable reasons, learned early that love has to be earned through effort.",
+    ),
+    q(
+      "What is the subtler trap of falling for potential?",
+      [
+        "You choose a partner who is too busy",
+        "You fall for a story you write yourself, not the actual person",
+        "You compare your partner with your friends' partners",
+      ],
+      1,
+      "falling for potential lets you fall in love with a story you're writing yourself, rather than a person you're actually getting to know.",
+    ),
+    q(
+      "Which kind of growth tends to last?",
+      [
+        "Growth that happens because a partner pushes for it",
+        "Growth that happens quickly in a crisis",
+        "Growth that comes from the person's own internal decision",
+      ],
+      2,
+      "It's about who's doing the changing. Growth that comes from someone's own internal decision tends to last.",
+    ),
+    q(
+      "What often happens months or years later?",
+      [
+        "The partner hasn't changed much and the one who loved the potential is exhausted",
+        "Both people have grown and feel grateful",
+        "The couple moves on without any regrets",
+      ],
+      0,
+      "Months or years later, that someone often hasn't changed much at all, and the person who loved the potential is left exhausted",
+    ),
+    q(
+      "Which question does the host suggest asking?",
+      [
+        "Would my friends approve of this person's plans?",
+        "Would I still choose this relationship if they never changed again?",
+        "How soon will this person be ready to change?",
+      ],
+      1,
+      "if this person never changed one more day past today, would this still be a relationship you'd choose?",
+    ),
+    q(
+      'In the Learning Corner, what does "to lean in" mean?',
+      [
+        "To rest your body against a wall",
+        "To listen very quietly",
+        "To commit more deeply to something rather than step back",
+      ],
+      2,
+      "to lean in. Used here to mean to commit more deeply to something, rather than step back from it.",
+    ),
+    q(
+      'What does "to hold something together" mean?',
+      [
+        "To keep something functioning, often through significant effort",
+        "To carry something heavy",
+        "To collect things in one place",
+      ],
+      0,
+      "to hold something together. This means to keep something functioning, often through significant effort.",
+    ),
+  ]),
+  quiz("en", "why-we-love", "why-we-push-away-good-people-v2", [
+    q(
+      "Which behavior does the host mention?",
+      [
+        "Planning dates far in advance",
+        "Picking small fights and pulling away when things start to feel good",
+        "Asking a partner for constant reassurance",
+      ],
+      1,
+      "Picking small fights. Assuming it won't last. Pulling away right when things start to feel good.",
+    ),
+    q(
+      "What is the fear really about?",
+      [
+        "Losing your independence",
+        "Being too dependent on money",
+        "Being truly seen, flaws and all",
+      ],
+      2,
+      "It's rarely a fear of closeness itself. It's a fear of what closeness eventually requires: being truly seen, flaws and all",
+    ),
+    q(
+      "Why does distance feel safe?",
+      [
+        "If no one fully knows you, they can't fully reject the real you",
+        "It gives you time to meet other people",
+        "It proves that you are independent",
+      ],
+      0,
+      "If you never fully let someone in, they can never fully reject the real you",
+    ),
+    q(
+      "Why might steady love feel suspicious?",
+      [
+        "Steady partners are often boring",
+        "If you never experienced reliable love early on, it feels unfamiliar",
+        "Calm relationships rarely last",
+      ],
+      1,
+      "for people who didn't experience steady, reliable love early on, genuine steadiness can actually feel suspicious.",
+    ),
+    q(
+      "What does the host suggest telling yourself?",
+      [
+        "This person must be hiding something",
+        "I should end this before it ends me",
+        "This isn't about them, this is the old alarm going off",
+      ],
+      2,
+      "this isn't about them, this is the old alarm going off.",
+    ),
+    q(
+      'What does "to let someone in" mean?',
+      [
+        "To allow someone emotional closeness or access to your true feelings",
+        "To open a door for a guest",
+        "To invite someone to a party",
+      ],
+      0,
+      "to let someone in. This means to allow someone emotional closeness or access to your true feelings.",
+    ),
+    q(
+      'In the Learning Corner, what does "to brace for something" mean?',
+      [
+        "To celebrate in advance",
+        "To mentally prepare yourself for something difficult",
+        "To forget about a problem",
+      ],
+      1,
+      "to brace for something. This means to mentally prepare yourself for something difficult.",
+    ),
+  ]),
+];
