@@ -63,7 +63,32 @@ describe("date pickers are tinted so the chosen day is readable", () => {
       expect(text).not.toMatch(
         /\.datePickerStyle\(\.graphical\)\.labelsHidden\(\)\.tint\(ds\.action\)/,
       );
-      expect(text).toContain(".tint(ds.choice)");
+      expect(text).toContain(".tint(ds.datePickerTint)");
     });
   }
+});
+
+describe("the date picker tint keeps the chosen day readable in every look", () => {
+  it("comes from one helper that darkens the choice colour only as far as white digits need (Royal night's is 2.4:1)", () => {
+    const helper = code(read("DesignSystem/DatePickerTint.swift"));
+    expect(helper).toContain("ContrastDarken.brightness(");
+    expect(helper).toContain("UIColor(choice)");
+    const kit = readFileSync(
+      new URL(
+        "../../ios/LearnWithAlphonsoKit/Sources/LearnWithAlphonsoKit/ContrastDarken.swift",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    expect(kit).toContain("minimum: Double = 4.5");
+  });
+  it.each(["RehearsalViews.swift", "JourneyViews.swift"])(
+    "%s: every date picker uses it",
+    (file) => {
+      const text = code(read(file));
+      expect(text).not.toMatch(/\.datePickerStyle\(\.(compact|graphical)\)\s*\.tint\(ds\.choice\)/);
+      expect(text).not.toMatch(/\.labelsHidden\(\)\s*\.tint\(ds\.choice\)/);
+      expect(text).toContain(".tint(ds.datePickerTint)");
+    },
+  );
 });

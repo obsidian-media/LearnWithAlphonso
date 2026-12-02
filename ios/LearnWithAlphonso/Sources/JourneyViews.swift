@@ -760,7 +760,7 @@ struct JourneyDateSheet: View {
                     DatePicker(dateLabel, selection: dateBinding, in: range, displayedComponents: .date)
                         .datePickerStyle(.graphical)
                         .labelsHidden()
-                        .tint(ds.choice)
+                        .tint(ds.datePickerTint)
                     if let line = entry.daysLine {
                         Text(line).dsText(.footnote).foregroundStyle(entry.passed ? ds.wrongInk : ds.inkSoft)
                     }

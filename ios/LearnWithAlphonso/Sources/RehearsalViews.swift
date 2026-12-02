@@ -662,7 +662,7 @@ struct RehearsalPresetPreviewView: View {
             VStack(alignment: .leading, spacing: AlphonsoDS.Space.s2) {
                 DatePicker("Date", selection: $pickedDate, in: Date()..., displayedComponents: .date)
                     .datePickerStyle(.compact)
-                    .tint(ds.choice)
+                    .tint(ds.datePickerTint)
                 Button { withDate = false } label: {
                     Text(RehearsalPresetCopy.removeDate).dsText(.footnote).foregroundStyle(ds.inkSoft)
                         .frame(minHeight: AlphonsoDS.Space.minTouch)
@@ -791,7 +791,7 @@ struct RehearsalIntakeView: View {
                 DatePicker("When is it?", selection: $pickedDate, in: Date()..., displayedComponents: .date)
                     .datePickerStyle(.graphical)
                     .labelsHidden()
-                    .tint(ds.choice)
+                    .tint(ds.datePickerTint)
                     .onChange(of: pickedDate) { _, new in draft.eventDate = RehearsalDates.string(from: new) }
                 Button {
                     draft.eventDate = nil
@@ -1473,7 +1473,7 @@ struct RehearsalOutcomeView: View {
             Text(RehearsalOutcomeChoice.movedTitle).dsText(.headline).foregroundStyle(ds.ink)
             Text("Your rehearsal continues. Stage 2 comes back before the new date.").dsText(.footnote).foregroundStyle(ds.inkSoft)
             DatePicker("New date", selection: $newDate, in: (Calendar.current.date(byAdding: .day, value: 1, to: Date()) ?? Date())..., displayedComponents: .date)
-                .datePickerStyle(.graphical).labelsHidden().tint(ds.choice)
+                .datePickerStyle(.graphical).labelsHidden().tint(ds.datePickerTint)
             Button(RehearsalOutcomeChoice.moveButton(newDay)) { Task { await finish { await model.outcome(id: rehearsal.id, choice: .moved, newDate: newDay) } } }
                 .buttonStyle(.alphonsoPrimary(fullWidth: true))
                 .disabled(model.busy)
