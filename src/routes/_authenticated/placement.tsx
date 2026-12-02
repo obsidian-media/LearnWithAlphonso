@@ -60,8 +60,12 @@ const MARKER_STYLE = {
   skipped: "border-dashed border-ds-choice text-ds-choice",
   current: "border-ds-xp bg-ds-xp-tint text-ds-xp-text",
   missed: "border-ds-line text-ds-ink-soft line-through",
-  upcoming: "border-ds-line text-ds-ink-faint",
+  // Filled, not outlined: an outlined pill reads as a button, and ink-faint here was 2.7-2.8:1 (audit desktop P1-1).
+  upcoming: "border-transparent bg-ds-sunk text-ds-ink-soft",
 } as const;
+
+/** The least the progress bar shows, so it is not an empty track at question 1. */
+const PLACEMENT_BAR_MIN_PCT = 6;
 
 type Session = {
   bandPool: Record<Level, PlacementQuestion[]>;
@@ -377,7 +381,8 @@ function PlacementPage() {
     );
   }
 
-  const pct = Math.round((step / maxQuestions) * 100);
+  // A sliver at question 1, so the bar never looks broken before the first answer (audit web-phone P3-13).
+  const pct = Math.max(PLACEMENT_BAR_MIN_PCT, Math.round((step / maxQuestions) * 100));
   const markers = bandMarkers(
     session.bandPool,
     session.shown,

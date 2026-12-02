@@ -290,7 +290,7 @@ internal fun HectorComposer(
                 BasicTextField(
                     value = text, onValueChange = onText, enabled = !busy,
                     textStyle = BodyType.copy(color = ds.ink), cursorBrush = SolidColor(ds.choice), maxLines = 4,
-                    modifier = Modifier.fillMaxWidth().then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier).semantics { contentDescription = "Message Hector" },
+                    modifier = Modifier.fillMaxWidth().then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier).semantics { contentDescription = com.obsidianmedia.learnwithalphonso.core.logic.FieldDescription.describe("Message Hector", text) },
                     decorationBox = { inner ->
                         if (text.isEmpty()) Text("Type or tap the mic…", style = BodyType, color = ds.inkSoft, modifier = Modifier.clearAndSetSemantics { })
                         inner()

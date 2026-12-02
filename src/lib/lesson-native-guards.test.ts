@@ -19,6 +19,28 @@ function section(src: string, startMarker: string, endMarker: string): string {
   return src.slice(a, b === -1 ? undefined : b);
 }
 
+describe("iOS typed answers are not rewritten (audit P1-3)", () => {
+  it("the lesson's LessonTextField turns autocorrect and auto-capital off", () => {
+    const field = section(
+      read(`${IOS}LessonStageViews.swift`),
+      "struct LessonTextField",
+      "/// A small card",
+    );
+    expect(field).toContain(".autocorrectionDisabled()");
+    expect(field).toContain(".textInputAutocapitalization(.never)");
+    expect(field).toContain(".submitLabel(.done)");
+  });
+
+  it("the placement translate field does too", () => {
+    const src = read(`${IOS}PlacementView.swift`);
+    const at = src.indexOf('"Write your answer"');
+    expect(at).toBeGreaterThan(0);
+    const field = src.slice(at, at + 600);
+    expect(field).toContain(".autocorrectionDisabled()");
+    expect(field).toContain(".textInputAutocapitalization(.never)");
+  });
+});
+
 describe("iOS leaving (audit P1-2, P1-6, P3-8, P2-7)", () => {
   it("the lesson's three close buttons go through the confirmation, never straight to dismiss", () => {
     const src = read(`${IOS}LessonPlayerView.swift`);
@@ -48,7 +70,7 @@ describe("iOS leaving (audit P1-2, P1-6, P3-8, P2-7)", () => {
   });
 });
 
-describe("Android leaving (audit A-07, plus placement)", () => {
+describe("Android lesson (audit A-06, A-07, A-13, A-14)", () => {
   it("system Back and the X ask before leaving a lesson and a placement test", () => {
     const lesson = read(`${ANDROID}lesson/LessonScreen.kt`);
     expect(lesson).toContain("BackHandler(enabled = inLesson");
@@ -56,5 +78,27 @@ describe("Android leaving (audit A-07, plus placement)", () => {
     const placement = read(`${ANDROID}placement/PlacementScreen.kt`);
     expect(placement).toContain("BackHandler(enabled = !state.done");
     expect(placement).toContain("LessonLeaveCopy.PLACEMENT.title");
+  });
+
+  it("the reorder sentence survives rotation (saved, not just remembered)", () => {
+    const src = read(`${ANDROID}lesson/LessonStageQuestion.kt`);
+    const at = src.indexOf("var order by");
+    expect(src.slice(at, at + 120)).toContain("rememberSaveable");
+  });
+
+  it("typed text stays readable to TalkBack in the lesson and Hector fields", () => {
+    expect(read(`${ANDROID}lesson/LessonStage.kt`)).toContain(
+      'FieldDescription.describe("Your answer", value)',
+    );
+    expect(read(`${ANDROID}hector/HectorShell.kt`)).toContain(
+      'FieldDescription.describe("Message Hector", text)',
+    );
+  });
+
+  it("the reorder hint is not ink-faint", () => {
+    const line = read(`${ANDROID}lesson/LessonStage.kt`)
+      .split("\n")
+      .find((l) => l.includes("Tap the words below in order"))!;
+    expect(line).not.toContain("inkFaint");
   });
 });
