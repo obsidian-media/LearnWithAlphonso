@@ -101,6 +101,8 @@ struct LessonPlayerView: View {
     @State private var showingReviewInstead = false
     @State private var showingHector = false
     @State private var showingHectorPaywall = false
+    /// The X asks "Leave this lesson?" once an answer is in, so one stray tap does not throw the run away.
+    @State private var showingLeaveConfirm = false
     @Environment(\.dismiss) private var dismiss
 
     private enum HeartsGateState { case open, blocked, reviewInstead }
@@ -322,6 +324,12 @@ struct LessonPlayerView: View {
                     onClose: { showingHector = false })
             }
         }
+        .alert(LessonLeaveCopy.lesson.title, isPresented: $showingLeaveConfirm) {
+            Button(LessonLeaveCopy.lesson.stay, role: .cancel) {}
+            Button(LessonLeaveCopy.lesson.leave, role: .destructive) { dismiss() }
+        } message: {
+            Text(LessonLeaveCopy.lesson.body)
+        }
         .sheet(isPresented: $showingHectorPaywall) {
             if let hectorAccess {
                 PaywallView(entitlementStore: hectorAccess.entitlementStore, source: .lessonComplete, onClose: { showingHectorPaywall = false })
@@ -346,6 +354,11 @@ struct LessonPlayerView: View {
                 },
                 onPracticeInstead: {
                     heartsGateState = .reviewInstead
+                    outOfHearts = nil
+                },
+                onNotNow: {
+                    // Leaves the lesson (the sheet's onDismiss does it for .blocked), by choice rather than by swipe.
+                    heartsGateState = .blocked
                     outOfHearts = nil
                 },
                 notificationScheduler: notificationScheduler,
@@ -407,10 +420,10 @@ struct LessonPlayerView: View {
                     roomID: roomID, unitLine: unitLine, title: lesson.title, meta: startMeta, steps: startSteps,
                     hearts: hudHearts, topInset: topInset, waiting: startWhenOpen,
                     goalTag: lesson.questions.contains { $0.hasVariant(forGoal: goal) } ? goal : nil,
-                    onClose: { dismiss() }, onStart: startLesson)
+                    onClose: requestClose, onStart: startLesson)
             case .vocab:
                 VStack(spacing: 0) {
-                    LessonHUD(progress: 0, hearts: hudHearts, onLight: true, onClose: { dismiss() })
+                    LessonHUD(progress: 0, hearts: hudHearts, onLight: true, onClose: requestClose)
                         .padding(.horizontal)
                         .padding(.top, 8)
                     VocabScreen(
@@ -427,6 +440,11 @@ struct LessonPlayerView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Has the learner started answering? Alphonso listens (neutral) from the first pick or placed word.
+    /// The close button: leaves at once while nothing has been answered, otherwise asks first.
+    private func requestClose() {
+        if LessonLeaveCopy.needsConfirmation(answered: answers.count) { showingLeaveConfirm = true } else { dismiss() }
+    }
+
     private var hasStartedAnswer: Bool {
         !(picked ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || reorderStarted
     }
@@ -454,7 +472,7 @@ struct LessonPlayerView: View {
                     ) {
                         LessonHUD(
                             progress: Double(idx + (checked ? 1 : 0)) / Double(max(1, total)), hearts: hudHearts,
-                            valueText: "Question \(idx + 1) of \(total)", onClose: { dismiss() })
+                            valueText: "Question \(idx + 1) of \(total)", onClose: requestClose)
                             .padding(.horizontal, 16)
                             .padding(.top, topInset + 16)
                     }

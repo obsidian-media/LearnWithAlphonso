@@ -13,6 +13,8 @@ struct OutOfHeartsSheet: View {
     let isOnline: Bool
     let onUnblocked: () -> Void
     let onPracticeInstead: () -> Void
+    /// "Not now": the explicit way out. A swipe down no longer leaves the lesson by accident (see below).
+    let onNotNow: () -> Void
     /// For the in-context "tell me when a heart is back" card.
     let notificationScheduler: NotificationScheduler
     /// Read inside the body so the card appears or goes away as the entitlement resolves.
@@ -67,6 +69,10 @@ struct OutOfHeartsSheet: View {
                     }
                     Button(OutOfHeartsModel.practiceInsteadTitle, action: onPracticeInstead)
                         .buttonStyle(.dsButton(.secondary))
+                    Button(LessonLeaveCopy.outOfHeartsNotNow, action: onNotNow)
+                        .dsText(.headline)
+                        .foregroundStyle(ds.choice)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                     // Pro learners have unlimited hearts and never see this; while Pro is still loading it waits.
                     let cardDecision = heartsCard.decision(isPro: entitlementStore?.isProIfKnown, store: notificationStore)
                     if cardDecision != .hidden {
@@ -84,6 +90,8 @@ struct OutOfHeartsSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        // Only the buttons leave: a swipe used to drop the lesson without a word. "Not now" is the way out.
+        .interactiveDismissDisabled(true)
         .background(ds.surface)
         .task {
             heartsCard.attach(userID: session.userID)
