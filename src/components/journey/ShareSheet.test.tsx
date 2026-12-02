@@ -162,11 +162,12 @@ describe("creating, replacing and stopping", () => {
     await userEvent.type(within(sheet).getByLabelText(copy.share_label_title), "Sam");
     await userEvent.click(sw(sheet, copy.share_include_dates));
     await userEvent.click(within(sheet).getByRole("button", { name: copy.share_create }));
-    expect(api.createJourneyShare).toHaveBeenCalledWith(expect.any(String), "Sam", {
-      stages: true,
-      phrases: true,
-      dates: true,
-    });
+    expect(api.createJourneyShare).toHaveBeenCalledWith(
+      expect.any(String),
+      "Sam",
+      { stages: true, phrases: true, dates: true },
+      expect.any(AbortSignal),
+    );
     const link = await within(sheet).findByDisplayValue(URL_ONCE);
     expect(link).toHaveAttribute("readonly");
     expect(within(sheet).getByText(copy.share_once)).toBeInTheDocument();
@@ -214,11 +215,12 @@ describe("creating, replacing and stopping", () => {
     const sheet = await openSheet();
     await userEvent.click(sw(sheet, copy.share_include_stages));
     await userEvent.click(within(sheet).getByRole("button", { name: copy.share_new_link }));
-    expect(api.createJourneyShare).toHaveBeenCalledWith(expect.any(String), "Mum", {
-      stages: false,
-      phrases: true,
-      dates: false,
-    });
+    expect(api.createJourneyShare).toHaveBeenCalledWith(
+      expect.any(String),
+      "Mum",
+      { stages: false, phrases: true, dates: false },
+      expect.any(AbortSignal),
+    );
     expect(await within(sheet).findByDisplayValue(URL_ONCE)).toBeInTheDocument();
   });
 
@@ -341,5 +343,86 @@ describe("a slow or failing refresh never holds the buttons down", () => {
     await userEvent.click(within(sheet).getByRole("button", { name: copy.share_stop }));
     expect(await within(sheet).findByText(copy.error_retry)).toBeInTheDocument();
     expect(within(sheet).getByRole("button", { name: copy.share_stop })).toBeEnabled();
+  });
+
+  const rerenderWith = (view: ReturnType<typeof show>, state: JourneyState) =>
+    view.rerender(
+      <JourneyScreen course="fr" status="ready" state={state} refetch={refetch} step={null} />,
+    );
+
+  it("a Create that times out says so, never shows a late address, and re-reads so a link that was made shows Stop", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let late: (v: unknown) => void = () => {};
+      api.createJourneyShare.mockImplementation(
+        (_id: string, _l: string, _i: unknown, signal: AbortSignal) =>
+          new Promise((resolve) => {
+            late = resolve;
+            expect(signal.aborted).toBe(false);
+          }),
+      );
+      const view = show("active_dated");
+      const sheet = await openSheet();
+      await userEvent.click(within(sheet).getByRole("button", { name: copy.share_create }));
+      await vi.advanceTimersByTimeAsync(16_000);
+      expect(await within(sheet).findByText(copy.error_retry)).toBeInTheDocument();
+      expect(refetch).toHaveBeenCalled();
+      // The server did make it after all, and the answer arrives late: the address is not shown.
+      late({ ok: true, value: { url: URL_ONCE, expiresAt: "2026-12-31T12:00:00.000Z" } });
+      await vi.advanceTimersByTimeAsync(100);
+      expect(within(sheet).queryByDisplayValue(URL_ONCE)).toBeNull();
+      // The re-read brings the journey with its link: Stop is offered.
+      rerenderWith(view, stateOf("share_active"));
+      expect(within(sheet).getByRole("button", { name: copy.share_stop })).toBeEnabled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a Create that throws says so and re-reads the journey", async () => {
+    api.createJourneyShare.mockRejectedValueOnce(new Error("boom"));
+    show("active_dated");
+    const sheet = await openSheet();
+    await userEvent.click(within(sheet).getByRole("button", { name: copy.share_create }));
+    expect(await within(sheet).findByText(copy.error_retry)).toBeInTheDocument();
+    await waitFor(() => expect(refetch).toHaveBeenCalled());
+    expect(sheet.querySelector("[data-share-link]")).toBeNull();
+    expect(within(sheet).getByRole("button", { name: copy.share_create })).toBeEnabled();
+  });
+
+  it("a timed-out request is aborted", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let seen: AbortSignal | undefined;
+      api.revokeJourneyShare.mockImplementation((_id: string, signal: AbortSignal) => {
+        seen = signal;
+        return new Promise(() => {});
+      });
+      show("share_active");
+      const sheet = await openSheet();
+      await userEvent.click(within(sheet).getByRole("button", { name: copy.share_stop }));
+      await vi.advanceTimersByTimeAsync(16_000);
+      expect(seen?.aborted).toBe(true);
+      expect(refetch).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a stale re-read after a confirmed stop does not re-offer Stop, but a different link (another device) does", async () => {
+    const view = show("share_active");
+    const sheet = await openSheet();
+    await userEvent.click(within(sheet).getByRole("button", { name: copy.share_stop }));
+    await waitFor(() =>
+      expect(within(sheet).queryByRole("button", { name: copy.share_stop })).toBeNull(),
+    );
+    // The same old link comes back from a stale read: still stopped.
+    rerenderWith(view, stateOf("share_active"));
+    expect(within(sheet).queryByRole("button", { name: copy.share_stop })).toBeNull();
+    // A link with another lapse moment is a new link: Stop shows.
+    const other = stateOf("share_active");
+    other.journey!.share!.expiresAt = "2027-01-15T10:00:00.000Z";
+    rerenderWith(view, other);
+    expect(within(sheet).getByRole("button", { name: copy.share_stop })).toBeInTheDocument();
   });
 });

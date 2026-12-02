@@ -245,6 +245,45 @@ class JourneyShareTest {
         assertNull(share.ui.value.made)
     }
 
+    @Test fun aStaleRefreshAfterAConfirmedStopNeverOffersStopAgain() = runTest {
+        val wire = Wire().also { it.revoke = JourneyResult.Ok(state("active_dated")) }
+        val withLink = journey("share_active")
+        val share = controller(wire, withLink)
+        assertTrue(share.hasLink(withLink))
+        share.stop()
+        assertFalse(share.hasLink(withLink), "the same old link described again by a stale read is still stopped")
+        assertNull(share.lapse(withLink))
+        assertNull(share.knownShare(withLink))
+        // A link with another lapse moment (made on another device) is a different link and shows.
+        val another = withLink.copy(share = withLink.share!!.copy(expiresAt = "2027-02-01T10:00:00Z"))
+        assertTrue(share.hasLink(another))
+    }
+
+    @Test fun aCreateThatNeverAnswersEndsInTheErrorWordsRefreshesAndNeverShowsALateAddress() = runTest {
+        val gate = CompletableDeferred<JourneyResult<JourneyShareMade>>()
+        val wire = Wire().also { it.createGate = gate }
+        val share = controller(wire, journey("active_dated"))
+        val job = launch { share.create() }
+        advanceUntilIdle()
+        assertFalse(share.ui.value.busy, "the buttons are free after the wait ran out")
+        assertNotNull(share.ui.value.error)
+        assertEquals(1, wire.refreshes, "the journey is re-read: the server may have made the link")
+        gate.complete(JourneyResult.Ok(made())) // a late answer
+        advanceUntilIdle()
+        assertNull(share.ui.value.made, "a link address that arrives after 'failed' is never shown")
+        job.cancel()
+    }
+
+    @Test fun aDroppedConnectionOnCreateRefreshesTooButARefusedLabelDoesNot() = runTest {
+        val wire = Wire().also { it.create = JourneyResult.Failed(JourneyError.FAILED) }
+        val share = controller(wire, journey("active_dated"))
+        share.create()
+        assertEquals(1, wire.refreshes)
+        wire.create = JourneyResult.Failed(JourneyError.BLOCKED_TEXT)
+        share.create()
+        assertEquals(1, wire.refreshes)
+    }
+
     @Test fun aRefusedLabelSendsNothing() = runTest {
         val wire = Wire().also { it.create = JourneyResult.Ok(made()) }
         val share = controller(wire, journey("active_dated"))

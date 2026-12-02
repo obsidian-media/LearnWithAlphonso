@@ -67,8 +67,9 @@ export function ShareSheet({
   );
   const [made, setMade] = useState<{ url: string; expiresAt: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  // "Stop sharing" was answered by the server: the link is gone whatever the refresh does or does not bring back.
-  const [stopped, setStopped] = useState(false);
+  // Links the server confirmed stopped, by their lapse moment: a refresh that still brings one back (a stale read) never
+  // re-offers Stop, while a DIFFERENT link (made on another device later) has another lapse moment and shows.
+  const [stoppedLapses, setStoppedLapses] = useState<readonly string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const field = useRef<HTMLInputElement | null>(null);
@@ -78,7 +79,7 @@ export function ShareSheet({
     () => sharePreview(journey, labelCheck.ok ? labelCheck.value : "", include),
     [journey, label, include], // eslint-disable-line react-hooks/exhaustive-deps -- labelCheck is derived from label
   );
-  const knownLink = stopped ? null : existing;
+  const knownLink = existing && !stoppedLapses.includes(existing.expiresAt) ? existing : null;
   const lapse = made?.expiresAt ?? knownLink?.expiresAt ?? null;
   const hasLink = made !== null || knownLink !== null;
   const canNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
@@ -89,22 +90,32 @@ export function ShareSheet({
   }
 
   /** One write: the buttons are held only for the server's own answer (bounded), never for the refresh after it. */
-  async function write<V>(send: () => Promise<Result<V>>): Promise<{ value: V } | null> {
+  async function write<V>(
+    send: (signal: AbortSignal) => Promise<Result<V>>,
+  ): Promise<{ value: V } | null> {
     setBusy(true);
     setError(null);
+    const abort = new AbortController();
     try {
-      const r = await bounded(send());
+      const r = await bounded(send(abort.signal));
       if (r === TIMED_OUT) {
+        // Unknown outcome: the server may have done it. Stop waiting, drop any late answer (a link address that arrives
+        // after the learner was told "failed" is never shown), and re-read so a link that WAS made shows up with Stop.
+        abort.abort();
         setError(errorText("failed"));
+        refresh();
         return null;
       }
       if (!r.ok) {
         setError(errorText(r.error));
+        // "failed" is a dropped connection or an unreadable answer: the server may still have done it.
+        if (r.error === "failed") refresh();
         return null;
       }
       return { value: r.value };
     } catch {
       setError(errorText("failed"));
+      refresh();
       return null;
     } finally {
       setBusy(false);
@@ -114,20 +125,22 @@ export function ShareSheet({
   async function create() {
     if (busy || !labelCheck.ok) return;
     setCopied(false);
-    const r = await write(() => createJourneyShare(journey.id, labelCheck.value, include));
+    const r = await write((signal) =>
+      createJourneyShare(journey.id, labelCheck.value, include, signal),
+    );
     if (!r) return;
-    setStopped(false);
     setMade(r.value);
     refresh();
   }
 
   async function stop() {
     if (busy) return;
-    const r = await write(() => revokeJourneyShare(journey.id));
+    const r = await write((signal) => revokeJourneyShare(journey.id, signal));
     if (!r) return;
     // The link is gone: forget the address as well.
+    const gone = [made?.expiresAt, existing?.expiresAt].filter((x): x is string => !!x);
     setMade(null);
-    setStopped(true);
+    setStoppedLapses((cur) => [...cur, ...gone]);
     setCopied(false);
     refresh();
   }

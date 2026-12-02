@@ -186,7 +186,7 @@ internal fun JourneyShareSheet(journey: Journey, text: JourneyText, share: Journ
             Text(text.line("share_lapse"), style = FootnoteType, color = ds.inkSoft)
             ui.made?.let { LinkBlock(it, inFront, ui.copied, text, onCopy = { if (copyLink(share, context)) copyTick++ }) }
             // An earlier link (after a relaunch its address is not known): when it lapses.
-            if (ui.made == null && journey.share != null) {
+            if (ui.made == null && share.knownShare(journey) != null) {
                 share.lapse(journey)?.let { JourneyShareDates.lapse(it) }?.let {
                     Text(text.line("share_active", "date" to it), style = FootnoteType, color = ds.ink)
                 }

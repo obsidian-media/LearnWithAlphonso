@@ -372,7 +372,13 @@ public final class JourneyShareModel {
     public private(set) var busy = false { willSet { notifyWillChange() } }
     public private(set) var error: String? { willSet { notifyWillChange() } }
     public private(set) var copied = false { willSet { notifyWillChange() } }
+    /// Lapse moments of the links this sheet knows the server stopped: a stale re-read bringing one back never re-offers Stop.
+    public private(set) var stoppedLapses: Set<String> = [] { willSet { notifyWillChange() } }
+    private var ownLapses: Set<String> = []
     private var closed = false
+    /// The longest the sheet waits on the server before it says so.
+    public static let waitSeconds: Double = 15
+    private let waitSeconds: Double
 
     private let clientProvider: JourneyModel.ClientProvider
     private let isOn: @MainActor () -> Bool
@@ -382,8 +388,11 @@ public final class JourneyShareModel {
     /// switches come back into the sheet. Without one the switches start at stages on, phrases on, dates OFF.
     public init(
         journeyID: String, existing: JourneyShare?, clientProvider: @escaping JourneyModel.ClientProvider,
-        isOn: @escaping @MainActor () -> Bool, refresh: @escaping @MainActor () async -> Void
+        isOn: @escaping @MainActor () -> Bool, refresh: @escaping @MainActor () async -> Void,
+        waitSeconds: Double = JourneyShareModel.waitSeconds
     ) {
+        self.waitSeconds = waitSeconds
+        if let lapse = existing?.expiresAt { ownLapses.insert(lapse) }
         self.journeyID = journeyID
         self.label = existing?.label ?? ""
         self.include = existing.map { JourneyShareInclude($0.include) } ?? .initial
@@ -404,10 +413,31 @@ public final class JourneyShareModel {
         return JourneyShareViewBuilder.preview(journey: journey, label: value, include: include)
     }
 
-    public func hasLink(in journey: JourneyOut) -> Bool { made != nil || journey.share != nil }
+    /// The journey's link, unless this sheet already stopped it (a stale re-read may still describe it).
+    public func knownShare(in journey: JourneyOut) -> JourneyShare? {
+        guard let share = journey.share, !stoppedLapses.contains(share.expiresAt) else { return nil }
+        return share
+    }
+
+    public func hasLink(in journey: JourneyOut) -> Bool { made != nil || knownShare(in: journey) != nil }
 
     /// When the current link lapses: the new one's, else the one the journey describes.
-    public func lapse(in journey: JourneyOut) -> String? { made?.expiresAt ?? journey.share?.expiresAt }
+    public func lapse(in journey: JourneyOut) -> String? { made?.expiresAt ?? knownShare(in: journey)?.expiresAt }
+
+    /// Runs `work` for at most `waitSeconds`; nil when the wait ran out (the work is cancelled, so a late answer is dropped).
+    private func bounded<T>(_ work: @escaping () async -> T) async -> T? {
+        let seconds = waitSeconds
+        return await withTaskGroup(of: T?.self) { group in
+            group.addTask { await work() }
+            group.addTask {
+                try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }
+    }
 
     public func canCreate() -> Bool { !busy && !closed && labelIsValid }
 
@@ -423,7 +453,17 @@ public final class JourneyShareModel {
         if let client = await clientProvider() {
             // The sheet closed while the session was being read: nothing is sent, so no link is made that nobody sees.
             if closed { busy = false; return }
-            result = await client.createShare(id: journeyID, label: value, include: include)
+            let id = journeyID, chosen = include
+            if let answered = await bounded({ await client.createShare(id: id, label: value, include: chosen) }) {
+                result = answered
+            } else {
+                // The wait ran out: the server may have made the link. Say so, drop any late address, and re-read so a
+                // link that was made shows up with Stop.
+                busy = false
+                if !closed { error = JourneyText.error(.failed) }
+                await refresh()
+                return
+            }
         } else {
             result = .failure(.auth)
         }
@@ -431,7 +471,9 @@ public final class JourneyShareModel {
         case .failure(let e):
             busy = false
             if !closed { error = e == .auth ? JourneyText.signIn : JourneyText.error(e) }
+            if e == .failed { await refresh() }
         case .success(let link):
+            ownLapses.insert(link.expiresAt)
             // A sheet that closed while this was in flight has no place to show the address: it is dropped, not kept.
             if !closed { made = link }
             // The buttons are freed BEFORE the refresh: a refresh that is slow must never leave them held down.
@@ -447,7 +489,15 @@ public final class JourneyShareModel {
         error = nil
         let result: Result<JourneyState, JourneyError>
         if let client = await clientProvider() {
-            result = await client.revokeShare(id: journeyID)
+            let id = journeyID
+            if let answered = await bounded({ await client.revokeShare(id: id) }) {
+                result = answered
+            } else {
+                busy = false
+                if !closed { error = JourneyText.error(.failed) }
+                await refresh()
+                return
+            }
         } else {
             result = .failure(.auth)
         }
@@ -455,7 +505,9 @@ public final class JourneyShareModel {
         case .failure(let e):
             busy = false
             if !closed { error = e == .auth ? JourneyText.signIn : JourneyText.error(e) }
+            if e == .failed { await refresh() }
         case .success:
+            stoppedLapses.formUnion(ownLapses)
             made = nil
             copied = false
             busy = false

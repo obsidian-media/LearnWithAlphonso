@@ -250,10 +250,11 @@ export function findRehearsalById(state: RehearsalState, id: string): ActiveRehe
   return state.actives.find((a) => a.rehearsal.id === id) ?? null;
 }
 
-async function post<T>(body: Record<string, unknown>): Promise<Result<T>> {
+async function post<T>(body: Record<string, unknown>, signal?: AbortSignal): Promise<Result<T>> {
   return call<T>(async () =>
     fetch("/api/journey", {
       method: "POST",
+      signal,
       headers: { "Content-Type": "application/json", ...(await authHeaders()) },
       body: JSON.stringify(body),
     }),
@@ -261,8 +262,11 @@ async function post<T>(body: Record<string, unknown>): Promise<Result<T>> {
 }
 
 /** A write's answer is the state after it; a body that is not a state is a failure, never a success. */
-async function postState(body: Record<string, unknown>): Promise<Result<JourneyState>> {
-  const r = await post<unknown>(body);
+async function postState(
+  body: Record<string, unknown>,
+  signal?: AbortSignal,
+): Promise<Result<JourneyState>> {
+  const r = await post<unknown>(body, signal);
   if (!r.ok) return r;
   const state = parseJourneyState(r.value);
   return state ? { ok: true, value: state } : { ok: false, error: "failed" };
@@ -303,8 +307,9 @@ export async function createJourneyShare(
   id: string,
   label: string,
   include: { stages: boolean; phrases: boolean; dates: boolean },
+  signal?: AbortSignal,
 ): Promise<Result<{ url: string; expiresAt: string }>> {
-  const r = await post<unknown>({ action: "share_create", id, label, include });
+  const r = await post<unknown>({ action: "share_create", id, label, include }, signal);
   if (!r.ok) return r;
   const v = r.value;
   return isObj(v) && typeof v.url === "string" && typeof v.expiresAt === "string"
@@ -312,4 +317,5 @@ export async function createJourneyShare(
     : { ok: false, error: "failed" };
 }
 /** "Stop sharing". Safe to repeat; answers the state after it. */
-export const revokeJourneyShare = (id: string) => postState({ action: "share_revoke", id });
+export const revokeJourneyShare = (id: string, signal?: AbortSignal) =>
+  postState({ action: "share_revoke", id }, signal);
