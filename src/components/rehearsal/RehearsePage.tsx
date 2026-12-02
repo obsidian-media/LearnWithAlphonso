@@ -127,14 +127,17 @@ export function RehearsePage({
           {REHEARSAL_ERROR_TEXT[error]}
         </p>
         {error === "not_enabled" ? (
-          <Link to="/learn" className="ds-type-footnote font-semibold text-ds-brand">
+          <Link
+            to="/learn"
+            className="inline-flex min-h-11 items-center self-start ds-type-footnote font-semibold text-ds-brand"
+          >
             Back to Learn
           </Link>
         ) : (
           <button
             type="button"
             onClick={() => void load()}
-            className="self-start rounded-full border border-ds-line px-4 py-2 ds-type-footnote font-semibold text-ds-ink"
+            className="min-h-11 self-start rounded-full border border-ds-line px-4 ds-type-footnote font-semibold text-ds-ink"
           >
             Try again
           </button>

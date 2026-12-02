@@ -365,7 +365,7 @@ private fun NodeFace(node: LearnMap.Node, reduceMotion: Boolean) {
                     Icon(painterResource(R.drawable.ds_play), null, tint = ds.onAction, modifier = Modifier.size(AlphonsoTokens.Space.s8 + 4.dp).clearAndSetSemantics { })
                 }
                 Text(
-                    node.title, style = CaptionType, color = ds.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                    node.title, style = CaptionType, color = ds.ink, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                     modifier = floatAbove(8.dp).widthIn(max = 176.dp).clip(RoundedCornerShape(AlphonsoTokens.Radius.key)).background(ds.surface)
                         .padding(horizontal = AlphonsoTokens.Space.s2, vertical = AlphonsoTokens.Space.s1).clearAndSetSemantics { },
                 )
@@ -462,7 +462,7 @@ private fun Chip(icon: Int, value: String, label: String) {
             Icon(painterResource(icon), null, tint = ds.actionText, modifier = Modifier.size(AlphonsoTokens.Space.s4))
             Text(value, style = HeadlineType, color = ds.ink)
         }
-        Text(label, style = CaptionType, color = ds.inkFaint)
+        Text(label, style = CaptionType, color = ds.inkSoft)
     }
 }
 
