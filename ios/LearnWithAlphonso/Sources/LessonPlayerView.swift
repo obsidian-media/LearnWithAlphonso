@@ -297,7 +297,7 @@ struct LessonPlayerView: View {
         GeometryReader { proxy in
             stage(topInset: proxy.safeAreaInsets.top)
         }
-        // The lesson follows the theme (it used to be pinned light with .lessonLightScope()): owner, 2026-12-02,
+        // The lesson follows the theme (it used to be pinned to the light values): owner, 2026-12-02,
         // "lesson should follow the theme and go dark also", then "Approve" on the Royal light vs night mock.
         .navigationTitle(lesson.title)
         .navigationBarTitleDisplayMode(.inline)
