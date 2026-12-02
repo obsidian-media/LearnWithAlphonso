@@ -131,6 +131,9 @@ const formatClock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padSt
  * with the learner's voice level, one live caption, and the call controls. The conversation itself (bubbles, hints,
  * typing) lives in the bottom sheet. Everything here that is not a button is decorative.
  */
+/** How long a start is given to open the microphone before another press may ask for one again. */
+const MIC_OPENING_MS = 1500;
+
 export function PracticeCall(props: Props) {
   const {
     title,
@@ -167,28 +170,42 @@ export function PracticeCall(props: Props) {
   // Hold to talk, or tap to start and tap to stop (the same rule as Say it right and Say the picture).
   const holding = useRef(false);
   const pressedAt = useRef(0);
+  // When a start was asked for and the microphone has not opened yet (`recording` turns true only once it has).
+  const openingSince = useRef(0);
   const press = () => {
     if (recording) {
       // A latched recording: this second tap stops it (the click that follows is swallowed).
+      openingSince.current = 0;
       onHoldEnd();
       return;
     }
+    // A second press while the microphone is still opening must not start a second recording.
+    if (openingSince.current !== 0 && Date.now() - openingSince.current < MIC_OPENING_MS) return;
     holding.current = true;
     pressedAt.current = Date.now();
+    openingSince.current = pressedAt.current;
     onHoldStart();
   };
   const release = () => {
     if (!holding.current) return;
     holding.current = false;
     // A quick tap latches the recording on; only a real hold sends on release.
-    if (releaseStops(Date.now() - pressedAt.current)) onHoldEnd();
+    if (releaseStops(Date.now() - pressedAt.current)) {
+      openingSince.current = 0;
+      onHoldEnd();
+    }
   };
   // The pointer left the button (or was cancelled) while held: no click follows and the gesture is not a tap.
   const abandon = () => {
     if (!holding.current) return;
     holding.current = false;
+    openingSince.current = 0;
     onHoldEnd();
   };
+  // The microphone is open: the opening is over.
+  useEffect(() => {
+    if (recording) openingSince.current = 0;
+  }, [recording]);
   // A recording a tap left running stops and sends itself.
   const holdEndRef = useRef(onHoldEnd);
   holdEndRef.current = onHoldEnd;

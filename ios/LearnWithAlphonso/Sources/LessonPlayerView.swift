@@ -1563,7 +1563,7 @@ private struct LeaguePromotionOverlay: View {
                     .padding(.horizontal)
                 Spacer()
                 Button("Continue", action: onContinue)
-                    .buttonStyle(.alphonsoPrimary)
+                    .buttonStyle(.dsButton())
                     .padding(.horizontal, 40)
                     .padding(.bottom, 40)
             }
