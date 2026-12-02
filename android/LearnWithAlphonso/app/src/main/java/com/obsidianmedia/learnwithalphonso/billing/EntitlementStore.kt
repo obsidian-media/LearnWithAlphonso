@@ -125,6 +125,17 @@ class EntitlementStore(private val port: BillingPort?) {
         _state.update { it.copy(isPro = pro, isGift = gift, subscription = info, known = true) }
     }
 
+    /**
+     * What a purchase or restore that ANSWERED left: (isGift, subscription) for the new Pro state, so a restored website
+     * subscriber is routed to the web manage link at once. Null when the call failed (the old values stay); an empty
+     * result (not Pro) clears both.
+     */
+    private suspend fun proDetails(p: BillingPort, pro: Boolean?): Pair<Boolean, SubscriptionInfo?>? = when (pro) {
+        null -> null
+        false -> false to null
+        true -> (runCatching { p.isGift() }.getOrDefault(false)) to runCatching { p.subscriptionInfo() }.getOrNull()
+    }
+
     suspend fun loadOffering() {
         val p = port ?: run { _state.update { it.copy(packages = emptyList(), error = unavailable) }; return }
         _state.update { it.copy(isLoading = true, error = null) }
@@ -142,7 +153,13 @@ class EntitlementStore(private val port: BillingPort?) {
         val p = port ?: run { _state.update { it.copy(error = unavailable) }; return }
         _state.update { it.copy(error = null) }
         val result = runCatching { p.purchase(activity, pkg) }
-        _state.update { it.copy(isPro = result.getOrDefault(it.isPro), known = it.known || result.isSuccess, error = if (result.isFailure) "Purchase couldn't be completed. Please try again." else null) }
+        val details = proDetails(p, result.getOrNull())
+        _state.update {
+            it.copy(
+                isPro = result.getOrDefault(it.isPro), isGift = details?.first ?: it.isGift, subscription = if (details != null) details.second else it.subscription,
+                known = it.known || result.isSuccess, error = if (result.isFailure) "Purchase couldn't be completed. Please try again." else null,
+            )
+        }
     }
 
     /** Returns whether the learner is Pro afterwards: false for an empty or failed restore (see ProStatusCopy / the caller's notice). */
@@ -150,7 +167,13 @@ class EntitlementStore(private val port: BillingPort?) {
         val p = port ?: run { _state.update { it.copy(error = unavailable) }; return false }
         _state.update { it.copy(error = null) }
         val result = runCatching { p.restore() }
-        _state.update { it.copy(isPro = result.getOrDefault(it.isPro), known = it.known || result.isSuccess, error = if (result.isFailure) "Couldn't restore purchases. Please try again." else null) }
+        val details = proDetails(p, result.getOrNull())
+        _state.update {
+            it.copy(
+                isPro = result.getOrDefault(it.isPro), isGift = details?.first ?: it.isGift, subscription = if (details != null) details.second else it.subscription,
+                known = it.known || result.isSuccess, error = if (result.isFailure) "Couldn't restore purchases. Please try again." else null,
+            )
+        }
         return _state.value.isPro
     }
 }

@@ -577,7 +577,7 @@ private struct SubscriptionSettingsCard: View {
     @State private var isPresentingManageSubscriptions = false
     /// What the last restore from this screen reported, copied when it finished. Never the store's live notice, so a
     /// later unrelated notice (a purchase on the paywall) does not show here.
-    @State private var restoreNote: String?
+    @State private var restoreNote: EntitlementState.Notice?
     @Environment(\.openURL) private var openURL
     @Environment(\.alphonsoDS) private var ds
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -614,10 +614,7 @@ private struct SubscriptionSettingsCard: View {
                 }
                 Button {
                     restoreNote = nil
-                    Task {
-                        await entitlementStore.restorePurchases()
-                        restoreNote = entitlementStore.state.notice?.text
-                    }
+                    Task { restoreNote = await entitlementStore.restorePurchases() }
                 } label: {
                     if state.isRestoring { ProgressView().tint(ds.brand) } else { Text(PaywallCopy.restore) }
                 }
@@ -627,8 +624,10 @@ private struct SubscriptionSettingsCard: View {
                 .accessibilityIdentifier("settingsRestorePurchases")
             }
             if let restoreNote {
-                Text(restoreNote).dsText(.footnote)
-                    .foregroundStyle(ds.inkSoft)
+                // A failure reads as one (wrongInk); "No purchases to restore" is a plain answer.
+                let isError: Bool = { if case .error = restoreNote { return true } else { return false } }()
+                Text(restoreNote.text).dsText(.footnote)
+                    .foregroundStyle(isError ? ds.wrongInk : ds.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.updatesFrequently)
             }

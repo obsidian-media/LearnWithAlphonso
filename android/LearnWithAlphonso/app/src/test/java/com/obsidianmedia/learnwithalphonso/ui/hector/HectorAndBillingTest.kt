@@ -205,6 +205,41 @@ class HectorAndBillingTest {
     }
 
     @Test
+    fun `a restore or purchase refreshes where Pro was bought, so Manage routes at once`() = runBlocking {
+        val port = object : BillingPort {
+            var pro = true
+            var info: com.obsidianmedia.learnwithalphonso.billing.SubscriptionInfo? =
+                com.obsidianmedia.learnwithalphonso.billing.SubscriptionInfo("STRIPE", "web_yearly", "https://manage.example/x")
+            var gift = false
+            override suspend fun logIn(userId: String) = false
+            override suspend fun isPro() = pro
+            override suspend fun packages() = emptyList<BillingPackage>()
+            override suspend fun purchase(activity: Activity, pkg: BillingPackage) = pro
+            override suspend fun restore() = pro
+            override suspend fun isGift() = gift
+            override suspend fun subscriptionInfo() = info
+        }
+        val store = EntitlementStore(port)
+        store.restorePurchases()
+        assertEquals("STRIPE", store.state.value.subscription?.storeName)
+        val route = com.obsidianmedia.learnwithalphonso.core.logic.ManageSubscription.route(
+            store.state.value.isGift, store.state.value.subscription?.storeName, store.state.value.subscription?.managementUrl, "com.example", store.state.value.subscription?.productId,
+        )
+        assertEquals(com.obsidianmedia.learnwithalphonso.core.logic.ManageRoute.Web("https://manage.example/x"), route)
+        // A purchase of a gift-less Play subscription replaces it.
+        port.info = com.obsidianmedia.learnwithalphonso.billing.SubscriptionInfo("PLAY_STORE", "pro:base", null)
+        store.purchase(FakeActivity, BillingPackage("monthly", "x", null, 1))
+        assertEquals("PLAY_STORE", store.state.value.subscription?.storeName)
+        // An empty restore clears it; a gift is flagged.
+        port.pro = false
+        store.restorePurchases()
+        assertEquals(null, store.state.value.subscription)
+        port.pro = true; port.gift = true
+        store.restorePurchases()
+        assertTrue(store.state.value.isGift)
+    }
+
+    @Test
     fun `restore reports whether anything was restored`() = runBlocking {
         val port = FlakyPort(pro = false)
         val store = EntitlementStore(port)
