@@ -80,7 +80,7 @@ describe("first run", () => {
 describe("the first-launch notification screen", () => {
   const view = code(app("FirstLaunchNotificationView.swift"));
   it("pins its buttons under the scroll, not inside it", () => {
-    const body = between(view, "var body: some View {", "/// Alphonso, from the art");
+    const body = between(view, "var body: some View {", "private static let art");
     const scroll = between(body, "ScrollView {", ".safeAreaInset(edge: .bottom");
     expect(scroll).not.toContain("firstLaunchNotificationAllow");
     expect(body).toMatch(
