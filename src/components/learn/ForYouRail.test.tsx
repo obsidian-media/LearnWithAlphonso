@@ -159,6 +159,9 @@ describe("ForYouRail: the row scrolls sideways", () => {
     // A grid item sizes to its content unless told otherwise: without min-w-0 the nowrap cards stretched the whole page
     // sideways (e2e-signed-in saw 40px of side scroll at 320 wide).
     expect(fade!.className).toContain("min-w-0");
+    // The last card is not under the gradient: the fade is no wider than the row's own right padding.
+    expect(fade!.className).toContain("after:w-4");
+    expect(fade!.querySelector(".overflow-x-auto")!.className).toContain("px-4");
     // The fade sits over the scroller, never inside it: it does not scroll away with the cards.
     expect(fade!.querySelector(".overflow-x-auto")).not.toBeNull();
   });
