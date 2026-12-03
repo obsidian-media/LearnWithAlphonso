@@ -44,14 +44,19 @@ interface BillingPort {
     suspend fun restore(): Boolean
     /** True when the active Pro is a promotional entitlement (a gift from the team), not a purchase. */
     suspend fun isGift(): Boolean = false
+    /** Where the active Pro was bought, for "Manage Subscription"; null when unknown. */
+    suspend fun subscriptionInfo(): SubscriptionInfo? = null
     /** Back to a fresh anonymous store user, so the next account on this device does not inherit this one's Pro. */
     suspend fun logOut() {}
     /** True while the store user is anonymous (nobody logged in to it). */
     fun isAnonymous(): Boolean = true
 }
 
+/** RevenueCat store name ("PLAY_STORE", "STRIPE", "RC_BILLING", "PROMOTIONAL"), product id and management link of the active Pro. */
+data class SubscriptionInfo(val storeName: String?, val productId: String?, val managementUrl: String?)
+
 /** [known] is false until the store has answered once (and again after a sign-out): "not Pro yet" is then not "free". */
-data class EntitlementUiState(val isPro: Boolean = false, val isGift: Boolean = false, val known: Boolean = false, val packages: List<BillingPackage> = emptyList(), val isLoading: Boolean = false, val error: String? = null)
+data class EntitlementUiState(val isPro: Boolean = false, val isGift: Boolean = false, val known: Boolean = false, val subscription: SubscriptionInfo? = null, val packages: List<BillingPackage> = emptyList(), val isLoading: Boolean = false, val error: String? = null)
 
 /** Port of EntitlementStore.swift. A null port is "this build has no store key". */
 class EntitlementStore(private val port: BillingPort?) {
@@ -117,8 +122,9 @@ class EntitlementStore(private val port: BillingPort?) {
             if (onlyIfCurrent && (loginId != userId || _state.value.known)) return@withLock
             runCatching { p.logIn(userId) }.getOrNull()?.let { pro ->
                 val gift = pro && runCatching { p.isGift() }.getOrDefault(false)
+                val info = if (pro) runCatching { p.subscriptionInfo() }.getOrNull() else null
                 if (started == generation && (!onlyIfCurrent || loginId == userId)) {
-                    _state.update { it.copy(isPro = pro, isGift = gift, known = true) }
+                    _state.update { it.copy(isPro = pro, isGift = gift, subscription = info, known = true) }
                 }
             }
         }
@@ -156,7 +162,19 @@ class EntitlementStore(private val port: BillingPort?) {
         // state stays unknown (never "free"). It used to write isPro = false here, which walled offline Pro learners.
         val pro = answer.getOrNull() ?: return
         val gift = pro && runCatching { p.isGift() }.getOrDefault(false)
-        _state.update { it.copy(isPro = pro, isGift = gift, known = true) }
+        val info = if (pro) runCatching { p.subscriptionInfo() }.getOrNull() else null
+        _state.update { it.copy(isPro = pro, isGift = gift, subscription = info, known = true) }
+    }
+
+    /**
+     * What a purchase or restore that ANSWERED left: (isGift, subscription) for the new Pro state, so a restored website
+     * subscriber is routed to the web manage link at once. Null when the call failed (the old values stay); an empty
+     * result (not Pro) clears both.
+     */
+    private suspend fun proDetails(p: BillingPort, pro: Boolean?): Pair<Boolean, SubscriptionInfo?>? = when (pro) {
+        null -> null
+        false -> false to null
+        true -> (runCatching { p.isGift() }.getOrDefault(false)) to runCatching { p.subscriptionInfo() }.getOrNull()
     }
 
     suspend fun loadOffering() {
@@ -176,7 +194,13 @@ class EntitlementStore(private val port: BillingPort?) {
         val p = port ?: run { _state.update { it.copy(error = unavailable) }; return }
         _state.update { it.copy(error = null) }
         val result = runCatching { p.purchase(activity, pkg) }
-        _state.update { it.copy(isPro = result.getOrDefault(it.isPro), known = it.known || result.isSuccess, error = if (result.isFailure) "Purchase couldn't be completed. Please try again." else null) }
+        val details = proDetails(p, result.getOrNull())
+        _state.update {
+            it.copy(
+                isPro = result.getOrDefault(it.isPro), isGift = details?.first ?: it.isGift, subscription = if (details != null) details.second else it.subscription,
+                known = it.known || result.isSuccess, error = if (result.isFailure) "Purchase couldn't be completed. Please try again." else null,
+            )
+        }
     }
 
     /** Returns whether the learner is Pro afterwards: false for an empty or failed restore (see ProStatusCopy / the caller's notice). */
@@ -184,7 +208,13 @@ class EntitlementStore(private val port: BillingPort?) {
         val p = port ?: run { _state.update { it.copy(error = unavailable) }; return false }
         _state.update { it.copy(error = null) }
         val result = runCatching { p.restore() }
-        _state.update { it.copy(isPro = result.getOrDefault(it.isPro), known = it.known || result.isSuccess, error = if (result.isFailure) "Couldn't restore purchases. Please try again." else null) }
+        val details = proDetails(p, result.getOrNull())
+        _state.update {
+            it.copy(
+                isPro = result.getOrDefault(it.isPro), isGift = details?.first ?: it.isGift, subscription = if (details != null) details.second else it.subscription,
+                known = it.known || result.isSuccess, error = if (result.isFailure) "Couldn't restore purchases. Please try again." else null,
+            )
+        }
         return _state.value.isPro
     }
 }
@@ -215,6 +245,12 @@ class RevenueCatBilling private constructor() : BillingPort {
     }
 
     override suspend fun restore(): Boolean = purchases.awaitRestore().entitlements[PRO_ENTITLEMENT_ID]?.isActive == true
+
+    override suspend fun subscriptionInfo(): SubscriptionInfo? {
+        val info = purchases.awaitCustomerInfo()
+        val pro = info.entitlements[PRO_ENTITLEMENT_ID]?.takeIf { it.isActive } ?: return null
+        return SubscriptionInfo(pro.store.name, pro.productIdentifier, info.managementURL?.toString())
+    }
 
     override suspend fun isGift(): Boolean {
         val pro = purchases.awaitCustomerInfo().entitlements[PRO_ENTITLEMENT_ID] ?: return false
