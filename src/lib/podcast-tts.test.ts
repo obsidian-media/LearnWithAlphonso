@@ -3,6 +3,11 @@ import {
   chunkScript,
   DEFAULT_VOICE_FOR_COURSE,
   deepgramSpeakUrl,
+  dialogueSummary,
+  dialogueVoiceModel,
+  parseDialogueScript,
+  parseDialogueVoices,
+  planDialogueRequests,
   voiceLanguage,
   voiceMatchesCourse,
   fileProviderProblem,
@@ -126,5 +131,138 @@ describe("fileProviderProblem (add --file --provider)", () => {
     expect(
       fileProviderProblem({ provider: "deepgram", voice: "aura-2-agathe-fr", course: "fr" }),
     ).toBeNull();
+  });
+});
+
+const MAYA_LEO = ["MAYA", "LEO"];
+
+describe("parseDialogueScript", () => {
+  it("returns the turns in order, one per labelled line, blank lines between", () => {
+    const turns = parseDialogueScript("MAYA: Hi there.\n\nLEO: Hello!\n\nMAYA: Bye.", MAYA_LEO);
+    expect(turns).toEqual([
+      { speaker: "MAYA", text: "Hi there." },
+      { speaker: "LEO", text: "Hello!" },
+      { speaker: "MAYA", text: "Bye." },
+    ]);
+  });
+
+  it("takes the first colon as the label, so a colon in the speech survives", () => {
+    const [turn] = parseDialogueScript("MAYA: Number two: to lose.\nLEO: ok", MAYA_LEO);
+    expect(turn).toEqual({ speaker: "MAYA", text: "Number two: to lose." });
+  });
+
+  it("treats label case and spacing as one speaker, and reads CRLF and a BOM", () => {
+    const turns = parseDialogueScript("\uFEFFmaya : Hi.\r\nLeo: Yo.\r\n", MAYA_LEO);
+    expect(turns.map((turn) => turn.speaker)).toEqual(["MAYA", "LEO"]);
+    expect(parseDialogueScript("DR SMITH: Hi.\nLEO: Yo.", ["Dr  Smith", "Leo"])[0]!.speaker).toBe(
+      "DR SMITH",
+    );
+  });
+
+  it("rejects a line with no label, naming its line number", () => {
+    expect(() => parseDialogueScript("MAYA: Hi.\nand then she left\nLEO: Yo.", MAYA_LEO)).toThrow(
+      /line 2 has no speaker label/,
+    );
+  });
+
+  it("rejects a hard-wrapped turn rather than reading the wrapped line in the wrong voice", () => {
+    expect(() =>
+      parseDialogueScript("MAYA: Hi there,\nhow are you?\nLEO: Fine.", MAYA_LEO),
+    ).toThrow(/line 2 has no speaker label/);
+  });
+
+  it("rejects a label that has no voice", () => {
+    expect(() => parseDialogueScript("MAYA: Hi.\nLEO: Yo.\nSAM: Hey.", MAYA_LEO)).toThrow(
+      /line 3 is spoken by "SAM", which has no voice/,
+    );
+  });
+
+  it("rejects a label with nothing after it", () => {
+    expect(() => parseDialogueScript("MAYA:\nLEO: Yo.", MAYA_LEO)).toThrow(/no text/);
+  });
+
+  it("rejects a script with fewer than two speakers", () => {
+    expect(() => parseDialogueScript("MAYA: One.\n\nMAYA: Two.", MAYA_LEO)).toThrow(
+      /at least two speakers, but the script has 1/,
+    );
+    expect(() => parseDialogueScript("  \n", MAYA_LEO)).toThrow(/has 0/);
+  });
+});
+
+describe("parseDialogueVoices", () => {
+  it("maps each label to its voice", () => {
+    expect(parseDialogueVoices("MAYA=aura-2-thalia-en, leo=aura-2-apollo-en", "en")).toEqual({
+      MAYA: "aura-2-thalia-en",
+      LEO: "aura-2-apollo-en",
+    });
+  });
+
+  it("rejects a malformed pair, a repeated label and a single voice", () => {
+    expect(() => parseDialogueVoices("MAYA=aura-2-thalia-en,LEO", "en")).toThrow(/not LABEL=voice/);
+    expect(() => parseDialogueVoices("MAYA=,LEO=aura-2-apollo-en", "en")).toThrow(
+      /not LABEL=voice/,
+    );
+    expect(() => parseDialogueVoices("MAYA=aura-2-thalia-en,maya=aura-2-apollo-en", "en")).toThrow(
+      /twice/,
+    );
+    expect(() => parseDialogueVoices("MAYA=aura-2-thalia-en", "en")).toThrow(/at least two/);
+  });
+
+  it("rejects two speakers sharing a voice", () => {
+    expect(() => parseDialogueVoices("MAYA=aura-2-thalia-en,LEO=aura-2-thalia-en", "en")).toThrow(
+      /must differ/,
+    );
+  });
+
+  it("rejects a voice that does not speak the course", () => {
+    expect(() => parseDialogueVoices("MAYA=aura-2-thalia-en,LEO=aura-2-agathe-fr", "en")).toThrow(
+      /voice "aura-2-agathe-fr" for LEO does not speak course "en"/,
+    );
+    expect(() => parseDialogueVoices("MAYA=nope,LEO=aura-2-apollo-en", "en")).toThrow(
+      /does not speak/,
+    );
+  });
+});
+
+describe("planDialogueRequests", () => {
+  const voices = { MAYA: "aura-2-thalia-en", LEO: "aura-2-apollo-en" };
+
+  it("makes one request per turn, in that speaker's voice", () => {
+    const turns = parseDialogueScript("MAYA: Hi.\nLEO: Yo.\nMAYA: Bye.", MAYA_LEO);
+    expect(planDialogueRequests(turns, voices)).toEqual([
+      { voice: "aura-2-thalia-en", text: "Hi.", turnStart: true },
+      { voice: "aura-2-apollo-en", text: "Yo.", turnStart: true },
+      { voice: "aura-2-thalia-en", text: "Bye.", turnStart: true },
+    ]);
+  });
+
+  it("chunks a long turn within the limit, keeping its voice, and marks only the first chunk", () => {
+    const long = "This is a sentence of moderate length. ".repeat(120);
+    const requests = planDialogueRequests([{ speaker: "LEO", text: long.trim() }], voices);
+    expect(requests.length).toBeGreaterThan(1);
+    expect(requests.every((request) => request.voice === "aura-2-apollo-en")).toBe(true);
+    expect(requests.every((request) => request.text.length <= 2000)).toBe(true);
+    expect(requests.map((request) => request.turnStart)).toEqual(
+      requests.map((_, index) => index === 0),
+    );
+  });
+});
+
+describe("dialogueVoiceModel and dialogueSummary", () => {
+  const voices = { MAYA: "aura-2-thalia-en", LEO: "aura-2-apollo-en" };
+  const turns = parseDialogueScript("LEO: Hi.\nMAYA: Hello there.\nLEO: Ok.", MAYA_LEO);
+
+  it("records the voices in order of first appearance, joined by +", () => {
+    expect(dialogueVoiceModel(turns, voices)).toBe("aura-2-apollo-en+aura-2-thalia-en");
+    // Not alphabetical by label or by voice: MAYA opens here, and LEO sorts before MAYA.
+    const mayaFirst = parseDialogueScript("MAYA: Hi.\nLEO: Yo.", MAYA_LEO);
+    expect(dialogueVoiceModel(mayaFirst, voices)).toBe("aura-2-thalia-en+aura-2-apollo-en");
+  });
+
+  it("counts turns and characters per speaker", () => {
+    expect(dialogueSummary(turns)).toEqual([
+      { speaker: "LEO", turns: 2, characters: 6 },
+      { speaker: "MAYA", turns: 1, characters: 12 },
+    ]);
   });
 });
