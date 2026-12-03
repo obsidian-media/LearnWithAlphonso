@@ -208,7 +208,9 @@ object ProfileMath {
      * "Hector noticed". Pro: the open weakness categories Hector is primed with. Free: a teaser built ONLY from the
      * learner's own weak spots on this course; it never reads Hector's memory, and with no weak spot there is no card.
      */
-    fun hectorCard(pro: Boolean, weakItems: List<ProfileWeakItem>, weaknessEvents: List<ProfileWeaknessEvent>): HectorCard? {
+    /** [pro] is null while the entitlement has not been read: no card then, never the free teaser for a paying learner. */
+    fun hectorCard(pro: Boolean?, weakItems: List<ProfileWeakItem>, weaknessEvents: List<ProfileWeaknessEvent>): HectorCard? {
+        if (pro == null) return null
         if (pro) {
             val topics = openMemoryCategories(weaknessEvents).take(2).map { it.replace("-", " ") }
             return if (topics.isEmpty()) null else HectorCard.Pro(topics)
