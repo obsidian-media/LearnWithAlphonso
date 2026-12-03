@@ -293,15 +293,24 @@ function Landing() {
             Support
           </Link>
           <span aria-hidden>·</span>
-          <Link to="/privacy" className="inline-flex min-h-11 items-center hover:text-ds-ink">
+          <Link
+            to="/privacy"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 hover:text-ds-ink"
+          >
             Privacy
           </Link>
           <span aria-hidden>·</span>
-          <Link to="/terms" className="inline-flex min-h-11 items-center hover:text-ds-ink">
+          <Link
+            to="/terms"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 hover:text-ds-ink"
+          >
             Terms
           </Link>
           <span aria-hidden>·</span>
-          <Link to="/cookies" className="inline-flex min-h-11 items-center hover:text-ds-ink">
+          <Link
+            to="/cookies"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 hover:text-ds-ink"
+          >
             Cookies
           </Link>
         </div>

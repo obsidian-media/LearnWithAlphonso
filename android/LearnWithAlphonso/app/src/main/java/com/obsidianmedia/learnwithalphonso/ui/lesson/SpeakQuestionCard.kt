@@ -1,5 +1,6 @@
 package com.obsidianmedia.learnwithalphonso.ui.lesson
 
+import com.obsidianmedia.learnwithalphonso.core.logic.TalkInput
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -130,9 +131,9 @@ fun SpeakQuestionCard(container: AppContainer, question: Question.Speak, course:
         }
         if (canCapture) {
             val hint = when (phase) {
-                TurnPhase.RECORDING, TurnPhase.REQUESTING_MIC -> "Listening. Let go when you're done"
+                TurnPhase.RECORDING, TurnPhase.REQUESTING_MIC -> TalkInput.RECORDING_LINE
                 TurnPhase.TRANSCRIBING -> "Checking what you said…"
-                TurnPhase.IDLE -> if (picked == null) "Hold and say the phrase" else "Hold to say it again"
+                TurnPhase.IDLE -> TalkInput.IDLE_LINE
             }
             HoldToTalkButton(
                 phase = phase, busyLabel = if (phase == TurnPhase.TRANSCRIBING) "Checking what you said…" else null,

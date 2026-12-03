@@ -138,9 +138,9 @@ struct SpeakQuestionCard: View {
     }
 
     private var captureHint: String {
-        if voice.isRecording { return "Listening — let go when you're done" }
+        if voice.isRecording { return TalkInput.recordingLine }
         if voice.isBusy { return "Checking what you said…" }
-        return picked == nil ? "Hold and say the phrase" : "Hold to say it again"
+        return TalkInput.idleLine
     }
 
     private var typingFallback: some View {

@@ -33,6 +33,18 @@ enum class EventKind(val wire: String, val label: String, val placeholder: Strin
     FIRST_DAY("first_day", "First day at work", "e.g. my new manager and the team", "first day"),
     OTHER("other", "Something else", "e.g. the person I need to speak to", "conversation");
 
+    /** The example in the "What worries you most?" field (tests/fixtures/rehearsal-intake-copy.json, the same words on iOS and the web). */
+    val worriesPlaceholder: String
+        get() = when (this) {
+            INTERVIEW -> "e.g. questions about salary, and my English when I am nervous"
+            MEETING -> "e.g. speaking up when people talk fast"
+            PRESENTATION -> "e.g. answering questions after my talk"
+            APPOINTMENT -> "e.g. understanding what they ask and saying what I need"
+            HOUSING -> "e.g. asking about the rent and the contract"
+            FIRST_DAY -> "e.g. introducing myself and following fast instructions"
+            OTHER -> "e.g. understanding fast speech and finding my words"
+        }
+
     companion object {
         fun fromWire(raw: String?): EventKind? = entries.firstOrNull { it.wire == raw }
     }

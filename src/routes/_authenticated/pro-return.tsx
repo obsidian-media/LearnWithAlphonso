@@ -80,9 +80,9 @@ function ProReturnPage() {
   return (
     <LessonFrame>
       <div className="space-y-4 px-6 pt-12">
-        <p className="ds-type-overline tracking-[0.18em] text-ds-action-text">
+        <h1 className="ds-type-overline tracking-[0.18em] text-ds-action-text">
           {PAYWALL_COPY.fallbackTitle}
-        </p>
+        </h1>
         <p role="status" className="font-display text-2xl font-semibold text-ds-ink">
           {WEB_PAYWALL_COPY.activating}
         </p>

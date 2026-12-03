@@ -347,7 +347,7 @@ fun RehearsalIntakeScreen(
                 else -> {
                     Text("What worries you most?", style = TitleType, color = ds.ink)
                     Text("Optional", style = CaptionType, color = ds.inkSoft)
-                    DsField(worries, { if (it.length <= INTAKE_TEXT_MAX) worries = it }, "Questions about salary, and my English when I am nervous", label = "Optional. Up to $INTAKE_TEXT_MAX characters.", maxLines = 3)
+                    DsField(worries, { if (it.length <= INTAKE_TEXT_MAX) worries = it }, (kind ?: EventKind.OTHER).worriesPlaceholder, label = "Optional. Up to $INTAKE_TEXT_MAX characters.", maxLines = 3)
                     Text("For example: a type of question, understanding fast speech, your accent.", style = FootnoteType, color = ds.inkSoft)
                 }
             }

@@ -1,5 +1,6 @@
 package com.obsidianmedia.learnwithalphonso.ui.practice
 
+import com.obsidianmedia.learnwithalphonso.core.logic.TalkInput
 import com.obsidianmedia.learnwithalphonso.core.analytics.AnalyticsEvent
 import com.obsidianmedia.learnwithalphonso.Analytics
 import com.obsidianmedia.learnwithalphonso.audio.SoundEffectsPlayer
@@ -182,7 +183,7 @@ abstract class BaseConversationViewModel(
                 HandsFreeBinding.onTurnEvent(handsFree, event)
                 when (event) {
                     is TurnEvent.Transcribed -> sendTurn(event.text, event.confidence, spoken = true)
-                    TurnEvent.Empty, TurnEvent.TooShort -> _state.update { it.copy(error = HandsFreeBinding.errorFor(handsFree.isOn, event, "Didn't catch that. Try again."), phase = ConversationPhase.IDLE) }
+                    TurnEvent.Empty, TurnEvent.TooShort -> _state.update { it.copy(error = HandsFreeBinding.errorFor(handsFree.isOn, event, TalkInput.DIDNT_CATCH), phase = ConversationPhase.IDLE) }
                     TurnEvent.MicDenied -> _state.update { it.copy(error = "Couldn't access the microphone. Check Settings > Apps > Learn with Alphonso > Permissions.", phase = ConversationPhase.IDLE) }
                     is TurnEvent.Failed -> _state.update { it.copy(error = "Something went wrong. Try again.", phase = ConversationPhase.IDLE) }
                 }

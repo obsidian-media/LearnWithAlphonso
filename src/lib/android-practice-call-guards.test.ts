@@ -200,7 +200,9 @@ describe("Hector's call", () => {
     );
   });
   it("keeps Pro gating outside the conversation", () => {
-    expect(hector).toContain("!entitlement.isPro -> ProPaywallScreen(container");
+    expect(hector).toContain(
+      "pro == com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState.FREE -> ProPaywallScreen(container",
+    );
     expect(hector).toContain("else -> HectorConversation(container, onOpenPlacement)");
   });
   it("shows no reactions: his endpoint returns no verdict", () => {

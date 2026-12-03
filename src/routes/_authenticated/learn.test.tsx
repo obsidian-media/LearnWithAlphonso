@@ -814,3 +814,31 @@ describe("Learn, round 6.1: pinned current unit and folded rooms", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("Learn page: before the learner's progress has loaded", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("says nothing about done, now or counts: no 'Now' badge and no '0 / 0' on a unit", async () => {
+    useProgress.setState({ hydrated: false });
+    const { container } = renderPage();
+    await screen.findByTestId("for-you-rail");
+    expect(screen.queryByText("Now")).toBeNull();
+    expect(container.textContent).not.toMatch(/\d+ \/ \d+/);
+    // The lessons are still there (numbered), they just have no state yet.
+    expect(container.querySelector("[data-learn-list] section")).not.toBeNull();
+  });
+
+  it("offers Try again when the progress never arrives, and asks for it again", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    useProgress.setState({ hydrated: false });
+    fetchProgress.mockResolvedValue({});
+    renderPage();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(retry);
+    expect(fetchProgress).toHaveBeenCalledWith({ data: { course: "en" } });
+  });
+});
