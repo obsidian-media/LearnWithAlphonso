@@ -189,6 +189,79 @@ class HectorAndBillingTest {
     }
 
     @Test
+    fun `an offline cold start asks again by logging in, and never reads the anonymous identity as free`() = runBlocking {
+        val port = FlakyPort(pro = true, offline = true)
+        val store = EntitlementStore(port)
+        store.login("u1")
+        assertFalse(store.state.value.known)
+        store.retryIfUnknown()
+        assertFalse("still offline: still unknown", store.state.value.known)
+        port.offline = false
+        store.retryIfUnknown()
+        assertTrue(store.state.value.known)
+        assertTrue(store.isPro)
+    }
+
+    @Test
+    fun `a sign-out during an in-flight retry leaves the store signed out, never Pro`() = runBlocking {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val entered = kotlinx.coroutines.CompletableDeferred<Unit>()
+        var blockNextLogIn = false
+        val port = object : BillingPort {
+            var loggedInAs: String? = null
+            override suspend fun logIn(userId: String): Boolean {
+                if (blockNextLogIn) { entered.complete(Unit); gate.await() } else throw java.io.IOException("offline")
+                loggedInAs = userId
+                return true
+            }
+            override suspend fun isPro() = true
+            override suspend fun packages() = emptyList<BillingPackage>()
+            override suspend fun purchase(activity: Activity, pkg: BillingPackage) = true
+            override suspend fun restore() = true
+            override suspend fun logOut() { loggedInAs = null }
+            override fun isAnonymous() = loggedInAs == null
+        }
+        val store = EntitlementStore(port)
+        store.login("u1")
+        assertFalse(store.state.value.known)
+        blockNextLogIn = true
+        val retry = launch(kotlinx.coroutines.Dispatchers.Default) { store.retryIfUnknown() }
+        entered.await()
+        val reset = launch(kotlinx.coroutines.Dispatchers.Default) { store.reset() }
+        gate.complete(Unit)
+        retry.join(); reset.join()
+        assertFalse("the stale retry must not put u1's Pro on a signed-out device", store.isPro)
+        assertFalse(store.state.value.known)
+        assertEquals(null, store.identity.value)
+        assertFalse("nothing left to retry after a sign-out", store.shouldRetry())
+        store.retryIfUnknown()
+        assertFalse(store.isPro)
+        assertEquals("the store is logged out, not identified as u1", null, port.loggedInAs)
+    }
+
+    @Test
+    fun `a retry repeats the login and never sets the account`() = runBlocking {
+        val port = FlakyPort(pro = true, offline = true)
+        val store = EntitlementStore(port)
+        store.retryIfUnknown()
+        assertFalse("no account yet: nothing to repeat", store.shouldRetry())
+        store.login("u1")
+        assertTrue(store.shouldRetry())
+        port.offline = false
+        store.retryIfUnknown()
+        assertTrue(store.isPro)
+        assertEquals("u1", store.identity.value)
+    }
+
+    @Test
+    fun `with no store key a retry resolves to known free`() = runBlocking {
+        val store = EntitlementStore(null)
+        store.retryIfUnknown()
+        assertTrue(store.state.value.known)
+        assertFalse(store.isPro)
+    }
+
+    @Test
     fun `restore reports whether anything was restored`() = runBlocking {
         val port = FlakyPort(pro = false)
         val store = EntitlementStore(port)

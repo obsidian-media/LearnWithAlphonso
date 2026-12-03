@@ -298,8 +298,8 @@ public enum HandsFreeCopy {
     }
     public static let firstUseConfirm = "Turn on hands-free"
     public static let listening = "Listening. Just talk."
-    public static let hearing = "Hearing you..."
-    public static func waiting(partner: String) -> String { "\(partner) is replying..." }
+    public static let hearing = "Hearing you…"
+    public static func waiting(partner: String) -> String { "\(partner) is replying…" }
     public static let pausedByLearner = "Hands-free is paused."
     public static let pausedNoSpeech = "Paused because nobody spoke. Tap Resume to keep talking."
     public static let pausedFailure = "Paused after a problem. Tap Resume to try again."

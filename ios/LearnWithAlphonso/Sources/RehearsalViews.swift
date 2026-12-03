@@ -154,14 +154,15 @@ struct RehearsalCallHeaderInfo: Equatable {
 struct RehearsalCallHeaderView: View {
     let info: RehearsalCallHeaderInfo
     @Environment(\.alphonsoDS) private var ds
+    @Environment(\.dynamicTypeSize) private var dynamicType
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: AlphonsoDS.Space.s2) {
-                Text(info.title).dsText(.questionSmall).lineLimit(1)
+                Text(info.title).dsText(.questionSmall).lineLimit(dynamicType.isAccessibilitySize ? 3 : 2)
                 AILabelView()
             }
-            Text(info.subline).dsText(.footnote).lineLimit(1)
+            Text(info.subline).dsText(.footnote).lineLimit(dynamicType.isAccessibilitySize ? 3 : 2)
             HStack(spacing: 4) {
                 ForEach(1...RehearsalStage.allCases.count, id: \.self) { n in
                     Capsule().fill(n <= info.filled ? ds.callMint : ds.onHero.opacity(0.25)).frame(width: 28, height: 4)
