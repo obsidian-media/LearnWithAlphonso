@@ -3,6 +3,9 @@ package com.obsidianmedia.learnwithalphonso
 import android.content.Context
 import androidx.room.Room
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
@@ -357,6 +360,24 @@ class AppContainer(context: Context) {
     /** Pro becoming known (or changing) moves the hearts notification: plan again. */
     private val proStateReplan = appScope.launch {
         entitlements.state.map { com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState.of(it.known, it.isPro) }.distinctUntilChanged().drop(1).collect { reminders.replan() }
+    }
+
+    /**
+     * The ONE owner of "Pro is still unread" (no per-screen loop): asks again, repeating the login, while online and
+     * with an account, with a growing pause, and at once when the network returns or an account signs in. It stops
+     * by itself when Pro becomes known or after a sign-out (no account), and never attempts a login while offline.
+     */
+    private val proStateRetry = appScope.launch {
+        combine(connectivity.isConnected, entitlements.identity, entitlements.state.map { it.known }.distinctUntilChanged()) { online, id, known -> Triple(online, id, known) }
+            .collectLatest { (online, _, known) ->
+                if (!online || known) return@collectLatest
+                var attempt = 0
+                while (entitlements.shouldRetry()) {
+                    entitlements.retryIfUnknown()
+                    if (!entitlements.shouldRetry()) break
+                    delay(com.obsidianmedia.learnwithalphonso.core.logic.ProStatusRetry.delayMs(attempt++))
+                }
+            }
     }
 
     /** A new time zone moves every wall-clock time: plan again. */

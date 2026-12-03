@@ -38,7 +38,7 @@ export const PENDING_VERIFY_EMAIL_KEY = "lwa.auth.verifyEmail.v1";
  * reset a password or sign up, so each is a full 44px target in the readable ink colour, not 16px of faint grey.
  */
 const AUTH_LINK_BUTTON =
-  "flex min-h-11 w-full items-center justify-center rounded-full text-center text-sm font-medium text-ds-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-choice";
+  "flex min-h-11 w-full items-center justify-center rounded-full text-center text-sm font-medium text-ds-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-choice";
 
 function readPendingVerifyEmail(): string | null {
   try {

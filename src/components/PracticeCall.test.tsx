@@ -399,3 +399,51 @@ describe("the talk button: hold to talk, or tap to start and tap to stop", () =>
     expect(view.getByText("Listening. Let go or tap to send.")).toBeTruthy();
   });
 });
+
+describe("a second press while the microphone is still opening", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("does not start a second recording", () => {
+    const onHoldStart = vi.fn();
+    const onHoldEnd = vi.fn();
+    const view = render(
+      <PracticeCall
+        {...base}
+        scenarioId="coffee"
+        onHoldStart={onHoldStart}
+        onHoldEnd={onHoldEnd}
+      />,
+    );
+    const talk = view.getByRole("button", { name: "Hold to talk" });
+    const clock = vi.spyOn(Date, "now");
+    // A quick tap: the microphone has not opened (the recording prop is still false) when the learner taps again.
+    clock.mockReturnValue(1000);
+    fireEvent.pointerDown(talk);
+    clock.mockReturnValue(1060);
+    fireEvent.pointerUp(talk);
+    clock.mockReturnValue(1300);
+    fireEvent.pointerDown(talk);
+    clock.mockReturnValue(1360);
+    fireEvent.pointerUp(talk);
+    expect(onHoldStart).toHaveBeenCalledTimes(1);
+    expect(onHoldEnd).not.toHaveBeenCalled();
+    // Once the opening window has passed (a start that never opened), pressing asks again.
+    clock.mockReturnValue(3000);
+    fireEvent.pointerDown(talk);
+    expect(onHoldStart).toHaveBeenCalledTimes(2);
+  });
+
+  it("a hold that ended does not leave the next press blocked", () => {
+    const onHoldStart = vi.fn();
+    const view = render(<PracticeCall {...base} scenarioId="coffee" onHoldStart={onHoldStart} />);
+    const talk = view.getByRole("button", { name: "Hold to talk" });
+    const clock = vi.spyOn(Date, "now");
+    clock.mockReturnValue(1000);
+    fireEvent.pointerDown(talk);
+    clock.mockReturnValue(1600);
+    fireEvent.pointerUp(talk);
+    clock.mockReturnValue(1700);
+    fireEvent.pointerDown(talk);
+    expect(onHoldStart).toHaveBeenCalledTimes(2);
+  });
+});

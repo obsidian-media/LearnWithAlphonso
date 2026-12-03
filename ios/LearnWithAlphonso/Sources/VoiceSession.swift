@@ -587,8 +587,11 @@ struct HoldToTalkButton: View {
     let accessibilityLabel: String
     let onPress: () -> Void
     let onRelease: () -> Void
-    @State private var pressStart: Date?
-    @State private var wasRecordingAtPress = false
+    @State private var latch = TalkLatch()
+    /// True while a finger is down on the button; when it goes false the press is over, however it ended.
+    @GestureState private var fingerDown = false
+    /// When a VoiceOver or Switch Control activation last toggled the button.
+    @State private var lastActionAt = Date.distantPast
 
     var body: some View {
         Color.clear
@@ -608,22 +611,34 @@ struct HoldToTalkButton: View {
             .accessibilityDirectTouch(true, options: .requiresActivation)
             .gesture(
                 DragGesture(minimumDistance: 0)
+                    .updating($fingerDown) { _, down, _ in down = true }
                     .onChanged { _ in
-                        if pressStart == nil {
-                            pressStart = Date()
-                            wasRecordingAtPress = isRecording
-                        }
+                        // An activation by VoiceOver can also arrive as a touch; it is the same press, not a second one.
+                        guard Date().timeIntervalSince(lastActionAt) > 0.5 else { return }
+                        if latch.pressStartedAt == nil { _ = latch.press(recording: isRecording, now: Date()) }
                         onPress()
                     }
                     .onEnded { _ in
-                        let held = pressStart.map { Date().timeIntervalSince($0) } ?? 0
-                        pressStart = nil
                         // A quick first tap latches the recording on; a second tap or a long hold sends it.
-                        if SayItRight.releaseStops(heldSeconds: held, wasRecording: wasRecordingAtPress) { onRelease() }
+                        if latch.release(now: Date(), completed: true) { onRelease() }
                     }
             )
+            .onChange(of: fingerDown) { _, down in
+                guard !down else { return }
+                // The finger is up. A normal end has already been handled by onEnded; if THIS press is still open a moment
+                // later the gesture was cancelled (a call, a system sheet), so the turn ends like it does on Android and
+                // the web instead of recording on to the cap. Keyed to the press, so a new press inside the pause is
+                // left alone; the pause covers either order of the two callbacks.
+                let id = latch.pressID
+                Task {
+                    try? await Task.sleep(for: .milliseconds(80))
+                    if latch.cancel(ifPressID: id, now: Date()) { onRelease() }
+                }
+            }
             .accessibilityAction {
                 // VoiceOver and Switch Control: an activation toggles, so recording never needs hold-and-drag.
+                lastActionAt = Date()
+                latch.reset()
                 if isRecording { onRelease() } else { onPress() }
             }
             .task(id: isRecording) {

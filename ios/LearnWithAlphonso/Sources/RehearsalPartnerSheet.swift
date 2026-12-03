@@ -48,7 +48,7 @@ struct RehearsalPartnerSheet: View {
                 }
 
                 Button(RehearsalPartner.alphonsoButton) { onChoose(.alphonso, false) }
-                    .buttonStyle(.alphonsoPrimary(fullWidth: true))
+                    .buttonStyle(.dsButton())
                     .accessibilityHint("Alphonso is an AI")
 
                 VStack(alignment: .leading, spacing: AlphonsoDS.Space.s2) {
@@ -72,7 +72,7 @@ struct RehearsalPartnerSheet: View {
                         case .paywall: if entitlementStore == nil { onClose() } else { showingPaywall = true }
                         }
                     }
-                    .buttonStyle(.alphonsoSecondary(fullWidth: true))
+                    .buttonStyle(.dsButton(.secondary))
                     .accessibilityLabel(RehearsalPartner.hectorAccessibilityLabel(
                         hectorAvailable: hectorAvailable, hardMode: hardMode && offersHardMode))
                     .accessibilityIdentifier("rehearsalStartHector")

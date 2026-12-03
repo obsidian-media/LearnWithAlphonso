@@ -63,8 +63,9 @@ struct JourneyShareSheet: View {
         .onAppear { share.open() }
         // However the sheet goes (the button, a swipe down), the address goes with it.
         .onDisappear { share.close() }
-        // The title is the button's own words with a question mark; the buttons are the sheet's own two.
-        .alphonsoChoiceDialog(JourneyText.text(.shareStop) + "?", isPresented: $confirmingStop) {
+        // The whole question is one copy line (a language that spaces its question mark spaces it there); the buttons are
+        // the sheet's own two.
+        .alphonsoChoiceDialog(JourneyText.text(.shareStopConfirm), isPresented: $confirmingStop) {
             Button(JourneyText.text(.shareStop), role: .destructive) { Task { await share.stop() } }
             Button(JourneyText.text(.pickNotNow), role: .cancel) {}
         }

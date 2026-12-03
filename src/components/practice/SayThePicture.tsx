@@ -49,7 +49,7 @@ type SaveState =
 
 const BUBBLE: Record<"ask" | "listening" | "reveal" | "right", string> = {
   ask: "Have a look. What's this one?",
-  listening: "Mm-hm, I'm listening...",
+  listening: "Mm-hm, I'm listening…",
   reveal: "Now say it with me.",
   right: "First try. Brilliant!",
 };
@@ -356,7 +356,7 @@ export function SayThePicture({
                   className={edgeButtonClass("secondary")}
                 >
                   {saveState.kind === "saving"
-                    ? "Adding..."
+                    ? "Adding…"
                     : saveState.kind === "saved"
                       ? "Added to your review deck"
                       : "Add them to your review deck"}

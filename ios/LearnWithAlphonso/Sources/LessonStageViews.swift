@@ -842,7 +842,7 @@ struct LessonStartView: View {
         .scrollBounceBehavior(.basedOnSize)
         .background(ds.surface)
         .safeAreaInset(edge: .bottom) {
-            Button(waiting ? "Opening lesson..." : "Start lesson", action: onStart)
+            Button(waiting ? "Opening lesson…" : "Start lesson", action: onStart)
                 .buttonStyle(LessonEdgeButtonStyle(variant: .primary))
                 .disabled(waiting)
                 .padding(.horizontal, AlphonsoDS.Space.s4)

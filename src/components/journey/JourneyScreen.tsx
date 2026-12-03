@@ -35,10 +35,10 @@ export function JourneyScreen({
   if (status === "loading") {
     return (
       <div data-journey-skeleton="" aria-busy="true" className="animate-pulse space-y-3 px-4 pt-6">
-        <div className="h-8 w-2/3 rounded-xl bg-ds-sunk" />
-        <div className="h-36 rounded-3xl bg-ds-sunk" />
-        <div className="h-20 rounded-2xl bg-ds-sunk" />
-        <div className="h-20 rounded-2xl bg-ds-sunk" />
+        <div className="h-8 w-2/3 rounded-xl border border-ds-line bg-ds-sunk" />
+        <div className="h-36 rounded-3xl border border-ds-line bg-ds-sunk" />
+        <div className="h-20 rounded-2xl border border-ds-line bg-ds-sunk" />
+        <div className="h-20 rounded-2xl border border-ds-line bg-ds-sunk" />
       </div>
     );
   }
