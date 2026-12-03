@@ -72,7 +72,13 @@ final class EntitlementStore: EntitlementResetting {
     func purchase() async { await controller.purchase() }
     func select(productID: String) { controller.select(productID: productID) }
     func presented(from source: PaywallSource) { controller.presented(from: source) }
-    func restorePurchases() async { await controller.restore() }
+    /// Returns the notice THIS restore produced ("No purchases to restore", or the failure), nil on success. The
+    /// controller clears the notice when a restore begins, so nothing older can be returned.
+    @discardableResult
+    func restorePurchases() async -> EntitlementState.Notice? {
+        await controller.restore()
+        return controller.state.notice
+    }
 
     /// SessionLifecycle handler (AccountDataCleanup.HandlerID.entitlements).
     func reset() async {
