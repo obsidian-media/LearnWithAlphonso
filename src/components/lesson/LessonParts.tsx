@@ -121,9 +121,13 @@ const EXPRESSION_ALT: Record<LessonExpression, string> = {
 /** One vertical gradient: navy for the HUD, clear over the room, then into the screen colour under the bubble. */
 const ROOM_SCRIM =
   "linear-gradient(180deg, color-mix(in srgb, var(--c-hero-b) 46%, transparent) 0, transparent 30%, transparent 62%, var(--c-surface) 100%)";
-/** Lesson start: the same top, then darkening under the title so white type reads on any room. */
-const ROOM_SCRIM_TITLE =
-  "linear-gradient(180deg, color-mix(in srgb, var(--c-hero-b) 46%, transparent) 0, transparent 30%, transparent 48%, color-mix(in srgb, var(--c-hero-b) 72%, transparent) 100%)";
+/**
+ * Lesson start: the same top, then darkening under the title so white type reads on any room. It starts higher and
+ * ends darker than it did (72%): over the llama's robe the gold kicker and white title read weakly (audit web-phone
+ * P2-8). Exported so a test can pin it.
+ */
+export const ROOM_SCRIM_TITLE =
+  "linear-gradient(180deg, color-mix(in srgb, var(--c-hero-b) 46%, transparent) 0, transparent 30%, color-mix(in srgb, var(--c-hero-b) 30%, transparent) 50%, color-mix(in srgb, var(--c-hero-b) 88%, transparent) 100%)";
 const ROOM_GLOW =
   "radial-gradient(60% 48% at 50% 64%, color-mix(in srgb, var(--c-on-hero-kick) 55%, transparent), transparent 70%)";
 
@@ -374,7 +378,8 @@ export function WordTile({
 /**
  * The verdict, pinned to the bottom of the lesson: Alphonso's face, Exactly! or Not quite, the XP for a right
  * answer, the correct answer first when you missed (with a speaker to hear it), the one-line why, and the button on.
- * It slides up (a fade under Reduce Motion). Long reasons scroll inside it while the button stays put.
+ * It slides up (a fade under Reduce Motion). Long reasons scroll inside it while the button stays put. No fade mask
+ * on the reason: it used to clip the last line ("Tap a word to save it.") at the bottom edge.
  */
 export function VerdictSheet({
   correct,
@@ -450,7 +455,7 @@ export function VerdictSheet({
       )}
       <div
         data-verdict-reason=""
-        className="max-h-[116px] overflow-auto pr-1 ds-type-body font-semibold text-ds-ink [mask-image:linear-gradient(var(--c-ink)_70%,transparent)]"
+        className="max-h-[min(30dvh,220px)] overflow-auto pr-1 ds-type-body font-semibold text-ds-ink"
       >
         {explanation}
       </div>

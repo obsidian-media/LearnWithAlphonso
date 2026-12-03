@@ -60,7 +60,7 @@ struct PronunciationView: View {
             VStack(spacing: AlphonsoDS.Space.s4) {
                 header
                 if loading {
-                    ProgressView("Getting your words...").tint(ds.choice).dsText(.footnote).foregroundStyle(ds.inkSoft)
+                    ProgressView("Getting your words…").tint(ds.choice).dsText(.footnote).foregroundStyle(ds.inkSoft)
                 } else if loadFailed {
                     loadFailedNote
                 } else if seedWords == nil && run.words.count < Pronunciation.minPool {

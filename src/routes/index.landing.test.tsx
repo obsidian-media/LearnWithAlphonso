@@ -72,6 +72,16 @@ describe("signed-out landing, adapted from the marketing mock", () => {
     expect(art.textContent).toBe("");
   });
 
+  it("centres Alphonso in the room instead of pinning him to the right edge (the left half used to be empty)", () => {
+    const { container } = renderLanding();
+    const figure = container
+      .querySelector("[data-landing-room]")!
+      .querySelector("img[src*='alphonso-waving']")!;
+    expect(figure.className).toContain("left-1/2");
+    expect(figure.className).toContain("-translate-x-1/2");
+    expect(figure.className).not.toContain("right-4");
+  });
+
   it("the lesson count it states is no more than the lessons the app ships", async () => {
     const { getCourse } = await import("@/data/courses");
     const shipped = (["en", "fr", "es"] as const).reduce(

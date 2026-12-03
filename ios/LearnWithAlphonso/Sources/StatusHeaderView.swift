@@ -127,7 +127,10 @@ struct StatusHeaderView: View {
                 statPill(
                     icon: .heartSolid, tint: ds.heart, label: "Hearts", value: "\(shown.hearts)",
                     hint: wait.map { "+1 in \($0)" },
-                    spokenHint: wait.map { "next heart in \($0)" })
+                    // Whole minutes for VoiceOver: the seen countdown ticks every second, the spoken one must not.
+                    spokenHint: HeartsEconomy.nextHeartSpokenWait(
+                        hearts: shown.hearts, heartsRefillAt: shown.heartsRefillAt, now: context.date)
+                        .map { "next heart in \($0)" })
             }
         } else {
             statPill(icon: .heartSolid, tint: ds.heart, label: "Hearts", value: "\(progress.hearts)")
@@ -183,7 +186,7 @@ struct StatusHeaderView: View {
     private func leagueBadge(progress: LessonCompletionProgress) -> some View {
         Text(LeagueTierPalette.label(for: progress.leagueTier))
             .dsText(.caption)
-            .foregroundStyle(ds.onHero)
+            .foregroundStyle(LeagueTierPalette.textColor(for: progress.leagueTier))
             .padding(.horizontal, AlphonsoDS.Space.s3)
             .padding(.vertical, AlphonsoDS.Space.s1 + 2)
             .background(LeagueTierPalette.color(for: progress.leagueTier), in: Capsule())

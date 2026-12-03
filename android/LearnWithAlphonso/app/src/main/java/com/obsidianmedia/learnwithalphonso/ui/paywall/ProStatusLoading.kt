@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -22,12 +21,11 @@ import com.obsidianmedia.learnwithalphonso.ui.theme.LocalAlphonsoTokens
 
 /**
  * Shown while the store has not answered yet (Pro "unknown"): neither the paywall nor Pro content, so a paying learner
- * never sees the paywall flash or a false "Welcome to Pro". It asks the store again, so the wait ends with the network.
+ * never sees the paywall flash or a false "Welcome to Pro". It only waits: AppContainer owns the single retry.
  */
 @Composable
 fun ProStatusLoading(container: AppContainer) {
     val ds = LocalAlphonsoTokens.current
-    LaunchedEffect(Unit) { container.entitlements.refresh() }
     Column(
         Modifier.fillMaxSize().background(ds.surface).testTag("pro-status-loading").semantics { liveRegion = LiveRegionMode.Polite },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3, Alignment.CenterVertically),
