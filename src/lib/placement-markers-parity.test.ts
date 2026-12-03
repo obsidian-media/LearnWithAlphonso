@@ -19,13 +19,18 @@ const line = (src: string, needle: string) => {
 };
 
 describe("placement band chips: missed and not reached differ on every platform", () => {
-  it("web: missed is struck through, not reached is the fainter ink", () => {
+  it("web: missed is struck through; not reached is a filled chip with no strike", () => {
     const missed = line(web, 'missed: "border-ds-line');
-    const upcoming = line(web, 'upcoming: "border-ds-line');
+    // Not reached used to be an outlined ink-faint pill (2.7-2.8:1, and it looked like a button); now a filled chip in
+    // ink-soft. It stays distinct from missed by the fill and by having no strike.
+    const upcoming = line(web, 'upcoming: "border-transparent');
     expect(missed).toContain("line-through");
     expect(missed).toContain("text-ds-ink-soft");
     expect(upcoming).not.toContain("line-through");
-    expect(upcoming).toContain("text-ds-ink-faint");
+    expect(upcoming).toContain("bg-ds-sunk");
+    expect(upcoming).toContain("text-ds-ink-soft");
+    expect(upcoming).not.toContain("text-ds-ink-faint");
+    expect(missed).not.toContain("bg-ds-sunk");
   });
 
   it("iOS: missed is struck through in inkSoft, not reached is inkFaint with no strike", () => {
