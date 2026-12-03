@@ -22,6 +22,8 @@ struct JourneyShareSheet: View {
 
     @Environment(\.alphonsoDS) private var ds
     @Environment(\.scenePhase) private var scenePhase
+    /// Stopping a share kills the link for everyone who has it, so it asks first.
+    @State private var confirmingStop = false
 
     init(journeyModel: JourneyModel, journey: JourneyOut, onClose: @escaping () -> Void) {
         self.journeyModel = journeyModel
@@ -61,6 +63,11 @@ struct JourneyShareSheet: View {
         .onAppear { share.open() }
         // However the sheet goes (the button, a swipe down), the address goes with it.
         .onDisappear { share.close() }
+        // The title is the button's own words with a question mark; the buttons are the sheet's own two.
+        .alphonsoChoiceDialog(JourneyText.text(.shareStop) + "?", isPresented: $confirmingStop) {
+            Button(JourneyText.text(.shareStop), role: .destructive) { Task { await share.stop() } }
+            Button(JourneyText.text(.pickNotNow), role: .cancel) {}
+        }
     }
 
     // MARK: Preview
@@ -178,12 +185,12 @@ struct JourneyShareSheet: View {
     @ViewBuilder
     private func copyAndSend(_ made: JourneyShareMade) -> some View {
         Button(JourneyText.text(.shareCopy)) { copy() }
-            .buttonStyle(.alphonsoPrimary)
+            .buttonStyle(.dsButton())
         if let url = URL(string: made.url) {
             ShareLink(item: url, subject: Text(JourneyText.text(.shareTitle))) {
                 Text(JourneyText.text(.shareSend))
             }
-            .buttonStyle(.alphonsoSecondary)
+            .buttonStyle(.dsButton(.secondary))
         }
     }
 
@@ -210,15 +217,15 @@ struct JourneyShareSheet: View {
         let hasLink = share.hasLink(in: journey)
         return VStack(spacing: AlphonsoDS.Space.s2) {
             Button(JourneyText.text(hasLink ? .shareNewLink : .shareCreate)) { Task { await share.create() } }
-                .buttonStyle(.alphonsoPrimary(fullWidth: true))
+                .buttonStyle(.dsButton())
                 .disabled(share.busy || !share.labelIsValid)
             if hasLink {
-                Button(JourneyText.text(.shareStop)) { Task { await share.stop() } }
+                Button(JourneyText.text(.shareStop)) { confirmingStop = true }
                     .buttonStyle(.dsButton(.danger))
                     .disabled(share.busy)
             }
-            Button(JourneyText.text(.pickNotNow)) { share.close(); onClose() }
-                .buttonStyle(.alphonsoSecondary(fullWidth: true))
+            Button(JourneyText.text(.commonClose)) { share.close(); onClose() }
+                .buttonStyle(.dsButton(.secondary))
             if hasLink {
                 Text(JourneyText.text(.shareStopNote)).dsText(.footnote).foregroundStyle(ds.inkSoft)
             }

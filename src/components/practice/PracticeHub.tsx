@@ -361,7 +361,10 @@ export function PracticeHub({
           </>
         ) : error ? (
           <div role="alert" data-hero-error="" className="grid justify-items-start gap-2">
-            <p className="ds-type-body text-ds-ink">Could not load Practice.</p>
+            <h2 className="ds-type-title text-ds-ink">Could not load Practice.</h2>
+            <p className="ds-type-footnote text-ds-ink-soft">
+              Your stars and progress did not load. You can still start any conversation below.
+            </p>
             <DsButton small variant="secondary" onClick={() => onRetry?.()}>
               Try again
             </DsButton>

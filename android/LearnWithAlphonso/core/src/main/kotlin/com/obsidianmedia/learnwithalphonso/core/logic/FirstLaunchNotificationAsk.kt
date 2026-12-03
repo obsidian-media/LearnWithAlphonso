@@ -17,7 +17,7 @@ object FirstLaunchNotificationCopy {
     const val SUBTITLE = "I'm Alphonso, your AI tutor. I'll only ping you for things you care about."
     const val ALLOW = "Allow notifications"
     const val NOT_NOW = "Not now"
-    const val FOOTER = "You can change this any time in Settings."
+    const val FOOTER = "You can change this any time in the app's Settings, under Notifications."
 
     /**
      * Each benefit is a notification the app really sends: the streak reminder (`streak.*` in notification-copy.json),
