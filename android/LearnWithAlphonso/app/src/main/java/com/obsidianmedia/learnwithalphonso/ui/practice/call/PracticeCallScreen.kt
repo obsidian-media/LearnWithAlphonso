@@ -16,7 +16,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -51,6 +50,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,7 +63,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -94,7 +93,9 @@ import com.obsidianmedia.learnwithalphonso.core.avatar.CallPhase
 import com.obsidianmedia.learnwithalphonso.core.avatar.CallScenes
 import com.obsidianmedia.learnwithalphonso.core.avatar.CharacterKit
 import com.obsidianmedia.learnwithalphonso.core.content.Course
+import com.obsidianmedia.learnwithalphonso.audio.holdOrTapToTalk
 import com.obsidianmedia.learnwithalphonso.core.logic.HandsFreeLoop
+import com.obsidianmedia.learnwithalphonso.core.logic.TalkInput
 import com.obsidianmedia.learnwithalphonso.core.logic.TurnPhase
 import com.obsidianmedia.learnwithalphonso.ui.practice.ConversationPhase
 import kotlinx.coroutines.delay
@@ -412,15 +413,22 @@ private fun Caption(vm: CallConversation, playback: AudioPlayback, mode: AvatarM
 
 @Composable
 private fun Controls(recording: Boolean, busy: Boolean, talkLabel: String, handsFreeStatus: HandsFreeLoop.Status, onTogglePause: () -> Unit, onChat: () -> Unit, onPressBegan: () -> Unit, onPressEnded: () -> Unit, onEnd: () -> Unit) {
+    val recordingNow by rememberUpdatedState(recording)
+    // Owner decision 2026-12-02 ("yes and also we should add hands free option too , no ?"): hold to talk OR tap to start
+    // and tap to stop. A recording a tap left running stops and sends itself.
+    LaunchedEffect(recording, handsFreeStatus) {
+        if (recording && handsFreeStatus == HandsFreeLoop.Status.Off) { kotlinx.coroutines.delay(TalkInput.MAX_RECORD_MS); onPressEnded() }
+    }
     Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(26.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
         RoundButton(callGlassStrong(), "Show the conversation", onChat) { Icon(Icons.Filled.Chat, null, tint = callInk()) }
         if (handsFreeStatus != HandsFreeLoop.Status.Off) HandsFreePauseButton(handsFreeStatus, onTogglePause) else Box(
             Modifier.size(78.dp).clip(CircleShape).background(if (recording) callRecord() else callInk())
                 .semantics {
-                    contentDescription = "Hold to talk"
+                    contentDescription = talkLabel
                     role = Role.Button
-                    stateDescription = if (recording) "Recording" else "Not recording"
-                    // TalkBack has no hold: a double-tap starts talking and the next one stops and sends.
+                    // The usage hint rides on the state, not on the name, so the name stays what it was.
+                    stateDescription = if (recording) TalkInput.STATE_RECORDING else "${TalkInput.STATE_READY}. ${TalkInput.HINT}"
+                    // TalkBack and Switch Access have no hold: an activation starts talking and the next one stops and sends.
                     if (busy) {
                         disabled()
                     } else {
@@ -430,7 +438,7 @@ private fun Controls(recording: Boolean, busy: Boolean, talkLabel: String, hands
                         }
                     }
                 }
-                .holdToTalk(enabled = !busy, onPressBegan, onPressEnded),
+                .holdOrTapToTalk(enabled = !busy, { recordingNow }, onPressBegan, onPressEnded),
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.Filled.Mic, null, tint = LocalAlphonsoTokens.current.callDock, modifier = Modifier.size(30.dp)) }
         RoundButton(callEnd(), "End the call", onEnd) { Icon(Icons.Filled.CallEnd, null, tint = callInk()) }
@@ -444,12 +452,3 @@ private fun RoundButton(color: Color, label: String, onClick: () -> Unit, icon: 
         contentAlignment = Alignment.Center,
     ) { icon() }
 }
-
-private fun Modifier.holdToTalk(enabled: Boolean, onBegan: () -> Unit, onEnded: () -> Unit): Modifier =
-    pointerInput(enabled) {
-        if (!enabled) return@pointerInput
-        detectTapGestures(onPress = {
-            onBegan()
-            try { tryAwaitRelease() } finally { onEnded() }
-        })
-    }

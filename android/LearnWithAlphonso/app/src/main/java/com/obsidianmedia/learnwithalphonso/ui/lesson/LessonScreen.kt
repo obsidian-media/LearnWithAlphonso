@@ -118,7 +118,10 @@ fun LessonScreen(container: AppContainer, course: Course, lessonId: String, onEx
     val ds = LocalAlphonsoTokens.current
     val found = container.content.findLesson(lessonId, course)
     if (found == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Lesson not found", color = palette.ink) }
+        Column(Modifier.fillMaxSize().systemBarsPadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
+            Text("Lesson not found", color = palette.ink)
+            com.obsidianmedia.learnwithalphonso.ui.components.AlphonsoSecondaryButton("Back", onClick = onExit)
+        }
         return
     }
     val vm: LessonViewModel = viewModel(key = "lesson-$lessonId") {
@@ -130,7 +133,8 @@ fun LessonScreen(container: AppContainer, course: Course, lessonId: String, onEx
             rememberTier = { container.tierCache.lastKnownTier = it },
             hasAiConsent = { container.aiConsent.isGranted },
             ownerUserId = { container.session.userId },
-            isPro = { container.entitlements.isPro },
+            // "isPro" here means unlimited hearts: Pro, or Pro not read yet (see EntitlementStore.heartsUnlimited).
+            isPro = { container.entitlements.heartsUnlimited },
             learnerGoal = { container.learnerProfileClient.fetch().answers.goal },
         )
     }
@@ -180,7 +184,7 @@ fun LessonScreen(container: AppContainer, course: Course, lessonId: String, onEx
     val unitIndex = unit?.let { u -> container.content.bundle(course).units.indexOfFirst { it.id == u.id } } ?: -1
     val unitLine = if (unit != null && unitIndex >= 0) "Unit ${unitIndex + 1} · ${unit.title}" else state.lesson.subtitle
     // Hearts for the HUD: null (shown as ∞) for Alphonso Pro.
-    val pro = container.entitlements.isPro
+    val pro = container.entitlements.state.collectAsState().value.let { !it.known || it.isPro }
     val hearts by produceState<Int?>(if (pro) null else HeartsEconomy.MAX_HEARTS, pro, state.heartsSpent) {
         value = if (pro) null else container.syncStore.lastKnownProgress()?.hearts ?: HeartsEconomy.MAX_HEARTS
     }
@@ -363,8 +367,8 @@ private fun QuizStage(vm: LessonViewModel, state: LessonUiState, course: Course,
             }
         }
         when {
-            state.isSubmitting -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            state.isChecking -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { Text("Checking...") }
+            state.isSubmitting -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = LocalAlphonsoTokens.current.choice) }
+            state.isChecking -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { Text("Checking…", color = LocalAlphonsoTokens.current.ink, modifier = Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }) }
             !answered -> Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 LessonEdgeButton("Check", EdgeVariant.PRIMARY, { vm.check() }, enabled = !state.picked.isNullOrBlank())
             }

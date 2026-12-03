@@ -566,6 +566,15 @@ describe("Auth page", () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it("makes the text links under the form full 44px targets in the readable ink colour", () => {
+    renderPage();
+    for (const name of ["Forgot your password?", "New here? Create an account"]) {
+      const link = screen.getByRole("button", { name });
+      expect(link).toHaveClass("min-h-11", "w-full", "text-ds-ink", "underline");
+      expect(link).not.toHaveClass("text-ds-ink-soft", "text-xs");
+    }
+  });
+
   it("requests a password reset link and shows a notice", async () => {
     resetPasswordForEmail.mockResolvedValue({ error: null });
     const user = userEvent.setup();

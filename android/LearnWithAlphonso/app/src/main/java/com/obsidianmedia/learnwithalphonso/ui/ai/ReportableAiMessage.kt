@@ -113,7 +113,7 @@ fun AiReportStatusHost(sender: AiReportSender) {
         DsDialog(onDismiss = { }, dismissible = false) {
             Row(horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3), verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(color = ds.choice)
-                Text("Sending your report...", style = FootnoteType, color = ds.ink)
+                Text("Sending your report…", style = FootnoteType, color = ds.ink)
             }
         }
     }

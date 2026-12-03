@@ -7,6 +7,13 @@ let current: AiConsent;
 vi.mock("../lib/ai-consent-context", () => ({ useAiConsent: () => current }));
 vi.mock("@/lib/ai-consent-context", () => ({ useAiConsent: () => current }));
 
+// The real shell needs a router and the whole progress store; the gate only needs to know whether it is drawn inside it.
+vi.mock("./AppShell", () => ({
+  MobileFrame: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="app-shell">{children}</div>
+  ),
+}));
+
 const { AiConsentGate } = await import("./AiConsentGate");
 
 const consent = (over: Partial<AiConsent>): AiConsent => ({
@@ -35,6 +42,35 @@ describe("AiConsentGate", () => {
     fireEvent.click(screen.getByRole("button", { name: "Review and allow" }));
     expect(current.requestConsent).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/learn");
+  });
+
+  it("draws the failed-check prompt inside the shell for a tab screen (framed), so the tab bar stays", () => {
+    current = consent({ status: "unknown" });
+    const { unmount } = render(
+      <AiConsentGate backTo="/learn" framed>
+        <p>The conversation</p>
+      </AiConsentGate>,
+    );
+    expect(screen.getByTestId("app-shell")).toContainElement(
+      screen.getByText("Couldn't check your AI setting"),
+    );
+    unmount();
+    render(
+      <AiConsentGate backTo="/learn">
+        <p>The conversation</p>
+      </AiConsentGate>,
+    );
+    expect(screen.queryByTestId("app-shell")).toBeNull();
+  });
+
+  it("makes Back a 44px target", () => {
+    current = consent({ status: "unknown" });
+    render(
+      <AiConsentGate backTo="/learn">
+        <p>The conversation</p>
+      </AiConsentGate>,
+    );
+    expect(screen.getByRole("link", { name: "Back" })).toHaveClass("min-h-11");
   });
 
   it("shows the screen once consent is granted", () => {

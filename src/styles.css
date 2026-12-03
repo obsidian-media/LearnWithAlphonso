@@ -237,6 +237,23 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
   }
+
+  /* One keyboard focus ring for every control, the same 2px choice-colour ring the rail uses (3:1 or better against the
+     page in Royal light, Royal night and Meadow). Before this, controls in the page got the browser's thin default ring
+     and only the rail had the branded one. Text fields keep their own focus style (a border), so they are not listed.
+     :where() keeps the specificity at zero: a control's own focus-visible: utility still wins. */
+  :where(
+    a[href],
+    button,
+    summary,
+    [role="button"],
+    [role="tab"],
+    [role="switch"],
+    [role="checkbox"]
+  ):focus-visible {
+    outline: 2px solid var(--c-choice);
+    outline-offset: 2px;
+  }
 }
 
 /* Mascots breathe: a slow rise and settle so they look alive at rest (MascotImage). */

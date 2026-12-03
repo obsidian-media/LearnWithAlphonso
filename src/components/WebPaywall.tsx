@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { track } from "../lib/analytics";
 import { authHeaders } from "@/lib/auth-headers";
 import {
@@ -9,7 +9,6 @@ import {
 } from "@/lib/paywall-copy";
 import {
   PAYWALL_TEXT_ROLE,
-  orderPlans,
   planPriceLine,
   planTrialLine,
   whenLine,
@@ -18,6 +17,10 @@ import {
 } from "@/lib/paywall-plans";
 import { useProgress } from "@/lib/progress";
 import { useCardName } from "@/lib/use-card-name";
+import {
+  usePaywallOffering,
+  type PaywallOfferingState as State,
+} from "./paywall/use-paywall-offering";
 import { GetHelpLink } from "./help/HelpEntry";
 import { edgeButtonClass } from "./lesson/LessonParts";
 import { FOCUSABLE } from "./Modal";
@@ -33,12 +36,6 @@ import {
   WhenRow,
 } from "./paywall/PaywallParts";
 
-type State =
-  | { kind: "loading" }
-  | { kind: "failed" }
-  | { kind: "not-configured" }
-  | { kind: "loaded"; plans: PaywallPlan[] };
-
 /**
  * The website's Alphonso Pro paywall (visual round 6, BACKLOG 0.0-bk): Hector in his room with the learner's Pro card
  * pinned in the corner, a labelled example call and three facts; then the card leads the plans. Every price, the
@@ -46,36 +43,67 @@ type State =
  * learner; this file holds none. Not on sale on this deployment yet: a calm "Coming soon" and no price. Unreadable:
  * the iPhone's load error and a retry. The button goes to RevenueCat's hosted checkout (Stripe).
  */
+/** The buying half: the Pro card, what stays free, then loading, retry, coming soon or the plans. Same states everywhere. */
+export function PaywallBuying({
+  state,
+  load,
+  source,
+  name,
+}: {
+  state: State;
+  load: () => Promise<void>;
+  source: PaywallSource;
+  name: string | null;
+}) {
+  return (
+    <>
+      <ProCardBanner name={name} />
+      <FreeRow />
+      {state.kind === "loading" && (
+        <p role="status" className="ds-type-footnote py-6 text-center text-ds-ink-soft">
+          …
+        </p>
+      )}
+      {state.kind === "failed" && (
+        <div className="grid gap-3 py-2">
+          <p role="alert" className="ds-type-footnote m-0 text-center text-ds-ink-soft">
+            {PAYWALL_COPY.loadFailed}
+          </p>
+          <button
+            type="button"
+            onClick={() => void load()}
+            className={edgeButtonClass("secondary")}
+          >
+            {PAYWALL_COPY.tryAgain}
+          </button>
+          <GetHelpLink className="mx-auto" />
+        </div>
+      )}
+      {state.kind === "not-configured" && <ComingSoon />}
+      {state.kind === "loaded" && <Plans plans={state.plans} source={source} />}
+    </>
+  );
+}
+
+export type PaywallOffering = ReturnType<typeof usePaywallOffering>;
+
+/** The phone paywall. Callers that can change layout (the Hector tab) own the offering and use [WebPaywallView]. */
 export function WebPaywall({ source, onClose }: { source: PaywallSource; onClose?: () => void }) {
-  const [state, setState] = useState<State>({ kind: "loading" });
-  const course = useProgress((s) => s.course);
+  const offering = usePaywallOffering(source);
+  return <WebPaywallView source={source} onClose={onClose} offering={offering} />;
+}
+
+export function WebPaywallView({
+  source,
+  onClose,
+  offering: { state, load },
+}: {
+  source: PaywallSource;
+  onClose?: () => void;
+  offering: PaywallOffering;
+}) {
   const name = useCardName();
-
-  const load = useCallback(async () => {
-    setState({ kind: "loading" });
-    try {
-      const res = await fetch(`/api/pro-offering?source=${encodeURIComponent(source)}`, {
-        headers: await authHeaders(),
-      });
-      if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as { reason?: string };
-        return setState({ kind: body.reason === "not-configured" ? "not-configured" : "failed" });
-      }
-      const body = (await res.json()) as { plans?: PaywallPlan[] };
-      const plans = orderPlans(body.plans ?? []);
-      setState(plans.length ? { kind: "loaded", plans } : { kind: "failed" });
-    } catch {
-      setState({ kind: "failed" });
-    }
-  }, [source]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  useEffect(() => {
-    void track("paywall_viewed", { source });
-  }, [source]);
+  const course = useProgress((s) => s.course);
 
   return (
     <section
@@ -94,30 +122,7 @@ export function WebPaywall({ source, onClose }: { source: PaywallSource; onClose
         className="flex flex-col gap-2.5 px-4 pb-[max(env(safe-area-inset-bottom),24px)] pt-4"
         data-paywall-plans=""
       >
-        <ProCardBanner name={name} />
-        <FreeRow />
-        {state.kind === "loading" && (
-          <p role="status" className="ds-type-footnote py-6 text-center text-ds-ink-soft">
-            …
-          </p>
-        )}
-        {state.kind === "failed" && (
-          <div className="grid gap-3 py-2">
-            <p role="alert" className="ds-type-footnote m-0 text-center text-ds-ink-soft">
-              {PAYWALL_COPY.loadFailed}
-            </p>
-            <button
-              type="button"
-              onClick={() => void load()}
-              className={edgeButtonClass("secondary")}
-            >
-              {PAYWALL_COPY.tryAgain}
-            </button>
-            <GetHelpLink className="mx-auto" />
-          </div>
-        )}
-        {state.kind === "not-configured" && <ComingSoon />}
-        {state.kind === "loaded" && <Plans plans={state.plans} source={source} />}
+        <PaywallBuying state={state} load={load} source={source} name={name} />
       </div>
     </section>
   );

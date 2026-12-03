@@ -70,6 +70,42 @@ export function PaywallRoomTop({ name, close }: { name: string | null; close?: R
   );
 }
 
+/**
+ * The desktop room (the approved mock): a shorter banner, Hector on the right, the small Pro card pinned top left.
+ * The picture is the light cream library in every look (it is a lit painting, like the lesson rooms); the fades
+ * melt into the THEMED screen colour, so in Royal night the room stays light inside a dark page.
+ */
+export function PaywallRoomDesktop({ name, close }: { name: string | null; close?: ReactNode }) {
+  return (
+    <div className="relative h-[330px] w-full overflow-hidden" data-paywall-room="">
+      <img
+        src={PAYWALL_ROOM_SRC}
+        alt=""
+        className="absolute inset-0 size-full object-cover object-[center_38%]"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--c-hero-b)_18%,transparent),transparent_30%,transparent_62%,var(--c-surface)_97%)]"
+      />
+      <img
+        src={HECTOR_TALK_SRC}
+        alt={PRO_PAYWALL_COPY.roomAlt}
+        className="absolute bottom-0 right-[7%] z-[1] w-[300px] max-w-[46%]"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 z-[2] bg-[linear-gradient(180deg,transparent_78%,color-mix(in_srgb,var(--c-surface)_85%,transparent)_92%,var(--c-surface)_100%)]"
+      />
+      <div className="absolute left-6 top-5 z-[3] h-[74px] w-[118px]" data-pro-tag="">
+        <div className="origin-top-left -rotate-6 scale-[0.67]">
+          <ProCardFace name={name} width="w-[176px]" height="h-[110px]" hectorWidth="w-[104px]" />
+        </div>
+      </div>
+      {close}
+    </div>
+  );
+}
+
 function ProCardFace({
   name,
   width,

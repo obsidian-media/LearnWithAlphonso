@@ -733,6 +733,17 @@ describe("Profile, round 6", () => {
     expect(document.querySelector("[data-big-stat]")).toBeNull();
     expect(screen.getByRole("link", { name: "Get help" })).toHaveAttribute("href", "/help");
   });
+
+  it("the page keeps one h1 while the overview is loading and when it fails (no name heading yet)", async () => {
+    getProfileOverview.mockReturnValue(new Promise(() => {}));
+    const { unmount } = renderPage();
+    expect(screen.getByRole("heading", { level: 1, name: "Profile" })).toBeInTheDocument();
+    unmount();
+    getProfileOverview.mockRejectedValue(new Error("getProfileOverview: request-failed"));
+    renderPage();
+    await screen.findByText("Your profile didn't load.");
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
 });
 
 describe("Profile: skills radar, goal rings, mastered words, league standing", () => {
