@@ -1,5 +1,6 @@
 package com.obsidianmedia.learnwithalphonso.ui.hector
 
+import com.obsidianmedia.learnwithalphonso.core.logic.TalkInput
 import androidx.compose.foundation.border
 import com.obsidianmedia.learnwithalphonso.ui.theme.LocalAlphonsoTokens
 import com.obsidianmedia.learnwithalphonso.ui.firstrun.HeadlineType
@@ -229,7 +230,7 @@ class HectorViewModel(
                 HandsFreeBinding.onTurnEvent(handsFree, event)
                 when (event) {
                     is TurnEvent.Transcribed -> sendTurn(event.text)
-                    TurnEvent.Empty, TurnEvent.TooShort -> _state.update { it.copy(error = HandsFreeBinding.errorFor(handsFree.isOn, event, "Didn't catch that. Try again."), phase = ConversationPhase.IDLE) }
+                    TurnEvent.Empty, TurnEvent.TooShort -> _state.update { it.copy(error = HandsFreeBinding.errorFor(handsFree.isOn, event, TalkInput.DIDNT_CATCH), phase = ConversationPhase.IDLE) }
                     TurnEvent.MicDenied -> {
                         micDenied = true
                         _state.update { it.copy(error = "Couldn't access the microphone. Check Settings > Apps > Learn with Alphonso > Permissions.", phase = ConversationPhase.IDLE) }

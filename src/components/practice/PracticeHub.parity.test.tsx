@@ -72,6 +72,11 @@ describe("Practice hub parity: carousel", () => {
     const onRetry = vi.fn();
     hub({ data: null, error: true, onRetry });
     expect(screen.getByRole("alert")).toHaveTextContent("Could not load Practice.");
+    expect(screen.getByRole("heading", { name: "Could not load Practice." })).toBeInTheDocument();
+    // It also says what still works, so the page below is not a mixed signal.
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "You can still start any conversation below.",
+    );
     expect(document.querySelector("[data-hero-loading]")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(onRetry).toHaveBeenCalledTimes(1);

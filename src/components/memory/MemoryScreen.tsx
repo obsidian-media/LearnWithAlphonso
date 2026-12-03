@@ -230,6 +230,11 @@ export function MemoryScreen({ view, actions }: { view: MemoryView; actions: Mem
         Profile
       </Link>
 
+      {/* The Hero (with the page's h1) only draws once the notes are known; the other states keep the heading. */}
+      {view.kind === "loading" || view.kind === "error" ? (
+        <h1 className="sr-only">What Alphonso remembers</h1>
+      ) : null}
+
       {view.kind === "loading" && (
         <p role="status" className="py-10 text-center ds-type-footnote text-ds-ink-soft">
           Loading what Alphonso remembers...
