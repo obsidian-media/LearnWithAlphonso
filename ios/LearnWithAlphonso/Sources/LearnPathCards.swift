@@ -53,9 +53,9 @@ struct LearnPathCards: View {
             }
             HStack(spacing: AlphonsoDS.Space.s2) {
                 Button("Looks good") { Task { await accept(path) } }
-                    .buttonStyle(.alphonsoPrimary).disabled(saving)
+                    .buttonStyle(.dsButton()).disabled(saving)
                 Button("Change target") { onBuild() }
-                    .buttonStyle(.alphonsoSecondary)
+                    .buttonStyle(.dsButton(.secondary))
             }
             if saveFailed {
                 Text("Couldn't save that. Try again.").dsText(.footnote).foregroundStyle(ds.wrongInk)
@@ -127,7 +127,7 @@ struct LearnPathCards: View {
             }
             if let first = fix.items.first {
                 Button("Fix them now") { open(first) }
-                    .buttonStyle(.alphonsoPrimary)
+                    .buttonStyle(.dsButton())
             }
         }
         .accessibilityElement(children: .contain)

@@ -72,7 +72,7 @@ export function FreezeShieldPill({ freezes }: { freezes: number }) {
         aria-haspopup="dialog"
         aria-label={`${freezeCountText(freezes)}. What are streak freezes?`}
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1 rounded-full bg-ds-sunk py-0.5 pl-1.5 pr-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-choice"
+        className="relative flex items-center gap-1 rounded-full bg-ds-sunk py-0.5 pl-1.5 pr-2.5 before:absolute before:-inset-x-1 before:-inset-y-2.5 before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-choice"
       >
         <span className="text-ds-choice">
           <Icon3D emoji="🛡️" size={20} />

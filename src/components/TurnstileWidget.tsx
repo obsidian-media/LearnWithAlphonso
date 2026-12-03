@@ -1,11 +1,13 @@
 import { useEffect, useRef } from "react";
 import { TURNSTILE_SCRIPT } from "@/lib/turnstile";
+import { isNightRoot } from "@/lib/use-night";
 
 type Turnstile = {
   render: (
     el: HTMLElement,
     opts: {
       sitekey: string;
+      theme: "light" | "dark";
       callback: (token: string) => void;
       "expired-callback": () => void;
       "error-callback": () => void;
@@ -62,6 +64,8 @@ export function TurnstileWidget({
         turnstile = t;
         id = t.render(ref.current, {
           sitekey: siteKey,
+          // The app's look, not the device: Meadow on a dark device is a light page, so its widget is light.
+          theme: isNightRoot(document.documentElement) ? "dark" : "light",
           callback: (token) => onToken(token),
           "expired-callback": () => onToken(null),
           "error-callback": () => onToken(null),

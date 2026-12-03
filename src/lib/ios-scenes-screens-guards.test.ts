@@ -84,7 +84,7 @@ describe("Hector: the library scene behind the tab, the hero and the paywall", (
       "entitlementStore.select(productID: $0)",
       "entitlementStore.presented(from: source)",
       "await entitlementStore.loadOffering()",
-      ".buttonStyle(.alphonsoEmber)",
+      ".buttonStyle(.dsButton())",
       "legalLinks",
     ]) {
       expect(paywall, keep).toContain(keep);

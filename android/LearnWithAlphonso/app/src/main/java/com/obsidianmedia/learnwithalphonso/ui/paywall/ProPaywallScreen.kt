@@ -119,7 +119,11 @@ private fun BillingPackage.toPlan(): PaywallPlan? {
 }
 
 @Composable
-fun ProPaywallScreen(container: AppContainer, source: String = "hector_tab", onPurchaseStarted: () -> Unit = {}) {
+fun ProPaywallScreen(
+    container: AppContainer, source: String = "hector_tab", onPurchaseStarted: () -> Unit = {},
+    /** A purchase or restore finished; [isPro] says whether the learner is Pro now (a cancel or an empty restore is false). */
+    onPurchaseEnded: (isPro: Boolean) -> Unit = {},
+) {
     val ds = LocalAlphonsoTokens.current
     val store = container.entitlements
     val state by store.state.collectAsState()
@@ -165,7 +169,7 @@ fun ProPaywallScreen(container: AppContainer, source: String = "hector_tab", onP
                         if (pkg != null && activity != null) {
                             onPurchaseStarted()
                             Analytics.track(AnalyticsEvent.PURCHASE_STARTED, mapOf("source" to source))
-                            scope.launch { store.purchase(activity, pkg) }
+                            scope.launch { store.purchase(activity, pkg); onPurchaseEnded(store.isPro) }
                         }
                     })
                 }
@@ -174,7 +178,7 @@ fun ProPaywallScreen(container: AppContainer, source: String = "hector_tab", onP
             // A problem with the store or the plans: the chat can help (iOS shows it on the error notice).
             if (state.error != null || presentation == null && !state.isLoading) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { com.obsidianmedia.learnwithalphonso.ui.support.GetHelpButton() }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                TextButton(onClick = { onPurchaseStarted(); scope.launch { store.restorePurchases() } }) { Text("Restore Purchases", style = FootnoteType, color = ds.choice) }
+                TextButton(onClick = { onPurchaseStarted(); scope.launch { store.restorePurchases(); onPurchaseEnded(store.isPro) } }) { Text("Restore Purchases", style = FootnoteType, color = ds.choice) }
                 TextButton(onClick = { uriHandler.openUri("https://play.google.com/store/account/subscriptions") }) { Text("Manage Subscription", style = FootnoteType, color = ds.choice) }
             }
             Text(

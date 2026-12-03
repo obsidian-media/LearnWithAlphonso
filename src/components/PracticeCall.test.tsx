@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render } from "@testing-library/react";
 import { LESSON_STUDY_ROOM } from "@/lib/avatar/scenes";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -306,5 +306,96 @@ describe("the rehearsal call header (event as the title, stage with a three-segm
     expect(queryByRole("progressbar")).toBeNull();
     expect(container.querySelector("[data-ai-label]")).toBeNull();
     expect(getByText("Alphonso")).toBeTruthy();
+  });
+});
+
+/**
+ * Owner decision 2026-12-02, answering whether to add a tap alternative to hold-to-talk: "yes and also we should add
+ * hands free option too , no ?". The talk button is hold to talk OR tap to start and tap to stop.
+ */
+describe("the talk button: hold to talk, or tap to start and tap to stop", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  function setup(recording = false) {
+    const onHoldStart = vi.fn();
+    const onHoldEnd = vi.fn();
+    const onToggle = vi.fn();
+    const props = { ...base, scenarioId: "coffee", onHoldStart, onHoldEnd, onToggle };
+    const view = render(<PracticeCall {...props} recording={recording} />);
+    const talk = () => view.getByRole("button", { name: "Hold to talk" });
+    return { view, talk, onHoldStart, onHoldEnd, onToggle, props };
+  }
+  const clock = (ms: number) => vi.spyOn(Date, "now").mockReturnValue(ms);
+
+  it("a real hold records and its release sends", () => {
+    const { talk, onHoldStart, onHoldEnd } = setup();
+    clock(1000);
+    fireEvent.pointerDown(talk());
+    expect(onHoldStart).toHaveBeenCalledTimes(1);
+    clock(1600);
+    fireEvent.pointerUp(talk());
+    expect(onHoldEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("a quick tap starts the recording and keeps it running", () => {
+    const { talk, onHoldStart, onHoldEnd } = setup();
+    clock(1000);
+    fireEvent.pointerDown(talk());
+    clock(1080);
+    fireEvent.pointerUp(talk());
+    // The pointer then leaves the button, as a finger does after a tap: that must not end the recording either.
+    fireEvent.pointerLeave(talk());
+    expect(onHoldStart).toHaveBeenCalledTimes(1);
+    expect(onHoldEnd).not.toHaveBeenCalled();
+  });
+
+  it("the second tap stops and sends a latched recording, without starting another", () => {
+    const { talk, onHoldStart, onHoldEnd } = setup(true);
+    clock(5000);
+    fireEvent.pointerDown(talk());
+    clock(5060);
+    fireEvent.pointerUp(talk());
+    expect(onHoldEnd).toHaveBeenCalledTimes(1);
+    expect(onHoldStart).not.toHaveBeenCalled();
+  });
+
+  it("a hold that slides off the button stops, since that is not a tap", () => {
+    const { talk, onHoldEnd } = setup();
+    clock(1000);
+    fireEvent.pointerDown(talk());
+    fireEvent.pointerLeave(talk());
+    expect(onHoldEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("a keyboard or screen-reader activation toggles", () => {
+    const { talk, onToggle } = setup();
+    fireEvent.click(talk(), { detail: 0 });
+    expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("a recording a tap left running stops itself after a minute", () => {
+    vi.useFakeTimers();
+    const { onHoldEnd } = setup(true);
+    vi.advanceTimersByTime(59_000);
+    expect(onHoldEnd).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1_500);
+    expect(onHoldEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("says how to use it, in words a screen reader reads and the screen shows", () => {
+    const { talk, view } = setup();
+    const hint = talk().getAttribute("aria-describedby");
+    expect(view.container.querySelector(`#${hint}`)?.textContent).toBe(
+      "Hold, speak, then let go to send. Or tap once to start and tap again to stop.",
+    );
+    expect(view.getByText("Hold to talk, or tap to start and tap to stop.")).toBeTruthy();
+  });
+
+  it("while it records, the screen says a tap sends it", () => {
+    const { view } = setup(true);
+    expect(view.getByText("Listening. Let go or tap to send.")).toBeTruthy();
   });
 });

@@ -275,9 +275,9 @@ struct RehearsalFlowView: View {
                         if let error = model.error {
                             Text(error.userMessage).dsText(.footnote).foregroundStyle(ds.wrongInk)
                                 .multilineTextAlignment(.center)
-                            Button("Try again") { Task { await open() } }.buttonStyle(.alphonsoSecondary)
+                            Button("Try again") { Task { await open() } }.buttonStyle(.dsButton(.secondary))
                             if RehearsalPhraseStore().load(course: course.wireCode)?.isOffered == true {
-                                Button(RehearsalPhrasebook.entryTitle) { screen = .phrases }.buttonStyle(.alphonsoSecondary)
+                                Button(RehearsalPhrasebook.entryTitle) { screen = .phrases }.buttonStyle(.dsButton(.secondary))
                             }
                         } else {
                             ProgressView("Loading\u{2026}").tint(ds.choice)
@@ -421,7 +421,7 @@ struct RehearsalFlowView: View {
     /// The server's answer wins; the entitlement store counts only when it says Pro. Unknown while loading or after a
     /// failed read, so a Pro learner never meets "Your Pro ended" or a blocked Add.
     private var pro: RehearsalProStatus {
-        RehearsalProStatus.resolve(hectorAvailable: model.state?.hectorAvailable, storeIsPro: entitlementStore?.isPro)
+        RehearsalProStatus.resolve(hectorAvailable: model.state?.hectorAvailable, storeIsPro: entitlementStore?.isProIfKnown)
     }
 
     /// "Add a rehearsal": the phone checks what it knows (the server still decides at create).
@@ -555,7 +555,7 @@ struct RehearsalPresetPickerView: View {
                             .accessibilityAddTraits(.updatesFrequently)
                         if let e = model.presetsError, e != .failed { RehearsalErrorLine(error: e) }
                         Button(RehearsalPresetCopy.retry) { Task { await model.loadPresets() } }
-                            .buttonStyle(.alphonsoSecondary)
+                            .buttonStyle(.dsButton(.secondary))
                     }
                 }
                 if model.presetsError != .notEnabled {
@@ -640,10 +640,10 @@ struct RehearsalPresetPreviewView: View {
                 dateRow
                 RehearsalErrorLine(error: error)
                 Button(RehearsalPresetCopy.startNow) { Task { await create(personalise: false) } }
-                    .buttonStyle(.alphonsoPrimary(fullWidth: true))
+                    .buttonStyle(.dsButton())
                     .disabled(model.busy)
                 Button(RehearsalPresetCopy.personalise) { Task { await create(personalise: true) } }
-                    .buttonStyle(.alphonsoSecondary(fullWidth: true))
+                    .buttonStyle(.dsButton(.secondary))
                     .disabled(model.busy)
                     .accessibilityHint(RehearsalPresetCopy.personaliseHint)
                 Button { onBack() } label: {
@@ -663,7 +663,7 @@ struct RehearsalPresetPreviewView: View {
             VStack(alignment: .leading, spacing: AlphonsoDS.Space.s2) {
                 DatePicker("Date", selection: $pickedDate, in: Date()..., displayedComponents: .date)
                     .datePickerStyle(.compact)
-                    .tint(ds.action)
+                    .tint(ds.datePickerTint)
                 Button { withDate = false } label: {
                     Text(RehearsalPresetCopy.removeDate).dsText(.footnote).foregroundStyle(ds.inkSoft)
                         .frame(minHeight: AlphonsoDS.Space.minTouch)
@@ -715,6 +715,8 @@ struct RehearsalIntakeView: View {
     @State private var pickedDate = Date().addingTimeInterval(86_400)
     @State private var loaded = false
     @State private var error: RehearsalError?
+    /// The two text steps: lets the keyboard be put away, and keeps Next reachable while it is up.
+    @FocusState private var fieldFocused: Bool
     @Environment(\.alphonsoDS) private var ds
 
     var body: some View {
@@ -726,11 +728,29 @@ struct RehearsalIntakeView: View {
                 Text(RehearsalIntakeCopy.titles[step - 1]).dsText(.title).foregroundStyle(ds.ink)
                     .accessibilityAddTraits(.isHeader)
                 stepBody
-                RehearsalErrorLine(error: error)
-                buttons
             }
             .padding(AlphonsoDS.Space.gutter)
         }
+        // Dragging the form puts the keyboard away.
+        .scrollDismissesKeyboard(.interactively)
+        // Next, Skip and Back ride above the keyboard instead of sitting under it, so a field never hides the way on.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(alignment: .leading, spacing: AlphonsoDS.Space.s2) {
+                RehearsalErrorLine(error: error)
+                buttons
+            }
+            .padding(.horizontal, AlphonsoDS.Space.gutter)
+            .padding(.top, AlphonsoDS.Space.s2)
+            .frame(maxWidth: .infinity)
+            .background(ds.surface)
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { fieldFocused = false }
+            }
+        }
+        .onChange(of: step) { _, _ in fieldFocused = false }
         .onAppear {
             guard !loaded else { return }
             loaded = true
@@ -772,7 +792,7 @@ struct RehearsalIntakeView: View {
                 DatePicker("When is it?", selection: $pickedDate, in: Date()..., displayedComponents: .date)
                     .datePickerStyle(.graphical)
                     .labelsHidden()
-                    .tint(ds.action)
+                    .tint(ds.datePickerTint)
                     .onChange(of: pickedDate) { _, new in draft.eventDate = RehearsalDates.string(from: new) }
                 Button {
                     draft.eventDate = nil
@@ -791,6 +811,7 @@ struct RehearsalIntakeView: View {
         case 3:
             VStack(alignment: .leading, spacing: AlphonsoDS.Space.s2) {
                 TextField(draft.counterpartPlaceholder, text: $draft.counterpart, axis: .vertical)
+                    .focused($fieldFocused)
                     .dsText(.body)
                     .padding(AlphonsoDS.Space.s3)
                     .alphonsoInputBackground()
@@ -802,7 +823,8 @@ struct RehearsalIntakeView: View {
             }
         default:
             VStack(alignment: .leading, spacing: AlphonsoDS.Space.s2) {
-                TextField("Questions about salary, and my English when I am nervous", text: $draft.worries, axis: .vertical)
+                TextField(draft.worriesPlaceholder, text: $draft.worries, axis: .vertical)
+                    .focused($fieldFocused)
                     .dsText(.body)
                     .lineLimit(2...4)
                     .padding(AlphonsoDS.Space.s3)
@@ -821,15 +843,15 @@ struct RehearsalIntakeView: View {
         VStack(spacing: AlphonsoDS.Space.s2) {
             if step < RehearsalIntakeDraft.stepCount {
                 Button("Next") { step += 1 }
-                    .buttonStyle(.alphonsoPrimary(fullWidth: true))
+                    .buttonStyle(.dsButton())
                     .disabled(!draft.canContinue(step: step))
             } else {
                 Button(RehearsalIntakeCopy.makePlan) { Task { await submit() } }
-                    .buttonStyle(.alphonsoPrimary(fullWidth: true))
+                    .buttonStyle(.dsButton())
                     .disabled(!draft.canContinue(step: step) || model.busy)
                 // Optional and skippable: the learner is never forced to say what worries them.
                 Button("Skip") { draft.worries = ""; Task { await submit() } }
-                    .buttonStyle(.alphonsoSecondary(fullWidth: true))
+                    .buttonStyle(.dsButton(.secondary))
                     .disabled(model.busy)
             }
             Button(step == 1 ? "Not now" : "Back") { if step == 1 { onCancel() } else { step -= 1 } }
@@ -906,7 +928,7 @@ struct RehearsalPlanView: View {
                     RehearsalCard {
                         Text(banner.title).dsText(.headline).foregroundStyle(ds.ink)
                         if let back = onBackToJourney {
-                            Button(banner.back) { back() }.buttonStyle(.alphonsoSecondary)
+                            Button(banner.back) { back() }.buttonStyle(.dsButton(.secondary))
                         }
                     }
                     .accessibilityElement(children: .contain)
@@ -943,11 +965,11 @@ struct RehearsalPlanView: View {
 
                 if let next = entry.nextStage {
                     Button(RehearsalPlan.nextButton(next)) { onStart(next) }
-                        .buttonStyle(.alphonsoPrimary(fullWidth: true))
+                        .buttonStyle(.dsButton())
                 }
                 if journeyBanner == nil {
                     Button(RehearsalList.allRehearsalsButton) { onOpenList() }
-                        .buttonStyle(.alphonsoSecondary(fullWidth: true))
+                        .buttonStyle(.dsButton(.secondary))
                 }
                 RehearsalErrorLine(error: error)
                 HStack {
@@ -1013,9 +1035,9 @@ struct RehearsalPlanView: View {
                 }
                 Spacer(minLength: AlphonsoDS.Space.s2)
                 if row == .next {
-                    Button("Next") { onStart(stage) }.buttonStyle(.alphonsoPrimary)
+                    Button("Next") { onStart(stage) }.buttonStyle(.dsButton())
                 } else {
-                    Button(row == .done ? "Repeat" : "Start") { onStart(stage) }.buttonStyle(.alphonsoSecondary)
+                    Button(row == .done ? "Repeat" : "Start") { onStart(stage) }.buttonStyle(.dsButton(.secondary))
                 }
             }
         }
@@ -1087,8 +1109,8 @@ struct RehearsalRunView: View {
                 VStack(spacing: AlphonsoDS.Space.s3) {
                     Text("We could not save that run. Check your connection and try again.")
                         .dsText(.footnote).foregroundStyle(ds.wrongInk).multilineTextAlignment(.center)
-                    Button("Run this stage again") { onRunStage(stage) }.buttonStyle(.alphonsoPrimary)
-                    Button("Back to the plan") { onPlan() }.buttonStyle(.alphonsoSecondary)
+                    Button("Run this stage again") { onRunStage(stage) }.buttonStyle(.dsButton())
+                    Button("Back to the plan") { onPlan() }.buttonStyle(.dsButton(.secondary))
                 }
                 .padding(AlphonsoDS.Space.gutter)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -1189,7 +1211,7 @@ struct RehearsalRunView: View {
         switch capture {
         case .tooShort:
             replyLatency.attemptFailed()   // nothing was sent: the retry measures its own start
-            notice = voice.isHandsFreeOn ? nil : "Didn't catch that. Hold the button while you speak."
+            notice = voice.isHandsFreeOn ? nil : TalkInput.didntCatch
         case let .audio(audio, generation, debugTiming):
             await runTurn(audio: audio, generation: generation, debugTiming: debugTiming)
         }
@@ -1330,8 +1352,8 @@ struct RehearsalDebriefView: View {
                     Text("That one was too short to count").dsText(.title).foregroundStyle(ds.ink)
                     Text("Say a few more things next time and \(persona.displayName) (AI) can write you a debrief. Nothing was lost.")
                         .dsText(.footnote).foregroundStyle(ds.inkSoft)
-                    Button(RehearsalDebrief.againLabel) { onRunStage(stage) }.buttonStyle(.alphonsoPrimary(fullWidth: true))
-                    Button("Back to the plan") { onPlan() }.buttonStyle(.alphonsoSecondary(fullWidth: true))
+                    Button(RehearsalDebrief.againLabel) { onRunStage(stage) }.buttonStyle(.dsButton())
+                    Button("Back to the plan") { onPlan() }.buttonStyle(.dsButton(.secondary))
                 case .debrief(let d):
                     VStack(alignment: .leading, spacing: AlphonsoDS.Space.s1) {
                         Text(d.heading).dsText(.overline).foregroundStyle(ds.actionText)
@@ -1348,9 +1370,9 @@ struct RehearsalDebriefView: View {
                         }
                     }
                     Button(RehearsalPlan.nextButton(d.nextStage)) { onRunStage(d.nextStage) }
-                        .buttonStyle(.alphonsoPrimary(fullWidth: true))
+                        .buttonStyle(.dsButton())
                     Button(RehearsalDebrief.againLabel) { onRunStage(stage) }
-                        .buttonStyle(.alphonsoSecondary(fullWidth: true))
+                        .buttonStyle(.dsButton(.secondary))
                     Button("Back to the plan") { onPlan() }
                         .dsText(.footnote).foregroundStyle(ds.inkSoft).frame(minHeight: AlphonsoDS.Space.minTouch)
                     HStack(alignment: .top, spacing: AlphonsoDS.Space.s2) {
@@ -1452,9 +1474,9 @@ struct RehearsalOutcomeView: View {
             Text(RehearsalOutcomeChoice.movedTitle).dsText(.headline).foregroundStyle(ds.ink)
             Text("Your rehearsal continues. Stage 2 comes back before the new date.").dsText(.footnote).foregroundStyle(ds.inkSoft)
             DatePicker("New date", selection: $newDate, in: (Calendar.current.date(byAdding: .day, value: 1, to: Date()) ?? Date())..., displayedComponents: .date)
-                .datePickerStyle(.graphical).labelsHidden().tint(ds.action)
+                .datePickerStyle(.graphical).labelsHidden().tint(ds.datePickerTint)
             Button(RehearsalOutcomeChoice.moveButton(newDay)) { Task { await finish { await model.outcome(id: rehearsal.id, choice: .moved, newDate: newDay) } } }
-                .buttonStyle(.alphonsoPrimary(fullWidth: true))
+                .buttonStyle(.dsButton())
                 .disabled(model.busy)
             Button(RehearsalOutcomeChoice.closeButton) { Task { await finish { await model.cancel(id: rehearsal.id) } } }
                 .dsText(.footnote).foregroundStyle(ds.inkSoft).frame(minHeight: AlphonsoDS.Space.minTouch)
@@ -1519,7 +1541,7 @@ struct RehearsalListView: View {
     private var lapseBanner: some View {
         RehearsalCard {
             Text(RehearsalList.lapseBanner).dsText(.footnote).foregroundStyle(ds.ink)
-            Button(RehearsalList.lapseButton) { onGetPro() }.buttonStyle(.alphonsoSecondary)
+            Button(RehearsalList.lapseButton) { onGetPro() }.buttonStyle(.dsButton(.secondary))
         }
         .accessibilityElement(children: .contain)
     }
@@ -1551,7 +1573,7 @@ struct RehearsalListView: View {
             .accessibilityLabel(row.spoken)
             .accessibilityAddTraits(.isButton)
             if row.isOverdue {
-                Button(RehearsalList.howDidItGo) { onOutcome(row.id) }.buttonStyle(.alphonsoSecondary)
+                Button(RehearsalList.howDidItGo) { onOutcome(row.id) }.buttonStyle(.dsButton(.secondary))
                     .accessibilityLabel(row.howDidItGoLabel)
             }
         }
@@ -1636,10 +1658,10 @@ struct RehearsalLimitSheet: View {
                 }
                 HStack(spacing: AlphonsoDS.Space.s2) {
                     if let primary = copy.primary {
-                        Button(primary) { showingPro = true }.buttonStyle(.alphonsoPrimary(fullWidth: true))
+                        Button(primary) { showingPro = true }.buttonStyle(.dsButton())
                             .disabled(entitlementStore == nil)
                     }
-                    Button(copy.secondary) { onClose() }.buttonStyle(.alphonsoSecondary(fullWidth: true))
+                    Button(copy.secondary) { onClose() }.buttonStyle(.dsButton(.secondary))
                 }
                 if let note = copy.note { Text(note).dsText(.caption).foregroundStyle(ds.inkSoft) }
             }
@@ -1675,9 +1697,9 @@ struct RehearsalPaywallSheet: View {
                     ForEach(copy.stays, id: \.self) { line in Text(line).dsText(.footnote).foregroundStyle(ds.ink) }
                 }
                 HStack(spacing: AlphonsoDS.Space.s2) {
-                    Button(copy.primary) { showingPro = true }.buttonStyle(.alphonsoPrimary(fullWidth: true))
+                    Button(copy.primary) { showingPro = true }.buttonStyle(.dsButton())
                         .disabled(entitlementStore == nil)
-                    Button(copy.secondary) { onClose() }.buttonStyle(.alphonsoSecondary(fullWidth: true))
+                    Button(copy.secondary) { onClose() }.buttonStyle(.dsButton(.secondary))
                 }
                 Text(copy.note).dsText(.caption).foregroundStyle(ds.inkSoft)
             }
@@ -1703,7 +1725,7 @@ struct RehearsalHeroCard: View {
             Text(RehearsalLearnEntry.heroSubtitle).dsText(.title).foregroundStyle(ds.onHero)
             Text(RehearsalLearnEntry.heroLine).dsText(.footnote).foregroundStyle(ds.onHeroSoft)
             Button(RehearsalLearnEntry.heroButton) { onStart() }
-                .buttonStyle(.alphonsoPrimary)
+                .buttonStyle(.dsButton())
                 .padding(.top, AlphonsoDS.Space.s2)
         }
         .padding(AlphonsoDS.Space.s4)
