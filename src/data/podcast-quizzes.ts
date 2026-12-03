@@ -3203,7 +3203,7 @@ export const PODCAST_QUIZZES_R50: PodcastQuiz[] = [
  * `evidence` is verbatim from the published v2 transcripts in the Podcast workspace (kept outside this repo).
  */
 export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
-  quiz("en", "c1", "why-sleep-debt-feels-invisible-v2", [
+  quiz("en", "tired-all-the-time", "why-sleep-debt-feels-invisible-v2", [
     q(
       "What did the famous experiment find about people limited to six hours in bed for two weeks?",
       [
@@ -3275,7 +3275,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "if you're sleeping a lot and still exhausted, or someone has noticed you snore heavily or stop breathing at night, that's worth talking to a doctor about.",
     ),
   ]),
-  quiz("en", "c1", "why-we-scroll-at-1am-v2", [
+  quiz("en", "tired-all-the-time", "why-we-scroll-at-1am-v2", [
     q(
       "What does the term bedtime procrastination mean?",
       [
@@ -3347,7 +3347,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "It can make the feed less exciting, and a boring feed is easier to leave.",
     ),
   ]),
-  quiz("en", "c1", "why-sunday-evenings-feel-heavy-v2", [
+  quiz("en", "tired-all-the-time", "why-sunday-evenings-feel-heavy-v2", [
     q(
       "Why can the Sunday scaries appear even if you like your job?",
       [
@@ -3419,7 +3419,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "With other people's weekends. You open your phone, and everyone seems to have spent Saturday on a mountain, at a wedding, or in a perfect brunch. Meanwhile you did laundry and watched television. It makes your own weekend feel smaller, right at the moment you're already low.",
     ),
   ]),
-  quiz("en", "c1", "why-rest-doesnt-feel-restful-v2", [
+  quiz("en", "tired-all-the-time", "why-rest-doesnt-feel-restful-v2", [
     q(
       "How do the hosts separate rest from inactivity?",
       [
@@ -3491,7 +3491,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "The ritual tells your body, now we're stopping.",
     ),
   ]),
-  quiz("en", "c1", "why-caffeine-stops-working-v2", [
+  quiz("en", "tired-all-the-time", "why-caffeine-stops-working-v2", [
     q(
       "How does caffeine stop you feeling sleepy?",
       [
@@ -3563,7 +3563,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "The best energy boost is still the boring one, a regular night's sleep.",
     ),
   ]),
-  quiz("en", "c1", "why-we-cant-start-good-habits-or-quit-bad-ones-v2", [
+  quiz("en", "tired-all-the-time", "why-we-cant-start-good-habits-or-quit-bad-ones-v2", [
     q(
       "Why is a habit like checking the phone every morning so hard to break?",
       [
@@ -3635,7 +3635,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "If you feel too tired to run, then you just put on your shoes and walk around the block.",
     ),
   ]),
-  quiz("en", "c1", "why-the-afternoon-slump-hits-v2", [
+  quiz("en", "tired-all-the-time", "why-the-afternoon-slump-hits-v2", [
     q(
       "What is a big part of the afternoon slump, even for people who skip lunch?",
       [
@@ -3707,7 +3707,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "For a week, note down every two hours how alert you feel, from one to five.",
     ),
   ]),
-  quiz("en", "c1", "why-we-feel-guilty-when-we-rest-v2", [
+  quiz("en", "tired-all-the-time", "why-we-feel-guilty-when-we-rest-v2", [
     q(
       "What is the identity layer behind the guilt we feel when we rest?",
       [
@@ -3779,7 +3779,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "You're allowed to rest because you're a person, not because you've completed enough tasks.",
     ),
   ]),
-  quiz("en", "c1", "why-burnout-creeps-up-v2", [
+  quiz("en", "tired-all-the-time", "why-burnout-creeps-up-v2", [
     q(
       "Which two of the three parts of burnout, as described by Christina Maslach, come first?",
       [
@@ -3851,7 +3851,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "Burnout grows in silence, and often the relief of saying it out loud is bigger than people expect.",
     ),
   ]),
-  quiz("en", "c1", "what-real-recovery-looks-like-v2", [
+  quiz("en", "tired-all-the-time", "what-real-recovery-looks-like-v2", [
     q(
       "Which of these is one of the four kinds of recovery experience?",
       [
@@ -3923,7 +3923,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "Then you start again, without drama. Remember the habit study: missing a day doesn't undo the process. You come back to the smallest version.",
     ),
   ]),
-  quiz("en", "c1", "why-adult-friendships-get-harder-v2", [
+  quiz("en", "friendships-fade", "why-adult-friendships-get-harder-v2", [
     q(
       "What made friendships so easy to make at school?",
       [
@@ -3995,7 +3995,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "Third, move one conversation slightly deeper. Not a confession. Just, how are you really finding the new job?",
     ),
   ]),
-  quiz("en", "c1", "why-we-stop-replying-to-friends-v2", [
+  quiz("en", "friendships-fade", "why-we-stop-replying-to-friends-v2", [
     q(
       "How does reading a message and deciding to answer later cause trouble?",
       [
@@ -4067,7 +4067,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "can't talk now, but so glad you wrote, I'll call you Sunday. That tells the person they matter, and it buys you time honestly. And if you promise a time, keep it.",
     ),
   ]),
-  quiz("en", "c1", "why-we-should-catch-up-never-happens-v2", [
+  quiz("en", "friendships-fade", "why-we-should-catch-up-never-happens-v2", [
     q(
       "Why is the phrase we should catch up a plan with the important parts missing?",
       [
@@ -4139,7 +4139,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "Then reschedule right away, with another specific date.",
     ),
   ]),
-  quiz("en", "c1", "why-a-group-chat-can-feel-lonely-v2", [
+  quiz("en", "friendships-fade", "why-a-group-chat-can-feel-lonely-v2", [
     q(
       "What is ambient awareness?",
       [
@@ -4211,7 +4211,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "In most groups, one or two friends go silent, and nobody asks why.",
     ),
   ]),
-  quiz("en", "c1", "why-we-feel-closer-to-people-online-v2", [
+  quiz("en", "friendships-fade", "why-we-feel-closer-to-people-online-v2", [
     q(
       "Why is it often easier to open up online at the start?",
       [
@@ -4283,7 +4283,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "a walk side by side, where you don't have to look at each other, can make it feel easier to talk.",
     ),
   ]),
-  quiz("en", "c1", "why-we-ghost-people-we-like-v2", [
+  quiz("en", "friendships-fade", "why-we-ghost-people-we-like-v2", [
     q(
       "Why do people who care about a friend still ghost them?",
       [
@@ -4355,7 +4355,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "it says more about the other person's discomfort than about your worth. Silence isn't a verdict on you.",
     ),
   ]),
-  quiz("en", "c1", "why-old-friends-feel-like-strangers-v2", [
+  quiz("en", "friendships-fade", "why-old-friends-feel-like-strangers-v2", [
     q(
       "What does shared context mean for a close friendship?",
       [
@@ -4427,7 +4427,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "One awkward evening is a poor test of a friendship. Many people find that the second or third meeting feels much easier",
     ),
   ]),
-  quiz("en", "c1", "why-asking-for-help-feels-risky-v2", [
+  quiz("en", "friendships-fade", "why-asking-for-help-feels-risky-v2", [
     q(
       "What did Francis Flynn and Vanessa Lake find in their experiments?",
       [
@@ -4499,7 +4499,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "Do you want advice, or just someone to listen?",
     ),
   ]),
-  quiz("en", "c1", "why-a-good-friend-can-still-drift-away-v2", [
+  quiz("en", "friendships-fade", "why-a-good-friend-can-still-drift-away-v2", [
     q(
       "What did the Dutch study by Gerald Mollenhorst find after seven years?",
       [
@@ -4571,7 +4571,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "it's okay to let it go gently, with gratitude. Not every ending needs to be a loss.",
     ),
   ]),
-  quiz("en", "c1", "the-small-effort-that-keeps-friendships-alive-v2", [
+  quiz("en", "friendships-fade", "the-small-effort-that-keeps-friendships-alive-v2", [
     q(
       "What common thread do the hosts find across the series?",
       [
@@ -4643,7 +4643,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "Don't read every gap as rejection, and don't punish yourself for every delay. A friendship that can survive a quiet month is a strong one.",
     ),
   ]),
-  quiz("en", "c1", "why-im-fine-never-means-fine-v2", [
+  quiz("en", "talk-past-each-other", "why-im-fine-never-means-fine-v2", [
     q(
       "What is an indirect speech act, as the hosts explain it?",
       [
@@ -4715,7 +4715,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "asking again isn't doubt, it's an invitation.",
     ),
   ]),
-  quiz("en", "c1", "why-texts-get-misread-v2", [
+  quiz("en", "talk-past-each-other", "why-texts-get-misread-v2", [
     q(
       "What did the experiments about email find regarding senders?",
       [
@@ -4787,7 +4787,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "you've got history, with old arguments and old sensitivities, and that history gets loaded onto a short message the second it arrives.",
     ),
   ]),
-  quiz("en", "c1", "why-we-assume-were-understood-v2", [
+  quiz("en", "talk-past-each-other", "why-we-assume-were-understood-v2", [
     q(
       "What is the illusion of transparency?",
       [
@@ -4859,7 +4859,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "Silence usually means nothing more than silence. It's one of the most overinterpreted signals there is.",
     ),
   ]),
-  quiz("en", "c1", "why-interrupting-isnt-rude-v2", [
+  quiz("en", "talk-past-each-other", "why-interrupting-isnt-rude-v2", [
     q(
       "How does a high-involvement speaker see overlapping speech?",
       [
@@ -4931,7 +4931,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "If you notice someone quieter in a fast-moving conversation, directly invite them in.",
     ),
   ]),
-  quiz("en", "c1", "why-small-talk-feels-awkward-v2", [
+  quiz("en", "talk-past-each-other", "why-small-talk-feels-awkward-v2", [
     q(
       "What is phatic communication?",
       [
@@ -5003,7 +5003,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "It's supposed to be easy and safe enough that anyone can participate without risk.",
     ),
   ]),
-  quiz("en", "c1", "why-feedback-is-hard-to-get-right-v2", [
+  quiz("en", "talk-past-each-other", "why-feedback-is-hard-to-get-right-v2", [
     q(
       "Why does the feedback sandwich often fail?",
       [
@@ -5075,7 +5075,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "instead of responding immediately while the threat response is still running the show.",
     ),
   ]),
-  quiz("en", "c1", "why-we-talk-more-than-listen-v2", [
+  quiz("en", "talk-past-each-other", "why-we-talk-more-than-listen-v2", [
     q(
       "What does reloading mean in a conversation?",
       [
@@ -5147,7 +5147,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "The person who reloads fastest tends to win the gap, not necessarily the person with the most useful point.",
     ),
   ]),
-  quiz("en", "c1", "why-questions-beat-answers-v2", [
+  quiz("en", "talk-past-each-other", "why-questions-beat-answers-v2", [
     q(
       "What are people often really asking for when they share a problem?",
       ["To be given a quick fix", "To be told they are right", "To be understood"],
@@ -5215,7 +5215,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "it's a gap between what someone means and what someone else hears, and that gap is always there",
     ),
   ]),
-  quiz("en", "c1", "why-we-feel-richer-after-payday-v2", [
+  quiz("en", "bad-with-money", "why-we-feel-richer-after-payday-v2", [
     q(
       "What is mental accounting?",
       [
@@ -5287,7 +5287,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "half of any windfall goes to something responsible, half is genuinely guilt-free.",
     ),
   ]),
-  quiz("en", "c1", "why-a-discount-makes-us-spend-more-v2", [
+  quiz("en", "bad-with-money", "why-a-discount-makes-us-spend-more-v2", [
     q(
       "What is anchoring?",
       [
@@ -5359,7 +5359,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "write down, before you shop, what you actually came to buy.",
     ),
   ]),
-  quiz("en", "c1", "why-its-hard-to-cancel-a-subscription-v2", [
+  quiz("en", "bad-with-money", "why-its-hard-to-cancel-a-subscription-v2", [
     q(
       "What does cancelling a subscription force you to admit?",
       [
@@ -5431,7 +5431,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "if they can just get you to close the tab in frustration, even once, you stay subscribed for another month",
     ),
   ]),
-  quiz("en", "c1", "why-losing-hurts-more-than-gaining-feels-good-v2", [
+  quiz("en", "bad-with-money", "why-losing-hurts-more-than-gaining-feels-good-v2", [
     q(
       "What does loss aversion say about losses and gains?",
       [
@@ -5503,7 +5503,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "if I were starting completely fresh today, with no history here, would I choose this?",
     ),
   ]),
-  quiz("en", "c1", "why-we-splurge-right-after-we-save-v2", [
+  quiz("en", "bad-with-money", "why-we-splurge-right-after-we-save-v2", [
     q(
       "What is moral licensing?",
       [
@@ -5575,7 +5575,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "am I buying this because I actually want it, or because I feel like I've earned the right to want it?",
     ),
   ]),
-  quiz("en", "c1", "why-debt-feels-different-on-paper-v2", [
+  quiz("en", "bad-with-money", "why-debt-feels-different-on-paper-v2", [
     q(
       "What is present bias?",
       [
@@ -5647,7 +5647,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "They remove the moment-by-moment decision entirely, so present bias doesn't get as much of a chance to weigh in.",
     ),
   ]),
-  quiz("en", "c1", "why-money-feels-taboo-to-talk-about-v2", [
+  quiz("en", "bad-with-money", "why-money-feels-taboo-to-talk-about-v2", [
     q(
       "What are money scripts?",
       [
@@ -5719,7 +5719,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "Nobody breaks the pattern, so it just gets passed down again, quietly",
     ),
   ]),
-  quiz("en", "c1", "why-more-money-doesnt-always-feel-like-more-v2", [
+  quiz("en", "bad-with-money", "why-more-money-doesnt-always-feel-like-more-v2", [
     q(
       "What is hedonic adaptation?",
       [

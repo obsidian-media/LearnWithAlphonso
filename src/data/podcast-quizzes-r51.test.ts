@@ -19,48 +19,48 @@ const isLaterQuizSeed = (f: string, round: number) => {
 };
 
 const EPISODES = [
-  ["en", "why-sleep-debt-feels-invisible-v2"],
-  ["en", "why-we-scroll-at-1am-v2"],
-  ["en", "why-sunday-evenings-feel-heavy-v2"],
-  ["en", "why-rest-doesnt-feel-restful-v2"],
-  ["en", "why-caffeine-stops-working-v2"],
-  ["en", "why-we-cant-start-good-habits-or-quit-bad-ones-v2"],
-  ["en", "why-the-afternoon-slump-hits-v2"],
-  ["en", "why-we-feel-guilty-when-we-rest-v2"],
-  ["en", "why-burnout-creeps-up-v2"],
-  ["en", "what-real-recovery-looks-like-v2"],
-  ["en", "why-adult-friendships-get-harder-v2"],
-  ["en", "why-we-stop-replying-to-friends-v2"],
-  ["en", "why-we-should-catch-up-never-happens-v2"],
-  ["en", "why-a-group-chat-can-feel-lonely-v2"],
-  ["en", "why-we-feel-closer-to-people-online-v2"],
-  ["en", "why-we-ghost-people-we-like-v2"],
-  ["en", "why-old-friends-feel-like-strangers-v2"],
-  ["en", "why-asking-for-help-feels-risky-v2"],
-  ["en", "why-a-good-friend-can-still-drift-away-v2"],
-  ["en", "the-small-effort-that-keeps-friendships-alive-v2"],
-  ["en", "why-im-fine-never-means-fine-v2"],
-  ["en", "why-texts-get-misread-v2"],
-  ["en", "why-we-assume-were-understood-v2"],
-  ["en", "why-interrupting-isnt-rude-v2"],
-  ["en", "why-small-talk-feels-awkward-v2"],
-  ["en", "why-feedback-is-hard-to-get-right-v2"],
-  ["en", "why-we-talk-more-than-listen-v2"],
-  ["en", "why-questions-beat-answers-v2"],
-  ["en", "why-we-feel-richer-after-payday-v2"],
-  ["en", "why-a-discount-makes-us-spend-more-v2"],
-  ["en", "why-its-hard-to-cancel-a-subscription-v2"],
-  ["en", "why-losing-hurts-more-than-gaining-feels-good-v2"],
-  ["en", "why-we-splurge-right-after-we-save-v2"],
-  ["en", "why-debt-feels-different-on-paper-v2"],
-  ["en", "why-money-feels-taboo-to-talk-about-v2"],
-  ["en", "why-more-money-doesnt-always-feel-like-more-v2"],
+  ["en", "tired-all-the-time", "why-sleep-debt-feels-invisible-v2"],
+  ["en", "tired-all-the-time", "why-we-scroll-at-1am-v2"],
+  ["en", "tired-all-the-time", "why-sunday-evenings-feel-heavy-v2"],
+  ["en", "tired-all-the-time", "why-rest-doesnt-feel-restful-v2"],
+  ["en", "tired-all-the-time", "why-caffeine-stops-working-v2"],
+  ["en", "tired-all-the-time", "why-we-cant-start-good-habits-or-quit-bad-ones-v2"],
+  ["en", "tired-all-the-time", "why-the-afternoon-slump-hits-v2"],
+  ["en", "tired-all-the-time", "why-we-feel-guilty-when-we-rest-v2"],
+  ["en", "tired-all-the-time", "why-burnout-creeps-up-v2"],
+  ["en", "tired-all-the-time", "what-real-recovery-looks-like-v2"],
+  ["en", "friendships-fade", "why-adult-friendships-get-harder-v2"],
+  ["en", "friendships-fade", "why-we-stop-replying-to-friends-v2"],
+  ["en", "friendships-fade", "why-we-should-catch-up-never-happens-v2"],
+  ["en", "friendships-fade", "why-a-group-chat-can-feel-lonely-v2"],
+  ["en", "friendships-fade", "why-we-feel-closer-to-people-online-v2"],
+  ["en", "friendships-fade", "why-we-ghost-people-we-like-v2"],
+  ["en", "friendships-fade", "why-old-friends-feel-like-strangers-v2"],
+  ["en", "friendships-fade", "why-asking-for-help-feels-risky-v2"],
+  ["en", "friendships-fade", "why-a-good-friend-can-still-drift-away-v2"],
+  ["en", "friendships-fade", "the-small-effort-that-keeps-friendships-alive-v2"],
+  ["en", "talk-past-each-other", "why-im-fine-never-means-fine-v2"],
+  ["en", "talk-past-each-other", "why-texts-get-misread-v2"],
+  ["en", "talk-past-each-other", "why-we-assume-were-understood-v2"],
+  ["en", "talk-past-each-other", "why-interrupting-isnt-rude-v2"],
+  ["en", "talk-past-each-other", "why-small-talk-feels-awkward-v2"],
+  ["en", "talk-past-each-other", "why-feedback-is-hard-to-get-right-v2"],
+  ["en", "talk-past-each-other", "why-we-talk-more-than-listen-v2"],
+  ["en", "talk-past-each-other", "why-questions-beat-answers-v2"],
+  ["en", "bad-with-money", "why-we-feel-richer-after-payday-v2"],
+  ["en", "bad-with-money", "why-a-discount-makes-us-spend-more-v2"],
+  ["en", "bad-with-money", "why-its-hard-to-cancel-a-subscription-v2"],
+  ["en", "bad-with-money", "why-losing-hurts-more-than-gaining-feels-good-v2"],
+  ["en", "bad-with-money", "why-we-splurge-right-after-we-save-v2"],
+  ["en", "bad-with-money", "why-debt-feels-different-on-paper-v2"],
+  ["en", "bad-with-money", "why-money-feels-taboo-to-talk-about-v2"],
+  ["en", "bad-with-money", "why-more-money-doesnt-always-feel-like-more-v2"],
 ] as const;
 
 describe("round 51 podcast quizzes (36 published English C1 dialogue episodes)", () => {
   it("covers exactly the 36 episodes, in their own course, seven questions each, and none already quizzed", () => {
     expect(PODCAST_QUIZZES_R51.map((x) => `${x.course}/${x.slug}`).sort()).toEqual(
-      EPISODES.map(([c, s]) => `${c}/${s}`).sort(),
+      EPISODES.map(([c, , s]) => `${c}/${s}`).sort(),
     );
     for (const quiz of PODCAST_QUIZZES_R51) expect(quiz.questions.length, quiz.slug).toBe(7);
     const taken = new Set(
@@ -74,6 +74,16 @@ describe("round 51 podcast quizzes (36 published English C1 dialogue episodes)",
     );
     for (const quiz of PODCAST_QUIZZES_R51)
       expect(taken.has(`${quiz.course}/${quiz.slug}`), quiz.slug).toBe(false);
+  });
+
+  // The seed matches episodes by (course, folder slug, episode slug): a wrong folder silently seeds zero questions.
+  // These episodes live in their series folders, never in the level folder "c1".
+  it("keys every quiz to the series folder the episode is published in", () => {
+    expect(PODCAST_QUIZZES_R51.map((x) => `${x.course}/${x.folder}/${x.slug}`).sort()).toEqual(
+      EPISODES.map(([c, f, s]) => `${c}/${f}/${s}`).sort(),
+    );
+    const sql = buildPodcastQuizSeedSql(PODCAST_QUIZZES_R51);
+    expect(sql).not.toContain("f.slug = 'c1'");
   });
 
   it.each(PODCAST_QUIZZES_R51.map((x) => [x.slug, x] as const))(
