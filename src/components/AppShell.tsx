@@ -312,6 +312,12 @@ export function DesktopRail({ labelled }: { labelled: boolean }) {
           hash="settings"
           aria-label="Settings"
           aria-current={onSettings ? "page" : undefined}
+          // Already at #settings, the link changes nothing in the URL, so the page's own hash effect does not run again:
+          // scroll to the section here.
+          onClick={() => {
+            if (onSettings)
+              document.getElementById("settings-heading")?.scrollIntoView({ behavior: "smooth" });
+          }}
           title={labelled ? undefined : "Settings"}
           className={`ds-type-footnote flex min-h-[44px] items-center rounded-2xl font-bold transition-colors motion-reduce:transition-none ${RAIL_FOCUS} ${
             labelled ? "gap-3.5 px-3.5" : "w-[60px] justify-center"

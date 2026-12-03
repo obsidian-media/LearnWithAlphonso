@@ -424,9 +424,10 @@ private fun Controls(recording: Boolean, busy: Boolean, talkLabel: String, hands
         if (handsFreeStatus != HandsFreeLoop.Status.Off) HandsFreePauseButton(handsFreeStatus, onTogglePause) else Box(
             Modifier.size(78.dp).clip(CircleShape).background(if (recording) callRecord() else callInk())
                 .semantics {
-                    contentDescription = "$talkLabel. ${TalkInput.HINT}"
+                    contentDescription = talkLabel
                     role = Role.Button
-                    stateDescription = if (recording) TalkInput.STATE_RECORDING else TalkInput.STATE_READY
+                    // The usage hint rides on the state, not on the name, so the name stays what it was.
+                    stateDescription = if (recording) TalkInput.STATE_RECORDING else "${TalkInput.STATE_READY}. ${TalkInput.HINT}"
                     // TalkBack and Switch Access have no hold: an activation starts talking and the next one stops and sends.
                     if (busy) {
                         disabled()

@@ -257,8 +257,8 @@ object SayItRight {
     /** After the one retry still misses: a kind move-on line. */
     const val MOVE_ON = "Good try. It gets easier each time."
     const val ASK_LINE = "Say this one after me"
-    const val LISTENING_LINE = "I'm listening..."
-    const val CHECKING_LINE = "Let me hear how clear that was..."
+    const val LISTENING_LINE = "I'm listening…"
+    const val CHECKING_LINE = "Let me hear how clear that was…"
     const val RETRY_HINT = "Listen, then try once more."
 
     /** Index of the next line from a bank of [size], never equal to [last]. [roll] is in [0, 1): inject it in tests. */

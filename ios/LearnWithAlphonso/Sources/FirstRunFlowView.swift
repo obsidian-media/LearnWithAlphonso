@@ -472,7 +472,7 @@ private struct FirstRunNameField: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous)
-        TextField("", text: $text, prompt: Text("Your first name").foregroundStyle(ds.inkFaint))
+        TextField("", text: $text, prompt: Text("Your first name").foregroundStyle(ds.inkSoft))
             .dsText(.title)
             .foregroundStyle(ds.brand)
             .textContentType(.givenName)

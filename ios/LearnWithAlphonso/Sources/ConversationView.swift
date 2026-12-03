@@ -284,8 +284,8 @@ struct ConversationSessionView: View {
     }
 
     private var busyLabel: String {
-        if case .thinking = voice.phase { return "Thinking..." }
-        return "Listening..."
+        if case .thinking = voice.phase { return "Thinking…" }
+        return "Listening…"
     }
 
     // MARK: - Turn

@@ -61,24 +61,27 @@ export function AvatarPicker({
           </button>
         );
       })}
-      <button
-        type="button"
-        aria-pressed={chosen === null}
-        aria-label={`My initial, ${(name || "?").slice(0, 1).toUpperCase()}`}
-        onClick={() => onChange(initialsSeed)}
-        className={`relative aspect-square rounded-full p-0.5 ${
-          chosen === null
-            ? "shadow-[0_0_0_3px_var(--c-card),0_0_0_6px_var(--c-brand)]"
-            : "shadow-[0_0_0_2px_var(--c-line)]"
-        }`}
-      >
-        <ProfileAvatar
-          seed={initialsSeed}
-          name={name}
-          className="size-full"
-          textClass="ds-type-title"
-        />
-      </button>
+      {/* The 17th choice: on its own row, centred under the sixteen animals (one column wide), not stranded at the left. */}
+      <div className="col-span-4 flex justify-center">
+        <button
+          type="button"
+          aria-pressed={chosen === null}
+          aria-label={`My initial, ${(name || "?").slice(0, 1).toUpperCase()}`}
+          onClick={() => onChange(initialsSeed)}
+          className={`relative aspect-square w-[calc((100%-30px)/4)] rounded-full p-0.5 ${
+            chosen === null
+              ? "shadow-[0_0_0_3px_var(--c-card),0_0_0_6px_var(--c-brand)]"
+              : "shadow-[0_0_0_2px_var(--c-line)]"
+          }`}
+        >
+          <ProfileAvatar
+            seed={initialsSeed}
+            name={name}
+            className="size-full"
+            textClass="ds-type-title"
+          />
+        </button>
+      </div>
     </div>
   );
 }

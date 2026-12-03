@@ -75,8 +75,9 @@ struct JourneyShareSheet: View {
         .onReceive(NotificationCenter.default.publisher(for: UIScreen.capturedDidChangeNotification)) { _ in
             screenCaptured = UIScreen.main.isCaptured
         }
-        // The title is the button's own words with a question mark; the buttons are the sheet's own two.
-        .alphonsoChoiceDialog(JourneyText.text(.shareStop) + "?", isPresented: $confirmingStop) {
+        // The whole question is one copy line (a language that spaces its question mark spaces it there); the buttons are
+        // the sheet's own two.
+        .alphonsoChoiceDialog(JourneyText.text(.shareStopConfirm), isPresented: $confirmingStop) {
             Button(JourneyText.text(.shareStop), role: .destructive) { Task { await share.stop() } }
             Button(JourneyText.text(.pickNotNow), role: .cancel) {}
         }

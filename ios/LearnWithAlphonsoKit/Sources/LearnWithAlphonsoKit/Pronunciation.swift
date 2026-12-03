@@ -255,8 +255,8 @@ public enum SayItRight {
     /// After the one retry still misses: a kind move-on line.
     public static let moveOn = "Good try. It gets easier each time."
     public static let askLine = "Say this one after me"
-    public static let listeningLine = "I'm listening..."
-    public static let checkingLine = "Let me hear how clear that was..."
+    public static let listeningLine = "I'm listening…"
+    public static let checkingLine = "Let me hear how clear that was…"
     public static let retryHint = "Listen, then try once more."
 
     /// Index of the next line from a bank of `size`, never equal to `last`. `roll` is in [0, 1): inject it in tests.

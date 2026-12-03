@@ -76,8 +76,7 @@ private struct HectorProStatusLoadingView: View {
         .background(ds.surface)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("hectorProStatusLoading")
-        // A read that failed (offline at launch) is asked for again, so the wait ends when the network does.
-        .task { await entitlementStore.refresh() }
+        // No retry loop here: RootView owns the single retry (connectivity-aware, login not a bare read).
     }
 }
 
