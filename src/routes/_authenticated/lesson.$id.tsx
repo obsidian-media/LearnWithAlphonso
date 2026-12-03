@@ -62,6 +62,7 @@ import { vocabForLesson, type VocabItem } from "../../data/vocab";
 import { isInvalidLessonSession, lessonSessionNeedsRenewal } from "../../lib/lesson-session-age";
 import { RouteError } from "../../components/RouteError";
 import { FinishScreen, NotSavedScreen } from "../../components/lesson/FinishScreen";
+import { answerRevealDelta } from "../../lib/lesson-reveal";
 import { LeaveLessonDialog } from "../../components/lesson/LeaveLessonDialog";
 
 export const Route = createFileRoute("/_authenticated/lesson/$id")({
@@ -217,12 +218,26 @@ function LessonPage() {
     [maybeLesson, attemptSeed, goal],
   );
 
-  // When the verdict sheet rises, the list scrolls the right answer into view above it.
+  // When the verdict sheet rises, the list scrolls so the right answer AND the one you picked (marked wrong) sit
+  // between the top bar and the sheet, when both fit; the right answer wins when they do not.
   useEffect(() => {
     if (!checked) return;
-    document
-      .querySelector('[data-answer-state="correct"]')
-      ?.scrollIntoView?.({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
+    const right = document.querySelector('[data-answer-state="correct"]');
+    if (!right || typeof window === "undefined") return;
+    const rect = (el: Element | null) => {
+      const r = el?.getBoundingClientRect();
+      return r ? { top: r.top, bottom: r.bottom } : null;
+    };
+    const sheet = document.querySelector<HTMLElement>("[data-verdict]");
+    const hudBottom =
+      document.querySelector("[data-lesson-hud]")?.getBoundingClientRect().bottom ?? 0;
+    const delta = answerRevealDelta(
+      rect(document.querySelector('[data-answer-state="incorrect"]')),
+      rect(right),
+      hudBottom + 8,
+      window.innerHeight - (sheet?.offsetHeight ?? 0) - 8,
+    );
+    if (delta !== 0) window.scrollBy({ top: delta, behavior: reduceMotion ? "auto" : "smooth" });
   }, [checked, reduceMotion]);
 
   // The lesson's own time, from Start lesson to the last answer, counted only while the tab is visible.
@@ -799,18 +814,24 @@ function LessonPage() {
   return (
     <LessonScreen>
       <div className="flex flex-1 flex-col">
+        {/* The top bar stays put while the answers scroll under it (a zero-height sticky anchor over the room). */}
+        <div className="sticky top-0 z-30 h-0">
+          <div className="absolute inset-x-4 top-4">
+            {hud((idx + (checked ? 1 : 0)) / total, false, `Question ${idx + 1} of ${total}`)}
+          </div>
+        </div>
         <LessonRoom
           roomSrc={roomSrc}
           expression={expression}
           height={layout.roomHeight}
           alphonsoWidth={layout.alphonsoWidth}
-          overlay={
-            <div className="absolute inset-x-4 top-4 z-20">
-              {hud((idx + (checked ? 1 : 0)) / total, false, `Question ${idx + 1} of ${total}`)}
-            </div>
-          }
         />
-        <div className="relative z-[4] flex flex-1 flex-col gap-3 px-4 pb-4">
+        <div
+          className={`relative z-[4] flex flex-1 flex-col gap-3 px-4 ${
+            // Room for the verdict sheet, so the last answer row can scroll clear above it.
+            checked ? "pb-72" : "pb-4"
+          }`}
+        >
           <div className={layout.size === "small" ? "-mt-9" : "-mt-11"}>
             {!isReinforcing && goal && lesson.questions[idx]?.goalVariants?.[goal] && (
               <GoalTag goal={goal} className="mb-2" />

@@ -83,7 +83,7 @@ export function WeeklyQuestsCard({ course, nested = false }: { course: Course; n
                   aria-label={`Claim ${def.title}, +${def.xpReward} XP`}
                   className="mt-2 min-h-11 rounded-full bg-ds-brand px-4 text-xs font-semibold text-white disabled:opacity-60"
                 >
-                  {busy === q.questId ? "Claiming..." : "Claim"}
+                  {busy === q.questId ? "Claiming…" : "Claim"}
                 </button>
               ) : null}
             </div>

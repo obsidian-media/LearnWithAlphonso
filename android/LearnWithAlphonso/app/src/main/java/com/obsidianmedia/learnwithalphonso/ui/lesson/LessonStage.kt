@@ -179,7 +179,7 @@ private fun rememberAsset(path: String): ImageBitmap? {
 }
 
 @Composable
-private fun DsIcon(res: Int, tint: Color, size: Dp = 20.dp) {
+internal fun DsIcon(res: Int, tint: Color, size: Dp = 20.dp) {
     Icon(painterResource(res), contentDescription = null, tint = tint, modifier = Modifier.size(size))
 }
 
@@ -459,7 +459,7 @@ fun LessonTextField(value: String, onChange: (String) -> Unit, placeholder: Stri
             value = value, onValueChange = onChange, enabled = enabled, singleLine = !multiline, minLines = if (multiline) 2 else 1,
             textStyle = AnswerType.copy(color = ds.ink), cursorBrush = SolidColor(ds.choice),
             modifier = Modifier.fillMaxWidth().clip(shape).background(ds.card).border(2.dp, if (focused) ds.choice else ds.line, shape)
-                .onFocusChanged { focused = it.isFocused }.semantics { contentDescription = "Your answer" },
+                .onFocusChanged { focused = it.isFocused }.semantics { contentDescription = com.obsidianmedia.learnwithalphonso.core.logic.FieldDescription.describe("Your answer", value) },
             decorationBox = { inner ->
                 Box(Modifier.padding(AlphonsoTokens.Space.s4)) {
                     if (value.isEmpty()) Text(placeholder, style = AnswerType, color = ds.inkFaint)
@@ -514,7 +514,7 @@ fun LessonSentenceSlot(isEmpty: Boolean, content: @Composable () -> Unit) {
             .drawDashedBorder(ds.line).padding(AlphonsoTokens.Space.s3)
             .semantics { contentDescription = "Your sentence" },
     ) {
-        if (isEmpty) Text("Tap the words below in order", style = FootnoteType, color = ds.inkFaint, modifier = Modifier.align(Alignment.CenterStart))
+        if (isEmpty) Text("Tap the words below in order", style = FootnoteType, color = ds.inkSoft, modifier = Modifier.align(Alignment.CenterStart))
         else FlowRow(horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s2), verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s2)) { content() }
     }
 }
@@ -654,7 +654,7 @@ fun LessonStart(roomId: String, unitLine: String, title: String, meta: String, s
             }
         }
         Box(Modifier.background(ds.surface).padding(horizontal = AlphonsoTokens.Space.s4, vertical = AlphonsoTokens.Space.s3)) {
-            LessonEdgeButton(if (waiting) "Opening lesson..." else "Start lesson", EdgeVariant.PRIMARY, onStart, enabled = !waiting)
+            LessonEdgeButton(if (waiting) "Opening lesson…" else "Start lesson", EdgeVariant.PRIMARY, onStart, enabled = !waiting)
         }
     }
 }

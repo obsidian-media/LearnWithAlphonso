@@ -171,7 +171,7 @@ object ExplainCopy {
     const val NOT_CLEAR = "Not clear?"
     const val SHOW_IN_ENGLISH = "Show in English"
     const val HIDE = "Hide"
-    const val EXPLAINING = "Explaining..."
+    const val EXPLAINING = "Explaining…"
     const val ALPHONSO_EXPLAINS = "Alphonso explains"
     const val RETRY = "Try again"
 

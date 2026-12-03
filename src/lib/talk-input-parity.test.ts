@@ -67,37 +67,55 @@ describe("the talk button says the same words on iOS, Android and the web", () =
 });
 
 describe("every talk button is hold OR tap, not hold only", () => {
-  it("iOS: the shared HoldToTalkButton latches a quick press, and a second tap or a long hold sends", () => {
+  it("iOS: the shared HoldToTalkButton uses the TalkLatch, which the Kit tests exercise", () => {
     const text = code(IOS_BUTTON);
     const button = text.slice(text.indexOf("struct HoldToTalkButton"));
-    expect(button).toContain(
-      "SayItRight.releaseStops(heldSeconds: held, wasRecording: wasRecordingAtPress)",
-    );
-    expect(button).toContain("wasRecordingAtPress = isRecording");
+    expect(button).toContain("latch.release(now: Date(), completed: true)");
+    expect(button).toContain("latch.press(recording: isRecording, now: Date())");
     // VoiceOver and Switch Control activate it with a toggle, so recording never needs a held press.
     expect(button).toMatch(
-      /\.accessibilityAction \{\s*if isRecording \{ onRelease\(\) \} else \{ onPress\(\) \}/,
+      /\.accessibilityAction \{[\s\S]*?if isRecording \{ onRelease\(\) \} else \{ onPress\(\) \}/,
+    );
+    // The activation is not delivered twice: a touch just after it is ignored.
+    expect(button).toContain("lastActionAt = Date()");
+    expect(button).toContain("guard Date().timeIntervalSince(lastActionAt) > 0.5 else { return }");
+    // A cancelled gesture resets the press.
+    expect(button).toContain("@GestureState private var fingerDown");
+    expect(button).toContain("if latch.cancel(ifPressID: id, now: Date()) { onRelease() }");
+    // The check is keyed to the press (a new press inside the pause is left alone), not a blanket reset.
+    expect(button).toContain("let id = latch.pressID");
+    expect(button).not.toContain(
+      "Task.sleep(for: .milliseconds(80))\n                    if latch.pressStartedAt",
     );
     expect(button).toContain(".accessibilityHint(TalkInput.hint)");
     expect(button).toContain("TalkInput.maxRecordSeconds");
+    const kit = read("ios/LearnWithAlphonsoKit/Sources/LearnWithAlphonsoKit/TalkLatch.swift");
+    expect(kit).toContain("SayItRight.releaseStops(heldSeconds:");
   });
 
-  it("Android: the shared modifier latches a quick press and never restarts a recording on the second tap", () => {
+  it("Android: the shared modifier uses the TalkLatch and never restarts a recording on the second tap", () => {
     const text = code(ANDROID_BUTTON);
     const modifier = text.slice(text.indexOf("fun Modifier.holdOrTapToTalk"));
     expect(modifier).toContain(
-      "SayItRight.releaseStops(System.currentTimeMillis() - pressedAt, wasRecording)",
+      "if (latch.press(isRecording(), System.currentTimeMillis())) onBegan()",
     );
-    expect(modifier).toMatch(/if \(!wasRecording\) onBegan\(\)/);
+    expect(modifier).toContain("latch.release(System.currentTimeMillis(), completed = released)");
     // A cancelled press (the finger slid away, the screen went) always ends the turn.
-    expect(modifier).toMatch(/finally \{\s*if \(!latched\) onEnded\(\)/);
+    expect(modifier).toContain("latch.release(System.currentTimeMillis(), completed = false)");
+    const kt = code(
+      "android/LearnWithAlphonso/core/src/main/kotlin/com/obsidianmedia/learnwithalphonso/core/logic/TalkLatch.kt",
+    );
+    expect(kt).toContain("SayItRight.releaseStops(nowMs - start, wasRecording)");
   });
 
-  it("Android: the button and the call both use the shared modifier, with the same hint and an activation toggle", () => {
+  it("Android: the button and the call use the shared modifier; the hint rides on the state, not the name", () => {
     for (const file of [ANDROID_BUTTON, ANDROID_CALL]) {
       const text = code(file);
       expect(text, file).toMatch(/\.holdOrTapToTalk\(/);
-      expect(text, file).toContain("TalkInput.HINT");
+      expect(text, file).toMatch(
+        /stateDescription = if \(recording\) TalkInput\.STATE_RECORDING else "\$\{TalkInput\.STATE_READY\}\. \$\{TalkInput\.HINT\}"/,
+      );
+      expect(text, file).not.toMatch(/contentDescription = "[^"]*HINT/);
       expect(text, file).toContain("TalkInput.MAX_RECORD_MS");
       expect(text, file).toMatch(
         /onClick\(label = .*?\) \{\s*if \(recording\) onPressEnded\(\) else onPressBegan\(\)/,

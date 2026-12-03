@@ -80,3 +80,24 @@ describe("the share sheet", () => {
     expect(dialog).toContain("role: .destructive) { Task { await share.stop() } }");
   });
 });
+
+describe("no legacy button style is left on the iPhone (review follow-up)", () => {
+  it.each(["LessonPlayerView.swift", "ProPaywallParts.swift", "RehearsalPartnerSheet.swift"])(
+    "%s has no legacy button style",
+    (file) => {
+      expect(code(read(file))).not.toMatch(/\.alphonso(Primary|Secondary|Ember)\b/);
+    },
+  );
+});
+
+describe("the Stop sharing question is one copy line (review follow-up)", () => {
+  it("is a shared copy key, so a language that spaces its question mark can say it", () => {
+    const sheet = code(read("JourneyShareSheet.swift"));
+    expect(sheet).toContain(".alphonsoChoiceDialog(JourneyText.text(.shareStopConfirm)");
+    expect(sheet).not.toMatch(/JourneyText\.text\(\.shareStop\) \+ "\?"/);
+    const copy = JSON.parse(
+      readFileSync(new URL("../../tests/fixtures/journey-copy.json", import.meta.url), "utf8"),
+    ) as Record<string, string>;
+    expect(copy.share_stop_confirm).toBe("Stop sharing?");
+  });
+});

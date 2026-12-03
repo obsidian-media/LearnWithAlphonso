@@ -157,14 +157,16 @@ struct PathItemRow: View {
     /// The learner's goal when this lesson has questions written for it: shows the "For your goal" pill.
     var goalTag: String?
     @Environment(\.alphonsoDS) private var ds
+    @Environment(\.dynamicTypeSize) private var dynamicType
 
     var body: some View {
         let done = item.state == "done"
         HStack(spacing: AlphonsoDS.Space.s3) {
             PathTypeBadge(kind: item.kind)
             VStack(alignment: .leading, spacing: 0) {
-                Text(item.title).dsText(.headline).foregroundStyle(ds.ink).lineLimit(1)
-                Text(item.subtitle).dsText(.caption).foregroundStyle(ds.inkSoft).lineLimit(1)
+                // One line at ordinary sizes; at the accessibility sizes the words wrap instead of being cut off.
+                Text(item.title).dsText(.headline).foregroundStyle(ds.ink).lineLimit(dynamicType.isAccessibilitySize ? nil : 1)
+                Text(item.subtitle).dsText(.caption).foregroundStyle(ds.inkSoft).lineLimit(dynamicType.isAccessibilitySize ? nil : 1)
                 if let goalTag { GoalTagView(goal: goalTag).padding(.top, 2) }
             }
             Spacer(minLength: AlphonsoDS.Space.s2)
@@ -427,11 +429,34 @@ struct PathScreen: View {
         }
     }
 
+    /// A stop that opens something is a button (VoiceOver says so, and Switch Control can reach it); the goal flag has
+    /// nothing to open and stays plain text.
     @ViewBuilder
     private func stopRow(_ stop: PathStop) -> some View {
         let done = stop.state == "done"
+        let label = "\(done ? "Done. " : stop.state == "current" ? "Next up. " : "")\(stop.title). \(stop.subtitle)"
+        if let destination = PathStopRouting.destination(for: stop.ref, done: done) {
+            Button {
+                switch destination {
+                case let .lesson(id): onOpenLesson(id)
+                default: deepLink.open(destination)
+                }
+            } label: {
+                stopRowContent(stop, done: done)
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(label)
+        } else {
+            stopRowContent(stop, done: done)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(label)
+        }
+    }
+
+    private func stopRowContent(_ stop: PathStop, done: Bool) -> some View {
         let isGoal = stop.kind == "goal"
-        HStack(alignment: .top, spacing: AlphonsoDS.Space.s3) {
+        return HStack(alignment: .top, spacing: AlphonsoDS.Space.s3) {
             if done {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(ds.right).imageScale(.large)
                     .frame(width: AlphonsoDS.Space.minTouch - AlphonsoDS.Space.s1)
@@ -453,15 +478,6 @@ struct PathScreen: View {
         }
         .frame(minHeight: AlphonsoDS.Space.minTouch)
         .contentShape(Rectangle())
-        .onTapGesture {
-            switch PathStopRouting.destination(for: stop.ref, done: done) {
-            case let .lesson(id): onOpenLesson(id)
-            case let other?: deepLink.open(other)
-            case nil: break
-            }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(done ? "Done. " : stop.state == "current" ? "Next up. " : "")\(stop.title). \(stop.subtitle)")
     }
 
     @ViewBuilder
