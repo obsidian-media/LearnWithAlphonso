@@ -6,7 +6,7 @@ import LearnWithAlphonsoKit
 // Alphonso and the HUD, his speech bubble, the numbered answer buttons, the pressable buttons, the verdict sheet,
 // lesson start and lesson complete. The same parts as the web's src/components/lesson/LessonParts.tsx and
 // LessonCelebration.tsx. Every colour and type size is a design-system token (`ds.*`, `.dsText`), so Meadow is a
-// palette switch and nothing else, and lessons stay light in night mode (`lessonLightScope`).
+// palette switch and nothing else, and the lesson follows the theme, Royal night included (owner, 2026-12-02: "lesson should follow the theme and go dark also").
 
 // MARK: - Art
 
@@ -144,7 +144,7 @@ struct LessonEdgeButtonStyle: ButtonStyle {
             .padding(.horizontal, AlphonsoDS.Space.s6)
             .frame(maxWidth: .infinity, minHeight: 56)
             .background { shape.fill(off ? AnyShapeStyle(ds.sunk) : face) }
-            .overlay { if variant == .secondary { shape.strokeBorder(ds.line, lineWidth: 2) } }
+            .overlay { if variant == .secondary { shape.strokeBorder(ds.edge, lineWidth: 2) } }
             .offset(y: sink)
             .background(alignment: .top) {
                 shape.fill(off ? Color.clear : edge).offset(y: edgeHeight)
@@ -282,7 +282,7 @@ struct LessonAnswerButton: View {
 
     private var border: Color {
         switch state {
-        case .idle, .dimmed: return ds.line
+        case .idle, .dimmed: return ds.edge
         case .selected: return ds.choice
         case .correct: return ds.right
         case .incorrect: return ds.wrong
@@ -315,7 +315,7 @@ struct LessonAnswerButton: View {
         }
     }
 
-    private var keyBorder: Color { state == .idle || state == .dimmed ? ds.line : keyFace }
+    private var keyBorder: Color { state == .idle || state == .dimmed ? ds.edge : keyFace }
 
     private var keyText: Color {
         switch state {
@@ -349,7 +349,7 @@ struct LessonWordTile: View {
         }
         .buttonStyle(LessonPressableStyle(
             face: placed ? ds.choice : (picked ? ds.choiceTint : ds.card),
-            border: placed || picked ? ds.choice : ds.line,
+            border: placed || picked ? ds.choice : ds.edge,
             edge: placed || picked ? ds.choiceEdge : ds.line,
             radius: 14, edgeHeight: placed ? 3 : AlphonsoDS.Edge.answer,
             dimmed: !isEnabled && !placed, pressable: !placed))
@@ -451,6 +451,11 @@ struct LessonRoomView<Overlay: View>: View {
 
     @Environment(\.alphonsoDS) private var ds
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// Royal night only (Meadow has no night). The lesson follows the theme: owner, 2026-12-02, "lesson should follow
+    /// the theme and go dark also", then "Approve" on the Royal light vs Royal night mock.
+    private var night: Bool { AlphonsoThemeManager.shared.paletteID.usesNight(deviceDark: colorScheme == .dark) }
 
     var body: some View {
         GeometryReader { geo in
@@ -467,6 +472,9 @@ struct LessonRoomView<Overlay: View>: View {
                         // "center 38%": the room's focus sits a little above the middle.
                         .offset(y: -(scaledHeight - total) * 0.38)
                         .frame(width: width, height: total, alignment: .top)
+                        // Night: only the painting is dimmed (the mock: brightness .6, saturate .85, approximated with a token-only darkening), no new art.
+                        .saturation(night ? 0.85 : 1)
+                        .brightness(night ? -0.25 : 0)
                 }
                 LinearGradient(
                     stops: titleScrim
@@ -491,6 +499,8 @@ struct LessonRoomView<Overlay: View>: View {
                     }
                 }
                 .frame(width: alphonsoWidth, height: alphonsoWidth)
+                // Night: a faint rim light so he separates from the dimmed room.
+                .shadow(color: night ? ds.choice.opacity(0.38) : .clear, radius: 10)
                 .position(x: width / 2, y: total - alphonsoWidth / 2 + LessonStage.alphonsoSink)
                 .animation(reduceMotion ? nil : .easeInOut(duration: AlphonsoDS.Motion.swap), value: expression)
                 .accessibilityElement()
@@ -596,7 +606,7 @@ struct LessonTextField: View {
             .focused($focused)
             .padding(AlphonsoDS.Space.s4)
             .background { shape.fill(ds.card) }
-            .overlay { shape.strokeBorder(focused ? ds.choice : ds.line, lineWidth: 2) }
+            .overlay { shape.strokeBorder(focused ? ds.choice : ds.edge, lineWidth: 2) }
             .background(alignment: .top) { shape.fill(ds.line).offset(y: AlphonsoDS.Edge.answer) }
             .padding(.bottom, AlphonsoDS.Edge.answer)
             .accessibilityLabel("Your answer")
@@ -834,7 +844,7 @@ struct LessonStartView: View {
                         }
                         .overlay {
                             RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous)
-                                .strokeBorder(ds.line, lineWidth: 2)
+                                .strokeBorder(ds.edge, lineWidth: 2)
                         }
                         .accessibilityElement(children: .combine)
                     }
@@ -1332,7 +1342,7 @@ struct LessonSentenceSlot<Content: View>: View {
         .padding(AlphonsoDS.Space.s3)
         .frame(maxWidth: .infinity, minHeight: 60, alignment: .topLeading)
         .background(shape.fill(ds.sunk))
-        .overlay(shape.strokeBorder(ds.line, style: StrokeStyle(lineWidth: 2, dash: [6, 5])))
+        .overlay(shape.strokeBorder(ds.edge, style: StrokeStyle(lineWidth: 2, dash: [6, 5])))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Your sentence")
     }

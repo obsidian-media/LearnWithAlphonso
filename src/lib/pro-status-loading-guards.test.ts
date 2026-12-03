@@ -74,7 +74,12 @@ describe("Android: unknown Pro is not free", () => {
 describe("web: unknown Pro is not free", () => {
   it("a lesson charges a heart only to a learner known to be free", () => {
     const lesson = code("src/routes/_authenticated/lesson.$id.tsx");
-    expect(lesson).toContain('proStatus.state === "free"');
+    // The decision lives in lesson-hearts.ts; the lesson must route every charge through it with the live Pro state.
+    const hearts = code("src/lib/lesson-hearts.ts");
+    expect(hearts).toContain('return state === "free";');
+    expect(hearts).not.toContain('state !== "pro"');
+    expect(lesson).toContain("if (chargesHeart(proStatus.state)) {");
+    expect(lesson).toContain("hudHeartsFor(proStatus.state, state.hearts)");
     expect(lesson).not.toContain('proStatus.state !== "pro"');
   });
 });
@@ -110,5 +115,22 @@ describe("an unread Pro is asked again, by login and never by a bare read", () =
     const loading = code(`${AND}/ui/paywall/ProStatusLoading.kt`);
     expect(loading).not.toContain("retryIfUnknown");
     expect(loading).not.toContain("entitlements.refresh()");
+  });
+});
+
+describe("no duplicate sign-in at launch", () => {
+  it("a login never runs beside another, and the generation is read before queuing", () => {
+    const store = code(`${AND}/billing/EntitlementStore.kt`);
+    expect(store).toContain(
+      "loginInternal(userId, startedGeneration = generation, onlyIfCurrent = false)",
+    );
+    expect(store).toContain("if (generation != started) return@withLock");
+    expect(store).toContain("_state.value.known)) return@withLock");
+    expect(code(`${IOS}/EntitlementStore.swift`)).toContain(
+      "guard online, !isLoggingIn else { return }",
+    );
+    expect(
+      code("ios/LearnWithAlphonsoKit/Sources/LearnWithAlphonsoKit/EntitlementController.swift"),
+    ).toContain("loginsInFlight == 0");
   });
 });

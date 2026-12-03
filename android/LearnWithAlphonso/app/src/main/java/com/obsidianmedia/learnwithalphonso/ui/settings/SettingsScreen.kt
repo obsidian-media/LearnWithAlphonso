@@ -78,6 +78,10 @@ import com.obsidianmedia.learnwithalphonso.ui.theme.AlphonsoColor
 import com.obsidianmedia.learnwithalphonso.ui.theme.AlphonsoPalettes
 import com.obsidianmedia.learnwithalphonso.ui.theme.AlphonsoThemeId
 import com.obsidianmedia.learnwithalphonso.core.logic.ProLabel
+import com.obsidianmedia.learnwithalphonso.core.logic.ManageRoute
+import com.obsidianmedia.learnwithalphonso.core.logic.ManageSubscription
+import com.obsidianmedia.learnwithalphonso.core.logic.RestoreNote
+import androidx.compose.ui.semantics.liveRegion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -147,8 +151,34 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onOpenHelp: () -
                 AvatarSection(container)
                 SoundEffectsSection(container)
                 val entitlement by container.entitlements.state.collectAsState()
-                ProLabel.of(entitlement.isPro, entitlement.isGift)?.let { label ->
-                    Section("Alphonso Pro") { Text(label, style = HeadlineType, color = ds.ink) }
+                // Manage and Restore live here too, not only on the paywall a subscriber never sees.
+                var restoring by remember { mutableStateOf(false) }
+                var restoreNote by remember { mutableStateOf<String?>(null) }
+                Section("Alphonso Pro") {
+                    ProLabel.of(entitlement.isPro, entitlement.isGift)?.let { label -> Text(label, style = HeadlineType, color = ds.ink) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3)) {
+                        // For everyone: a subscriber in account hold, billing retry or offline at cold start is not "known Pro".
+                        val route = ManageSubscription.route(
+                            entitlement.isGift, entitlement.subscription?.storeName, entitlement.subscription?.managementUrl,
+                            BuildConfig.APPLICATION_ID, entitlement.subscription?.productId,
+                        )
+                        when (route) {
+                            is ManageRoute.Web -> DsCompactButton("Manage Subscription", { uriHandler.openUri(route.url) })
+                            is ManageRoute.Play -> DsCompactButton("Manage Subscription", { uriHandler.openUri(route.url) })
+                            ManageRoute.Gift -> Text(ManageSubscription.GIFT_NOTE, style = FootnoteType, color = ds.inkSoft)
+                        }
+                        DsCompactButton("Restore Purchases", {
+                            scope.launch {
+                                restoring = true; restoreNote = null
+                                container.entitlements.restorePurchases()
+                                val after = container.entitlements.state.value
+                                // Honest: nothing found says so; a failure shows the store's own message; success shows the Pro label.
+                                restoreNote = RestoreNote.of(after.error, after.isPro)
+                                restoring = false
+                            }
+                        }, enabled = !restoring)
+                    }
+                    restoreNote?.let { Text(it, style = FootnoteType, color = ds.inkSoft, modifier = Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }) }
                 }
                 ExplainSection(container)
                 VoicesSection(container)
@@ -183,8 +213,6 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onOpenHelp: () -
                     RowButton(SupportCopy.ENTRY_TITLE, subtitle = SupportCopy.ENTRY_SUBTITLE, onClick = onOpenHelp)
                     DsDivider()
                     RowButton("Support") { uriHandler.openUri("${BuildConfig.API_BASE_URL}/support") }
-                    DsDivider()
-                    RowButton("Manage subscription") { uriHandler.openUri("https://play.google.com/store/account/subscriptions") }
                 }
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     // Tries to send what is still queued first, and asks only when some is still waiting. Signing out keeps it
