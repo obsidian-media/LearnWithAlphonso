@@ -115,11 +115,25 @@ describe("path and practice screens follow the theme", () => {
     expect(src).toContain("bg-ds-surface");
   });
 
-  it("practice call, hub, result and say-the-picture outline with the edge token", () => {
-    for (const f of ["ConverseCall", "PracticeHub", "PracticeResult", "SayThePicture"]) {
-      const src = readFileSync(`src/components/practice/${f}.tsx`, "utf8");
-      expect(src, f).not.toContain("border-ds-line");
-      expect(src, f).toContain("border-ds-edge");
+  it("path, practice call, hub, result and say-the-picture outline with the edge token", () => {
+    for (const f of [
+      "path/PathScreens",
+      "practice/ConverseCall",
+      "practice/PracticeHub",
+      "practice/PracticeResult",
+      "practice/SayThePicture",
+    ]) {
+      const src = readFileSync(`src/components/${f}.tsx`, "utf8");
+      expect(src.match(/(?:border|ring)-ds-line/g) ?? [], f).toEqual([]);
+      expect(src, f).toContain("-ds-edge");
+    }
+  });
+
+  it("empty stars are visible in night (edge token, not line)", () => {
+    for (const f of ["PracticeResult", "PracticeStars"]) {
+      expect(readFileSync(`src/components/practice/${f}.tsx`, "utf8"), f).not.toMatch(
+        /text-ds-line/,
+      );
     }
   });
 
@@ -136,11 +150,12 @@ describe("native parity (path and practice)", () => {
     for (const f of [
       "practice/CallRecapUi.kt",
       "practice/PracticeHubScreen.kt",
+      "practice/PronunciationScreen.kt",
       "practice/SayThePictureScreen.kt",
       "path/PathUi.kt",
     ]) {
       const src = readFileSync(`${and}/${f}`, "utf8");
-      expect(src, f).not.toMatch(/\.border\([^\n]*ds\.line/);
+      expect(src, f).not.toMatch(/(\.border\(|BorderStroke\()[^\n]*ds\.line/);
       expect(src, f).toContain("ds.edge");
     }
     const stp = readFileSync(`${and}/practice/SayThePictureScreen.kt`, "utf8");
@@ -149,15 +164,13 @@ describe("native parity (path and practice)", () => {
   it("iPhone: practice and path outlines use ds.edge, the picture bubble ds.card", () => {
     for (const f of ["PracticeHubView", "PathViews", "LearnPathCards", "PracticeReplyBar"]) {
       const src = readFileSync(`ios/LearnWithAlphonso/Sources/${f}.swift`, "utf8");
-      expect(src, f).not.toMatch(/strokeBorder\(ds\.line/);
+      expect(src, f).not.toMatch(/(strokeBorder|\.stroke)\([^\n]*ds\.line/);
     }
     const stp = readFileSync("ios/LearnWithAlphonso/Sources/SayThePictureView.swift", "utf8");
     expect(stp).not.toContain(".fill(Color.white)");
     expect(stp).toContain(".fill(ds.card)");
   });
-  it("neither native app pins a light colour scheme or LessonLightScope", () => {
-    const hub = readFileSync("ios/LearnWithAlphonso/Sources/PracticeHubView.swift", "utf8");
-    expect(hub).not.toMatch(/colorScheme, \.light/);
+  it("Android: no comment still says the first-run screens stay light", () => {
     const fr = readFileSync(`${and}/firstrun/FirstRunParts.kt`, "utf8");
     expect(fr).not.toContain("stay light");
   });

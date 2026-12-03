@@ -348,7 +348,7 @@ export function SayThePicture({
                 >
                   <span
                     className={`relative block aspect-square overflow-hidden rounded-[14px] ${
-                      ok ? "ring-[3px] ring-ds-action" : "ring-[1.5px] ring-ds-line"
+                      ok ? "ring-[3px] ring-ds-action" : "ring-[1.5px] ring-ds-edge"
                     }`}
                   >
                     <VocabImage

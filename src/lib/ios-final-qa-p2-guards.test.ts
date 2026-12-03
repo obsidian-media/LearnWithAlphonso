@@ -183,8 +183,8 @@ describe("final QA P2 polish on iOS", () => {
     expect(tailProblems(f.shape, plainPron, f.picture)).not.toEqual([]);
     const plainPicture = mutate(
       f.picture,
-      /SpeechBubbleShape\(cornerRadius: 16, tailLeading: true\)\.fill\(Color\.white\)/,
-      "RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white)",
+      /SpeechBubbleShape\(cornerRadius: 16, tailLeading: true\)\.fill\(ds.card\)/,
+      "RoundedRectangle(cornerRadius: 16, style: .continuous).fill(ds.card)",
     );
     expect(tailProblems(f.shape, f.pron, plainPicture)).not.toEqual([]);
     // 5: a translucent bar again.

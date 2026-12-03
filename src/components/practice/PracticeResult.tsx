@@ -103,7 +103,7 @@ export function PracticeResult({
                 key={k}
                 name="star"
                 solid
-                className={`${k === 1 ? "size-[60px]" : "size-12"} ${k < result.stars ? "text-ds-action drop-shadow-[0_4px_0_color-mix(in_srgb,var(--c-action-edge)_35%,transparent)]" : "text-ds-line"}`}
+                className={`${k === 1 ? "size-[60px]" : "size-12"} ${k < result.stars ? "text-ds-action drop-shadow-[0_4px_0_color-mix(in_srgb,var(--c-action-edge)_35%,transparent)]" : "text-ds-edge"}`}
               />
             ) : (
               <EmptyStar key={k} className={k === 1 ? "size-[62px]" : "size-[50px]"} />
