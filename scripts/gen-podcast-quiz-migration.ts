@@ -6,6 +6,8 @@ import {
   PODCAST_QUIZZES,
   PODCAST_QUIZZES_R47,
   PODCAST_QUIZZES_R48,
+  PODCAST_QUIZZES_R49,
+  PODCAST_QUIZZES_R50,
 } from "../src/data/podcast-quizzes";
 import { buildPodcastQuizSeedSql } from "../src/lib/podcast-quiz-seed";
 
@@ -14,6 +16,8 @@ const targets: [string, Parameters<typeof buildPodcastQuizSeedSql>[0]][] = [
   ["20261104100300_podcast_quiz_seed.sql", PODCAST_QUIZZES],
   ["20261121110000_podcast_quiz_seed_r47.sql", PODCAST_QUIZZES_R47],
   ["20261207100000_podcast_quiz_seed_r48.sql", PODCAST_QUIZZES_R48],
+  ["20261208100000_podcast_quiz_seed_r49.sql", PODCAST_QUIZZES_R49],
+  ["20261209100000_podcast_quiz_seed_r50.sql", PODCAST_QUIZZES_R50],
 ];
 for (const [file, quizzes] of targets) {
   writeFileSync(path.join(dir, file), buildPodcastQuizSeedSql(quizzes));

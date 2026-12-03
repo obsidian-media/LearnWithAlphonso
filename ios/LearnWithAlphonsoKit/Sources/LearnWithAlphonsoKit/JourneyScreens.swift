@@ -216,6 +216,7 @@ public enum JourneyKey: String, CaseIterable, Sendable {
     case shareLapse = "share_lapse"
     case shareStop = "share_stop"
     case shareStopNote = "share_stop_note"
+    case shareStopConfirm = "share_stop_confirm"
     case shareCreate = "share_create"
     case shareCopy = "share_copy"
     case shareOnce = "share_once"

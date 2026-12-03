@@ -217,8 +217,11 @@ describe("Accessibility labels", () => {
     );
     // A value override on a segmented Picker can hide its individual segments.
     expect(league).not.toContain(".accessibilityValue(");
-    expect(league).toContain('.accessibilityLabel("Teams")');
-    expect(league).toContain('.accessibilityLabel("Season")');
+    // Teams and Season share one menu: each item is a Label (its spoken name) and keeps its hint.
+    expect(league).toContain('Label("Teams", systemImage: "person.3.fill")');
+    expect(league).toContain('Label("Season", systemImage: "flag.checkered")');
+    expect(league).toContain('.accessibilityHint("Opens your team and the team leaderboard")');
+    expect(league).toContain(`.accessibilityHint("Opens this season's division")`);
   });
 });
 

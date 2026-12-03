@@ -417,7 +417,7 @@ struct ProWelcomeView: View {
                             .paywallTile(radius: AlphonsoDS.Radius.control)
                     }
                     Button(ProPaywallCopy.callHector, action: onCall)
-                        .buttonStyle(.alphonsoEmber)
+                        .buttonStyle(.dsButton())
                 }
                 .padding(.horizontal, AlphonsoDS.Space.s4)
             }

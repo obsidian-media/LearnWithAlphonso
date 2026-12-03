@@ -85,7 +85,7 @@ function RemembersCard({ course }: { course: Course }) {
         </Link>
       </div>
       {memory.isPending ? (
-        <p className="ds-type-footnote text-ds-ink-soft">Loading the notes...</p>
+        <p className="ds-type-footnote text-ds-ink-soft">Loading the notes…</p>
       ) : m?.status === "not-pro" ? (
         <p className="ds-type-footnote text-ds-ink-soft">
           Hector keeps notes between calls with Pro: your goals, what you are working on and the

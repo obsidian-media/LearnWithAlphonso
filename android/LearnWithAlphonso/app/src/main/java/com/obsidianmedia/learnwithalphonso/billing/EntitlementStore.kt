@@ -95,7 +95,7 @@ class EntitlementStore(private val port: BillingPort?) {
         if (_state.value.known) return
         if (port == null) { refresh(); return }
         val id = loginId ?: return
-        loginInternal(id, started = generation, onlyIfCurrent = true)
+        loginInternal(id, startedGeneration = generation, onlyIfCurrent = true)
     }
 
     suspend fun login(userId: String) {
@@ -103,12 +103,13 @@ class EntitlementStore(private val port: BillingPort?) {
         _identity.value = userId
         // The generation is read BEFORE queuing for the lock, so a login queued behind another identity change is
         // dropped when a sign-out happens while it waits (it used to read the generation inside the lock, after the reset).
-        loginInternal(userId, started = generation, onlyIfCurrent = false)
+        loginInternal(userId, startedGeneration = generation, onlyIfCurrent = false)
     }
 
-    private suspend fun loginInternal(userId: String, started: Int, onlyIfCurrent: Boolean) {
+    private suspend fun loginInternal(userId: String, startedGeneration: Int, onlyIfCurrent: Boolean) {
         val p = port ?: return
         identityLock.withLock {
+            val started = startedGeneration
             // Dropped before RevenueCat is called at all: a reset happened since [started] was read.
             if (generation != started) return@withLock
             // A retry also bails when the account changed, and when the login that held the lock before it already

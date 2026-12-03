@@ -21,6 +21,11 @@ import Foundation
 /// re-deriving the logic from scratch.
 public enum HeartsEconomy {
     public static let maxHearts = 5
+
+    /// "1 heart", "2 hearts": the count as VoiceOver and labels say it.
+    public static func countText(_ count: Int) -> String {
+        "\(count) \(count == 1 ? "heart" : "hearts")"
+    }
     public static let heartRefillSeconds: TimeInterval = 30 * 60
     public static let streakHeartMilestoneDays = 7
     public static let xpHeartCost = 50
@@ -104,6 +109,17 @@ public enum HeartsEconomy {
         guard remaining > 0 else { return nil }
         let total = Int(remaining.rounded(.up))
         return "\(total / 60):\(String(format: "%02d", total % 60))"
+    }
+
+    /// The same wait for VoiceOver, in whole minutes rounded up ("4 minutes"). The seen countdown ticks every second;
+    /// a spoken label that changed every second made VoiceOver chatter and the pill re-announce itself (audit iOS
+    /// P3-7). This one changes once a minute. Nil exactly when `nextHeartCountdown` is nil.
+    public static func nextHeartSpokenWait(hearts: Int, heartsRefillAt: Date?, now: Date) -> String? {
+        guard hearts < maxHearts, let refillAt = heartsRefillAt else { return nil }
+        let remaining = refillAt.timeIntervalSince(now)
+        guard remaining > 0 else { return nil }
+        let minutes = Int((remaining / 60).rounded(.up))
+        return "\(minutes) minute\(minutes == 1 ? "" : "s")"
     }
 
     /// Whether a wrong answer costs a heart. False for Alphonso Pro (unlimited hearts).

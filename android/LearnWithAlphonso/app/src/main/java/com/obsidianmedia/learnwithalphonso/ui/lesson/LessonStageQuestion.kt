@@ -106,7 +106,9 @@ fun LessonStageQuestion(
             }
             is Question.Reorder -> {
                 // Picks are indices so duplicate tokens stay distinct; `picked` is set only once every word is placed.
-                var order by remember(question.id) { mutableStateOf<List<Int>>(emptyList()) }
+                // Saved across rotation: it was a plain `remember`, so after a turn the slot was empty while `picked`
+                // (kept in the ViewModel) still held a full answer and Check stayed enabled (audit Android A-06).
+                var order by rememberSaveable(question.id, stateSaver = REORDER_ORDER_SAVER) { mutableStateOf<List<Int>>(emptyList()) }
                 fun publish(next: List<Int>) {
                     order = next
                     onStarted(next.isNotEmpty())
@@ -143,6 +145,9 @@ fun LessonStageQuestion(
         }
     }
 }
+
+/** The placed word indices as a saveable list (a Bundle-safe copy), so a rotation keeps the sentence. */
+private val REORDER_ORDER_SAVER = androidx.compose.runtime.saveable.listSaver<List<Int>, Int>(save = { it }, restore = { it })
 
 @Composable
 private fun Choices(choices: List<String>, right: String?, checked: Boolean, picked: String?, onPick: (String?) -> Unit) {
