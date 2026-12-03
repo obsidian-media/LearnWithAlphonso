@@ -191,6 +191,9 @@ describe("Journey home: unknown is not none (Review Focus 3)", () => {
   it("loading is a skeleton, not the pick list", () => {
     show(null, { status: "loading" });
     expect(document.querySelector("[data-journey-skeleton]")).not.toBeNull();
+    // Outlined, so the shapes show in Royal night where the sunk fill is nearly the page.
+    for (const shape of document.querySelectorAll("[data-journey-skeleton] > div"))
+      expect(shape.className).toContain("border-ds-line");
     expect(screen.queryByText(PICK_TITLE)).toBeNull();
     expect(screen.queryByText(copy.error_load)).toBeNull();
   });
