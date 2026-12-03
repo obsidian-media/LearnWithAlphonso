@@ -245,24 +245,32 @@ class PronunciationViewModel(
      * never cost a second /api/tts call), else from /api/tts once, with the on-device voice when it cannot be fetched or
      * played. [slow] plays it at [Waveform.SLOW_RATE].
      */
+    private var modelCalls = 0
+
     fun playModel(term: String, slow: Boolean = false) {
         val clip = if (slow) SirClip.MODEL_SLOW else SirClip.MODEL
         cancelRecording()
-        if (clips.hasModel(term) && clips.play(clip)) return
+        // From this very moment (not from when a clip plays after the TTS fetch) the word is "being said": the mic stays
+        // closed. A newer call takes over, so an older one never clears it early.
+        val call = ++modelCalls
+        handsFree.modelPreparing.value = true
+        if (clips.hasModel(term) && clips.play(clip)) { if (call == modelCalls) handsFree.modelPreparing.value = false; return }
         viewModelScope.launch {
-            val audio = runCatching { speech.modelAudio(term, voice(), course) }.getOrNull()
-            // The word may have moved on while the audio was coming.
-            if (audio != null && _state.value.session.current?.term == term) {
-                clips.setModel(term, audio)
-                if (clips.play(clip)) return@launch
+            try {
+                val audio = runCatching { speech.modelAudio(term, voice(), course) }.getOrNull()
+                // The word may have moved on while the audio was coming.
+                if (audio != null && _state.value.session.current?.term == term) {
+                    clips.setModel(term, audio)
+                    if (clips.play(clip)) return@launch
+                }
+                // The device voice must not talk over a clip that is still playing.
+                clips.stop()
+                deviceSpeak(term, slow)
+                // It reports no end: the mic stays closed for the word's time.
+                kotlinx.coroutines.delay(1800)
+            } finally {
+                if (call == modelCalls) handsFree.modelPreparing.value = false
             }
-            // The device voice must not talk over a clip that is still playing.
-            clips.stop()
-            deviceSpeak(term, slow)
-            // It reports no end: hands-free keeps the mic closed for the word's time.
-            handsFree.modelPlaying.value = true
-            kotlinx.coroutines.delay(1800)
-            handsFree.modelPlaying.value = false
         }
     }
 
@@ -311,13 +319,21 @@ fun PronunciationScreen(container: AppContainer, course: Course, seedWords: List
     val handsFreeOn by vm.handsFree.on.collectAsState()
     val clipPlaying = vm.clips.playing != null
     LaunchedEffect(clipPlaying) { vm.handsFree.modelPlaying.value = clipPlaying }
-    val handsFreeListening = canCapture && (session.phase == PronunciationPhase.ASK || session.phase == PronunciationPhase.RETRY) && !clipPlaying
+    // Hands-free says the word itself when a new one arrives, so until that has been asked for the screen is not yet
+    // waiting for an answer (the gap between the switch going on and the word starting).
+    var saidIndex by rememberSaveable { mutableStateOf(-1) }
+    val awaitingWord = OneShotHandsFreeRule.awaitingFirstWord(handsFreeOn && vm.handsFree.noteConfirmed(), session.phase == PronunciationPhase.ASK, saidIndex.takeIf { it >= 0 }, session.index)
+    val handsFreeListening = canCapture && (session.phase == PronunciationPhase.ASK || session.phase == PronunciationPhase.RETRY) &&
+        !OneShotHandsFreeRule.wordBeingSaid(awaitingWord, preparing = false, playing = clipPlaying)
     val handsFreeResult = session.phase == PronunciationPhase.RESULT && !session.isLast
     if (canCapture) OneShotHandsFreeEffects(vm.handsFree, vm.engine, handsFreeListening, handsFreeResult, reduceMotion) { vm.next() }
     // It says the word itself when a new one arrives (the mic stays closed while it plays).
     LaunchedEffect(session.index, session.phase, handsFreeOn) {
         val word = session.current
-        if (canCapture && handsFreeOn && vm.handsFree.noteConfirmed() && session.phase == PronunciationPhase.ASK && word != null) vm.playModel(word.term)
+        if (canCapture && handsFreeOn && vm.handsFree.noteConfirmed() && session.phase == PronunciationPhase.ASK && word != null) {
+            vm.playModel(word.term)
+            saidIndex = session.index
+        }
     }
 
     Column(

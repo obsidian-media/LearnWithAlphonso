@@ -125,12 +125,16 @@ fun SpeakQuestionCard(container: AppContainer, question: Question.Speak, course:
     val canCapture = isConnected && !state.micUnavailable && hasAiConsent
     // Hands-free listens while the phrase waits for an answer and is not being said to the learner. Check stays theirs.
     var hearing by remember { mutableStateOf(false) }
+    var hearJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    DisposableEffect(Unit) { onDispose { hearJob?.cancel() } }
     val handsFreeListening = canCapture && !checked && state.heard == null && (picked ?: "").isBlank() && !hearing
-    LaunchedEffect(hearing) { vm.handsFree.modelPlaying.value = hearing }
+    LaunchedEffect(hearing) { vm.handsFree.modelPreparing.value = hearing }
     val hear: () -> Unit = {
         Speech.get(context).speak(question.answer, course)
         // The device voice reports no end; give the phrase its time before the mic may open again.
-        scope.launch { hearing = true; kotlinx.coroutines.delay(2500); hearing = false }
+        // A second tap restarts the time, and leaving the screen cancels it, so it never clears early or late.
+        hearJob?.cancel()
+        hearJob = scope.launch { hearing = true; kotlinx.coroutines.delay(2500); hearing = false }
     }
     if (canCapture) com.obsidianmedia.learnwithalphonso.ui.practice.OneShotHandsFreeEffects(vm.handsFree, vm.engine, handsFreeListening)
 

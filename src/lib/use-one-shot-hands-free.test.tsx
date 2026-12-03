@@ -57,6 +57,18 @@ describe("the next word comes by itself after 2 seconds", () => {
   });
 });
 
+describe("a hidden tab does not bring the next word", () => {
+  it("waits instead of advancing while the tab is hidden", () => {
+    vi.useFakeTimers();
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    const onAdvance = vi.fn();
+    renderHook(() => useAutoAdvance({ active: true, reduceMotion: false, onAdvance }));
+    act(() => void vi.advanceTimersByTime(3000));
+    expect(onAdvance).not.toHaveBeenCalled();
+    Object.defineProperty(document, "hidden", { configurable: true, value: false });
+  });
+});
+
 describe("the phrasebook loop", () => {
   it("goes on row by row, loops back to the first after the last, and says so", () => {
     expect(nextLoopRow(0, 4)).toEqual({ row: 1, loopedBack: false });

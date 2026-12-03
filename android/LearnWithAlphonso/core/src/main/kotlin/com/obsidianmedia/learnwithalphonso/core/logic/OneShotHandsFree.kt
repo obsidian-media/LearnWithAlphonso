@@ -55,6 +55,15 @@ object OneShotHandsFreeRule {
     fun shouldListen(switchOn: Boolean, waitingForAnswer: Boolean, modelPlaying: Boolean): Boolean =
         switchOn && waitingForAnswer && !modelPlaying
 
+    /**
+     * The word is being said to the learner: asked for but not yet started, being fetched, or playing. A clip that is
+     * merely "playing" is not enough (it is set only after the TTS fetch), so the mic would open under the prompt.
+     */
+    fun wordBeingSaid(awaitingFirstWord: Boolean, preparing: Boolean, playing: Boolean): Boolean = awaitingFirstWord || preparing || playing
+
+    /** Until hands-free has asked for the round's word, the screen is not yet waiting for an answer. */
+    fun awaitingFirstWord(switchOn: Boolean, isAsk: Boolean, saidRound: Int?, round: Int): Boolean = switchOn && isAsk && saidRound != round
+
     /** The next word comes by itself this long after a result (Reduce Motion waits for Next instead). */
     const val AUTO_ADVANCE_MS = 2_000L
 

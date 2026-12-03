@@ -51,6 +51,7 @@ struct SayThePictureView: View {
     @State private var modelPlayer = SayThePictureModelPlayer()
     /// The word is being said to the learner: hands-free keeps the microphone closed under it.
     @State private var modelSpeaking = false
+    @State private var modelToken = 0
     /// The one hands-free setting shared by the one-shot exercises (see OneShotHandsFreeViews.swift).
     @AppStorage(OneShotHandsFreePreference.key) private var handsFreeOn = false
     /// The missed words handed to Say it right from the summary; nil while on this screen.
@@ -498,6 +499,8 @@ struct SayThePictureView: View {
 
     private func revealWord() {
         guard run.showWord(), let word = run.current else { return }
+        // The mic stays closed from this very moment, not from when the task starts.
+        modelSpeaking = true
         Task { await playModel(word.term) }
     }
 
@@ -529,7 +532,10 @@ struct SayThePictureView: View {
             let outcome = run.submit(transcript: text, course: course)
             switch outcome {
             case .reveal:
-                if let word = run.current { Task { await playModel(word.term) } }
+                if let word = run.current {
+                    modelSpeaking = true
+                    Task { await playModel(word.term) }
+                }
             case .unheard:
                 errorMessage = "Didn't catch that. Try again."
                 if voice.isHandsFreeOn { voice.handsFreeHeardNoWords() }
@@ -547,8 +553,11 @@ struct SayThePictureView: View {
     /// The model pronunciation from /api/tts, with the on-device voice when it cannot be fetched or played.
     private func playModel(_ term: String) async {
         // The microphone stays closed while the word plays; the device voice reports no end, so it is given its time.
+        // A newer call takes over, so an older one never clears it early.
+        modelToken += 1
+        let token = modelToken
         modelSpeaking = true
-        defer { modelSpeaking = false }
+        defer { if token == modelToken { modelSpeaking = false } }
         let courseCode = course.wireCode
         let voiceID = VoicePrefsCache().voice(.alphonso, course: courseCode)
         if hasAIConsent, let accessToken = await session.freshAccessToken() {

@@ -19,6 +19,7 @@ export function OneShotHandsFree({
   live,
   nextIn,
   onNextNow,
+  waitingNext = false,
 }: {
   call: HandsFreeCall | undefined;
   /** The screen is waiting for an answer (so the status line applies). */
@@ -26,6 +27,8 @@ export function OneShotHandsFree({
   /** Seconds until the next word comes by itself, or null when it is not counting. */
   nextIn: number | null;
   onNextNow?: () => void;
+  /** Reduce Motion or a hidden tab: no countdown, a Next button instead (phrasebook rows). */
+  waitingNext?: boolean;
 }) {
   if (!call) return null;
   const line = call.on && live ? oneShotStatusLine(call.status) : null;
@@ -50,6 +53,11 @@ export function OneShotHandsFree({
       {call.on && live && (
         <DsButton variant="secondary" onClick={call.onTogglePause}>
           {paused ? HANDS_FREE_RESUME : HANDS_FREE_PAUSE}
+        </DsButton>
+      )}
+      {call.on && waitingNext && onNextNow && (
+        <DsButton variant="primary" onClick={onNextNow}>
+          {oneShotText("next_now")}
         </DsButton>
       )}
       {call.on && nextIn !== null && (

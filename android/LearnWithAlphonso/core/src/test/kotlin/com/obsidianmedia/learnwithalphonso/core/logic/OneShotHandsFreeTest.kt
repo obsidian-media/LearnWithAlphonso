@@ -19,6 +19,29 @@ class OneShotHandsFreeTest {
         assertFalse(OneShotHandsFreeRule.shouldListen(switchOn = true, waitingForAnswer = true, modelPlaying = true))
     }
 
+    /** The review's blocker as behaviour: drive the real loop the way a screen does, and the mic opens only at the end. */
+    @Test fun theMicNeverOpensWhileThePromptIsAskedForFetchedOrSpoken() {
+        val loop = HandsFreeLoop(HandsFreeLoop.Tuning.HECTOR)
+        val effects = mutableListOf<HandsFreeLoop.Effect>()
+        fun sync(awaiting: Boolean, preparing: Boolean, playing: Boolean) {
+            val said = OneShotHandsFreeRule.wordBeingSaid(awaiting, preparing, playing)
+            val listen = OneShotHandsFreeRule.shouldListen(switchOn = true, waitingForAnswer = true, modelPlaying = said)
+            effects += loop.handle(if (listen) HandsFreeLoop.Event.Enable else HandsFreeLoop.Event.Disable)
+        }
+        sync(awaiting = OneShotHandsFreeRule.awaitingFirstWord(true, true, null, 0), preparing = false, playing = false)
+        sync(awaiting = false, preparing = true, playing = false)
+        sync(awaiting = false, preparing = false, playing = true)
+        assertEquals(emptyList<HandsFreeLoop.Effect>(), effects, "the mic opened under or before the word")
+        sync(awaiting = false, preparing = false, playing = false)
+        assertEquals(listOf(HandsFreeLoop.Effect.BEGIN_TURN), effects)
+    }
+
+    @Test fun theNextRoundWaitsForItsOwnWord() {
+        assertTrue(OneShotHandsFreeRule.awaitingFirstWord(true, true, 0, 1))
+        assertFalse(OneShotHandsFreeRule.awaitingFirstWord(true, true, 1, 1))
+        assertFalse(OneShotHandsFreeRule.awaitingFirstWord(false, true, null, 1))
+    }
+
     @Test fun theNextWordComesAfterTwoSeconds() = assertEquals(2_000L, OneShotHandsFreeRule.AUTO_ADVANCE_MS)
 
     @Test fun thePhrasebookLoopsBackToTheFirstAndSaysSo() {

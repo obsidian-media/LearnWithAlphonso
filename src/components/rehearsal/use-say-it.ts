@@ -11,6 +11,7 @@ import {
   useOneShotHandsFreeSetup,
 } from "@/lib/use-one-shot-hands-free";
 import { oneShotText } from "@/lib/one-shot-hands-free-copy";
+import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import { voicePlayback } from "@/lib/voice-playback";
 
 /**
@@ -36,15 +37,28 @@ export function useSayIt(course: Course, phrases: readonly string[]) {
   const hfRowRef = useRef<number | null>(null);
   hfRowRef.current = hfRow;
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // With Reduce Motion (or a hidden tab) the next phrase waits for the learner's Next instead of coming by itself.
+  const reduceMotion = usePrefersReducedMotion();
+  const [waitingFrom, setWaitingFrom] = useState<number | null>(null);
+  const proceed = (from: number) => {
+    setWaitingFrom(null);
+    const n = phrasesRef.current.length;
+    if (n === 0) return;
+    const { row, loopedBack: looped } = nextLoopRow(from, n);
+    setLoopedBack(looped);
+    setHfRow(row);
+  };
   const goNext = (from: number) => {
     if (advanceTimer.current) clearTimeout(advanceTimer.current);
     setHfRow(null);
+    if (reduceMotion) {
+      setWaitingFrom(from);
+      return;
+    }
     advanceTimer.current = setTimeout(() => {
-      const n = phrasesRef.current.length;
-      if (n === 0) return;
-      const { row, loopedBack: looped } = nextLoopRow(from, n);
-      setLoopedBack(looped);
-      setHfRow(row);
+      advanceTimer.current = null;
+      if (document.hidden) setWaitingFrom(from);
+      else proceed(from);
     }, AUTO_ADVANCE_MS);
   };
   useEffect(
@@ -94,6 +108,7 @@ export function useSayIt(course: Course, phrases: readonly string[]) {
       advanceTimer.current = null;
       setHfRow(null);
       setLoopedBack(false);
+      setWaitingFrom(null);
     }
   }, [hfSetup.wanted]);
   // The loop opens the mic on the row it is on: the same start as a tap on that row's mic.
@@ -164,6 +179,11 @@ export function useSayIt(course: Course, phrases: readonly string[]) {
       row: hfRow,
       live: hfSetup.wanted && hfRow !== null,
       loopedBack: loopedBack ? oneShotText("loop_back") : null,
+      /** Reduce Motion (or a hidden tab): the loop waits for this Next. */
+      waitingNext: waitingFrom !== null,
+      nextNow: () => {
+        if (waitingFrom !== null) proceed(waitingFrom);
+      },
     },
   };
 }

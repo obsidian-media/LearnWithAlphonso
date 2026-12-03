@@ -43,6 +43,7 @@ struct SpeakQuestionCard: View {
     @State private var showDisclosure = false
     /// The phrase is being said to the learner ("Hear it"): hands-free keeps the microphone closed under it.
     @State private var hearing = false
+    @State private var hearingTask: Task<Void, Never>?
 
     private var hasAIConsent: Bool { aiConsent.isGranted }
     /// Hands-free (the one setting shared by the one-shot exercises) listens while the phrase waits for an answer. Check
@@ -110,9 +111,11 @@ struct SpeakQuestionCard: View {
         speakCardSynthesizer.speak(utterance)
         // The device voice reports no end; give the phrase its time before the mic may open again.
         hearing = true
-        Task {
+        // A second tap restarts the time, and leaving the screen cancels it, so it never clears early or late.
+        hearingTask?.cancel()
+        hearingTask = Task {
             try? await Task.sleep(for: .seconds(2.5))
-            hearing = false
+            if !Task.isCancelled { hearing = false }
         }
     }
 

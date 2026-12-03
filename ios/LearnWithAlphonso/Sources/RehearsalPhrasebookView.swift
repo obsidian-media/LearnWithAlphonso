@@ -78,6 +78,10 @@ struct RehearsalPhrasebookView: View {
     @State private var hfRow: Int?
     @State private var loopedBack = false
     @State private var hfAdvance: Task<Void, Never>?
+    /// Reduce Motion (or the app in the background): the loop waits for the learner's Next, from this row.
+    @State private var hfWaitingFrom: Int?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     private var handsFreeActive: Bool { handsFreeOn && handsFreeNoteSeen && aiConsent.isGranted && online && !snapshot.rows.isEmpty }
     private var hfListening: Bool { handsFreeActive && hfRow != nil }
     private var hfPaused: Bool {
@@ -99,14 +103,22 @@ struct RehearsalPhrasebookView: View {
     private func hfScheduleNext(from row: Int) {
         hfAdvance?.cancel()
         hfRow = nil
+        if reduceMotion { hfWaitingFrom = row; return }
         hfAdvance = Task {
             try? await Task.sleep(for: .seconds(OneShotHandsFreeRule.autoAdvanceSeconds))
             guard !Task.isCancelled, handsFreeActive else { return }
-            let next = OneShotHandsFreeRule.nextLoopRow(from: row, count: snapshot.rows.count)
-            loopedBack = next.loopedBack
-            if next.loopedBack { AccessibilityNotification.Announcement(OneShotHandsFreeCopy.loopBack).post() }
-            hfEnter(next.row)
+            // Not in front: wait for the learner to come back instead of opening a mic nobody is looking at.
+            guard scenePhase == .active else { hfWaitingFrom = row; return }
+            hfProceed(from: row)
         }
+    }
+
+    private func hfProceed(from row: Int) {
+        hfWaitingFrom = nil
+        let next = OneShotHandsFreeRule.nextLoopRow(from: row, count: snapshot.rows.count)
+        loopedBack = next.loopedBack
+        if next.loopedBack { AccessibilityNotification.Announcement(OneShotHandsFreeCopy.loopBack).post() }
+        hfEnter(next.row)
     }
 
     /// The hint under the title: what the next tap will use, until a tap shows what really played.
@@ -133,7 +145,10 @@ struct RehearsalPhrasebookView: View {
                     if let note { Text(note).dsText(.footnote).foregroundStyle(ds.inkSoft) }
                 }
                 if aiConsent.isGranted && online {
-                    OneShotHandsFreeBar(voice: voiceSession, partner: "Alphonso", listening: hfListening)
+                    OneShotHandsFreeBar(
+                        voice: voiceSession, partner: "Alphonso", listening: hfListening,
+                        onNextNow: { if let from = hfWaitingFrom { hfProceed(from: from) } },
+                        waitingNext: hfWaitingFrom != nil)
                     if loopedBack, handsFreeActive {
                         Text(OneShotHandsFreeCopy.loopBack).dsText(.footnote).foregroundStyle(ds.choice)
                             .accessibilityIdentifier("phrasebookLoopBack")
@@ -159,7 +174,7 @@ struct RehearsalPhrasebookView: View {
         }
         // Switching hands-free on starts at the first row; off drops the loop.
         .onChange(of: handsFreeActive) { _, active in
-            if active { hfEnter(0) } else { hfAdvance?.cancel(); hfRow = nil; loopedBack = false }
+            if active { hfEnter(0) } else { hfAdvance?.cancel(); hfRow = nil; loopedBack = false; hfWaitingFrom = nil }
         }
         // A row's result moves the loop on, unless hands-free paused (noise, a failure, the learner).
         .onChange(of: say.busyRow) { _, busy in
@@ -225,12 +240,12 @@ struct RehearsalPhrasebookView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .disabled(!say.hearEnabled)
+                .disabled(!say.hearEnabled || hfListening)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(row.meaning.map { "\(row.text). \($0)" } ?? row.text)
                 .accessibilityHint(RehearsalPhrasebook.hearLabel(row.text))
                 .accessibilityAddTraits(.isButton)
-                .accessibilityAction(named: Text(RehearsalPhrasebook.hearLabel(row.text))) { if say.hearEnabled { hear(row.text) } }
+                .accessibilityAction(named: Text(RehearsalPhrasebook.hearLabel(row.text))) { if say.hearEnabled && !hfListening { hear(row.text) } }
 
                 micButton(row.text, index: index)
             }

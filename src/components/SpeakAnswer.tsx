@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DsIcon } from "./ds/DsIcon";
 import { OneShotHandsFree } from "./OneShotHandsFree";
 import { useOneShotHandsFree, useOneShotHandsFreeSetup } from "../lib/use-one-shot-hands-free";
@@ -52,6 +52,13 @@ export function SpeakAnswer({
   const hfSetup = useOneShotHandsFreeSetup();
   // True while the phrase is being said to the learner ("Hear it first"): the mic stays closed under it.
   const [hearing, setHearing] = useState(false);
+  const hearTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (hearTimer.current) clearTimeout(hearTimer.current);
+    },
+    [],
+  );
   const { state, starting, error, failed, canRecord, start, stop, cancel, getStream } =
     useSpeechCapture({
       onTranscript: (text) => onChange(text),
@@ -94,9 +101,11 @@ export function SpeakAnswer({
             type="button"
             onClick={() => {
               speak(target, locale);
-              // The device voice reports no end; give the phrase its time before the mic may open again.
+              // The device voice reports no end; give the phrase its time before the mic may open again. A second tap
+              // restarts the time, and leaving the screen cancels it, so it never clears early or late.
               setHearing(true);
-              setTimeout(() => setHearing(false), 2500);
+              if (hearTimer.current) clearTimeout(hearTimer.current);
+              hearTimer.current = setTimeout(() => setHearing(false), 2500);
             }}
             className="mt-2 flex w-fit items-center gap-1.5 rounded-full bg-ds-choice-tint px-3 py-1.5 ds-type-footnote font-bold text-ds-choice"
           >

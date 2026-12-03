@@ -36,6 +36,15 @@ describe("iPhone: each one-shot screen has the shared switch and listens only wh
     expect(t).toContain("!reduceMotion");
   });
 
+  it("backgrounding stops the loop and the auto-advance, and the phrasebook waits for Next with Reduce Motion", () => {
+    const t = text(IOS + "OneShotHandsFreeViews.swift");
+    expect(t).toContain("scenePhase == .active");
+    const book = text(IOS + "RehearsalPhrasebookView.swift");
+    expect(book).toContain("if reduceMotion { hfWaitingFrom = row; return }");
+    expect(book).toContain("guard scenePhase == .active else { hfWaitingFrom = row; return }");
+    expect(book).toContain(".disabled(!say.hearEnabled || hfListening)");
+  });
+
   it("noise pauses instead of listening again, on every screen that grades a take", () => {
     for (const file of [
       "PronunciationView.swift",
@@ -87,8 +96,12 @@ describe("Android: each one-shot screen has the shared switch and listens only w
   it("the phrasebook loops back to the first row and says so", () => {
     const t = text(AND + "rehearsal/RehearsalPhrasebook.kt");
     expect(t).toContain("OneShotHandsFreeRule.nextLoopRow(");
-    expect(t).toContain(
-      "announceForAccessibility(com.obsidianmedia.learnwithalphonso.core.logic.OneShotHandsFreeCopy.LOOP_BACK)",
-    );
+    // Announced once, by the polite live region, not also by announceForAccessibility (TalkBack would say it twice).
+    expect(t).toContain("OneShotHandsFreeCopy.LOOP_BACK, style = FootnoteType");
+    expect(t).toContain("liveRegion = LiveRegionMode.Polite");
+    expect(t).not.toContain("announceForAccessibility");
+    // Reduce Motion, or the app out of the foreground, waits for Next; Hear cannot play over a listening row.
+    expect(t).toContain("if (reduceMotion) { waitingFrom = row");
+    expect(t).toContain("!(handsFreeActive && hfRow != null)");
   });
 });

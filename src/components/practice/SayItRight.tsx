@@ -128,7 +128,11 @@ export function SayItRight({
   // Hands-free (one shared setting for the one-shot exercises): the mic opens by itself once the word has been spoken,
   // the turn ends when you pause, and the next word comes by itself. Off by default; hold and tap still work.
   const hfSetup = useOneShotHandsFreeSetup();
-  const hfLive = (phase === "ask" || phase === "retry") && !audio.playing;
+  // The word has been asked for this round (so the mic cannot open in the gap before the effect below starts it).
+  const roundKey = `${session}:${index}`;
+  const [saidRound, setSaidRound] = useState<string | null>(null);
+  const awaitingWord = hfSetup.wanted && phase === "ask" && saidRound !== roundKey;
+  const hfLive = (phase === "ask" || phase === "retry") && !audio.speaking && !awaitingWord;
   const { state, starting, error, canRecord, start, stop, cancel, getStream } = useSpeechCapture({
     course,
     handsFree: hfSetup.wanted && hfLive,
@@ -162,7 +166,7 @@ export function SayItRight({
   const hf = useOneShotHandsFree(hfSetup, {
     capture: { state, starting, start, stop, cancel, getStream },
     live: hfLive,
-    speaking: !!audio.playing,
+    speaking: audio.speaking,
     failure: error,
     partner: "Alphonso",
   });
@@ -173,7 +177,10 @@ export function SayItRight({
   });
   // Hands-free says the word itself when a new one arrives (the mic stays closed while it plays), so no tap is needed.
   useEffect(() => {
-    if (hfSetup.wanted && hfSetup.supported && phase === "ask" && word) void playModel(word.term);
+    if (hfSetup.wanted && hfSetup.supported && phase === "ask" && word) {
+      void playModel(word.term);
+      setSaidRound(roundKey);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, session, hfSetup.wanted, hfSetup.supported]);
   const recording = state === "recording";

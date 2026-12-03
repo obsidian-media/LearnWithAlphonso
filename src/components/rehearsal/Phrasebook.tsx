@@ -67,7 +67,13 @@ export function Phrasebook({ rehearsal, onBack }: { rehearsal: Rehearsal; onBack
       </div>
       {say.canRecord && !say.needsConsent && (
         <>
-          <OneShotHandsFree call={say.handsFree.call} live={say.handsFree.live} nextIn={null} />
+          <OneShotHandsFree
+            call={say.handsFree.call}
+            live={say.handsFree.live}
+            nextIn={null}
+            waitingNext={say.handsFree.waitingNext}
+            onNextNow={say.handsFree.nextNow}
+          />
           {/* After the last phrase the loop goes back to the first, and says so (announced to a screen reader). */}
           <p
             role="status"
@@ -89,7 +95,7 @@ export function Phrasebook({ rehearsal, onBack }: { rehearsal: Rehearsal; onBack
               type="button"
               aria-label={`Hear: ${row.phrase}`}
               onClick={() => void play(row.phrase)}
-              disabled={say.busyRow !== null}
+              disabled={say.busyRow !== null || say.handsFree.live}
               className="disabled:opacity-50 grid size-11 shrink-0 place-items-center rounded-full bg-ds-brand text-ds-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               <svg

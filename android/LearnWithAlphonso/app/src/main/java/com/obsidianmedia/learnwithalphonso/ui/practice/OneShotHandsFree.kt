@@ -94,12 +94,15 @@ class OneShotHandsFree(
     val on: StateFlow<Boolean> = _on.asStateFlow()
     /** The word is being said to the learner: the loop waits, so the mic never opens under it. */
     val modelPlaying = MutableStateFlow(false)
+    /** The word was asked for and is being fetched or spoken (set by the view model, from the moment it is asked for). */
+    val modelPreparing = MutableStateFlow(false)
     val status: StateFlow<HandsFreeLoop.Status> get() = controller.status
 
     init {
         scope.launch { controller.status.collect { if (it is HandsFreeLoop.Status.Paused) HandsFreeBinding.releaseMic(engine) } }
         scope.launch {
-            combine(engine.phase, modelPlaying) { phase, playing ->
+            combine(engine.phase, modelPlaying, modelPreparing) { phase, playingNow, preparing ->
+                val playing = playingNow || preparing
                 when {
                     phase == TurnPhase.REQUESTING_MIC -> VoicePhase.REQUESTING_PERMISSION
                     phase == TurnPhase.RECORDING -> VoicePhase.RECORDING
@@ -125,7 +128,7 @@ class OneShotHandsFree(
 
     /** Listens only while the switch is on and the screen waits for an answer with the word not playing. */
     fun sync(listening: Boolean) {
-        val want = OneShotHandsFreeRule.shouldListen(_on.value && noteConfirmed(), listening, modelPlaying.value)
+        val want = OneShotHandsFreeRule.shouldListen(_on.value && noteConfirmed(), listening, modelPlaying.value || modelPreparing.value)
         if (want && !controller.isOn) controller.enable()
         else if (!want && controller.isOn) controller.disable()
     }
@@ -162,7 +165,8 @@ internal fun OneShotHandsFreeEffects(
     val owner = LocalLifecycleOwner.current
     val running = status != HandsFreeLoop.Status.Off
     val playing by hf.modelPlaying.collectAsState()
-    LaunchedEffect(on, listening, playing) { hf.sync(listening) }
+    val preparing by hf.modelPreparing.collectAsState()
+    LaunchedEffect(on, listening, playing, preparing) { hf.sync(listening) }
 
     // The level, while a turn records (one reader: the recorder's peak resets on every read).
     val recording = enginePhase == TurnPhase.RECORDING
@@ -223,6 +227,8 @@ internal fun OneShotHandsFreeBar(
     listening: Boolean,
     nextIn: Int? = null,
     onNextNow: (() -> Unit)? = null,
+    /** Reduce Motion (or the app was in the background): no countdown, a Next button instead (phrasebook rows). */
+    waitingNext: Boolean = false,
 ) {
     val ds = LocalAlphonsoTokens.current
     val on by hf.on.collectAsState()
@@ -255,6 +261,7 @@ internal fun OneShotHandsFreeBar(
             OneShotHandsFreeCopy.statusLine(status)?.let { Text(it, style = FootnoteType, color = ds.choice) }
             DsCompactButton(if (paused) HandsFreeCopy.RESUME else HandsFreeCopy.PAUSE, { hf.controller.togglePause() })
         }
+        if (shown && waitingNext && onNextNow != null) DsCompactButton(OneShotHandsFreeCopy.NEXT_NOW, onNextNow, primary = true)
         val left = secondsLeft
         if (shown && left != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

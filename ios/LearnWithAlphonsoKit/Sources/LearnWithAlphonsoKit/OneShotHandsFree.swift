@@ -55,6 +55,18 @@ public enum OneShotHandsFreeRule {
         switchOn && waitingForAnswer && !modelPlaying
     }
 
+    /// The word is being said to the learner: asked for but not yet started, being fetched, or playing. A clip that is
+    /// merely "playing" is not enough (it is set only after the TTS fetch), so the mic would open under the prompt.
+    public static func wordBeingSaid(awaitingFirstWord: Bool, preparing: Bool, playing: Bool) -> Bool {
+        awaitingFirstWord || preparing || playing
+    }
+
+    /// Hands-free says the word itself when a new one arrives; until that has been asked for, the screen is not yet
+    /// waiting for an answer (the gap between the switch going on and the word starting).
+    public static func awaitingFirstWord(switchOn: Bool, isAsk: Bool, saidRound: Int?, round: Int) -> Bool {
+        switchOn && isAsk && saidRound != round
+    }
+
     /// The next word comes by itself this long after a result (Reduce Motion waits for Next instead).
     public static let autoAdvanceSeconds = 2.0
 

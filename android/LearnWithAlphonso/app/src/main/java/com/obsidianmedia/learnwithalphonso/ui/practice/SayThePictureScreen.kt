@@ -259,15 +259,19 @@ class SayPictureViewModel(
     }
 
     /** The model pronunciation from /api/tts, with the on-device voice when it cannot be fetched or played. */
+    private var modelCalls = 0
+
     fun playModel(term: String) {
+        // From this very moment the word is "being said": the microphone stays closed (the device voice reports no end,
+        // so it gets its time). A newer call takes over, so an older one never clears it early.
+        val call = ++modelCalls
+        handsFree.modelPreparing.value = true
         viewModelScope.launch {
-            // The microphone stays closed while the word plays (the device voice reports no end, so it gets its time).
-            handsFree.modelPlaying.value = true
             try {
                 val audio = runCatching { speech.modelAudio(term, voice(), course) }.getOrNull()
                 if (audio == null || !play(audio)) { deviceSpeak(term); kotlinx.coroutines.delay(1800) }
             } finally {
-                handsFree.modelPlaying.value = false
+                if (call == modelCalls) handsFree.modelPreparing.value = false
             }
         }
     }
@@ -315,7 +319,7 @@ fun SayThePictureScreen(container: AppContainer, course: Course, onExit: () -> U
     // Hands-free (the one setting shared by the one-shot exercises): listens while a picture waits (or the repeat after a
     // reveal) with the word not playing, and brings the next word by itself two seconds after a result.
     val reduceMotionNow = rememberReduceMotion()
-    val modelPlaying by vm.handsFree.modelPlaying.collectAsState()
+    val modelPlaying by vm.handsFree.modelPreparing.collectAsState()
     val s = ui.session
     val handsFreeListening = canCapture && !modelPlaying && (s.phase == SayPicturePhase.ASK || (s.phase == SayPicturePhase.REVEAL && s.heard == null))
     val handsFreeResult = (s.phase == SayPicturePhase.RIGHT || (s.phase == SayPicturePhase.REVEAL && s.heard != null)) && !s.isLast

@@ -23,11 +23,14 @@ struct OneShotHandsFreeSync: ViewModifier {
     @AppStorage(OneShotHandsFreePreference.key) private var on = false
     @AppStorage(HandsFreeCopy.noteSeenKey) private var noteSeen = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
+    /// Screen on only: when the app is not in front the loop stops (and the auto-advance with it).
     private var shouldListen: Bool {
-        OneShotHandsFreeRule.shouldListen(switchOn: on && noteSeen, waitingForAnswer: listening, modelPlaying: false)
+        scenePhase == .active
+            && OneShotHandsFreeRule.shouldListen(switchOn: on && noteSeen, waitingForAnswer: listening, modelPlaying: false)
     }
-    private var autoAdvance: Bool { advanceWhen && on && noteSeen && !reduceMotion }
+    private var autoAdvance: Bool { scenePhase == .active && advanceWhen && on && noteSeen && !reduceMotion }
 
     func body(content: Content) -> some View {
         content
@@ -59,6 +62,8 @@ struct OneShotHandsFreeBar: View {
     /// Seconds until the next word comes by itself, or nil when it is not counting.
     var nextIn: Int?
     var onNextNow: (() -> Void)?
+    /// Reduce Motion (or the app was in the background): no countdown, a Next button instead (phrasebook rows).
+    var waitingNext = false
 
     @AppStorage(OneShotHandsFreePreference.key) private var on = false
     @AppStorage(HandsFreeCopy.noteSeenKey) private var noteSeen = false
@@ -95,6 +100,11 @@ struct OneShotHandsFreeBar: View {
                 Button(paused ? HandsFreeCopy.resume : HandsFreeCopy.pause) { voice.toggleHandsFreePause() }
                     .buttonStyle(.dsButton(.secondary, compact: true, fullWidth: false))
                     .accessibilityIdentifier("oneShotHandsFreePause")
+            }
+            if on && noteSeen && waitingNext, let onNextNow {
+                Button(OneShotHandsFreeCopy.nextNow, action: onNextNow)
+                    .buttonStyle(.dsButton(.primary, compact: true, fullWidth: false))
+                    .accessibilityIdentifier("oneShotHandsFreeNext")
             }
             if on && noteSeen, let nextIn {
                 HStack(spacing: AlphonsoDS.Space.s2) {

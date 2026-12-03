@@ -145,7 +145,10 @@ export function useAutoAdvance({
     }
     setLeft(Math.ceil(AUTO_ADVANCE_MS / 1000));
     const tick = setInterval(() => setLeft((n) => (n && n > 1 ? n - 1 : n)), 1000);
-    const go = setTimeout(() => advanceRef.current(), AUTO_ADVANCE_MS);
+    // A hidden tab is not a place to bring the next word: it waits for the learner to come back.
+    const go = setTimeout(() => {
+      if (!document.hidden) advanceRef.current();
+    }, AUTO_ADVANCE_MS);
     return () => {
       clearInterval(tick);
       clearTimeout(go);
