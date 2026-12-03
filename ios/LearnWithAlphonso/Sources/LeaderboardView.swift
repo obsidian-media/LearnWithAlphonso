@@ -1,11 +1,6 @@
 import SwiftUI
 import LearnWithAlphonsoKit
 
-/// The two screens the League menu opens.
-private enum LeagueDestination: Hashable {
-    case teams, season
-}
-
 /// Port of the web app's `/league` screen (src/routes/_authenticated/
 /// league.tsx): global/friends/country x weekly/all-time leaderboards via
 /// the existing `get_leaderboard` RPC -- no Edge Function, no new backend
