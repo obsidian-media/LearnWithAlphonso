@@ -116,9 +116,8 @@ class EntitlementStore(private val port: BillingPort?) {
             if (onlyIfCurrent && (loginId != userId || _state.value.known)) return@withLock
             runCatching { p.logIn(userId) }.getOrNull()?.let { pro ->
                 val gift = pro && runCatching { p.isGift() }.getOrDefault(false)
-                val info = if (pro) runCatching { p.subscriptionInfo() }.getOrNull() else null
                 if (started == generation && (!onlyIfCurrent || loginId == userId)) {
-                    _state.update { it.copy(isPro = pro, isGift = gift, subscription = info, known = true) }
+                    _state.update { it.copy(isPro = pro, isGift = gift, known = true) }
                 }
             }
         }
