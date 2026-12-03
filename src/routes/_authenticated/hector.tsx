@@ -15,7 +15,10 @@ import { LessonFrame, MobileFrame } from "../../components/AppShell";
 import { HectorPanel } from "../../components/hector/HectorPanel";
 import { SaveWordHint, SaveWordProvider } from "../../components/SaveWord";
 import { TappableText } from "../../components/TappableText";
-import { WebPaywall } from "../../components/WebPaywall";
+import { WebPaywallView } from "../../components/WebPaywall";
+import { WebPaywallDesktopView } from "../../components/WebPaywallDesktop";
+import { usePaywallOffering } from "../../components/paywall/use-paywall-offering";
+import { hasPanel, useViewportTier } from "../../lib/use-viewport-tier";
 import type { Course } from "../../data/courses";
 import { isAiConsentRequired, useAiConsent } from "../../lib/ai-consent-context";
 import { authHeaders } from "../../lib/auth-headers";
@@ -114,6 +117,27 @@ function HectorExit({ className = "" }: { className?: string }) {
 }
 
 const HECTOR_EXIT_LABEL = "Back to Learn";
+/** Same words as iOS and Android while Pro has not been read (see ProStatusCopy). */
+const PRO_STATUS_CHECKING = "Checking your Pro status";
+
+/**
+ * The free learner's paywall. It owns the offering ABOVE the layout switch, so a window crossing 1024 swaps the
+ * layout without refetching the offering or sending paywall_viewed a second time: from 1024 the two-pane layout inside
+ * the sidebar app, below it the one column like the phone.
+ */
+function HectorPaywall({ source, onClose }: { source: PaywallSource; onClose: () => void }) {
+  const tier = useViewportTier();
+  const offering = usePaywallOffering(source);
+  if (hasPanel(tier)) {
+    return <WebPaywallDesktopView source={source} onClose={onClose} offering={offering} />;
+  }
+  return (
+    <LessonFrame>
+      {/* The round-6 paywall paints Hector in his library itself. */}
+      <WebPaywallView source={source} onClose={onClose} offering={offering} />
+    </LessonFrame>
+  );
+}
 
 function HectorGate({ course }: { course: Course }) {
   const pro = useProStatus();
@@ -128,7 +152,7 @@ function HectorGate({ course }: { course: Course }) {
           <HectorExit />
         </div>
         <p role="status" className="px-6 pt-10 text-sm text-ds-ink-soft/70">
-          …
+          {PRO_STATUS_CHECKING}
         </p>
       </MobileFrame>
     );
@@ -177,13 +201,10 @@ function HectorGate({ course }: { course: Course }) {
   }
   if (pro.state === "free" || refusedSource) {
     return (
-      <LessonFrame>
-        {/* The round-6 paywall paints Hector in his library itself. */}
-        <WebPaywall
-          source={refusedSource ?? "hector_tab"}
-          onClose={() => void navigate({ to: "/learn" })}
-        />
-      </LessonFrame>
+      <HectorPaywall
+        source={refusedSource ?? "hector_tab"}
+        onClose={() => void navigate({ to: "/learn" })}
+      />
     );
   }
   return (

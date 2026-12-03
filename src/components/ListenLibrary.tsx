@@ -372,7 +372,7 @@ export function ListenLibraryView({
       role="alert"
       className="flex items-center justify-between gap-3 rounded-2xl border border-ds-line bg-ds-card px-4 py-3"
     >
-      <p className="text-sm font-semibold text-ds-ink">We couldn&apos;t load the videos.</p>
+      <h2 className="text-sm font-semibold text-ds-ink">We couldn&apos;t load the videos.</h2>
       <button
         type="button"
         onClick={onRetryVideos}
@@ -389,7 +389,7 @@ export function ListenLibraryView({
       role="alert"
       className="flex items-center justify-between gap-3 rounded-2xl border border-ds-line bg-ds-card px-4 py-3"
     >
-      <p className="text-sm font-semibold text-ds-ink">We couldn&apos;t load the stories.</p>
+      <h2 className="text-sm font-semibold text-ds-ink">We couldn&apos;t load the stories.</h2>
       <button
         type="button"
         onClick={onRetryStories}

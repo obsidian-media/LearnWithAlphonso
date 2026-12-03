@@ -10,6 +10,14 @@ import { useNight } from "@/lib/use-night";
 import { LEVEL_BARS, useMicLevel } from "@/lib/avatar/use-mic-level";
 import { playSfx, registerVoiceProbe } from "@/lib/sfx";
 import { handsFreeStatusLine, HANDS_FREE_PAUSE, HANDS_FREE_RESUME } from "@/lib/hands-free-copy";
+import { releaseStops } from "@/lib/say-it-right";
+import {
+  TALK_HINT,
+  TALK_IDLE_LINE,
+  TALK_LABEL,
+  TALK_MAX_RECORD_MS,
+  TALK_RECORDING_LINE,
+} from "@/lib/talk-input";
 import { HandsFreeChip, HandsFreeSwitch, type HandsFreeCall } from "./HandsFreeSwitch";
 
 /** A design token (a --c-* colour) at a share of its strength, over whatever is behind it. */
@@ -70,7 +78,11 @@ type Props = {
   mode: AvatarMode;
   recording: boolean;
   talkDisabled: boolean;
-  /** A press-and-hold on the talk button. */
+  /**
+   * The talk button: hold to talk, or tap to start and tap to stop (owner decision 2026-12-02, "yes and also we should add
+   * hands free option too , no ?"). `onHoldStart` begins a recording; `onHoldEnd` ends it. A press released sooner than
+   * LATCH_MS is a tap and leaves the recording on, so the next tap (or a real hold's release) sends it.
+   */
   onHoldStart: () => void;
   onHoldEnd: () => void;
   /** A keyboard or assistive-technology activation, which has no hold: starts, then stops, the recording. */
@@ -119,6 +131,9 @@ const formatClock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padSt
  * with the learner's voice level, one live caption, and the call controls. The conversation itself (bubbles, hints,
  * typing) lives in the bottom sheet. Everything here that is not a button is decorative.
  */
+/** How long a start is given to open the microphone before another press may ask for one again. */
+const MIC_OPENING_MS = 1500;
+
 export function PracticeCall(props: Props) {
   const {
     title,
@@ -152,6 +167,56 @@ export function PracticeCall(props: Props) {
   const night = useNight();
   const dark = darkProp ?? night;
   const handsFreeOn = !!handsFree?.on;
+  // Hold to talk, or tap to start and tap to stop (the same rule as Say it right and Say the picture).
+  const holding = useRef(false);
+  const pressedAt = useRef(0);
+  // When a start was asked for and the microphone has not opened yet (`recording` turns true only once it has).
+  const openingSince = useRef(0);
+  const press = () => {
+    if (recording) {
+      // A latched recording: this second tap stops it (the click that follows is swallowed).
+      openingSince.current = 0;
+      onHoldEnd();
+      return;
+    }
+    // A second press while the microphone is still opening must not start a second recording.
+    if (openingSince.current !== 0 && Date.now() - openingSince.current < MIC_OPENING_MS) return;
+    holding.current = true;
+    pressedAt.current = Date.now();
+    openingSince.current = pressedAt.current;
+    onHoldStart();
+  };
+  const release = () => {
+    if (!holding.current) return;
+    holding.current = false;
+    // A quick tap latches the recording on; only a real hold sends on release.
+    if (releaseStops(Date.now() - pressedAt.current)) {
+      openingSince.current = 0;
+      onHoldEnd();
+    }
+  };
+  // The pointer left the button (or was cancelled) while held: no click follows and the gesture is not a tap.
+  const abandon = () => {
+    if (!holding.current) return;
+    holding.current = false;
+    openingSince.current = 0;
+    onHoldEnd();
+  };
+  // The microphone is open: the opening is over.
+  useEffect(() => {
+    if (recording) openingSince.current = 0;
+  }, [recording]);
+  // A recording a tap left running stops and sends itself.
+  const holdEndRef = useRef(onHoldEnd);
+  holdEndRef.current = onHoldEnd;
+  useEffect(() => {
+    if (!recording || handsFreeOn) return;
+    const t = setTimeout(() => {
+      holding.current = false;
+      holdEndRef.current();
+    }, TALK_MAX_RECORD_MS);
+    return () => clearTimeout(t);
+  }, [recording, handsFreeOn]);
   const handsFreePaused = handsFree?.status.kind === "paused";
   const handsFreeLine = handsFree ? handsFreeStatusLine(handsFree.status, kit.displayName) : null;
   // The hands-free pill sits above the controls, so everything that was above them moves up by its room.
@@ -572,16 +637,17 @@ export function PracticeCall(props: Props) {
         ) : (
           <button
             type="button"
-            aria-label="Hold to talk"
+            aria-label={TALK_LABEL}
+            aria-describedby="call-talk-hint"
             aria-pressed={recording}
             disabled={talkDisabled}
             onPointerDown={(e) => {
               e.preventDefault();
-              onHoldStart();
+              press();
             }}
-            onPointerUp={onHoldEnd}
-            onPointerCancel={onHoldEnd}
-            onPointerLeave={onHoldEnd}
+            onPointerUp={release}
+            onPointerCancel={abandon}
+            onPointerLeave={abandon}
             onContextMenu={(e) => e.preventDefault()}
             // Keyboard and screen-reader activations arrive as a click with no pointer (detail 0): they toggle.
             onClick={(e) => {
@@ -657,13 +723,16 @@ export function PracticeCall(props: Props) {
           </Link>
         )}
       </div>
+      <span id="call-talk-hint" className="sr-only">
+        {TALK_HINT}
+      </span>
       {!handsFreeOn && (
         <div
           className="absolute inset-x-0 bottom-2 z-[6] text-center ds-type-caption opacity-85"
           style={{ fontFamily: SANS_FACE, fontWeight: 700 }}
           aria-hidden="true"
         >
-          Hold the white button and answer out loud
+          {recording ? TALK_RECORDING_LINE : TALK_IDLE_LINE}
         </div>
       )}
 

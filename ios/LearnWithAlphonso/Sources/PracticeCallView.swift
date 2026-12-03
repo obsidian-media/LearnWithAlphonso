@@ -201,9 +201,10 @@ struct PracticeCallView<Sheet: View>: View {
                         .fill(mode == .speaking ? ds.heart : ds.inkFaint)
                         .frame(width: 8, height: 8)
                         .accessibilityHidden(true)
+                    // The title can be the learner's own words (a scenario or journey name): two lines, not one cut off.
                     Text(title)
                         .dsText(.footnote)
-                        .lineLimit(1)
+                        .lineLimit(2)
                 }
                 }
             }
@@ -280,8 +281,15 @@ struct PracticeCallView<Sheet: View>: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(caption.text)
-            .onChange(of: caption.text) { _, text in
-                UIAccessibility.post(notification: .announcement, argument: text)
+            .task(id: caption.text) {
+                // What the learner said is announced. The tutor's reply is spoken aloud, and VoiceOver reading it too
+                // talks over his audio, so it is announced only when no audio turns out to be playing for it.
+                if !caption.mine {
+                    try? await Task.sleep(for: .milliseconds(700))
+                    guard !Task.isCancelled else { return }
+                    if case .speaking = voice.phase { return }
+                }
+                UIAccessibility.post(notification: .announcement, argument: caption.text)
             }
         } else {
             Color.clear.frame(height: 1)

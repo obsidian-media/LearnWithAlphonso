@@ -103,6 +103,7 @@
   "share_lapse": "The link shows a read-only page. It stops working after 30 days, or when you stop sharing.",
   "share_stop": "Stop sharing",
   "share_stop_note": "You can stop sharing any time from this screen. The link then shows nothing.",
+  "share_stop_confirm": "Stop sharing?",
   "share_create": "Create link",
   "share_copy": "Copy link",
   "share_once": "Copy the link now. For your safety it is shown only once.",

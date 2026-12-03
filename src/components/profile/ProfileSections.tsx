@@ -1238,9 +1238,16 @@ export function ShareWeek({ o }: { o: ProfileOverview }) {
 /** While the overview loads: the page's shape, so nothing jumps. */
 export function ProfileSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading your profile" className="grid gap-3 px-3.5 pt-4">
-      <div className="h-[330px] animate-pulse rounded-[28px] bg-ds-sunk motion-reduce:animate-none" />
-      <div className="h-24 animate-pulse rounded-[18px] bg-ds-sunk motion-reduce:animate-none" />
+    // role="status": an aria-label needs a role to hang on (a bare div's label is dropped, and axe calls it serious).
+    // The border keeps the shapes visible in Royal night, where the sunk fill is nearly the page colour.
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="Loading your profile"
+      className="grid gap-3 px-3.5 pt-4"
+    >
+      <div className="h-[330px] animate-pulse rounded-[28px] border border-ds-line bg-ds-sunk motion-reduce:animate-none" />
+      <div className="h-24 animate-pulse rounded-[18px] border border-ds-line bg-ds-sunk motion-reduce:animate-none" />
     </div>
   );
 }

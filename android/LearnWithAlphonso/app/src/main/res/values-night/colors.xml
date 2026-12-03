@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Royal night surface, so the window never flashes light on launch or when the keyboard resizes it. -->
+    <color name="royal_surface">#0E1330</color>
+</resources>

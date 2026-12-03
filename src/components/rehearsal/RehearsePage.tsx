@@ -123,6 +123,7 @@ export function RehearsePage({
   if (error) {
     return (
       <div className="flex flex-col gap-4 px-5 py-8">
+        <h1 className="font-display ds-type-title font-semibold text-ds-ink">Rehearse</h1>
         <p role="alert" className="ds-type-footnote text-ds-ink">
           {REHEARSAL_ERROR_TEXT[error]}
         </p>

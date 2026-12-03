@@ -59,6 +59,13 @@ class EntitlementStore(private val port: BillingPort?) {
     val state: StateFlow<EntitlementUiState> = _state.asStateFlow()
     val isPro: Boolean get() = _state.value.isPro
 
+    /**
+     * Pro, or Pro not read yet: the hearts economy treats both as unlimited, so a paying learner is never charged a
+     * heart, shown a count or walled by "out of hearts" while the store is still answering or offline. Only a KNOWN
+     * free learner has hearts.
+     */
+    val heartsUnlimited: Boolean get() = _state.value.let { !it.known || it.isPro }
+
     private val unavailable = "Subscriptions aren't available in this build yet."
 
     /** Bumped by [reset]: a login that started before a sign-out must not put that account's Pro back. */
@@ -67,13 +74,46 @@ class EntitlementStore(private val port: BillingPort?) {
     /** One store identity change at a time: a logout still on the network must not land after the next account's login. */
     private val identityLock = Mutex()
 
+    /** The account the store was last identified as. ONLY an explicit [login] sets it; retries repeat it, never set it. */
+    @Volatile private var loginId: String? = null
+    private val _identity = MutableStateFlow<String?>(null)
+
+    /** The signed-in account's id once [login] was called, null again after [reset]: what the retry owner keys on. */
+    val identity: StateFlow<String?> = _identity.asStateFlow()
+
+    /** Whether [retryIfUnknown] has anything to do: Pro unread and an account to repeat the login for (or no key at all). */
+    fun shouldRetry(): Boolean = !_state.value.known && (port == null || loginId != null)
+
+    /**
+     * Asks again while Pro is still unread (offline at cold start, an outage). It repeats the LOGIN, because a failed
+     * login leaves the store on an anonymous identity and reading that would answer "free" for a paying learner.
+     * The generation is read BEFORE the call, and inside the identity lock the retry checks that nothing was reset
+     * and the account is still the one it read; otherwise it drops its result, so a stale retry cannot put the
+     * previous account's Pro on a signed-out device. With no store key the answer is known-free at once.
+     */
+    suspend fun retryIfUnknown() {
+        if (_state.value.known) return
+        if (port == null) { refresh(); return }
+        val id = loginId ?: return
+        loginInternal(id, startedGeneration = generation, onlyIfCurrent = true)
+    }
+
     suspend fun login(userId: String) {
+        loginId = userId
+        _identity.value = userId
+        loginInternal(userId, startedGeneration = null, onlyIfCurrent = false)
+    }
+
+    private suspend fun loginInternal(userId: String, startedGeneration: Int?, onlyIfCurrent: Boolean) {
         val p = port ?: return
         identityLock.withLock {
-            val started = generation
+            val started = startedGeneration ?: generation
+            if (onlyIfCurrent && (generation != started || loginId != userId)) return@withLock
             runCatching { p.logIn(userId) }.getOrNull()?.let { pro ->
                 val gift = pro && runCatching { p.isGift() }.getOrDefault(false)
-                if (started == generation) _state.update { it.copy(isPro = pro, isGift = gift, known = true) }
+                if (started == generation && (!onlyIfCurrent || loginId == userId)) {
+                    _state.update { it.copy(isPro = pro, isGift = gift, known = true) }
+                }
             }
         }
     }
@@ -92,6 +132,8 @@ class EntitlementStore(private val port: BillingPort?) {
         if (!isSignedOut()) return
         generation++
         val started = generation
+        loginId = null
+        _identity.value = null
         _state.value = EntitlementUiState()
         val p = port ?: return
         identityLock.withLock {
@@ -104,10 +146,11 @@ class EntitlementStore(private val port: BillingPort?) {
     suspend fun refresh() {
         val p = port ?: run { _state.update { it.copy(isPro = false, isGift = false, known = true) }; return }
         val answer = runCatching { p.isPro() }
-        val pro = answer.getOrDefault(false)
+        // A failed read is not an answer: offline or in an outage a Pro learner keeps the last known Pro, and an unknown
+        // state stays unknown (never "free"). It used to write isPro = false here, which walled offline Pro learners.
+        val pro = answer.getOrNull() ?: return
         val gift = pro && runCatching { p.isGift() }.getOrDefault(false)
-        // A failed read is not an answer: Pro stays as it was and unknown stays unknown.
-        _state.update { it.copy(isPro = pro, isGift = gift, known = it.known || answer.isSuccess) }
+        _state.update { it.copy(isPro = pro, isGift = gift, known = true) }
     }
 
     suspend fun loadOffering() {
@@ -130,11 +173,13 @@ class EntitlementStore(private val port: BillingPort?) {
         _state.update { it.copy(isPro = result.getOrDefault(it.isPro), known = it.known || result.isSuccess, error = if (result.isFailure) "Purchase couldn't be completed. Please try again." else null) }
     }
 
-    suspend fun restorePurchases() {
-        val p = port ?: run { _state.update { it.copy(error = unavailable) }; return }
+    /** Returns whether the learner is Pro afterwards: false for an empty or failed restore (see ProStatusCopy / the caller's notice). */
+    suspend fun restorePurchases(): Boolean {
+        val p = port ?: run { _state.update { it.copy(error = unavailable) }; return false }
         _state.update { it.copy(error = null) }
         val result = runCatching { p.restore() }
         _state.update { it.copy(isPro = result.getOrDefault(it.isPro), known = it.known || result.isSuccess, error = if (result.isFailure) "Couldn't restore purchases. Please try again." else null) }
+        return _state.value.isPro
     }
 }
 

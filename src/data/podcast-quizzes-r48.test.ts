@@ -5,6 +5,12 @@ import { buildPodcastQuizSeedSql } from "../lib/podcast-quiz-seed";
 import { isGrounded, normText, support } from "./podcast-quiz-grounding";
 import { PODCAST_QUIZZES, PODCAST_QUIZZES_R48 } from "./podcast-quizzes";
 
+/** True for a podcast quiz seed migration of a round after `round` (e.g. ..._podcast_quiz_seed_r49.sql for 48). */
+const isLaterQuizSeed = (f: string, round: number) => {
+  const m = /_podcast_quiz_seed_r(\d+)\.sql$/.exec(f);
+  return m !== null && Number(m[1]) > round;
+};
+
 const FOURTEEN = [
   "why-we-cant-take-our-own-advice",
   "why-first-impressions-stick",
@@ -102,8 +108,10 @@ describe("round 48 podcast quizzes (14 re-voiced C1 episodes, not yet published)
     );
     expect(file > "20261112140000_podcast_quiz_review.sql").toBe(true);
     // The seed must sort after EVERY other migration, so a later landing forces a bump rather than a silent reorder.
+    // Later podcast quiz seeds (r49, r50, ...) are allowed behind it: they depend only on the podcast tables, so a
+    // later batch must not force an edit here. Any other migration at or after this version still fails the test.
     const others = readdirSync(dir).filter((f) => f.endsWith(".sql") && f !== file);
-    expect(others.filter((f) => f >= file)).toEqual([]);
+    expect(others.filter((f) => f >= file && !isLaterQuizSeed(f, 48))).toEqual([]);
   });
 
   it("does not give any quiz a repeating answer key, or park most answers in one position", () => {
@@ -138,6 +146,13 @@ describe("round 48 podcast quizzes (14 re-voiced C1 episodes, not yet published)
       longest / total,
       `${longest} of ${total} right answers are the longest option`,
     ).toBeLessThanOrEqual(0.6);
+  });
+
+  it("only waves through quiz seeds of a LATER round, never other migrations", () => {
+    expect(isLaterQuizSeed("20261208100000_podcast_quiz_seed_r49.sql", 48)).toBe(true);
+    expect(isLaterQuizSeed("20261207100000_podcast_quiz_seed_r48.sql", 48)).toBe(false);
+    expect(isLaterQuizSeed("20261121110000_podcast_quiz_seed_r47.sql", 48)).toBe(false);
+    expect(isLaterQuizSeed("20261209100000_something_else.sql", 48)).toBe(false);
   });
 
   it("never ships a transcript excerpt in the seed", () => {

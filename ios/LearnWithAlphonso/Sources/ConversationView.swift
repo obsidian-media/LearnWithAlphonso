@@ -263,13 +263,13 @@ struct ConversationSessionView: View {
                     isRecording: voice.isRecording,
                     idleColor: AlphonsoDS.current.choice,
                     recordingColor: AlphonsoDS.current.wrongInk,
-                    accessibilityLabel: "Hold to talk",
+                    accessibilityLabel: TalkInput.label,
                     onPress: { if ending { return }; if voice.pressBegan() { notice = nil } },
                     onRelease: { voice.pressEnded() }
                 )
                 // TestFlight feedback (2026-09-29): presses under 0.3s were
                 // taps; the screen must say the button is held.
-                Text(voice.isRecording ? "Listening — release to send" : "Hold to talk")
+                Text(voice.isRecording ? TalkInput.recordingLine : TalkInput.idleLine)
                     .dsText(.caption)
                     .foregroundStyle(AlphonsoDS.current.inkSoft)
                 if voice.microphoneUnavailable || voice.recorderStartFailed {
@@ -284,8 +284,8 @@ struct ConversationSessionView: View {
     }
 
     private var busyLabel: String {
-        if case .thinking = voice.phase { return "Thinking..." }
-        return "Listening..."
+        if case .thinking = voice.phase { return "Thinking…" }
+        return "Listening…"
     }
 
     // MARK: - Turn
@@ -294,7 +294,7 @@ struct ConversationSessionView: View {
         switch capture {
         case .tooShort:
             // Hands-free has no button to hold; its own status line says what happens next.
-            notice = voice.isHandsFreeOn ? nil : "Didn't catch that. Hold the button while you speak."
+            notice = voice.isHandsFreeOn ? nil : TalkInput.didntCatch
         case let .audio(audio, generation, debugTiming):
             await runTurn(audio: audio, generation: generation, debugTiming: debugTiming)
         }

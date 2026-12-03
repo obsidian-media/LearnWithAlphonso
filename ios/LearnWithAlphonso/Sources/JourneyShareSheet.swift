@@ -28,6 +28,8 @@ struct JourneyShareSheet: View {
     /// The pasteboard's change count right after Copy wrote the address: if it is still that number when the sheet
     /// closes, nothing else has written since, so the address is ours to take back (Android's `clearOurClip`).
     @State private var ourClipChangeCount: Int?
+    /// Stopping a share kills the link for everyone who has it, so it asks first.
+    @State private var confirmingStop = false
 
     init(journeyModel: JourneyModel, journey: JourneyOut, onClose: @escaping () -> Void) {
         self.journeyModel = journeyModel
@@ -72,6 +74,12 @@ struct JourneyShareSheet: View {
         .onDisappear { clearOurClip(); share.close() }
         .onReceive(NotificationCenter.default.publisher(for: UIScreen.capturedDidChangeNotification)) { _ in
             screenCaptured = UIScreen.main.isCaptured
+        }
+        // The whole question is one copy line (a language that spaces its question mark spaces it there); the buttons are
+        // the sheet's own two.
+        .alphonsoChoiceDialog(JourneyText.text(.shareStopConfirm), isPresented: $confirmingStop) {
+            Button(JourneyText.text(.shareStop), role: .destructive) { Task { await share.stop() } }
+            Button(JourneyText.text(.pickNotNow), role: .cancel) {}
         }
     }
 
@@ -219,15 +227,15 @@ struct JourneyShareSheet: View {
         let hasLink = share.hasLink(in: journey)
         return VStack(spacing: AlphonsoDS.Space.s2) {
             Button(JourneyText.text(hasLink ? .shareNewLink : .shareCreate)) { Task { await share.create() } }
-                .buttonStyle(.alphonsoPrimary(fullWidth: true))
+                .buttonStyle(.dsButton())
                 .disabled(share.busy || !share.labelIsValid)
             if hasLink {
-                Button(JourneyText.text(.shareStop)) { Task { await share.stop() } }
+                Button(JourneyText.text(.shareStop)) { confirmingStop = true }
                     .buttonStyle(.dsButton(.danger))
                     .disabled(share.busy)
             }
-            Button(JourneyText.text(.pickNotNow)) { clearOurClip(); share.close(); onClose() }
-                .buttonStyle(.alphonsoSecondary(fullWidth: true))
+            Button(JourneyText.text(.commonClose)) { clearOurClip(); share.close(); onClose() }
+                .buttonStyle(.dsButton(.secondary))
             if hasLink {
                 Text(JourneyText.text(.shareStopNote)).dsText(.footnote).foregroundStyle(ds.inkSoft)
             }

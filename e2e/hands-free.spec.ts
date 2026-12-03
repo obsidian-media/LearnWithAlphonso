@@ -122,7 +122,7 @@ test("Practice: switch, first-use note, Listening, Hearing, Pause and Resume", a
   await shot(page, "04-listening");
 
   await room(page, 0.1);
-  await expect(status).toHaveText("Hearing you...", { timeout: 5_000 });
+  await expect(status).toHaveText("Hearing you…", { timeout: 5_000 });
   await shot(page, "05-hearing");
   await room(page, 0.001);
 

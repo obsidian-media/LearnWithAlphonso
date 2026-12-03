@@ -1,5 +1,6 @@
 package com.obsidianmedia.learnwithalphonso.ui.practice
 
+import com.obsidianmedia.learnwithalphonso.core.logic.TalkInput
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -150,13 +151,13 @@ private fun ConversationBody(container: AppContainer, vm: BaseConversationViewMo
         header()
         TranscriptList(container, vm, tint, userText, reporting, course, Modifier.weight(1f), footer)
         state.error?.let { Text(it, style = AlphonsoTokens.Type.footnote.toTextStyle(), color = palette.wrongInk, modifier = Modifier.padding(horizontal = AlphonsoTokens.Space.s4)) }
-        val busy = when (state.phase) { ConversationPhase.TRANSCRIBING -> "Listening..."; ConversationPhase.THINKING -> "Thinking..."; ConversationPhase.SPEAKING -> "..."; ConversationPhase.IDLE -> null }
-            ?: if (phase == TurnPhase.TRANSCRIBING) "Listening..." else null
+        val busy = when (state.phase) { ConversationPhase.TRANSCRIBING -> "Listening…"; ConversationPhase.THINKING -> "Thinking…"; ConversationPhase.SPEAKING -> "…"; ConversationPhase.IDLE -> null }
+            ?: if (phase == TurnPhase.TRANSCRIBING) "Listening…" else null
         Column(Modifier.padding(AlphonsoTokens.Space.s4)) {
             if (vm.chatMode) PracticeTextComposer(vm) else HoldToTalkButton(
                 phase = phase, busyLabel = busy, tint = tint,
-                hint = if (phase == TurnPhase.RECORDING) "Listening. Release to send" else "Hold to talk",
-                accessibilityLabel = "Hold to talk", onPressBegan = vm::pressBegan, onPressEnded = vm::pressEnded,
+                hint = if (phase == TurnPhase.RECORDING) TalkInput.RECORDING_LINE else TalkInput.IDLE_LINE,
+                accessibilityLabel = TalkInput.LABEL, onPressBegan = vm::pressBegan, onPressEnded = vm::pressEnded,
             )
         }
     }

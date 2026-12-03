@@ -58,8 +58,10 @@ struct PaywallView: View {
             }
         }
         .manageSubscriptionsSheet(isPresented: $isPresentingManageSubscriptions)
-        .onChange(of: entitlementStore.isPro) { _, isPro in
-            if isPro {
+        // The welcome is for a learner who was free and became Pro in this session (a purchase, a restore, an approved
+        // Ask to Buy). An entitlement that was merely unread and then answered "Pro" is not a purchase.
+        .onChange(of: entitlementStore.isProIfKnown) { old, new in
+            if ProWelcomePolicy.shouldWelcome(from: old, to: new) {
                 welcome = true
                 onWelcome?(true)
             }
@@ -150,7 +152,7 @@ struct PaywallView: View {
                 Button(presentation.retryTitle ?? PaywallCopy.tryAgain) {
                     Task { await entitlementStore.loadOffering() }
                 }
-                .buttonStyle(.alphonsoSecondary)
+                .buttonStyle(.dsButton(.secondary))
             }
 
         case .loaded:
@@ -187,7 +189,7 @@ struct PaywallView: View {
                             Text(ctaTitle)
                         }
                     }
-                    .buttonStyle(.alphonsoEmber)
+                    .buttonStyle(.dsButton())
                     .disabled(state.isPurchasing || state.isRestoring)
                     .accessibilityLabel(ctaTitle)
                 }

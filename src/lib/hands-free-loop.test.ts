@@ -265,8 +265,8 @@ describe("HandsFreeLoop", () => {
     expect(practice).not.toContain("Hector");
     expect(handsFreeFirstUseBody("Hector").startsWith("Hector listens")).toBe(true);
     expect(practice).toContain("Best with earbuds or a quiet room.");
-    expect(handsFreeStatusLine({ kind: "waiting" }, "Alphonso")).toBe("Alphonso is replying...");
-    expect(handsFreeStatusLine({ kind: "waiting" })).toBe("Hector is replying...");
+    expect(handsFreeStatusLine({ kind: "waiting" }, "Alphonso")).toBe("Alphonso is replying…");
+    expect(handsFreeStatusLine({ kind: "waiting" })).toBe("Hector is replying…");
   });
 
   describe("per-use tuning", () => {
