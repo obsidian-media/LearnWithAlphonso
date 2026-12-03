@@ -23,7 +23,7 @@ class FinalQaP2SourceGuardsTest {
         val out = mutableListOf<String>()
         if (!shape.contains("moveTo(tailW + 1f, midY - tailH / 2)") || !shape.contains("lineTo(0f, midY)")) out += "the shape's tail does not point out the leading edge"
         if (!shape.contains("Path.combine(PathOperation.Union, body, tail)")) out += "the tail is not unioned into one outline"
-        if (!pronunciation.contains(".background(ds.card, bubbleShape)") || !pronunciation.contains(".border(1.5.dp, ds.line, bubbleShape)")) out += "Say it right's bubble is not drawn with the tail shape"
+        if (!pronunciation.contains(".background(ds.card, bubbleShape)") || !pronunciation.contains(".border(1.5.dp, ds.edge, bubbleShape)")) out += "Say it right's bubble is not drawn with the tail shape"
         if (!pronunciation.contains("bubbleShape.tailWidth")) out += "Say it right's bubble reserves no room for the tail"
         if (!picture.contains(".background(ds.card, SpeechBubbleShape(16.dp))") || !picture.contains("tailWidth")) out += "Say the picture's bubble is not drawn with the tail shape"
         return out
