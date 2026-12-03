@@ -166,7 +166,7 @@ describe("round 52 podcast quizzes (22 episodes published 2026-12-03: EN A1, FR,
     }
   });
 
-  it("does not let the longest option be the right one in more than 60% of questions", () => {
+  it("does not let the longest option be the right one in more than 40% of questions", () => {
     let total = 0;
     let longest = 0;
     for (const quiz of PODCAST_QUIZZES_R52)
@@ -180,7 +180,37 @@ describe("round 52 podcast quizzes (22 episodes published 2026-12-03: EN A1, FR,
     expect(
       longest / total,
       `${longest} of ${total} right answers are the longest option`,
-    ).toBeLessThanOrEqual(0.6);
+    ).toBeLessThanOrEqual(0.4);
+  });
+
+  it("never makes the right answer stand out by being 30% or more longer than every wrong one", () => {
+    const tells: string[] = [];
+    for (const quiz of PODCAST_QUIZZES_R52)
+      for (const question of quiz.questions) {
+        const right = question.choices[question.answerIndex]!.length;
+        const others = question.choices.filter((_, i) => i !== question.answerIndex);
+        if (others.every((x) => right >= 1.3 * x.length)) tells.push(`${quiz.slug}/${question.id}`);
+      }
+    expect(tells).toEqual([]);
+  });
+
+  it("does not swing the tell the other way: the right answer is the shortest option in at most 40% of questions, and never 30% or more shorter than every wrong one", () => {
+    let total = 0;
+    let shortest = 0;
+    const tells: string[] = [];
+    for (const quiz of PODCAST_QUIZZES_R52)
+      for (const question of quiz.questions) {
+        total++;
+        const right = question.choices[question.answerIndex]!.length;
+        const others = question.choices.filter((_, i) => i !== question.answerIndex);
+        if (others.every((x) => x.length >= right)) shortest++;
+        if (others.every((x) => x.length >= 1.3 * right)) tells.push(`${quiz.slug}/${question.id}`);
+      }
+    expect(
+      shortest / total,
+      `${shortest} of ${total} right answers are the shortest option`,
+    ).toBeLessThanOrEqual(0.4);
+    expect(tells).toEqual([]);
   });
 
   it("only waves through quiz seeds of a LATER round, never other migrations", () => {

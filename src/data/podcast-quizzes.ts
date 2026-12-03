@@ -3247,9 +3247,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What is the first step the hosts suggest for someone with sleep debt?",
       [
-        "Write down when you go to bed and when you wake up for a week",
-        "Go to bed an hour earlier every single night",
-        "Give up coffee completely for the first week",
+        "Write down when you go to bed and when you wake up, for one week",
+        "Go to bed an hour earlier every night, starting tonight",
+        "Give up coffee for the first week, then slowly restart",
       ],
       0,
       "For one week, write down when you go to bed and when you wake up.",
@@ -3267,9 +3267,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "When do the hosts say someone should talk to a doctor?",
       [
-        "When they feel tired after only six hours of sleep",
-        "When they sleep a lot but are still exhausted, or stop breathing at night",
-        "When they need coffee to feel awake in the morning",
+        "When they feel tired after six hours of sleep on a busy week",
+        "When they are sleeping a lot and still exhausted, or snore heavily",
+        "When they need coffee to feel awake before work",
       ],
       1,
       "if you're sleeping a lot and still exhausted, or someone has noticed you snore heavily or stop breathing at night, that's worth talking to a doctor about.",
@@ -3371,9 +3371,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What does the ten-minute Sunday closing ritual involve?",
       [
-        "Writing the three things that matter on Monday and preparing your bag",
-        "Checking every work email to clear the inbox",
-        "Planning the whole week hour by hour",
+        "Writing down the three things that matter on Monday",
+        "Checking every work email to clear the inbox before you log off",
+        "Planning the whole week hour by hour in a detailed spreadsheet",
       ],
       0,
       "Write down the three things that matter on Monday, and put your clothes or bag in place.",
@@ -3433,8 +3433,8 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What is psychological detachment?",
       [
-        "Focusing hard on one calm hobby",
-        "Mentally switching off from the thing that tired you",
+        "Focusing hard on one calm hobby for a while",
+        "Mentally switching off from what tired you",
         "Staying away from people to feel calmer",
       ],
       1,
@@ -3453,9 +3453,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       'What does "your head is in a courtroom" describe?',
       [
-        "Resting while feeling that you should be doing something productive",
-        "Arguing with someone who tells you to relax",
-        "Being too tired to move from the sofa",
+        "Resting while feeling you should be productive",
+        "Arguing with someone who tells you to relax at home",
+        "Being too tired to move from the sofa after work",
       ],
       0,
       "If you're resting but secretly feeling that you should be doing something productive, your body is on the sofa but your head is in a courtroom.",
@@ -3463,9 +3463,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What does the host say suits someone who is tired from making decisions?",
       [
-        "A long walk without headphones",
-        "An evening of company with a friend",
-        "Something with no choices, like a simple routine",
+        "A long walk in the park without any headphones",
+        "An evening of company with a close friend",
+        "Something with no choices, like a routine",
       ],
       2,
       "if it's decisions, you want something with no choices, like a simple routine.",
@@ -3505,9 +3505,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What happens in the brain when you drink caffeine every day?",
       [
-        "It builds more receptors, giving adenosine more places to land",
-        "It makes more adenosine every morning",
-        "It breaks down caffeine faster than before",
+        "It builds more receptors for adenosine to land on",
+        "It makes more adenosine every morning to match the caffeine",
+        "It breaks down caffeine faster than before, so it wears off sooner",
       ],
       0,
       "If you drink caffeine every day, your brain can respond by building more receptors. More places for adenosine to land.",
@@ -3525,9 +3525,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why can a coffee at three in the afternoon be a problem?",
       [
-        "It makes you eat more at dinner",
-        "It stops the next morning's coffee from working",
-        "Part of the caffeine may still be in your system at eight in the evening",
+        "It makes you eat more at dinner and sleep badly afterwards",
+        "It stops the next morning's coffee from working as well",
+        "It may still be partly in your system at eight",
       ],
       2,
       "a coffee at three in the afternoon may still be partly in your system at eight in the evening.",
@@ -3587,9 +3587,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What did the study by Phillippa Lally and colleagues find about building a habit?",
       [
-        "It took exactly twenty-one days for nearly everyone",
-        "It took about two weeks, whatever the habit",
-        "It took about sixty-six days on average to feel automatic, with huge variation",
+        "It took exactly twenty-one days for nearly everyone who tried",
+        "It took about two weeks, whatever the habit, for most people",
+        "It took about sixty-six days on average to feel automatic",
       ],
       2,
       "the average time to feel automatic was about sixty-six days. And it varied hugely",
@@ -3607,9 +3607,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "How do the hosts suggest starting a new habit like running?",
       [
-        "Commit to a full hour a day to build momentum",
-        "Make it very small, like putting on running shoes and stepping outside",
-        "Wait until you feel motivated enough to begin",
+        "Commit to a full hour every day to build early momentum",
+        "Make it very small: put on your running shoes",
+        "Wait until you feel motivated and well rested enough to begin",
       ],
       1,
       "Make the habit very small. Not run for an hour, but put on your running shoes and step outside.",
@@ -3617,8 +3617,8 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What is the better way to quit a bad habit?",
       [
-        "Remove the cue and the reward completely",
-        "Fight it with more willpower every morning",
+        "Remove the cue and the reward completely from your day",
+        "Fight it with more willpower every single morning",
         "Replace the routine while keeping the cue and the reward",
       ],
       2,
@@ -3627,9 +3627,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Which is an example of an if-then plan?",
       [
-        "If you miss a run, you run twice as long the next day",
-        "If you feel too tired to run, you put on your shoes and walk around the block",
-        "If you feel too tired, you pause the habit until next month",
+        "If you miss a run, you run twice as long the next day to catch up",
+        "If you feel too tired to run, you walk around the block",
+        "If you feel too tired, you pause the habit until next month and then restart",
       ],
       1,
       "If you feel too tired to run, then you just put on your shoes and walk around the block.",
@@ -3649,9 +3649,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Which of these can make the dip deeper?",
       [
-        "Sitting still for hours in dim indoor light",
-        "Drinking too much water at lunch",
-        "Walking outside before lunch",
+        "Sitting still for hours in dim light",
+        "Drinking too much cold water at lunch",
+        "Walking outside in the sun before lunch",
       ],
       0,
       "If you've been sitting still for hours, in dim indoor light, your body gets very little signal to stay alert.",
@@ -3659,9 +3659,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "How do the hosts suggest planning the day around the dip?",
       [
-        "Do emails first and keep the hardest report for the dip",
-        "Do demanding thinking in the late morning and save easier tasks for the dip",
-        "Work in one long block without breaks to keep momentum",
+        "Do emails first thing and keep the hardest report for the dip",
+        "Demanding thinking in late morning, easier tasks for the dip",
+        "Work in one long block without breaks to keep momentum going",
       ],
       1,
       "do your most demanding thinking in the late morning, when you're sharpest, and save easier tasks, like emails, admin, and routine work, for the dip.",
@@ -3679,9 +3679,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What do the hosts say about napping?",
       [
-        "About an hour is best, so you wake up fully refreshed",
-        "Five minutes is enough, and longer naps never help",
-        "Ten to twenty minutes works well, because longer naps can leave you groggy",
+        "About an hour is best, so you wake up fully refreshed and alert",
+        "Five minutes is enough, and longer naps never help anyone at all",
+        "Ten to twenty minutes, as longer naps can leave you groggy",
       ],
       2,
       "A short one can work well. Ten to twenty minutes is often suggested. Longer naps can leave some people groggy, which is called sleep inertia.",
@@ -3761,9 +3761,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why does writing the email on a note for Monday help?",
       [
-        "Writing it down makes the email shorter and quicker to send",
-        "The guilt is often a brain holding a reminder, and once written it can let go",
-        "The note proves you are still working while you rest",
+        "Writing it down makes the email shorter and quicker to send on Monday",
+        "Once it is written, the brain can let go of the reminder",
+        "The note proves to your boss you are still working while you rest",
       ],
       1,
       "Often the guilt is just your brain holding a reminder. Once it's written, the brain can let go.",
@@ -3771,9 +3771,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What is the hosts' final thought about rest?",
       [
-        "You earn your rest once your most important work is done",
-        "You should rest only when your body demands it",
-        "You may rest because you are a person, not because you finished enough tasks",
+        "You earn your rest once your most important work is done for the day",
+        "You should rest only when your body demands it, never before",
+        "You may rest as a person, not because you completed enough tasks",
       ],
       2,
       "You're allowed to rest because you're a person, not because you've completed enough tasks.",
@@ -3783,9 +3783,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Which two of the three parts of burnout, as described by Christina Maslach, come first?",
       [
-        "Deep exhaustion that sleep does not fix, and cynicism or distance",
-        "Constant anger, and a loss of appetite",
-        "Poor sleep, and worry about money",
+        "Deep exhaustion, and cynicism or distance",
+        "Constant anger at colleagues, and a loss of appetite",
+        "Poor sleep for months, and worry about money and bills",
       ],
       0,
       "The first is exhaustion, a deep, long-lasting tiredness that sleep doesn't fix. The second is cynicism or distance, where you start to feel negative about your work, or detached from the people you help.",
@@ -3793,9 +3793,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What is the key word in the World Health Organization's description of burnout?",
       [
-        "Chronic: a long period of stress without enough recovery",
-        "Sudden: one very bad week at work",
-        "Personal: a weakness in the way someone copes",
+        "Chronic: a long period of stress without recovery",
+        "Sudden: one very bad week at work or a single crisis",
+        "Personal: a weakness in the way someone copes with stress",
       ],
       0,
       "The key word is chronic. It's not one bad week. It's a long period of stress without enough recovery.",
@@ -3843,9 +3843,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why do the hosts suggest talking to someone about burnout?",
       [
-        "A manager can quickly remove most of your work",
-        "It grows in silence, and saying it out loud often brings more relief than expected",
-        "Friends can diagnose burnout more accurately than doctors",
+        "A manager can quickly remove most of your work once they know",
+        "It grows in silence, and saying it out loud brings relief",
+        "Friends can diagnose burnout more accurately than most doctors can",
       ],
       1,
       "Burnout grows in silence, and often the relief of saying it out loud is bigger than people expect.",
@@ -3855,9 +3855,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Which of these is one of the four kinds of recovery experience?",
       [
-        "Competition: beating a friend at a game",
-        "Productivity: finishing a list of chores",
-        "Mastery: a challenge that has nothing to do with work",
+        "Competition: beating a friend at a board game or quiz",
+        "Productivity: finishing a long list of household chores",
+        "Mastery: learning an instrument or a sport",
       ],
       2,
       "The third is mastery, doing something challenging that has nothing to do with work, like learning an instrument or a sport.",
@@ -3865,9 +3865,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why can a hobby feel more restoring than lying down?",
       [
-        "A hobby tires the body so that you sleep better",
-        "A hobby keeps your mind on work in a gentle way",
-        "A little challenge gives your brain a sense of progress that refills the tank",
+        "A hobby tires the body so that you sleep much better at night",
+        "A hobby keeps your mind on work in a gentle, indirect way",
+        "A little challenge gives your brain a sense of progress",
       ],
       2,
       "a little challenge in a different area gives your brain a sense of progress, which can help refill the tank that work empties.",
@@ -3885,9 +3885,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "How do the hosts describe recovery in this final episode?",
       [
-        "A pattern of small, boring choices repeated until your baseline changes",
-        "A perfect routine you follow strictly every day",
-        "A big project to complete over one long weekend",
+        "A pattern of small, boring choices, repeated",
+        "A perfect routine you follow strictly every day of the week",
+        "A big project to complete over one long weekend away",
       ],
       0,
       "Recovery isn't a project. It's not a perfect routine. It's a pattern of small, boring choices repeated until your baseline changes.",
@@ -3895,9 +3895,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What lesson does the recap give about caffeine?",
       [
-        "Drink stronger coffee to cover short nights",
-        "Use an earlier cutoff and fewer cups, and don't cover sleep debt with it",
-        "Drink it only after a heavy lunch",
+        "Drink stronger coffee to cover short nights at work",
+        "Use an earlier cutoff and fewer cups, never to cover debt",
+        "Drink it only after a heavy lunch, never at night",
       ],
       1,
       "The lesson: earlier cutoff, fewer cups, and don't use it to cover sleep debt.",
@@ -3905,9 +3905,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What monthly item is added to the simple checklist?",
       [
-        "An honest check of your energy, your mood and your interest in things",
-        "A full week off work with no screens",
-        "A review of every habit streak on the calendar",
+        "An honest check of your energy and mood",
+        "A full week off work with no screens or email",
+        "A review of every habit streak on your calendar app",
       ],
       0,
       "one monthly item, an honest check: how's my energy, my mood, my interest in things?",
@@ -3927,7 +3927,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What made friendships so easy to make at school?",
       [
-        "Teachers organised friendship activities every week",
+        "Teachers organised friendship activities every week for the whole class",
         "You spent hours with the same people without having to plan it",
         "Children are less afraid of being rejected",
       ],
@@ -3937,9 +3937,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What three ingredients do school and university give you automatically?",
       [
-        "Shared hobbies, similar ages, and regular text messages",
-        "Common goals, equal status, and teachers who guide you",
-        "Proximity, repeated unplanned contact, and a setting where people open up",
+        "Shared hobbies, similar ages, and regular text messages daily",
+        "Common goals, equal status, and teachers who guide you well",
+        "Proximity, repeated unplanned contact, and a setting to open up",
       ],
       2,
       "three ingredients: proximity, repeated unplanned contact, and a setting where people feel comfortable opening up.",
@@ -3947,9 +3947,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why do friendships with coworkers often stay shallow?",
       [
-        "The talk stays about tasks, and it is hard to open up to someone who affects your promotion",
-        "Coworkers never have enough hours together",
-        "People at work are not interested in friendship",
+        "Talk stays on tasks, and their opinion can affect your promotion",
+        "Coworkers never have enough hours together in a normal week",
+        "People at work are not that interested in friendship at all",
       ],
       0,
       "You're there for tasks, so the conversations stay shallow, and there's often a little politics or competition in the background. It's hard to open up to someone whose opinion affects your promotion.",
@@ -3987,8 +3987,8 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What does the third piece of advice involve?",
       [
-        "Sharing a personal secret to speed up trust",
-        "Asking a friend to introduce you to more people",
+        "Sharing a personal secret early on to speed up trust between you",
+        "Asking a friend to introduce you to more people from their circle",
         "Moving one conversation a little deeper with a simple question",
       ],
       2,
@@ -3999,9 +3999,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "How does reading a message and deciding to answer later cause trouble?",
       [
-        "It makes you forget the message completely",
-        "It teaches the friend to expect slower replies",
-        "It turns a simple message into a task that needs time, energy and a good reply",
+        "It makes you forget the message completely within a few days",
+        "It teaches the friend to expect slower replies from you later",
+        "It turns a simple message into a task needing time and energy",
       ],
       2,
       "you've just turned a simple message into a task. A task that needs time, energy, and a good enough reply.",
@@ -4039,9 +4039,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What do the hosts say about the quality of the reply?",
       [
-        "A short, imperfect message is better than a perfect one that never arrives",
-        "A long apology is better than a short note",
-        "A reply is only worth sending once you have good news",
+        "A short, imperfect message is better than a perfect one",
+        "A long apology is better than a short note after weeks",
+        "A reply is only worth sending once you have good news to share",
       ],
       0,
       "A short, honest, imperfect message is better than a perfect one that never arrives.",
@@ -4050,7 +4050,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "Why do the hosts suggest sending a voice note?",
       [
         "It lets you explain the long silence in detail",
-        "It takes thirty seconds, feels warmer than text, and needs no neatness",
+        "It takes thirty seconds and feels warmer than text",
         "It proves you were busy rather than ignoring the message",
       ],
       1,
@@ -4059,9 +4059,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What should you do if you cannot talk right now?",
       [
-        "Tell them they matter and promise a time to talk, then keep it",
-        "Wait until you can write something long and careful",
-        "Send an emoji and say nothing else",
+        "Tell them they matter and promise a time, then keep it",
+        "Wait until you can write something long and careful enough",
+        "Send an emoji and say nothing else until you have more time",
       ],
       0,
       "can't talk now, but so glad you wrote, I'll call you Sunday. That tells the person they matter, and it buys you time honestly. And if you promise a time, keep it.",
@@ -4101,9 +4101,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why do people who really want to meet still not do it?",
       [
-        "They believe the other person is too busy",
+        "They believe the other person is too busy for them",
         "The effort looks big and the benefit looks vague and far away",
-        "They think the friendship is already over",
+        "They think the friendship is already over for good",
       ],
       1,
       "That effort looks big, and the benefit looks vague and far away.",
@@ -4121,8 +4121,8 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why is a recurring plan a good idea?",
       [
-        "It means you meet more often than before",
-        "It forces you to say yes to every invitation",
+        "It means you meet more often than you did before",
+        "It forces you to say yes to every invitation you get",
         "It removes the need to decide each time, where most plans fail",
       ],
       2,
@@ -4143,9 +4143,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What is ambient awareness?",
       [
-        "Feeling safe because many friends are nearby",
+        "Feeling safe because many of your friends are nearby",
         "Knowing what is going on in someone's life without actually talking",
-        "Noticing when a friend is upset in person",
+        "Noticing when a friend is upset while you are in person",
       ],
       1,
       "ambient awareness, knowing what's going on in someone's life without actually talking.",
@@ -4193,9 +4193,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What do the hosts suggest when you want to say something real?",
       [
-        "Post it in the group and ask everyone to answer",
-        "Message one friend directly and say the group chat did not feel like the place",
-        "Wait until you can tell all your friends in person",
+        "Post it in the group and ask everyone to answer you honestly",
+        "Message one friend directly, since the chat is not the place",
+        "Wait until you can tell all your friends in person, face to face",
       ],
       1,
       "message one friend directly. Something like, hey, I've had a rough month and the group chat didn't feel like the place.",
@@ -4255,9 +4255,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What is a parasocial relationship?",
       [
-        "Feeling friendship with someone who does not know you exist",
-        "A friendship that exists only in a group chat",
-        "A relationship with someone you met in a game",
+        "Feeling friendship with someone who does not know you",
+        "A friendship that exists only in one group chat",
+        "A relationship with someone you only met in a game",
       ],
       0,
       "the feeling of friendship with someone who doesn't know you exist, like a streamer, a podcaster, or a celebrity.",
@@ -4265,8 +4265,8 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "When is a friendship with an online gaming partner real, according to the hosts?",
       [
-        "When you have met her at least once in person",
-        "When you know her last name and where she lives",
+        "When you have met her at least once in person, face to face",
+        "When you know her last name and where she lives, even roughly",
         "When you talk regularly, she responds, and you support each other",
       ],
       2,
@@ -4287,9 +4287,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why do people who care about a friend still ghost them?",
       [
-        "Moving away from anxiety brings relief at once, and the cost comes later",
-        "They want to hurt the friend without having an argument",
-        "They believe silence is the politest way to end things",
+        "Moving away from anxiety brings relief now, and the cost comes later",
+        "They want to hurt the friend without having a direct argument",
+        "They believe silence is the politest way to end things for good",
       ],
       0,
       "When something creates anxiety, we tend to move away from it, because moving away brings relief immediately. The cost comes later, and it's less visible to us.",
@@ -4297,9 +4297,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why is ghosting so hard on the person who is ghosted?",
       [
-        "Silence gives them time to forget the friendship",
+        "Silence gives them time to forget the friendship and move on",
         "A clear no hurts but heals, while silence keeps the question open",
-        "They know exactly which mistake they made",
+        "They know exactly which mistake they made and why it happened",
       ],
       1,
       "A clear no hurts, but it heals. A silence keeps the question open indefinitely.",
@@ -4317,9 +4317,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What does the suggested close-out message include?",
       [
-        "An honest note about drifting, thanks for the time together, and good wishes",
-        "A list of what the friend did wrong",
-        "A promise to call every month",
+        "A note about drifting, being grateful, and wishing them well",
+        "A list of what the friend did wrong, point by point",
+        "A promise to call every month from then on",
       ],
       0,
       "I've felt us drifting, and I don't have the energy to keep up the friendship the way it was. I'm grateful for the time we had, and I wish you well.",
@@ -4337,9 +4337,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What should you do if you want to keep a friendship but have been avoiding someone?",
       [
-        "Wait until the awkward moment has been forgotten",
-        "Act as if nothing happened the next time you meet",
-        "Send a simple message saying sorry for going quiet and asking to talk",
+        "Wait until the awkward moment has been forgotten by both of you",
+        "Act as if nothing happened the next time you meet again",
+        "Send a simple message saying sorry for going quiet",
       ],
       2,
       "A simple message, sorry for going quiet, I got overwhelmed, can we talk, can rescue it.",
@@ -4347,9 +4347,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What do the hosts say to a person who has been ghosted?",
       [
-        "It means you should have noticed the signs earlier",
-        "It proves the friendship was not close",
-        "It says more about the other person's discomfort than about your worth",
+        "It means you should have noticed the warning signs much earlier",
+        "It proves the friendship was not close in the first place",
+        "It says more about their discomfort than about your worth",
       ],
       2,
       "it says more about the other person's discomfort than about your worth. Silence isn't a verdict on you.",
@@ -4379,9 +4379,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why does an evening of old memories often go quiet?",
       [
-        "Friends forget the best stories after many years",
-        "The old stories are finite, and the present friendship adds nothing new",
-        "Both friends prefer to talk about the future",
+        "Friends forget the best stories after so many years",
+        "The old stories are finite, and the present has nothing new",
+        "Both friends prefer to talk about the future instead",
       ],
       1,
       "the old stories are finite, and the friendship in the present has nothing new to add.",
@@ -4399,8 +4399,8 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "How should you treat the first meeting after years apart?",
       [
-        "As a test of whether the friendship should continue",
-        "As a time for telling every story you remember",
+        "As a test of whether the friendship lasts",
+        "As a time for telling every old story",
         "As a reintroduction, not a reunion",
       ],
       2,
@@ -4461,7 +4461,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why can never asking for help make friendships fade?",
       [
-        "Friends feel unneeded and stop calling",
+        "Friends feel unneeded and stop calling each other",
         "Each person is afraid of imposing, so everything stays light",
         "Both people expect the other to ask first",
       ],
@@ -4492,8 +4492,8 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "What should you make clear when asking for emotional help?",
       [
         "Whether you want advice or just someone to listen",
-        "How long the problem has lasted",
-        "Why you did not tell them earlier",
+        "How long the problem has lasted and how often it comes up",
+        "Why you did not tell them about it any earlier",
       ],
       0,
       "Do you want advice, or just someone to listen?",
@@ -4513,9 +4513,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What did the researchers give as a key reason for the change?",
       [
-        "Arguments that were never resolved",
+        "Arguments that were never really resolved",
         "Changes in people's social settings, not conflict",
-        "People simply growing less kind",
+        "People simply growing less kind over time",
       ],
       1,
       "the researchers pointed to changes in people's social settings as a key reason, not conflict.",
@@ -4533,9 +4533,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why does an effort imbalance hurt a friendship?",
       [
-        "The one who is invited feels pushed to accept every plan",
+        "The one who is invited feels pushed to accept every plan offered",
         "The one who always initiates gets tired and thinks the other doesn't care",
-        "The one who organises stops enjoying the plans",
+        "The one who organises slowly stops enjoying the plans themselves",
       ],
       1,
       "After a while, the one who initiates gets tired and thinks, maybe they don't care.",
@@ -4553,9 +4553,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What is the purpose of small, regular rituals like a monthly call?",
       [
-        "To make sure every friend gets equal attention",
-        "To prove to friends that you still care",
-        "To create structure that does not depend on mood or free time",
+        "To make sure every friend gets equal attention over a year",
+        "To prove to your friends that you still care about them",
+        "To create structure that does not depend on mood or time",
       ],
       2,
       "The point is to create structure that doesn't depend on mood or free time.",
@@ -4605,9 +4605,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What is the first item in the small maintenance plan?",
       [
-        "Once a week, call your closest friend for an hour",
-        "Once a week, post a photo in the group chat",
-        "Once a week, send a short message to someone you have not spoken to in a while",
+        "Once a week, call your closest friend and talk for a full hour",
+        "Once a week, post a photo of your day in the group chat for everyone",
+        "Once a week, message someone you haven't spoken to in a while",
       ],
       2,
       "Once a week, send one short message to someone you haven't spoken to in a while.",
@@ -4635,9 +4635,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What does it mean to forgive the silence?",
       [
-        "Not reading every gap as rejection, and not punishing yourself for every delay",
-        "Ignoring friends who stay quiet for months",
-        "Answering every old message at once",
+        "Not reading every gap as rejection or punishing yourself",
+        "Ignoring friends who stay quiet for several months at a time",
+        "Answering every old message at once, however late it is",
       ],
       0,
       "Don't read every gap as rejection, and don't punish yourself for every delay. A friendship that can survive a quiet month is a strong one.",
@@ -4657,9 +4657,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why does directness have a cost?",
       [
-        "The other person might disagree with how you feel",
-        "The other person may repeat what you said to others",
-        "The other person has to respond, by comforting you, apologizing or asking more",
+        "The other person might disagree with how you feel about it",
+        "The other person may repeat what you said to others later on",
+        "The other person has to respond: comfort, apologize or ask more",
       ],
       2,
       "If you say what you actually feel, the other person now has to respond to it: comfort you, apologize, ask a follow-up question you might not want.",
@@ -4687,9 +4687,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       'What do the hosts suggest doing when someone says "I\'m fine" but does not seem fine?',
       [
-        "Ask again until they give a real answer",
-        "Wait several days before mentioning it",
-        "Respond to the tone rather than arguing with the word",
+        "Ask again until they finally give a real answer",
+        "Wait several days before mentioning it to them",
+        "Respond to the tone, not argue with the word",
       ],
       2,
       "don't argue with the word, respond to the tone.",
@@ -4707,9 +4707,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       'Why might a friend ask "are you sure?" several times?',
       [
-        "She does not believe the words you said",
-        "She wants to see whether your answer changes",
-        "In indirect styles, asking again is an invitation, not doubt",
+        "She does not really believe the words you said",
+        "She wants to see whether your answer ever changes",
+        "Asking again is an invitation, not doubt",
       ],
       2,
       "asking again isn't doubt, it's an invitation.",
@@ -4719,9 +4719,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What did the experiments about email find regarding senders?",
       [
-        "Senders were too careful and checked every message twice",
-        "Senders expected readers to misjudge the tone",
-        "Senders were overconfident that their tone would come across as they meant it",
+        "Senders were far too careful and checked every message twice",
+        "Senders expected readers to misjudge the tone of their writing",
+        "Senders were overconfident their tone would come across as meant",
       ],
       2,
       "the senders were overconfident that the tone would come across the way they meant it.",
@@ -4729,9 +4729,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why does a neutral text often read as negative?",
       [
-        "Short words always sound blunt to readers",
-        "There is no sound, so the brain fills in the tone with your own mood",
-        "Writers add anger without noticing it",
+        "Short words always sound blunt and cold to most readers",
+        "No sound, so the brain fills in the tone with your mood",
+        "Writers add anger without noticing it in their own sentences",
       ],
       1,
       "In text, there's no sound at all, so your brain has to fill in the tone itself, and it can fill the gap with whatever emotional state you're already in.",
@@ -4769,9 +4769,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What habit do the hosts recommend when a text feels cold?",
       [
-        "Don't finish the sentence in your head, ask the person instead",
-        "Reply in the same cold tone to show you noticed",
-        "Wait a day, then answer as if nothing happened",
+        "Don't finish the sentence in your head for them",
+        "Reply in the same cold tone to show you noticed it",
+        "Wait a day, then answer as if nothing had happened",
       ],
       0,
       "don't finish the sentence in your head for them.",
@@ -4791,9 +4791,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What is the illusion of transparency?",
       [
-        "The sense that our thoughts and meaning are more visible to others than they are",
-        "The belief that other people always tell us the truth",
-        "The habit of explaining everything in too much detail",
+        "The sense that our thoughts are more visible to others than they are",
+        "The belief that other people always tell us the whole truth",
+        "The habit of explaining everything in far too much detail",
       ],
       0,
       "the sense that our internal thoughts, intentions, and meaning are more visible to other people than they actually are.",
@@ -4801,9 +4801,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What is the curse of knowledge?",
       [
-        "The more you know, the less sure you are of anything",
-        "Experts always hide what they know from beginners",
-        "Once you know something, it is almost impossible to imagine not knowing it",
+        "The more you know, the less sure you are of anything at all",
+        "Experts always hide what they know from complete beginners",
+        "It is almost impossible to imagine not knowing something",
       ],
       2,
       "once you know something, it becomes almost impossible to imagine what it's like not to know it.",
@@ -4811,9 +4811,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What mistake does the doctor in the example make?",
       [
-        "Using medical words on purpose to sound serious",
-        "Explaining the diagnosis too slowly to the patient",
-        "Forgetting which parts are confusing to someone hearing it for the first time",
+        "Using medical words on purpose so that they sound serious",
+        "Explaining the diagnosis much too slowly to the patient",
+        "Forgetting which parts confuse someone hearing it for the first time",
       ],
       2,
       "They forget which parts are actually confusing to someone hearing it for the first time.",
@@ -4821,9 +4821,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What is the difference between hearing and absorbing?",
       [
-        "Absorbing means they wrote down what was said",
-        "Absorbing means it connected to what they already know and they could restate it",
-        "Absorbing means they agreed with what they heard",
+        "They wrote down everything that was said during the talk",
+        "It connected to what they know and they could restate it",
+        "They agreed with what they heard and said so out loud",
       ],
       1,
       "Absorbing means it connected to something they already understand, and they could restate it back to you in their own words.",
@@ -4841,9 +4841,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why is the illusion worse in writing than in person?",
       [
-        "There is no real-time feedback like a confused face or a hesitant nod",
-        "Writing is easier to misread than speech",
-        "People skim long messages without reading",
+        "There is no real-time feedback, like a confused face",
+        "Writing is much easier to misread than speech is",
+        "People skim long messages without reading them closely",
       ],
       0,
       "In person, you get feedback in real time: a confused face, a hesitant nod, someone starting to ask a question and stopping themselves. In writing, none of that exists.",
@@ -4935,9 +4935,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What is phatic communication?",
       [
-        "Speech that avoids saying what you really think",
-        "Speech whose real purpose is keeping the social connection, not giving information",
-        "Speech used only with strangers in public places",
+        "Speech that carefully avoids saying what you really think",
+        "Speech meant to keep the social connection, not give information",
+        "Speech used only with strangers in busy public places",
       ],
       1,
       "Speech whose real purpose isn't the information at all, it's maintaining the social connection itself.",
@@ -4945,9 +4945,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why do the hosts compare small talk to a handshake made out of words?",
       [
-        "It is a formal greeting with strict rules",
-        "It ends a conversation politely",
-        "It shows that we acknowledge each other and are not a threat",
+        "It is a formal greeting with strict rules for everyone",
+        "It ends a conversation politely without hurting anyone",
+        "It shows we acknowledge each other and are no threat",
       ],
       2,
       "I acknowledge you, you acknowledge me, neither of us is a threat",
@@ -4965,9 +4965,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why does small talk feel awkward even when we understand it?",
       [
-        "It is improvised on the spot, with low stakes and little content",
-        "We prefer to speak about serious subjects",
-        "We worry that the other person is bored",
+        "It is improvised, with low stakes and little content",
+        "We prefer to talk about serious and meaningful subjects",
+        "We worry that the other person is already bored with us",
       ],
       0,
       "it's improvised on the spot with very low stakes and very little real content to work with.",
@@ -4975,9 +4975,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What do people who are good at small talk do?",
       [
-        "Move quickly from phatic talk into something slightly more specific",
-        "Avoid the weather and talk about big subjects",
-        "Ask many questions about the other person's work",
+        "Move from phatic talk into something more specific, fast",
+        "Avoid the weather and talk about big subjects only",
+        "Ask many questions about the other person's job and family",
       ],
       0,
       "they move from purely phatic talk into something slightly more specific, fast.",
@@ -4985,9 +4985,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "When does small talk go wrong?",
       [
-        "When it goes on for longer than a few minutes",
-        "When it never leaves the phatic layer and starts to feel like a wall",
-        "When it covers subjects that are too personal",
+        "When it goes on for longer than a few minutes at a time",
+        "When it never leaves the phatic layer and feels like a wall",
+        "When it covers subjects that are far too personal for strangers",
       ],
       1,
       "it stops feeling like an on-ramp and starts feeling like a wall.",
@@ -5037,9 +5037,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why can vague feedback be almost worse than none?",
       [
-        "The person knows something is wrong but not what, which causes anxiety without direction",
+        "They know something is wrong but not what, which causes anxiety",
         "The person ignores it because it does not apply to them",
-        "The person feels praised without knowing why",
+        "The person feels praised but cannot say exactly why",
       ],
       0,
       "the person walks away knowing something's wrong but not what, which just produces anxiety without direction.",
@@ -5079,9 +5079,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What does reloading mean in a conversation?",
       [
-        "Drafting your response while the other person is still talking",
-        "Repeating what you already said to be clearer",
-        "Asking the other person to say it again",
+        "Drafting your reply while they are still talking",
+        "Repeating what you already said so you are clearer",
+        "Asking the other person to say it all again slowly",
       ],
       0,
       "While the other person is still talking, part of your brain is already drafting your response",
@@ -5089,9 +5089,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why do people sometimes answer something you said two sentences ago?",
       [
-        "They did not hear the end of what you said",
-        "They were still finishing the draft of an earlier point",
-        "They preferred the earlier subject",
+        "They did not quite hear the end of what you said",
+        "They were still finishing an earlier draft",
+        "They simply preferred the earlier subject of talk",
       ],
       1,
       "They were still finishing their draft of the earlier point when the conversation had already moved on.",
@@ -5099,9 +5099,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What structural pressure pushes us towards reloading?",
       [
-        "Long conversations make us tired of listening",
-        "Most conversations are about things we already know",
-        "Pressure to respond promptly, since a long silence feels awkward",
+        "Long conversations slowly make us tired of listening",
+        "Most conversations are about things we already know well",
+        "Pressure to respond fast, since long silence feels awkward",
       ],
       2,
       "there's real social pressure to respond promptly. A long silence after someone finishes speaking can feel awkward",
@@ -5109,9 +5109,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What is the first basic of active listening?",
       [
-        "Nod and make short sounds while they speak",
-        "Let a short pause exist after the other person finishes",
-        "Write down their main points as they talk",
+        "Nod and make short encouraging sounds while they speak",
+        "Let a short pause exist after they finish speaking",
+        "Write down their main points as they talk to you",
       ],
       1,
       "letting a short pause exist after someone finishes, instead of jumping in the instant they stop.",
@@ -5119,9 +5119,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why reflect back what you heard?",
       [
-        "To give yourself time to prepare an answer",
-        "To show you remember details from earlier",
-        "To confirm you caught it before adding your own point",
+        "To give yourself enough time to prepare a good answer",
+        "To show you remember small details from earlier on",
+        "To confirm you caught it before adding your point",
       ],
       2,
       "reflecting back what you heard before adding your own point.",
@@ -5130,7 +5130,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "When does this matter most?",
       [
         "In every short exchange that you have during the day",
-        "In conversations that carry weight, not casual banter",
+        "In conversations that carry real weight, not banter",
         "In conversations with people you do not know well",
       ],
       1,
@@ -5139,9 +5139,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Who tends to win the gap in a group conversation?",
       [
-        "The person who reloads fastest, not the one with the most useful point",
-        "The person who speaks loudest and most often",
-        "The person who listened most carefully",
+        "The person who reloads fastest, not who has the best point",
+        "The person who speaks loudest and most often in the group",
+        "The person who listened most carefully to everyone else",
       ],
       0,
       "The person who reloads fastest tends to win the gap, not necessarily the person with the most useful point.",
@@ -5150,16 +5150,16 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
   quiz("en", "talk-past-each-other", "why-questions-beat-answers-v2", [
     q(
       "What are people often really asking for when they share a problem?",
-      ["To be given a quick fix", "To be told they are right", "To be understood"],
+      ["To get a quick fix", "To hear they are right", "Just to be understood"],
       2,
       "Often, just to be understood.",
     ),
     q(
       "How can unsolicited advice land, even when you mean well?",
       [
-        "As a subtle judgment that the person has not thought it through",
-        "As proof that you were not paying attention",
-        "As a sign that you want to talk about yourself",
+        "As a subtle judgment on how they have handled it",
+        "As proof that you were not really paying attention",
+        "As a sign that you want to talk about yourself instead",
       ],
       0,
       "unsolicited advice sometimes lands as a subtle judgment",
@@ -5177,9 +5177,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Which of these is advice wearing a question mark?",
       [
-        "What have you already tried",
+        "What have you already tried so far with this",
         "Have you thought about just doing this",
-        "What feels hardest about it",
+        "What feels hardest about it for you right now",
       ],
       1,
       "Have you thought about just doing this\" quietly does the opposite, even though it's phrased as a question.",
@@ -5187,9 +5187,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What has this series mostly been about?",
       [
-        "Noticing the actual shape of the exchange, not just the sentences",
-        "Learning the rules of polite conversation",
-        "Finding the right words for every situation",
+        "Noticing the shape of the exchange, not just the sentences",
+        "Learning the rules of polite conversation for any setting",
+        "Finding the right words for every situation you face",
       ],
       0,
       "This one's been about noticing the actual shape of the exchange, not just the sentences.",
@@ -5207,9 +5207,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What is the one idea to keep from the whole series?",
       [
-        "Careful phrasing can remove most conversation problems",
-        "A gap between what someone means and what someone hears is always there",
-        "Most misunderstandings come from people not listening",
+        "Careful phrasing can remove most conversation problems for good",
+        "A gap between what someone means and hears is always there",
+        "Most misunderstandings come from people simply not listening",
       ],
       1,
       "it's a gap between what someone means and what someone else hears, and that gap is always there",
@@ -5219,9 +5219,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What is mental accounting?",
       [
-        "Counting every purchase in your head",
-        "Sorting money into separate mental buckets, each with its own rules",
-        "Treating all money as one interchangeable pool",
+        "Counting every single purchase in your head as you shop",
+        "Sorting money into separate mental buckets with their own rules",
+        "Treating all of your money as one big interchangeable pool",
       ],
       1,
       "we sort it into separate mental buckets, rent money, grocery money, fun money, savings, and each bucket has its own rules.",
@@ -5229,7 +5229,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "How is windfall money often spent, according to research?",
       [
-        "More carefully and on more serious things than earned money",
+        "More carefully, and on more serious everyday things than earned money",
         "Exactly like earned money, in the same proportions",
         "More freely and on more frivolous things than earned money",
       ],
@@ -5239,8 +5239,8 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why can a tax refund be spent like a windfall?",
       [
-        "The government gives it as a gift for paying taxes",
-        "It is your own money, but the lump sum makes the brain file it as a bonus",
+        "The government sends it as a gift for paying taxes on time",
+        "It is your own money, but a lump sum feels like a bonus",
         "It is paid out as a prize for filing the form early",
       ],
       1,
@@ -5259,9 +5259,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why is mental accounting a reasonable shortcut most of the time?",
       [
-        "It makes every purchase feel cheaper",
-        "It helps us budget by earmarking money for its purpose",
-        "It stops us from earning money too slowly",
+        "It makes each purchase feel cheaper than it really was",
+        "It helps us budget by earmarking money for a purpose",
+        "It lets us earn money by working longer",
       ],
       1,
       "mental accounting helps us budget, by roughly earmarking money for its purpose so we don't accidentally spend the rent on takeout.",
@@ -5279,9 +5279,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What partial version of the trick do some people use?",
       [
-        "A tenth of any windfall goes to a savings account",
-        "All of any windfall goes to fun until the month ends",
-        "Half of any windfall goes to something responsible, half is guilt-free",
+        "A tenth of any windfall goes straight into a savings account each time",
+        "All of any windfall goes to fun until the month comes to an end",
+        "Half goes to something responsible, half is guilt-free",
       ],
       2,
       "half of any windfall goes to something responsible, half is genuinely guilt-free.",
@@ -5291,9 +5291,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What is anchoring?",
       [
-        "Choosing the cheapest option you see first",
-        "The first number you see sets a reference point for everything after",
-        "Staying loyal to a shop because of its lowest price",
+        "Choosing the cheapest option you see first in a shop",
+        "The first number you see sets a reference point",
+        "Staying loyal to a shop because it has the lowest price",
       ],
       1,
       "The first number you see sets a reference point, and everything after gets judged relative to it, not on its own merits.",
@@ -5331,17 +5331,17 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why does fifty percent off feel more exciting than save forty dollars?",
       [
-        "A percentage feels proportional and dramatic, while a dollar amount feels small",
         "A percentage is easier to calculate in your head",
-        "Shops advertise percentages more clearly than dollar amounts",
+        "It feels proportional and dramatic, not small and concrete",
+        "Shops print percentages in much bigger letters",
       ],
-      0,
+      1,
       "A percentage feels proportional and dramatic, half! Gone! While a dollar amount feels small and concrete.",
     ),
     q(
       "What question protects you from a discount?",
       [
-        "Would I want this at this exact price without seeing the original price",
+        "Would I want this at this exact price",
         "Is this the lowest price this item has ever had",
         "Would my friends think this is a good deal",
       ],
@@ -5373,9 +5373,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "How is a subscription different from a one-time bad purchase?",
       [
-        "It is a decision you re-make every month, but doing nothing is the default",
-        "It is a decision made once, which you cannot reverse",
-        "It is a cost you can never get back once paid",
+        "A decision you re-make every month, but it never feels like one",
+        "A decision made once that costs a fee to reverse later",
+        "A cost you can never get back once the money is paid",
       ],
       0,
       "A subscription is technically a decision you're re-making every month, but it doesn't feel like a decision because nothing happens if you do nothing.",
@@ -5383,9 +5383,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What is status quo bias?",
       [
-        "Preferring the current state of things simply because it is current",
-        "Choosing the most popular option out of habit",
-        "Avoiding decisions that involve spending money",
+        "Preferring the current state of things because it is current",
+        "Choosing the most popular option out of habit rather than thought",
+        "Avoiding any decision that involves spending savings",
       ],
       0,
       "our tendency to prefer the current state of things simply because it's current, not because we evaluated it and picked it.",
@@ -5393,9 +5393,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why does a nine-dollar monthly charge feel so small?",
       [
-        "It is smaller than the price of most meals",
-        "It does not register as a real financial decision like a single payment",
-        "It is taken from your account before you see it",
+        "It is smaller than the price of most meals out",
+        "It does not register as a real financial decision",
+        "It is taken from your account before you ever see it happen",
       ],
       1,
       "Nine dollars a month doesn't register as a real financial decision the way spending nine dollars in a single moment does.",
@@ -5403,9 +5403,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What is the first fix the hosts suggest?",
       [
-        "Once a month, cancel the subscription you use least",
-        "Once a year, ask the company for a discount",
-        "Once a quarter, list every subscription and multiply its cost by twelve",
+        "Once a month, cancel the subscription you use least of all",
+        "Once a year, ask the company for a discount on your plan",
+        "Once a quarter, list every subscription and multiply by twelve",
       ],
       2,
       "once a quarter, actually list every recurring subscription and its monthly cost, right next to each other, and multiply by twelve.",
@@ -5413,9 +5413,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What is the second trick?",
       [
-        "Pay for a full year in advance to get a lower price",
-        "Share the subscription with a friend to split the cost",
-        "Set a reminder for the day before a renewal so you must decide actively",
+        "Pay a year ahead to get a lower price",
+        "Share the subscription with a friend to split the monthly cost",
+        "Set a reminder for the day before a renewal date",
       ],
       2,
       "Some people set a recurring calendar reminder for exactly the day before a renewal, so the decision has to happen actively instead of by default.",
@@ -5423,9 +5423,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why might a company make cancelling frustrating?",
       [
-        "Regulators ask companies to confirm each cancellation carefully",
+        "Regulators ask companies to confirm each cancellation very carefully by phone",
         "Long forms help companies understand why customers leave",
-        "If you close the tab in frustration even once, you stay subscribed another month",
+        "If you close the tab in frustration, you stay subscribed another month",
       ],
       2,
       "if they can just get you to close the tab in frustration, even once, you stay subscribed for another month",
@@ -5445,9 +5445,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why can paying by card feel less painful than paying with cash?",
       [
-        "Cards give rewards that cancel the loss",
-        "Cash leaves your hand and feels like a small loss, while a tap abstracts it away",
-        "Cash is harder to count, so you spend carefully",
+        "Cards give rewards and points that more than cancel out the loss",
+        "Cash physically leaves your hand, but a tap abstracts it away",
+        "Cash is harder to count quickly, so you spend more carefully",
       ],
       1,
       "You watch the money physically leave your hand, it's a small, real loss you feel in the moment. A card tap abstracts that away.",
@@ -5455,9 +5455,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why have payment systems become as invisible as possible?",
       [
-        "Each one removes a moment where you would feel the pain of paying",
-        "They save time for shops and for customers",
-        "They make it easier to track spending afterward",
+        "Each removes a moment where you feel the pain of paying",
+        "They save time for shops and customers",
+        "They make it easier to track your spending afterward in an app",
       ],
       0,
       "Every one of those removes a moment where you'd feel the pain of paying.",
@@ -5485,9 +5485,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why might negotiators frame things as avoiding a loss?",
       [
-        "It can motivate people more strongly than an equivalent gain",
-        "It makes the final price look smaller",
-        "It stops the other side from asking questions",
+        "It can motivate people more than an equivalent gain",
+        "It makes the final price look smaller than it is",
+        "It stops the other side asking awkward questions",
       ],
       0,
       'avoid losing" can motivate people more strongly than "gain something equivalent.',
@@ -5495,9 +5495,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What question can strip away some of the emotional weight of a loss?",
       [
-        "How much money would I lose if I stopped now",
-        "What would a friend choose in my situation",
-        "If I were starting completely fresh today, would I choose this",
+        "How much would I lose if I stopped right now",
+        "What would a close friend choose if they were in my situation",
+        "If I were starting fresh today, would I choose this",
       ],
       2,
       "if I were starting completely fresh today, with no history here, would I choose this?",
@@ -5507,9 +5507,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What is moral licensing?",
       [
-        "Feeling guilty after every purchase you make",
-        "Following a strict rule to avoid spending",
-        "After doing something good, your brain grants a permission slip to do something less good",
+        "Feeling guilty after every purchase you make, however small it is",
+        "Following a strict rule to avoid spending money for a whole month",
+        "Your brain grants a permission slip after you do something good",
       ],
       2,
       "your brain quietly grants you a kind of permission slip to do something less good afterward",
@@ -5517,9 +5517,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why does the splurge feel safe after weeks of saving?",
       [
-        "You have built up evidence that you are the kind of person who saves",
-        "You have saved enough money to cover the cost",
-        "You have proved that you can stop whenever you like",
+        "You have built up evidence that you are a saver",
+        "You have saved enough money to cover it easily",
+        "You have proved you can stop whenever you like",
       ],
       0,
       "it feels safe, because you've built up enough evidence that you're",
@@ -5527,9 +5527,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "How can self-control itself trigger a splurge?",
       [
-        "Resisting too long makes you forget your goal",
-        "The more effort you put into resisting, the more entitled you feel to a reward",
-        "Strong self-control makes people sure they will save anyway",
+        "Resisting temptation too long makes you forget your goal",
+        "More effort spent resisting makes you feel more entitled to a reward",
+        "Strong self-control makes people sure they will save later",
       ],
       1,
       "the more effort someone puts into resisting temptation, the more entitled they feel to a reward afterward.",
@@ -5547,9 +5547,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What fix do people often suggest for a budget?",
       [
-        "Track each purchase in a daily diary",
-        "Build a planned, guilt-free spending category into the budget",
-        "Cut every treat from the budget completely",
+        "Track each purchase in a daily spending diary",
+        "Build a planned, guilt-free category into the budget",
+        "Cut every treat from the budget completely for a few months",
       ],
       1,
       "build a planned, guilt-free spending category into the budget itself",
@@ -5557,9 +5557,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why does a guilt-free category remove the trigger?",
       [
-        "Moral licensing needs the feeling of having broken from a strict baseline",
-        "People forget how much they spent on small treats",
-        "A planned category makes the other budget lines cheaper",
+        "Moral licensing needs the feeling of having broken a strict baseline",
+        "People forget how much they spent on all the small treats they bought",
+        "A planned category makes the other budget lines cheaper in the long run",
       ],
       0,
       "moral licensing specifically needs the feeling of having broken from a strict baseline.",
@@ -5567,9 +5567,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What gut-check question do the hosts suggest?",
       [
-        "Am I buying this because I want it or because I feel I have earned it",
-        "Will I still want this in a month from now",
-        "Could I buy something cheaper that does the same job",
+        "Am I buying this because I want it or because I earned it",
+        "Will I still want this just as much a month from now",
+        "Could I buy something cheaper that does the very same job as this",
       ],
       0,
       "am I buying this because I actually want it, or because I feel like I've earned the right to want it?",
@@ -5579,8 +5579,8 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What is present bias?",
       [
-        "Preferring to spend money the moment it arrives",
-        "Overvaluing rewards available now and undervaluing costs pushed into the future",
+        "Spending your money the moment it arrives",
+        "Overvaluing rewards now and undervaluing future costs",
         "Remembering recent purchases better than old ones",
       ],
       1,
@@ -5589,9 +5589,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What happens when the fifty-or-sixty dollar choice is moved a year into the future?",
       [
-        "Fewer people wait, since the future feels uncertain",
-        "People choose at random, since neither feels real",
-        "More people wait for the larger amount, since both options are equally distant",
+        "Fewer wait, since the future feels uncertain",
+        "People choose at random, since neither option feels real to them",
+        "More people wait, since both options are equally distant",
       ],
       2,
       "now far more people pick the sixty, waiting the extra month, because both options are equally distant and abstract.",
@@ -5599,9 +5599,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why does buy now, pay later exploit present bias?",
       [
-        "The reward is immediate while the cost is split into small pieces in the future",
-        "The payments are hidden in the fine print",
-        "The shop lowers the price for the first payment",
+        "The reward is immediate, while the cost is split into pieces",
+        "The payments are hidden in the fine print of a contract",
+        "The shop lowers the price a little for the first payment",
       ],
       0,
       "The reward, getting the item, is immediate and vivid. The cost, the payments, is split into small pieces and pushed into the future, where your brain tends to undervalue it.",
@@ -5609,9 +5609,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What do some brain imaging studies suggest about the future self?",
       [
-        "Thinking about it makes people more careful with their money",
-        "Thinking about it switches off the regions for planning",
-        "Thinking about it activates regions like those used for thinking about another person",
+        "Thinking about it makes people more careful with money",
+        "Thinking about it switches off the brain regions responsible for planning",
+        "It activates the same regions as thinking about a different person",
       ],
       2,
       "when people think about their future selves, some of the same brain regions activate as when they think about a different person.",
@@ -5629,9 +5629,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What do the hosts suggest doing before buy now, pay later debt?",
       [
-        "Write the full cost as one number, as a single payment due tomorrow",
-        "Divide the cost by the number of months it will take",
-        "Check how much interest the plan charges each year",
+        "Write the full cost as one number, a single payment due tomorrow",
+        "Divide the cost by the months it will take to pay",
+        "Check how much interest the plan charges each year on the balance",
       ],
       0,
       "actually write down the full total cost as one single number, and imagine it as a single payment due tomorrow, not split into pieces.",
@@ -5639,9 +5639,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why do automatic retirement contributions often help people save more?",
       [
-        "They make the future benefit feel more vivid",
-        "They remove the moment-by-moment decision, so present bias has less chance",
-        "They lower the amount people feel they are spending",
+        "They make the future benefit feel more vivid and more real",
+        "They remove the moment-by-moment decision entirely",
+        "They lower the amount people feel they are spending each month",
       ],
       1,
       "They remove the moment-by-moment decision entirely, so present bias doesn't get as much of a chance to weigh in.",
@@ -5653,7 +5653,7 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       [
         "Written budgets passed down in families",
         "Unconscious beliefs about money absorbed in childhood",
-        "Habits that people learn from financial advisers and from books",
+        "Habits learned from financial advisers and books",
       ],
       1,
       "unconscious beliefs about money that we often absorb in childhood, mostly without ever consciously choosing them.",
@@ -5662,8 +5662,8 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
       "How do people usually absorb money scripts?",
       [
         "By watching how the adults around them handled money",
-        "By being taught directly in school",
-        "By reading advice in books and magazines",
+        "By being taught about money directly in school lessons",
+        "By reading advice in books and magazines about personal finance",
       ],
       0,
       "You absorb them from watching how the adults around you handled money",
@@ -5681,9 +5681,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why can avoiding money conversations be worse than arguing?",
       [
-        "The avoidance can cause more damage than a disagreement about numbers",
-        "Arguments about money usually end quickly",
-        "Couples who avoid money always have less of it",
+        "The avoidance can cause more damage than a disagreement",
+        "Arguments about money end quickly once people calm down",
+        "Couples who avoid money talks end up with less money",
       ],
       0,
       "the avoidance itself can cause more damage than a disagreement about numbers would.",
@@ -5691,9 +5691,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "Why does silence about money seem harmless?",
       [
-        "Talking about money rarely changes what people do",
-        "Silence keeps arguments from starting in the first place",
-        "Not talking feels like doing nothing, but doing nothing has real consequences",
+        "Talking about money rarely changes what people actually do afterwards",
+        "Silence keeps arguments from starting at home",
+        "Not talking feels like doing nothing, but that has consequences",
       ],
       2,
       "Not talking about money doesn't feel like doing anything. It feels like doing nothing. But doing nothing has real consequences",
@@ -5723,17 +5723,17 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What is hedonic adaptation?",
       [
-        "People drift back toward a baseline level of happiness after changes",
-        "People feel happier as their income rises each year",
-        "People feel guilty about spending a raise",
+        "People feel happier and happier as their income rises each year",
+        "People drift back toward a baseline level of happiness",
+        "People feel guilty about spending a pay raise on themselves at first",
       ],
-      0,
+      1,
       "people often drift back toward a baseline level of happiness after many changes, positive or negative",
     ),
     q(
       "What is lifestyle creep?",
       [
-        "Saving less money after losing a job",
+        "Saving less money after you lose a job at work",
         "Spending rises along with income, often without a deliberate decision",
         "Buying more expensive things only on special occasions",
       ],
@@ -5783,9 +5783,9 @@ export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
     q(
       "What practical habit is suggested for any future raise?",
       [
-        "Decide in advance what share of any increase goes to savings versus spending",
-        "Wait six months before spending any of a raise",
-        "Give a fixed amount of every raise to other people",
+        "Decide in advance what share of an increase goes to savings",
+        "Wait six full months before you spend any part of a raise",
+        "Give a fixed amount of every single raise to other people you know",
       ],
       0,
       "decide in advance what share of any future increase goes to savings versus spending, and stick to that split each time your income goes up.",
@@ -5798,7 +5798,7 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
   quiz("en", "a1", "numbers-and-prices", [
     q(
       "What do you do when the host says pause?",
-      ["Write the words down", "Say it out loud", "Turn the audio off"],
+      ["Write it down", "Say it out loud", "Turn the audio off"],
       1,
       "Just listen, and when I ask you to say something, pause the audio, say it out loud, then press play again.",
     ),
@@ -5816,7 +5816,7 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     ),
     q(
       "Which question is for one thing?",
-      ["How much is it?", "How many are here?", "What is that one?"],
+      ["How much is it?", "How many here?", "What is that?"],
       0,
       'First, "How much is it?" We use this for one thing.',
     ),
@@ -5828,7 +5828,7 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     ),
     q(
       'What does "I\'ll take it" mean?',
-      ["I want to sell this", "I want to buy this", "I want to look again"],
+      ["I want to sell this", "I want to buy this", "I want to see it"],
       1,
       '"I\'ll take it." It means, yes, I want to buy this.',
     ),
@@ -5842,38 +5842,38 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
   quiz("en", "a1", "my-family", [
     q(
       "What does the host talk about today?",
-      ["Food", "Family", "Work"],
+      ["Food and drink", "All about family", "Work and jobs"],
       1,
       "I'm your guide, and today we are talking about family.",
     ),
     q(
       "Which is a family word the host says?",
-      ["Uncle", "Cousin", "Sister"],
+      ["Grandfather", "Cousin", "Sister"],
       2,
       "Mother. Father. Sister. Brother.",
     ),
     q(
       "Where are the two people in the talk?",
-      ["At a bus stop", "At a train station", "At a big hotel"],
+      ["At a bus stop", "At a station", "At a big hotel"],
       0,
       "Imagine two people at a bus stop.",
     ),
     q(
       "What is the brother's name?",
-      ["Tom", "Sam", "Max"],
+      ["Tommy", "Sam", "Max"],
       1,
       "What is his name? His name is Sam.",
     ),
     q(
       "The person has no sister. Who do they have?",
-      ["A father", "A brother", "An uncle"],
+      ["A cousin", "A brother", "An uncle"],
       1,
       "No, I don't. I have a brother.",
     ),
-    q("What is the woman's name?", ["Lucy", "Anna", "Kate"], 0, "And her name is Lucy."),
+    q("What is the woman's name?", ["Lucy", "Annabel", "Kate"], 0, "And her name is Lucy."),
     q(
       "What does the host say at the end?",
-      ["Stop here", "Go home", "Keep going"],
+      ["Stop for today", "Go home", "Keep going"],
       2,
       "I'm glad you came. See you in the next one, and keep going.",
     ),
@@ -5881,7 +5881,7 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
   quiz("en", "a1", "telling-the-time", [
     q(
       'What does "o\'clock" show?',
-      ["A full hour", "Half an hour", "A short time"],
+      ["A full hour", "Half an hour", "Short time"],
       0,
       'For a full hour, we say "o\'clock."',
     ),
@@ -5905,13 +5905,13 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     ),
     q(
       "One person gets up at seven. The other gets up when?",
-      ["At five o'clock", "At six o'clock", "At eight o'clock"],
+      ["At five o'clock", "At six o'clock", "At eight sharp"],
       1,
       "And you? I get up at six o'clock.",
     ),
     q(
       'What is "Excuse me" for?',
-      ["Say goodbye to a friend", "Ask a friend for help", "Start talking"],
+      ["Say goodbye", "Ask for help", "Start talking"],
       2,
       '"Excuse me." You say this to start talking to a stranger.',
     ),
@@ -5925,43 +5925,43 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
   quiz("en", "a1", "where-is-it", [
     q(
       "Which is one of the places?",
-      ["A library", "A pharmacy", "A school"],
+      ["A public library", "A pharmacy", "A school"],
       1,
       "Listen first. A bank. A pharmacy. A post office. A bus stop.",
     ),
     q(
       "How do we start to ask the way?",
-      ["Excuse me", "Good day", "Hello sir"],
+      ["Excuse me", "Good day", "Hello, my friend"],
       0,
       'To start, we say, "Excuse me."',
     ),
     q(
       "Which words show the way ahead?",
-      ["Go back", "Go around", "Go straight"],
+      ["Go back", "Go all the way around", "Go straight"],
       2,
       '"Go straight." "Turn left." "Turn right."',
     ),
     q(
       'What does "next to" mean?',
-      ["The two places are far apart", "They are together", "The places are closed now"],
+      ["They are far apart", "They are together", "They are shut"],
       1,
       "It's next to the post office. It means, the two places are together.",
     ),
     q(
       "In the talk, where is the pharmacy?",
-      ["Next to the post office", "Next to the bus stop", "Next to the bank"],
+      ["By the post office", "By the bus stop", "Next to the bank"],
       2,
       "Go straight. Then turn left. It's next to the bank.",
     ),
     q(
       "What do we say when someone says thank you?",
-      ["You're welcome", "It is nothing at all", "See you very soon"],
+      ["You're welcome", "It is nothing", "See you soon"],
       0,
       'When someone says thank you, we say, "You\'re welcome."',
     ),
     q(
       "In the practice, the host says go straight. Then what?",
-      ["Turn right", "Turn left", "Turn back"],
+      ["Turn right", "Turn left", "Turn back again"],
       0,
       "Go straight. Then turn right. Now say the directions.",
     ),
@@ -5981,17 +5981,13 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     ),
     q(
       "Que veut dire le vendeur avec « Et avec ça ? »",
-      [
-        "Si vous voulez payer maintenant",
-        "Si vous voulez autre chose",
-        "Si vous cherchez la sortie",
-      ],
+      ["Si vous voulez payer", "Si vous voulez autre chose", "Si vous cherchez la sortie"],
       1,
       "C'est la question du vendeur. Il demande si vous voulez autre chose.",
     ),
     q(
       "Combien le client paie-t-il en tout ?",
-      ["Cinq euros", "Six euros par kilo", "Quatre euros de plus"],
+      ["Cinq euros", "Six euros", "Quatre euros"],
       0,
       "C'est tout, merci. Ça fait cinq euros.",
     ),
@@ -6003,7 +5999,7 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     ),
     q(
       "Pourquoi dit-on « Voilà » au marché ?",
-      ["Pour dire bonjour", "Pour payer", "Pour choisir un fruit"],
+      ["Pour dire bonjour", "Pour payer ensuite", "Pour choisir un fruit"],
       1,
       "Ensuite, pour payer, dites : « Voilà. »",
     ),
@@ -6023,13 +6019,13 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     ),
     q(
       "Que veut dire « plutôt » dans « plutôt le matin » ?",
-      ["Je suis en retard", "Je ne sais pas", "Je préfère"],
+      ["Je suis en retard", "Je n'ai pas le temps", "Je préfère le matin"],
       2,
       "« Plutôt » veut dire : je préfère.",
     ),
     q(
       "Quelle heure le patient choisit-il pour jeudi ?",
-      ["Dix heures", "Neuf heures du matin", "Deux heures et demie de l'après-midi"],
+      ["Dix heures", "Neuf heures", "Onze heures"],
       0,
       "Alors dix heures. Ça me convient.",
     ),
@@ -6041,11 +6037,7 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     ),
     q(
       "Dans quel cas dit-on « Ça me convient » ?",
-      [
-        "Quand on veut annuler le rendez-vous",
-        "Quand l'heure est bonne",
-        "Quand on arrive en retard au cabinet",
-      ],
+      ["Pour annuler le rendez-vous", "Quand l'heure est bonne", "Quand on arrive en retard"],
       1,
       "Vous répondez comme ça quand l'heure est bonne pour vous.",
     ),
@@ -6070,8 +6062,8 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     q(
       "Que veut dire « un aller-retour » ?",
       [
-        "Un billet pour partir et pour revenir",
-        "Un billet pour un seul voyage",
+        "Un billet pour partir et revenir",
+        "Un billet valable pour un seul voyage",
         "Un train sans arrêt",
       ],
       0,
@@ -6079,19 +6071,19 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     ),
     q(
       "Que veut dire « C'est direct ? » dans une gare ?",
-      ["Le plus rapide du matin", "Avec une place réservée", "Sans changement"],
+      ["Le plus rapide", "Avec réservation", "Sans changement"],
       2,
       "Direct veut dire : sans changement.",
     ),
     q(
       "Combien coûte le billet pour Lyon dans la conversation ?",
-      ["Quarante euros", "Cinquante euros", "Soixante euros"],
+      ["Quarante-cinq euros", "Cinquante euros", "Soixante euros"],
       1,
       "Très bien. Ça fait cinquante euros.",
     ),
     q(
       "De quelle voie le train part-il ?",
-      ["Voie deux", "Voie trois", "Voie quatre"],
+      ["Voie deux", "Voie numéro trois", "Voie quatre"],
       2,
       "Il part de quelle voie ? Voie quatre.",
     ),
@@ -6103,7 +6095,7 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     ),
     q(
       "Que faut-il faire quand le trajet n'est pas direct ?",
-      ["Changer de train", "Acheter un autre billet", "Attendre sur le quai"],
+      ["Il faut changer de train", "Acheter un autre billet", "Attendre sur le quai"],
       0,
       "Si ce n'est pas direct, il faut changer de train.",
     ),
@@ -6126,32 +6118,32 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
       [
         "Montrer l'endroit avec la main",
         "Écrire le nom sur un papier",
-        "Chercher sur son téléphone",
+        "Chercher le mot sur son téléphone",
       ],
       0,
       "Si vous ne trouvez pas le mot exact, montrez l'endroit avec la main, et dites : « J'ai mal ici. »",
     ),
     q(
       "Que répond le pharmacien quand on demande si le produit est sur ordonnance ?",
-      [
-        "Oui, il faut une carte Vitale",
-        "Non, il faut attendre le pharmacien",
-        "Non, c'est en vente libre",
-      ],
+      ["Oui, il faut la carte Vitale", "Non, il faut attendre", "Non, c'est en vente libre"],
       2,
       "Il répond : « Non, c'est en vente libre. »",
     ),
     q(
       "Que répond en général un bon pharmacien à la question « Et si ça ne passe pas ? »",
-      ["Il faut changer de pharmacie", "Il faut aller voir un médecin", "Il faut doubler la dose"],
+      [
+        "Il faut changer de pharmacie tout de suite",
+        "Il faut aller voir un médecin",
+        "Il faut doubler la dose",
+      ],
       1,
       "si les symptômes durent ou s'aggravent, il faut aller voir un médecin.",
     ),
     q(
       "À quoi sert la carte Vitale en France ?",
       [
-        "À payer les consultations seulement",
-        "À entrer gratuitement dans la pharmacie",
+        "À payer les consultations",
+        "À entrer dans la pharmacie",
         "Au remboursement des médicaments",
       ],
       2,
@@ -6159,11 +6151,7 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     ),
     q(
       "Quelle phrase convient si l'on n'a pas la carte Vitale ?",
-      [
-        "Je paie tout de suite",
-        "Je reviens demain avec l'ordonnance",
-        "Je demande un autre pharmacien",
-      ],
+      ["Je paie tout de suite", "Je reviens demain", "Je demande un autre avis"],
       0,
       "Je n'ai pas de carte Vitale, je paie tout de suite.",
     ),
@@ -6181,7 +6169,7 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
   quiz("fr", "b1", "reserver-une-table", [
     q(
       "Pour quelle occasion veut-on réserver une table ?",
-      ["Un mariage en famille", "Une réunion de travail", "Un anniversaire"],
+      ["Un mariage", "Une réunion de travail", "Un anniversaire"],
       2,
       "Imaginez que vous voulez fêter un anniversaire avec trois amis, vendredi soir.",
     ),
@@ -6209,13 +6197,13 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     ),
     q(
       "Que peut-on proposer quand le restaurant est complet ?",
-      ["Une place plus tôt ou plus tard", "Un menu moins cher", "Une table dehors"],
+      ["Une place plus tôt ou plus tard", "Un menu moins cher pour tous", "Une table en terrasse"],
       0,
       "Et vous auriez de la place plus tôt, ou plus tard ?",
     ),
     q(
       "À quoi sert le conditionnel dans « Vous auriez de la place ? »",
-      ["Pour aller plus vite", "Pour une demande plus polie", "Pour parler du passé"],
+      ["Pour aller plus vite", "Pour une demande plus polie", "Pour parler du passé lointain"],
       1,
       "Avec le conditionnel, « auriez » ou « serait », votre demande est plus polie, moins directe.",
     ),
@@ -6229,7 +6217,7 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
   quiz("fr", "b2", "tu-ou-vous-au-travail", [
     q(
       "Que marque l'emploi de « tu » entre collègues ?",
-      ["Nous gardons de la distance", "Nous sommes proches", "Nous ne nous connaissons pas"],
+      ["Nous sommes distants", "Nous sommes proches", "Nous sommes inconnus"],
       1,
       "« Tu » dit : nous sommes proches, ou nous sommes dans le même groupe.",
     ),
@@ -6245,23 +6233,19 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     ),
     q(
       "Quel est le premier conseil pour choisir entre « tu » et « vous » ?",
-      [
-        "Poser la question tout de suite",
-        "Utiliser toujours le vouvoiement",
-        "Observer avant de parler",
-      ],
+      ["Poser la question", "Vouvoyer tout le monde", "Observer avant de parler"],
       2,
       "Premier conseil : observez avant de parler.",
     ),
     q(
       "Que peut-on répondre à « On peut se tutoyer, si vous voulez » ?",
-      ["Pas du tout, merci", "Pardon, je m'excuse", "Avec plaisir"],
+      ["Pas du tout", "Je m'excuse", "Avec plaisir"],
       2,
       "À ce moment-là, vous pouvez répondre : « Avec plaisir. »",
     ),
     q(
       "Peut-on utiliser le prénom de quelqu'un et continuer à le vouvoyer ?",
-      ["Non, c'est impossible en français", "Oui, c'est courant", "Seulement avec les enfants"],
+      ["Non, c'est interdit", "Oui, c'est courant", "Seulement avec ses amis"],
       1,
       "C'est courant dans un message professionnel : « Bonjour Marie, je vous remercie pour votre réponse. »",
     ),
@@ -6295,7 +6279,7 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     ),
     q(
       "¿Qué pide el cliente después de preguntar por el medicamento?",
-      ["Una caja", "Dos frascos", "Tres sobres"],
+      ["Una caja, por favor", "Dos frascos de jarabe", "Tres sobres de polvo"],
       0,
       "Sí, claro. ¿Cuántas cajas? Una caja, por favor.",
     ),
@@ -6307,7 +6291,7 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     ),
     q(
       "¿Cuánto cuesta el medicamento?",
-      ["Cuatro dólares", "Seis dólares", "Diez dólares"],
+      ["Cuatro dólares", "Son seis dólares", "Diez dólares"],
       1,
       "Son seis dólares.",
     ),
@@ -6339,7 +6323,7 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     ),
     q(
       "¿De cuándo son las manzanas del puesto?",
-      ["De hoy", "De ayer por la tarde", "De la semana pasada"],
+      ["Son de hoy y frescas", "De ayer por la tarde", "De la semana pasada"],
       0,
       "¿Están frescas? Sí, son de hoy.",
     ),
@@ -6357,7 +6341,7 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     ),
     q(
       "¿Qué dice el cliente cuando no quiere nada más?",
-      ["Nada más, muchas gracias", "Ya me voy a casa", "Eso es todo"],
+      ["Nada más, gracias", "Ya me voy a casa", "No, eso es todo"],
       2,
       "No, eso es todo.",
     ),
@@ -6413,7 +6397,7 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     ),
     q(
       "¿Qué le pide la persona al taxista durante el viaje?",
-      ["Ir más despacio", "Parar aquí", "Esperar afuera"],
+      ["Ir un poco más despacio", "Parar aquí, por favor", "Esperar un rato afuera"],
       1,
       "¿Puede parar aquí, por favor?",
     ),
@@ -6431,7 +6415,7 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     ),
     q(
       "¿Qué síntomas menciona la persona en la recepción?",
-      ["Fiebre y dolor de garganta", "Tos y dolor de cabeza", "Mareos y dolor de espalda"],
+      ["Fiebre y dolor de garganta", "Tos y dolor de cabeza fuerte", "Mareos y dolor de espalda"],
       0,
       'Basta con decir: "Tengo fiebre y dolor de garganta."',
     ),
@@ -6443,13 +6427,21 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     ),
     q(
       "¿Qué puede hacer una persona que no conoce una palabra?",
-      ["Llamar a un familiar", "Señalar la parte del cuerpo", "Salir de la clínica"],
+      [
+        "Llamar a un familiar por teléfono",
+        "Señalar la parte del cuerpo",
+        "Salir de la clínica y volver mañana",
+      ],
       1,
       'Puedes señalar la parte del cuerpo y decir: "Me duele aquí."',
     ),
     q(
       "¿Qué tratamiento se confirma como ejemplo con el médico?",
-      ["Una pastilla cada ocho horas", "Una cápsula cada doce horas", "Dos tabletas por la mañana"],
+      [
+        "Una pastilla cada ocho horas",
+        "Una cápsula cada doce horas, con agua",
+        "Dos tabletas por la mañana",
+      ],
       0,
       "Entonces, ¿tengo que tomar una pastilla cada ocho horas?",
     ),
@@ -6461,7 +6453,11 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     ),
     q(
       "¿Qué se debe hacer en una emergencia de verdad?",
-      ["Llamar al número de emergencias", "Esperar en casa un día", "Pedir turno en la clínica"],
+      [
+        "Llamar al número de emergencias",
+        "Esperar en casa hasta el día siguiente",
+        "Pedir turno en la clínica",
+      ],
       0,
       "Y si es una emergencia de verdad, no pidas cita: llama al número de emergencias de tu país.",
     ),
@@ -6469,13 +6465,13 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
   quiz("es", "b1", "conocer-a-los-vecinos", [
     q(
       "¿Cuál es el primer paso para conocer a los vecinos?",
-      ["Organizar una fiesta", "Saludar", "Regalar comida"],
+      ["Organizar una fiesta", "Saludar, algo pequeño", "Regalar comida casera"],
       1,
       "En mi opinión, el primer paso es el más pequeño: saludar.",
     ),
     q(
       "¿Qué frase usa alguien que llegó hace poco al edificio?",
-      ["Acabo de mudarme", "Vivo aquí desde hace muchos años", "Soy el dueño del edificio"],
+      ["Acabo de mudarme al tercer piso", "Vivo aquí desde hace años", "Soy el dueño del edificio"],
       0,
       'Una frase muy útil es: "Buenas tardes. Acabo de mudarme al tercer piso."',
     ),
@@ -6493,7 +6489,11 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     ),
     q(
       "¿Qué se dice para explicar el problema sin acusar?",
-      ["Tengo que madrugar mañana", "Me cuesta dormir", "No puedo estudiar en casa"],
+      [
+        "Mañana tengo que madrugar mucho",
+        "Por las noches me cuesta dormir",
+        "No puedo estudiar en mi casa",
+      ],
       1,
       'Mejor di: "Por las noches se oye bastante la música, y me cuesta dormir."',
     ),
@@ -6542,9 +6542,9 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     q(
       "¿Qué argumento es más fuerte al pedir el aumento?",
       [
-        "Hablar de tus gastos personales",
+        "Hablar de tus gastos personales y del alquiler",
         "Mencionar proyectos, procesos y clientes concretos",
-        "Hablar de la crisis de la empresa",
+        "Hablar de la crisis de la empresa y del país",
       ],
       1,
       'Es mucho más fuerte decir: "Desde enero asumí este proyecto, mejoré este proceso y trabajé con estos clientes".',
@@ -6557,13 +6557,13 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     ),
     q(
       "¿Cuánto tiempo se propone para la reunión?",
-      ["Veinte minutos", "Media hora", "Toda la mañana"],
+      ["Veinte minutos", "Media hora", "Toda la mañana libre"],
       0,
       'Pide una reunión corta, con una frase como: "¿Podríamos hablar veinte minutos sobre mi trayectoria y mi sueldo?"',
     ),
     q(
       "¿Qué se recomienda hacer después de decir la cifra?",
-      ["Bajar la cifra rápidamente", "Cambiar de tema enseguida", "Hacer una pausa y escuchar"],
+      ["Bajar la cifra de inmediato", "Cambiar de tema enseguida", "Hacer una pausa y escuchar"],
       2,
       "Y cuarto, haz una pausa, y escucha.",
     ),
@@ -6572,7 +6572,7 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
       [
         "Cerrar un tema para siempre",
         "Presentar un tema para discutirlo",
-        "Dejar un asunto sin resolver",
+        "Dejar un asunto sin resolver todavía",
       ],
       1,
       'Tercera: "poner sobre la mesa". Significa presentar un tema o una opción para discutirla.',
@@ -6681,11 +6681,7 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     ),
     q(
       "What do the hosts say many learners forget to do after they cancel?",
-      [
-        "Offer another time",
-        "Explain every detail of the problem",
-        "Send a second apology the next day",
-      ],
+      ["Offer another time", "Explain every detail", "Send a second apology"],
       0,
       "Now, rule number three is the one many learners forget. After you cancel, offer another time.",
     ),
@@ -6765,7 +6761,11 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
   quiz("en", "everyday-english-explained", "giving-and-taking-compliments", [
     q(
       'Why can answering a compliment with "it was nothing" feel strange in English?',
-      ["It sounds too proud", "It sounds like a joke", "It can sound like you are disagreeing"],
+      [
+        "It sounds too proud and a bit loud",
+        "It sounds like a joke to most people",
+        "It can sound like you are disagreeing",
+      ],
       2,
       "It can sound humble, but it can also sound like you're disagreeing with the other person.",
     ),
@@ -6799,7 +6799,7 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
       "How should you return a compliment?",
       [
         "Say thank you first, then add your own",
-        "Repeat the exact same sentence back",
+        "Repeat the exact same sentence back to them",
         "Smile and say nothing at all",
       ],
       0,
@@ -6810,14 +6810,14 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
       [
         "It is too short and sounds cold",
         "It compares, and that spoils it",
-        "It praises the wrong skill",
+        "It praises the wrong skill entirely",
       ],
       1,
       'The "for someone" part spoils it. A kinder compliment doesn\'t compare.',
     ),
     q(
       'What does "That jacket really suits you" mean?',
-      ["It is the right size for you", "It costs less than you expect", "It looks good on you"],
+      ["It fits your size", "It was not expensive", "It looks good on you"],
       2,
       "If something suits you, it looks good on you.",
     ),
@@ -6846,8 +6846,8 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     q(
       'Why do the hosts like "There seems to be a problem with"?',
       [
-        "It shows you are very sure",
-        "It tells the staff to hurry",
+        "It shows you are very sure about all the facts",
+        "It tells the staff to hurry up and help you",
         "It is gentle and leaves room for a mistake",
       ],
       2,
@@ -6866,7 +6866,7 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     q(
       "What should you do if the first answer is no?",
       [
-        "Repeat the story, only louder",
+        "Repeat the whole story, only much louder",
         "Stay calm and be a little more direct",
         "Leave and write a bad review",
       ],
@@ -6886,7 +6886,7 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     q(
       "Why do the hosts say not to raise your voice?",
       [
-        "A quiet voice is easier to hear",
+        "A quiet voice is much easier to hear",
         "The other person may feel attacked",
         "A fast voice sounds more polite",
       ],
@@ -6899,7 +6899,7 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
       "What three parts does a polite ending usually have?",
       [
         "A signal, a reason, and a warm goodbye",
-        "A joke, a question, and a handshake",
+        "A joke, a question, and a firm handshake",
         "A story, a promise, and a quick wave",
       ],
       0,
@@ -6908,7 +6908,7 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     q(
       'What does "I won\'t keep you" mean?',
       [
-        "You want them to stay a little longer",
+        "You want them to stay and talk a little longer",
         "You must leave because of a train",
         "You know they are busy, so you let them go",
       ],
@@ -6924,8 +6924,8 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     q(
       'What does "catching up" mean?',
       [
-        "Running to meet someone who is late",
-        "Finishing work that is not done",
+        "Running to meet someone who is very late",
+        "Finishing the work that is still not done",
         "Talking with someone you haven't seen for a while",
       ],
       2,
@@ -6934,7 +6934,7 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     q(
       "What can you say if the other person keeps talking?",
       [
-        "Pretend to answer the phone",
+        "Pretend to answer a call on your phone",
         "Say you are sorry to cut them off",
         "Walk away without a word",
       ],
@@ -6954,9 +6954,9 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     q(
       "Why do the hosts call the conference goodbye a good ending?",
       [
-        "It has a long reason and an apology",
+        "It has a long reason and a very big apology",
         "It is short and warm, and nobody feels uncomfortable",
-        "It lets both people swap phone numbers",
+        "It lets both people swap phone numbers and emails",
       ],
       1,
       "It's a very natural ending. It's short, it's warm, and nobody feels uncomfortable.",
