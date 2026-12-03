@@ -74,7 +74,12 @@ describe("Android: unknown Pro is not free", () => {
 describe("web: unknown Pro is not free", () => {
   it("a lesson charges a heart only to a learner known to be free", () => {
     const lesson = code("src/routes/_authenticated/lesson.$id.tsx");
-    expect(lesson).toContain('proStatus.state === "free"');
+    // The decision lives in lesson-hearts.ts; the lesson must route every charge through it with the live Pro state.
+    const hearts = code("src/lib/lesson-hearts.ts");
+    expect(hearts).toContain('return state === "free";');
+    expect(hearts).not.toContain('state !== "pro"');
+    expect(lesson).toContain("if (chargesHeart(proStatus.state)) {");
+    expect(lesson).toContain("hudHeartsFor(proStatus.state, state.hearts)");
     expect(lesson).not.toContain('proStatus.state !== "pro"');
   });
 });
