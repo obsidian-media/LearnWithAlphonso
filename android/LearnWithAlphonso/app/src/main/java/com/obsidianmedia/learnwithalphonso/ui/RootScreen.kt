@@ -16,7 +16,6 @@ import com.obsidianmedia.learnwithalphonso.ui.firstrun.FirstRunHarness
 import com.obsidianmedia.learnwithalphonso.ui.firstrun.FirstRunHelloScreen
 import com.obsidianmedia.learnwithalphonso.ui.firstrun.Under13StopScreen
 import com.obsidianmedia.learnwithalphonso.ui.firstrun.signOutBlockedDevice
-import com.obsidianmedia.learnwithalphonso.ui.lesson.LessonLightScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.first
@@ -136,8 +135,8 @@ fun RootScreen(
     var firstRunBlocked by remember { mutableStateOf(FirstRunDevice.isBlocked) }
     // Signed out, the first run comes first; "I already have an account" and email open the sign-in screen.
     var showSignIn by rememberSaveable { mutableStateOf(false) }
-    val themeIdForFirstRun by container.themeManager.theme.collectAsState()
-    val paletteIdForFirstRun by container.themeManager.palette.collectAsState()
+    // The first run follows the theme, Royal night included (it was pinned light with LessonLightScope). Owner, 2026-12-02:
+    // "yes" to "Should first run go dark like lessons?" (after "lesson should follow the theme and go dark also"). Meadow has no night.
     val blockThisDevice: () -> Unit = {
         // Reporting may already be running: close it now. Everything else checks FirstRunDevice.isBlocked.
         CrashReporting.stop()
@@ -175,11 +174,11 @@ fun RootScreen(
     Box(Modifier.fillMaxSize().background(palette.surface)) {
         when {
             // Before everything else: a blocked device shows only the stop screen, signed in or not.
-            firstRunBlocked -> LessonLightScope(themeIdForFirstRun, paletteIdForFirstRun) { Under13StopScreen() }
+            firstRunBlocked -> run { Under13StopScreen() }
             // DEBUG only: one redesigned screen over made-up data, for screenshots (ScreenHarness).
             harness != null && BuildConfig.DEBUG && harness.startsWith("screen:") -> ScreenHarness(harness.removePrefix("screen:"), container)
             // DEBUG only: one first-run screen with a made-up learner, for screenshots (FirstRunHarness).
-            harness != null && BuildConfig.DEBUG -> LessonLightScope(themeIdForFirstRun, paletteIdForFirstRun) { FirstRunHarness(harness, container) }
+            harness != null && BuildConfig.DEBUG -> run { FirstRunHarness(harness, container) }
             // Replaces the app rather than covering it, so TalkBack cannot reach anything underneath.
             gate != null -> UpdateRequiredScreen(gate)
             // A banned account: the full-screen view, until the learner signs out of it.
@@ -191,7 +190,7 @@ fun RootScreen(
                     Text("Back to the questions", color = palette.moss)
                 }
             }
-            state !is AuthState.SignedIn -> LessonLightScope(themeIdForFirstRun, paletteIdForFirstRun) {
+            state !is AuthState.SignedIn -> run {
                 FirstRunFlowScreen(
                     mode = FirstRun.Mode.NEW, store = FirstRunDevice.store, container = container,
                     onExit = { showSignIn = true }, onBlocked = blockThisDevice, onUnder13Ok = {},
@@ -580,7 +579,7 @@ private fun SignedInApp(
                 else -> Unit
             }
         }
-        LessonLightScope(container.themeManager.theme.collectAsState().value, container.themeManager.palette.collectAsState().value) {
+        run {
             Box(Modifier.fillMaxSize()) {
                 when (cover) {
                     is FirstRunCover.Hello -> FirstRunHelloScreen(

@@ -49,6 +49,9 @@ export function edgeButtonClass(variant: EdgeVariant): string {
   return `${EDGE_BASE} ${EDGE_VARIANT[variant]}`;
 }
 
+/** Grows a smaller control's hit area to 44px without changing how it looks (a transparent pseudo-element, 2px each side of a 40px button). */
+export const TAP_44 = "before:absolute before:-inset-0.5 before:content-['']";
+
 // ---------------------------------------------------------------- HUD
 
 /** Close, the thick progress bar and the hearts pill, floating over the room. */
@@ -77,7 +80,7 @@ export function LessonHud({
         type="button"
         onClick={onClose}
         aria-label="Close"
-        className={`grid size-10 shrink-0 place-items-center rounded-full ${pill} text-ds-brand shadow-[var(--ds-shadow-resting)]`}
+        className={`relative grid size-10 shrink-0 place-items-center rounded-full ${pill} text-ds-brand shadow-[var(--ds-shadow-resting)] ${TAP_44}`}
       >
         <DsIcon name="close" className="size-5" />
       </button>
@@ -174,6 +177,7 @@ export function LessonRoom({
       <div
         aria-hidden="true"
         className="absolute inset-0 z-[1]"
+        data-room-scrim={titleScrim ? "title" : "plain"}
         style={{ background: titleScrim ? ROOM_SCRIM_TITLE : ROOM_SCRIM }}
       />
       {glow && (
@@ -332,7 +336,7 @@ export function LessonAnswer({
       aria-pressed={isPicked}
       data-answer-state={state}
       // Room for the verdict sheet when the right answer is scrolled into view above it.
-      className={`mb-1 scroll-mb-[300px] flex min-h-[62px] w-full items-start gap-3.5 rounded-[var(--ds-radius-control)] border-2 py-4 pl-4 pr-4 text-left ds-type-answer transition-[transform,box-shadow,background-color,border-color] duration-[var(--ds-duration-select)] ease-[var(--ds-ease-out)] motion-reduce:transition-none ${ANSWER_FACE[state]}`}
+      className={`mb-1 flex min-h-[62px] w-full items-start gap-3.5 rounded-[var(--ds-radius-control)] border-2 py-4 pl-4 pr-4 text-left ds-type-answer transition-[transform,box-shadow,background-color,border-color] duration-[var(--ds-duration-select)] ease-[var(--ds-ease-out)] motion-reduce:transition-none ${ANSWER_FACE[state]}`}
     >
       <span
         aria-hidden="true"

@@ -72,7 +72,7 @@ export function AvatarDialog({
     <Modal
       labelledBy={titleId}
       onEscape={onClose}
-      className="ds-light relative grid max-h-[90dvh] w-full max-w-[430px] gap-4 overflow-y-auto rounded-t-[var(--ds-radius-sheet)] bg-ds-surface px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 font-[family-name:var(--ds-font-body)] text-ds-ink shadow-[var(--ds-shadow-sheet)] sm:rounded-[var(--ds-radius-sheet)]"
+      className="relative grid max-h-[90dvh] w-full max-w-[430px] gap-4 overflow-y-auto rounded-t-[var(--ds-radius-sheet)] bg-ds-surface px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 font-[family-name:var(--ds-font-body)] text-ds-ink shadow-[var(--ds-shadow-sheet)] sm:rounded-[var(--ds-radius-sheet)]"
     >
       <h2 id={titleId} className="ds-type-title text-ds-brand">
         Your profile picture
@@ -190,7 +190,7 @@ export function ProfileAboutYou({ leaderboardCountry }: { leaderboardCountry: st
         <Link
           to="/complete-profile"
           search={{ edit: true }}
-          className="flex min-h-11 items-center justify-between rounded-[var(--ds-radius-control)] border-2 border-ds-line bg-ds-card px-4 ds-type-footnote font-bold text-ds-brand"
+          className="flex min-h-11 items-center justify-between rounded-[var(--ds-radius-control)] border-2 border-ds-edge bg-ds-card px-4 ds-type-footnote font-bold text-ds-brand"
         >
           Edit your answers
           <span aria-hidden="true">→</span>

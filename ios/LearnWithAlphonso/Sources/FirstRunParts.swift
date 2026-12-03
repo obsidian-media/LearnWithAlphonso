@@ -5,7 +5,7 @@ import LearnWithAlphonsoKit
 // The first run's parts in the round-6 design system, the same as the web's src/components/firstrun/FirstRunParts.tsx:
 // the room with Alphonso (or Hector) and the HUD, his bubble with a speaker, the choice rows and tiles, the age cards,
 // the interest chips, the picker rows, the flag switch and the footer. Every colour and type size is a design-system
-// token (`ds.*`, `.dsText`); first-run screens stay light like the lesson (`lessonLightScope`).
+// token (`ds.*`, `.dsText`); the first run follows the theme, Royal night included (owner, 2026-12-02: "yes" to "Should first run go dark like lessons?").
 
 // MARK: - Icons
 
@@ -101,7 +101,6 @@ struct FirstRunScreen<Room: View, Content: View, Footer: View>: View {
             .environment(\.firstRunTopInset, underStatusBar ? outer.safeAreaInsets.top : 0)
         }
         .background(ds.surface.ignoresSafeArea())
-        .lessonLightScope()
     }
 }
 
@@ -130,6 +129,10 @@ struct FirstRunRoom<Top: View>: View {
     @Environment(\.alphonsoDS) private var ds
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.firstRunTopInset) private var topInset
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// Royal night only (Meadow has no night): the painting is dimmed and the figure gets a rim light, as in the lesson.
+    private var night: Bool { AlphonsoThemeManager.shared.paletteID.usesNight(deviceDark: colorScheme == .dark) }
 
     private var roomHeight: CGFloat {
         switch size {
@@ -154,6 +157,8 @@ struct FirstRunRoom<Top: View>: View {
                         .frame(width: scaledWidth, height: scaledHeight)
                         .offset(y: -(scaledHeight - total) * 0.38)
                         .frame(width: width, height: total, alignment: .top)
+                        .saturation(night ? 0.85 : 1)
+                        .brightness(night ? -0.25 : 0)
                         .accessibilityHidden(true)
                 }
                 LinearGradient(
@@ -166,6 +171,7 @@ struct FirstRunRoom<Top: View>: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: figureWidth, height: figureWidth)
+                        .shadow(color: night ? ds.choice.opacity(0.38) : .clear, radius: 10)
                         .position(x: width / 2, y: total - figureWidth / 2 + LessonStage.alphonsoSink)
                         .accessibilityElement()
                         .accessibilityLabel(figureLabel)
@@ -336,7 +342,7 @@ struct FirstRunCardStyle: ButtonStyle {
         let sink = configuration.isPressed ? edge - AlphonsoDS.Edge.pressedSliver : 0
         return configuration.label
             .background { shape.fill(selected ? ds.choiceTint : ds.card) }
-            .overlay { shape.strokeBorder(selected ? ds.choice : ds.line, lineWidth: 2) }
+            .overlay { shape.strokeBorder(selected ? ds.choice : ds.edge, lineWidth: 2) }
             .offset(y: sink)
             .background(alignment: .top) { shape.fill(selected ? ds.choiceEdge : ds.line).offset(y: edge) }
             .padding(.bottom, edge)
@@ -356,7 +362,7 @@ struct FirstRunRadio: View {
                 Circle().fill(ds.choice)
                 DSIconView(icon: .check, size: 14).foregroundStyle(ds.card)
             } else {
-                Circle().strokeBorder(ds.line, lineWidth: 2)
+                Circle().strokeBorder(ds.edge, lineWidth: 2)
             }
         }
         .frame(width: 26, height: 26)
@@ -484,7 +490,7 @@ struct FirstRunInterestChip: View {
             .padding(.vertical, 10)
             .frame(minHeight: AlphonsoDS.Space.minTouch)
             .background(Capsule().fill(selected ? ds.choice : ds.card))
-            .overlay(Capsule().strokeBorder(selected ? ds.choice : ds.line, lineWidth: 2))
+            .overlay(Capsule().strokeBorder(selected ? ds.choice : ds.edge, lineWidth: 2))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -571,7 +577,7 @@ struct FirstRunSwitchRow: View {
         .padding(.horizontal, AlphonsoDS.Space.s4)
         .padding(.vertical, AlphonsoDS.Space.s3)
         .background(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous).fill(ds.card))
-        .overlay(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous).strokeBorder(ds.line, lineWidth: 2))
+        .overlay(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous).strokeBorder(ds.edge, lineWidth: 2))
     }
 }
 

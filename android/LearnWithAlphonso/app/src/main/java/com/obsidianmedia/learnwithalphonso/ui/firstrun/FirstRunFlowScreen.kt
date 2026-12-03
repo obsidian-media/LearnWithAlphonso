@@ -584,7 +584,7 @@ private fun TeamMate(face: String, name: String, job: String, pro: Boolean, modi
     val art = rememberFirstRunAsset(face)
     val shape = RoundedCornerShape(AlphonsoTokens.Radius.control)
     Row(
-        modifier.clip(shape).background(ds.card).border(2.dp, ds.line, shape).semantics(mergeDescendants = true) {}
+        modifier.clip(shape).background(ds.card).border(2.dp, ds.edge, shape).semantics(mergeDescendants = true) {}
             .padding(horizontal = AlphonsoTokens.Space.s3, vertical = AlphonsoTokens.Space.s2),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -612,7 +612,7 @@ private fun FirstRunPlanPath(nodes: List<FirstRun.PlanNode>) {
     val ds = LocalAlphonsoTokens.current
     val shape = RoundedCornerShape(AlphonsoTokens.Radius.bubble)
     BoxWithConstraints(
-        Modifier.fillMaxWidth().height(224.dp).clip(shape).background(ds.card).border(2.dp, ds.line, shape)
+        Modifier.fillMaxWidth().height(224.dp).clip(shape).background(ds.card).border(2.dp, ds.edge, shape)
             .semantics { contentDescription = "Your first units" },
     ) {
         val w = maxWidth

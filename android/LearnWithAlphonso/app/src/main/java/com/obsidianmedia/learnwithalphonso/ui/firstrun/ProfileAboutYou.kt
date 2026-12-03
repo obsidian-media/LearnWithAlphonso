@@ -53,7 +53,7 @@ fun ProfileAboutYouCard(container: AppContainer, onEditAnswers: () -> Unit, init
     }
     val shape = RoundedCornerShape(AlphonsoTokens.Radius.control)
     Column(
-        Modifier.fillMaxWidth().clip(shape).background(ds.card).border(2.dp, ds.line, shape).padding(AlphonsoTokens.Space.s4),
+        Modifier.fillMaxWidth().clip(shape).background(ds.card).border(2.dp, ds.edge, shape).padding(AlphonsoTokens.Space.s4),
         verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3)) {

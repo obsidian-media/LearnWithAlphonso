@@ -227,7 +227,7 @@ private fun Benefit(icon: String, title: String, sub: String) {
     val ds = LocalAlphonsoTokens.current
     val shape = RoundedCornerShape(AlphonsoTokens.Radius.control)
     Row(
-        Modifier.fillMaxWidth().clip(shape).background(ds.card).border(2.dp, ds.line, shape).semantics(mergeDescendants = true) {}
+        Modifier.fillMaxWidth().clip(shape).background(ds.card).border(2.dp, ds.edge, shape).semantics(mergeDescendants = true) {}
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3),
     ) {

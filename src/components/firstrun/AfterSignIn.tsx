@@ -236,7 +236,7 @@ function MeetHector({
         {benefits.map((b) => (
           <li
             key={b.title}
-            className="flex items-center gap-3 rounded-[var(--ds-radius-control)] border-2 border-ds-line bg-ds-card px-3.5 py-2.5"
+            className="flex items-center gap-3 rounded-[var(--ds-radius-control)] border-2 border-ds-edge bg-ds-card px-3.5 py-2.5"
           >
             <span
               aria-hidden="true"

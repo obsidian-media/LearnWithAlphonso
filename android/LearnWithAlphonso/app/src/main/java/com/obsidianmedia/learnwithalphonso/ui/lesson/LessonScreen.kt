@@ -47,7 +47,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -107,18 +106,16 @@ import com.obsidianmedia.learnwithalphonso.ui.components.AlphonsoPrimaryButton
 import com.obsidianmedia.learnwithalphonso.ui.components.AlphonsoRadius
 import com.obsidianmedia.learnwithalphonso.ui.components.AlphonsoSectionHeader
 import com.obsidianmedia.learnwithalphonso.ui.learn.LeagueTierPalette
-import com.obsidianmedia.learnwithalphonso.ui.theme.AlphonsoColor
 import com.obsidianmedia.learnwithalphonso.ui.word.SaveWordHost
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
 fun LessonScreen(container: AppContainer, course: Course, lessonId: String, onExit: () -> Unit, onReviewInstead: () -> Unit = onExit, onOpenAchievements: () -> Unit = {}) {
-    val palette = AlphonsoColor.palette
     val ds = LocalAlphonsoTokens.current
     val found = container.content.findLesson(lessonId, course)
     if (found == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Lesson not found", color = palette.ink) }
+        Box(Modifier.fillMaxSize().background(ds.surface), contentAlignment = Alignment.Center) { Text("Lesson not found", style = HeadlineType, color = ds.ink) }
         return
     }
     val vm: LessonViewModel = viewModel(key = "lesson-$lessonId") {
@@ -211,8 +208,8 @@ fun LessonScreen(container: AppContainer, course: Course, lessonId: String, onEx
             Column(Modifier.fillMaxSize().background(lessonSurface())) {
                 if (!onStage) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = onExit) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = palette.moss) }
-                        Text(state.lesson.title, style = MaterialTheme.typography.titleMedium, color = palette.ink)
+                        IconButton(onClick = onExit) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = ds.choice) }
+                        Text(state.lesson.title, style = HeadlineType, color = ds.ink)
                     }
                 }
                 if (locked) {

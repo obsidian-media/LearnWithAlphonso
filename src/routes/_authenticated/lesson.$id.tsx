@@ -824,12 +824,9 @@ function LessonPage() {
           height={layout.roomHeight}
           alphonsoWidth={layout.alphonsoWidth}
         />
-        <div
-          className={`relative z-[4] flex flex-1 flex-col gap-3 px-4 ${
-            // Room for the verdict sheet, so the last answer row can scroll clear above it.
-            checked ? "pb-72" : "pb-4"
-          }`}
-        >
+        {/* No extra padding when the verdict sheet rises: it is in the flow after the answers (sticky), so nothing jumps
+            on Check; the page scrolls instead (answerRevealDelta). */}
+        <div className="relative z-[4] flex flex-1 flex-col gap-3 px-4 pb-4">
           <div className={layout.size === "small" ? "-mt-9" : "-mt-11"}>
             {!isReinforcing && goal && lesson.questions[idx]?.goalVariants?.[goal] && (
               <GoalTag goal={goal} className="mb-2" />

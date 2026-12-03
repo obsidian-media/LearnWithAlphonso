@@ -410,7 +410,7 @@ function PlacementPage() {
               answers.length > 0 ? setConfirmLeave(true) : navigate({ to: "/learn" })
             }
             aria-label="Exit placement test"
-            className="ds-type-footnote font-medium text-ds-ink-soft"
+            className="relative ds-type-footnote font-medium text-ds-ink-soft before:absolute before:-inset-x-[17px] before:-inset-y-[13px] before:content-['']"
           >
             ✕
           </button>

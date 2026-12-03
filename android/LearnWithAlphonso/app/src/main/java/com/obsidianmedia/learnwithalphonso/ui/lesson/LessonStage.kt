@@ -166,7 +166,7 @@ fun LessonLightScope(themeId: AlphonsoThemeId, paletteId: AlphonsoPaletteId, con
 }
 
 /** Night room: the mock's brightness .6 and saturate .85 on the painting only. */
-private val NIGHT_ROOM_MATRIX = ColorMatrix().apply {
+internal val NIGHT_ROOM_MATRIX = ColorMatrix().apply {
     setToSaturation(0.85f)
     timesAssign(ColorMatrix(floatArrayOf(0.6f, 0f, 0f, 0f, 0f, 0f, 0.6f, 0f, 0f, 0f, 0f, 0f, 0.6f, 0f, 0f, 0f, 0f, 0f, 1f, 0f)))
 }
@@ -483,7 +483,7 @@ fun LessonTextField(value: String, onChange: (String) -> Unit, placeholder: Stri
                 .onFocusChanged { focused = it.isFocused }.semantics { contentDescription = com.obsidianmedia.learnwithalphonso.core.logic.FieldDescription.describe("Your answer", value) },
             decorationBox = { inner ->
                 Box(Modifier.padding(AlphonsoTokens.Space.s4)) {
-                    if (value.isEmpty()) Text(placeholder, style = AnswerType, color = ds.inkFaint)
+                    if (value.isEmpty()) Text(placeholder, style = AnswerType, color = ds.inkSoft)
                     inner()
                 }
             },

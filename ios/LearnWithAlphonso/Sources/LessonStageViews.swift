@@ -593,7 +593,7 @@ struct LessonTextField: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous)
-        TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(ds.inkFaint), axis: axis)
+        TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(ds.inkSoft), axis: axis)
             .dsText(.answer)
             .foregroundStyle(ds.ink)
             .lineLimit(axis == .vertical ? 2...6 : 1...1)
@@ -604,6 +604,17 @@ struct LessonTextField: View {
             .textInputAutocapitalization(.never)
             .submitLabel(.done)
             .focused($focused)
+            // Return finishes typing. A vertical-axis field may take Return as a new line, so it also gets a Done button on
+            // the keyboard that drops the focus either way.
+            .onSubmit { focused = false }
+            .toolbar {
+                if axis == .vertical {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button("Done") { focused = false }
+                    }
+                }
+            }
             .padding(AlphonsoDS.Space.s4)
             .background { shape.fill(ds.card) }
             .overlay { shape.strokeBorder(focused ? ds.choice : ds.edge, lineWidth: 2) }

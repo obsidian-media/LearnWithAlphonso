@@ -47,7 +47,6 @@ struct AvatarPickerSheet: View {
                 }
             }
         }
-        .lessonLightScope()
     }
 
     private func save() async {
