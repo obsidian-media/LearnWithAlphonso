@@ -54,6 +54,8 @@ struct ProfileHubView: View {
             .navigationTitle("Profile")
             .task(id: activeCourse.course.wireCode) { await load() }
             .refreshable { await load() }
+            // The card depends on Pro; rebuild once the entitlement answers (it can land after the first load).
+            .onChange(of: entitlementStore.isProIfKnown) { _, _ in Task { await load() } }
         }
         .tint(ds.choice)
         .sheet(item: $destination) { target in
@@ -195,7 +197,7 @@ extension ProfileHubView {
         let dailyMinutes = (try? await learnerProfileClient(session)?.fetch())?.answers.dailyMinutes
         do {
             let data = try await client.fetchProfileOverview(userID: userID, course: course.wireCode)
-            overview = ProfileOverviewModel(data: data, contentStore: contentStore, course: course, isPro: entitlementStore.isPro, dailyGoalMinutes: dailyMinutes)
+            overview = ProfileOverviewModel(data: data, contentStore: contentStore, course: course, isPro: entitlementStore.isProIfKnown, dailyGoalMinutes: dailyMinutes)
             loadFailed = false
         } catch is CancellationError {
         } catch {

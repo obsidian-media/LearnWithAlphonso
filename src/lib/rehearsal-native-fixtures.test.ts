@@ -16,6 +16,8 @@ const SHARED = [
   "rehearsal-reminder-copy.json",
   // Streak freezes: the explainer, the saved card and the zero line (src/lib/streak-freeze-copy.ts).
   "streak-freeze-copy.json",
+  // Leaving a lesson or the placement test, and the out-of-hearts "Not now" (src/lib/lesson-leave-copy.ts).
+  "lesson-leave-copy.json",
 ];
 
 describe.each(SHARED)("%s in the native tests", (name) => {
