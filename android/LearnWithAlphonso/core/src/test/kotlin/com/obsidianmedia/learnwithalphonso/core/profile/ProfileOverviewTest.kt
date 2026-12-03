@@ -30,6 +30,8 @@ class ProfileOverviewTest {
         val weak = listOf(ProfileWeakItem("a", "ser and estar", 3, 0))
         val events = listOf(ProfileWeaknessEvent("secret-memory-topic", "detected", "2026-11-01"))
         assertEquals(ProfileMath.HectorCard.Teaser(listOf("ser and estar")), m.hectorCard(false, weak, events))
+        // Pro not read yet: no card at all, never the free teaser (an upsell) for a paying learner.
+        assertNull(m.hectorCard(null, weak, events))
     }
 
     @Test

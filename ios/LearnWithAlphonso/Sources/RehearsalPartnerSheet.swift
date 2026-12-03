@@ -24,7 +24,7 @@ struct RehearsalPartnerSheet: View {
     @Environment(\.alphonsoDS) private var ds
 
     /// Pro on this device (a purchase just made in this sheet) wins over a stale `hectorAvailable == false`.
-    private var hectorAvailable: Bool? { entitlementStore?.isPro == true ? true : stateHectorAvailable }
+    private var hectorAvailable: Bool? { entitlementStore?.isProIfKnown == true ? true : stateHectorAvailable }
 
     var body: some View {
         if showingPaywall, let entitlementStore {
@@ -48,7 +48,7 @@ struct RehearsalPartnerSheet: View {
                 }
 
                 Button(RehearsalPartner.alphonsoButton) { onChoose(.alphonso, false) }
-                    .buttonStyle(.alphonsoPrimary(fullWidth: true))
+                    .buttonStyle(.dsButton())
                     .accessibilityHint("Alphonso is an AI")
 
                 VStack(alignment: .leading, spacing: AlphonsoDS.Space.s2) {
@@ -72,7 +72,7 @@ struct RehearsalPartnerSheet: View {
                         case .paywall: if entitlementStore == nil { onClose() } else { showingPaywall = true }
                         }
                     }
-                    .buttonStyle(.alphonsoSecondary(fullWidth: true))
+                    .buttonStyle(.dsButton(.secondary))
                     .accessibilityLabel(RehearsalPartner.hectorAccessibilityLabel(
                         hectorAvailable: hectorAvailable, hardMode: hardMode && offersHardMode))
                     .accessibilityIdentifier("rehearsalStartHector")

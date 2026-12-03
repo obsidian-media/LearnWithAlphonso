@@ -427,7 +427,9 @@ public enum ProfileMath {
 
     /// "Hector noticed". Pro: the open weakness categories Hector is primed with. Free: a teaser built ONLY from the
     /// learner's own weak spots on this course; it never reads Hector's memory, and with no weak spot there is no card.
-    public static func hectorCard(pro: Bool, weakItems: [ProfileWeakItem], weaknessEvents: [ProfileWeaknessEvent]) -> HectorCard? {
+    public static func hectorCard(pro: Bool?, weakItems: [ProfileWeakItem], weaknessEvents: [ProfileWeaknessEvent]) -> HectorCard? {
+        // Unknown Pro (the entitlement has not answered yet): no card, never the free teaser to a paying learner.
+        guard let pro else { return nil }
         if pro {
             let topics = openMemoryCategories(weaknessEvents).prefix(2).map { $0.replacingOccurrences(of: "-", with: " ") }
             return topics.isEmpty ? nil : .pro(topics: Array(topics))

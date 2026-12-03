@@ -81,7 +81,9 @@ struct ReviewQueueView: View {
                 if isLoading {
                     ProgressView().tint(ds.choice).frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if let errorMessage {
-                    stateCard(art: "Alphonso-thinking", title: "Couldn't load your review queue", message: errorMessage)
+                    stateCard(
+                        art: "Alphonso-thinking", title: "Couldn't load your review queue", message: errorMessage,
+                        retry: { Task { await loadQueue() } })
                 } else if queue.isEmpty {
                     stateCard(art: "Alphonso-happy", title: "All caught up", message: clearedBonusMessage ?? "Nothing due for review right now.")
                 } else if idx < queue.count {
@@ -125,9 +127,11 @@ struct ReviewQueueView: View {
     }
 
     /// An empty, cleared or failed queue: Alphonso over the words, on a card.
-    private func stateCard(art: String, title: String, message: String) -> some View {
+    private func stateCard(art: String, title: String, message: String, retry: (() -> Void)? = nil) -> some View {
         ScrollView {
-            DSEmptyState(art: art, title: title, message: message)
+            DSEmptyState(
+                art: art, title: title, message: message,
+                actionTitle: retry == nil ? nil : "Try again", action: retry)
                 .padding(AlphonsoDS.Space.gutter)
         }
     }
@@ -228,7 +232,7 @@ struct ReviewQueueView: View {
         if isSubmitting {
             ProgressView().tint(ds.choice).frame(maxWidth: .infinity, minHeight: AlphonsoDS.Space.s12 + AlphonsoDS.Space.s4).background(ds.surface)
         } else if isCheckingTranslation {
-            ProgressView("Checking...").tint(ds.choice)
+            ProgressView("Checking…").tint(ds.choice)
                 .frame(maxWidth: .infinity, minHeight: AlphonsoDS.Space.s12 + AlphonsoDS.Space.s4).background(ds.surface)
         } else if !checked {
             Button("Check") {

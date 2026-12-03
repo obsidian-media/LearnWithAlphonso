@@ -67,7 +67,8 @@ export function ForYouRail({ course, dueCount }: { course: Course; dueCount: num
     <section aria-label="For you" className="grid gap-2">
       <h2 className="font-display text-lg font-extrabold text-ds-ink">For you</h2>
       {/* A soft fade on the right edge says the row scrolls: without it the fourth card was just cut off. The fade is
-          as wide as the row's right padding (w-4 = px-4), so at the end of the scroll the last card is clear of it. */}
+          as wide as the row's right padding (w-4 = px-4), so at the end of the scroll the last card is clear of it.
+          min-w-0: a grid item sizes to its content, and the nowrap cards would stretch the page sideways. */}
       <div
         data-rail-fade=""
         className="relative -mx-4 min-w-0 after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-4 after:bg-gradient-to-l after:from-ds-surface after:to-transparent after:content-['']"

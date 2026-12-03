@@ -29,7 +29,7 @@ struct ProfileOverviewModel {
     /// The latest unlocked achievements (up to three), newest first, for the preview's overlapping medallions.
     let recentAchievements: [Achievement]
 
-    init(data: ProfileOverviewData, contentStore: ContentStore, course: Course, isPro: Bool, dailyGoalMinutes: Int? = nil) {
+    init(data: ProfileOverviewData, contentStore: ContentStore, course: Course, isPro: Bool?, dailyGoalMinutes: Int? = nil) {
         self.data = data
         let goalMinutes: Int? = (dailyGoalMinutes ?? 0) > 0 ? dailyGoalMinutes : nil
         self.dailyGoalMinutes = goalMinutes

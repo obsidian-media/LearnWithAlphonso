@@ -90,8 +90,8 @@ describe("the Kotlin loop is the iOS loop, number for number", () => {
     const kotlin = read(LOOP);
     for (const line of [
       "Listening. Just talk.",
-      "Hearing you...",
-      "is replying...",
+      "Hearing you…",
+      "is replying…",
       "Hands-free is paused.",
       "Paused because nobody spoke. Tap Resume to keep talking.",
       "Paused after a problem. Tap Resume to try again.",
@@ -321,7 +321,9 @@ describe("Practice is free and Hector stays Pro", () => {
 
   it("keeps Hector's own gate in front of its call", () => {
     const hector = code(HECTOR);
-    expect(hector).toContain("!entitlement.isPro -> ProPaywallScreen(container");
+    expect(hector).toContain(
+      "pro == com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState.FREE -> ProPaywallScreen(container",
+    );
     expect(hector).toContain("else -> HectorConversation(container, onOpenPlacement)");
   });
 });

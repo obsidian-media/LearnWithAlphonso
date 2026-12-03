@@ -239,8 +239,8 @@ final class HandsFreeLoopTests: XCTestCase {
         XCTAssertFalse(practice.contains("Hector"))
         XCTAssertTrue(HandsFreeCopy.firstUseBody(partner: "Hector").hasPrefix("Hector listens"))
         XCTAssertTrue(practice.contains("Best with earbuds or a quiet room."))
-        XCTAssertEqual(HandsFreeCopy.statusLine(.waiting, partner: "Alphonso"), "Alphonso is replying...")
-        XCTAssertEqual(HandsFreeCopy.statusLine(.waiting), "Hector is replying...")
+        XCTAssertEqual(HandsFreeCopy.statusLine(.waiting, partner: "Alphonso"), "Alphonso is replying…")
+        XCTAssertEqual(HandsFreeCopy.statusLine(.waiting), "Hector is replying…")
     }
 
     // MARK: Per-use tuning

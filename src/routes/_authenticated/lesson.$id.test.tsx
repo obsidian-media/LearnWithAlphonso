@@ -487,6 +487,22 @@ describe("Lesson page", () => {
     expect(loseHeartRemote).not.toHaveBeenCalled();
   });
 
+  it.each(["loading", "error"] as const)(
+    "a learner whose Pro is %s (not known free) is not charged a heart",
+    async (state) => {
+      proState = state;
+      const user = userEvent.setup();
+      currentLessonId = "a1p24l1";
+      renderPage();
+      await user.click(await screen.findByRole("button", { name: "Start lesson" }));
+
+      await user.type(screen.getByLabelText("Type the phrase"), "good night");
+      await user.click(screen.getByRole("button", { name: "Check" }));
+      expect(await screen.findByText("Not quite")).toBeInTheDocument();
+      expect(loseHeartRemote).not.toHaveBeenCalled();
+    },
+  );
+
   it("lets the learner save a word from the explanation (the page provides the dialog)", async () => {
     const user = userEvent.setup();
     currentLessonId = "a1p24l1";

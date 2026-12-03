@@ -20,7 +20,7 @@ export function handsFreeFirstUseBody(partner: string): string {
 
 const LINES = {
   listening: "Listening. Just talk.",
-  hearing: "Hearing you...",
+  hearing: "Hearing you…",
   pausedByLearner: "Hands-free is paused.",
   pausedNoSpeech: "Paused because nobody spoke. Tap Resume to keep talking.",
   pausedFailure: "Paused after a problem. Tap Resume to try again.",
@@ -35,7 +35,7 @@ export function handsFreeStatusLine(status: HandsFreeStatus, partner = "Hector")
     case "off":
       return null;
     case "waiting":
-      return `${partner} is replying...`;
+      return `${partner} is replying…`;
     case "listening":
       return LINES.listening;
     case "hearing":

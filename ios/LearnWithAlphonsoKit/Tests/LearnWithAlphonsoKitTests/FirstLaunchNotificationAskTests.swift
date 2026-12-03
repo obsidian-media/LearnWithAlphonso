@@ -76,7 +76,7 @@ final class FirstLaunchNotificationAskTests: XCTestCase {
         XCTAssertEqual(FirstLaunchNotificationCopy.title, "Want a nudge when it matters?")
         XCTAssertEqual(FirstLaunchNotificationCopy.allow, "Allow notifications")
         XCTAssertEqual(FirstLaunchNotificationCopy.notNow, "Not now")
-        XCTAssertEqual(FirstLaunchNotificationCopy.footer, "You can change this any time in Settings.")
+        XCTAssertEqual(FirstLaunchNotificationCopy.footer, "You can change this any time in the app's Settings, under Notifications.")
         var lines = [FirstLaunchNotificationCopy.title, FirstLaunchNotificationCopy.subtitle]
         for b in FirstLaunchNotificationCopy.benefits { lines += [b.title, b.note] }
         for line in lines { XCTAssertFalse(line.contains("\u{2014}"), line) }

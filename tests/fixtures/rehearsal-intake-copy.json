@@ -1,0 +1,20 @@
+{
+  "counterpart": {
+    "interview": "e.g. a hiring manager at a hospital",
+    "meeting": "e.g. my team lead and two colleagues",
+    "presentation": "e.g. a small group of coworkers",
+    "appointment": "e.g. a receptionist at a bank",
+    "housing": "e.g. a landlord showing a flat",
+    "first_day": "e.g. my new manager and the team",
+    "other": "e.g. the person I need to speak to"
+  },
+  "worries": {
+    "interview": "e.g. questions about salary, and my English when I am nervous",
+    "meeting": "e.g. speaking up when people talk fast",
+    "presentation": "e.g. answering questions after my talk",
+    "appointment": "e.g. understanding what they ask and saying what I need",
+    "housing": "e.g. asking about the rent and the contract",
+    "first_day": "e.g. introducing myself and following fast instructions",
+    "other": "e.g. understanding fast speech and finding my words"
+  }
+}

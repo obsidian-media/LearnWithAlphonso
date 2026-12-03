@@ -2172,3 +2172,638 @@ export const PODCAST_QUIZZES_R48: PodcastQuiz[] = [
     ),
   ]),
 ];
+
+/**
+ * Quizzes for nine newly published episodes (round 49): English A1, A2 and two B2; French B2 and C1; Spanish B2 and two
+ * C1. Like PODCAST_QUIZZES_R47 and PODCAST_QUIZZES_R48 they are NOT in PODCAST_QUIZZES (that list is "the live episodes"
+ * and its seed migration is already applied); they are seeded by their own migration, which is a no-op for any episode
+ * that does not exist in the database.
+ *
+ * `evidence` is verbatim from the published transcripts in the Podcast workspace (kept outside this repo).
+ */
+export const PODCAST_QUIZZES_R49: PodcastQuiz[] = [
+  quiz("en", "a1", "introducing-yourself-a1", [
+    q(
+      'In the conversation, what does Tom say right after "My name is Tom"?',
+      ["How are you?", "Nice to meet you.", "Where are you from?"],
+      1,
+      "Hi, Anna. My name is Tom. Nice to meet you.",
+    ),
+    q(
+      'What is the answer to "How are you?" in this episode?',
+      ["I'm fine, thanks.", "I'm from Spain.", "My name is Anna."],
+      0,
+      'Third, the answer. "I\'m fine, thanks."',
+    ),
+    q(
+      'What can you say after "I\'m from"?',
+      [
+        "The name of your teacher or your school",
+        "Your age and the work that you do",
+        "The name of your country or your city",
+      ],
+      2,
+      'We say, "I\'m from," and then the name of your country or your city.',
+    ),
+    q(
+      'What should you do when the host says "Pause now"?',
+      [
+        "Write the words in your notebook, then listen again",
+        "Press play and listen to the next part",
+        "Pause the audio and say it out loud",
+      ],
+      2,
+      "pause the audio, say it out loud, then press play again.",
+    ),
+    q(
+      "After this episode, what can you now do?",
+      [
+        "Say hello to anyone in English",
+        "Speak English with no mistakes",
+        "Talk about your job and your family",
+      ],
+      0,
+      "Six phrases, one short conversation, and you can now say hello to anyone in English.",
+    ),
+    q(
+      "What does the host say you can try today?",
+      [
+        "Write a long letter to a new friend",
+        "Say the phrases out loud, even to a mirror",
+        "Find a teacher and ask many questions",
+      ],
+      1,
+      "Six phrases, one short conversation, and you can now say hello to anyone in English. Try it today, even if it's only out loud in front of a mirror.",
+    ),
+    q(
+      "In the review, what can you do if you need more time?",
+      [
+        "Stop and start the lesson again",
+        "Press play a little faster",
+        "Pause the audio after each one",
+      ],
+      2,
+      "pause the audio after each one if you need more time.",
+    ),
+  ]),
+  quiz("en", "a2", "feeling-sick-at-the-doctor", [
+    q(
+      'What does "dizzy" mean?',
+      ["You feel very hungry", "Your head hurts a lot, all day", "The room seems to move"],
+      2,
+      "Dizzy means the room seems to move.",
+    ),
+    q(
+      'What does "since yesterday" mean?',
+      [
+        "Only for one day, yesterday",
+        "From yesterday until now",
+        "Before yesterday, and for a week",
+      ],
+      1,
+      "It means from yesterday until now.",
+    ),
+    q(
+      "What is an appointment?",
+      ["A time to see the doctor", "A small box of medicine", "A person who answers the phone"],
+      0,
+      "An appointment is a time to see the doctor.",
+    ),
+    q(
+      'When can you use the question "How often should I take it?"',
+      [
+        "Only with the medicine from Doctor Lee",
+        "With any medicine",
+        "Only when you call the office",
+      ],
+      1,
+      "This question works for any medicine.",
+    ),
+    q(
+      "What does the doctor give you?",
+      ["A long list of food to eat", "A letter for the doctor's office", "A small box of medicine"],
+      2,
+      "she gives you a small box of medicine.",
+    ),
+    q(
+      'In the call, what do you say first, after "Hello, Doctor Lee\'s office"?',
+      [
+        "I'd like to make an appointment.",
+        "I have a headache, and I feel dizzy.",
+        "Since yesterday.",
+      ],
+      0,
+      "Hello, Doctor Lee's office. Hello. I'd like to make an appointment, please.",
+    ),
+    q(
+      "What is the problem in the phone call?",
+      [
+        "The caller has a sore throat and a cough",
+        "The caller has a headache and feels dizzy",
+        "The caller has no time and feels very tired",
+      ],
+      1,
+      "I have a headache, and I feel dizzy. Since when?",
+    ),
+  ]),
+  quiz("en", "b2", "disagree-politely-at-work", [
+    q(
+      'Why does "I see it differently" land better than "you\'re wrong"?',
+      [
+        "They hear an invitation to look at the problem together",
+        "They hear a sign that you respect their seniority in the room",
+        "They hear a promise that you will drop the matter for good",
+      ],
+      0,
+      'When you say "I see it differently," they hear an invitation to look at the problem together.',
+    ),
+    q(
+      "What should you do first, before you object?",
+      [
+        "Praise their plan, even if you disagree with it",
+        "Ask them to explain the whole plan again",
+        "Name something real in what they said",
+      ],
+      2,
+      "So start by naming something real in what they said. Not flattery, something true.",
+    ),
+    q(
+      'Why is "My concern is that we haven\'t tested it" harder to argue with than "That won\'t work"?',
+      [
+        "It sounds more confident, so people hesitate to answer it",
+        "It is about what you see, not about what they did wrong",
+        "It is a firm verdict that nobody in the room can question",
+      ],
+      1,
+      "it's much harder to argue with, because it's about what you see, not about what they did wrong.",
+    ),
+    q(
+      'What is the third move that makes a "no" sound smart?',
+      [
+        "Talk to the person privately, before the meeting begins",
+        "End with a next step instead of a winner",
+        "Accept the decision and look at it again later",
+      ],
+      1,
+      "The third move is to end with a next step instead of a winner.",
+    ),
+    q(
+      'What does "I take your point, but" show?',
+      [
+        "You accept that part of what they said is right",
+        "You think the whole plan should be dropped",
+        "You want to end the discussion for today",
+      ],
+      0,
+      "It means you accept that part of what the person said is right, before you add a different view.",
+    ),
+    q(
+      'Why is "Could I play devil\'s advocate?" useful?',
+      [
+        "It shows you are the most senior person in the room",
+        "It tells everyone that the decision is already final",
+        "It makes a hard question feel safe",
+      ],
+      2,
+      "It makes a hard question feel safe.",
+    ),
+    q(
+      'What does "Let\'s agree to revisit this" mean?',
+      [
+        "Stop the discussion for now and promise to come back to it later",
+        "Decide immediately, and never discuss the matter again",
+        "Ask the other person to send you more information first",
+      ],
+      0,
+      "you stop the discussion for now, and promise to come back to it later, usually with more information.",
+    ),
+  ]),
+  quiz("en", "b2", "the-culture-shock-curve", [
+    q(
+      "Why can month three feel worse than week one?",
+      [
+        "The food and the traffic slowly get worse",
+        "You are a resident, not a visitor, and the stakes are higher",
+        "Your friends from home stop calling you",
+      ],
+      1,
+      "In the honeymoon, you're a visitor. In the dip, you're a resident, and the stakes are much higher.",
+    ),
+    q(
+      'What does "to feel out of place" mean?',
+      [
+        "To feel very tired after a long day",
+        "To feel angry at a place or a person",
+        "To feel that you don't belong, or that you don't fit in",
+      ],
+      2,
+      "It means to feel that you don't belong, or that you don't fit in.",
+    ),
+    q(
+      'What does "to get the hang of something" mean?',
+      [
+        "To lose interest in something quickly",
+        "To learn how to do something, after some practice",
+        "To teach something new to a friend",
+      ],
+      1,
+      "It means to learn how to do something, after some practice.",
+    ),
+    q(
+      "What happens in the second stage, the dip?",
+      [
+        "Everything feels fresh, and your brain collects new impressions",
+        "You find a café where they recognise you, and a new friend",
+        "The differences that were charming now feel like obstacles",
+      ],
+      2,
+      "The differences that were charming now feel like obstacles.",
+    ),
+    q(
+      "Why is the good mood of the honeymoon phase fragile?",
+      [
+        "The weather is always changing at the start",
+        "You haven't had to live inside the differences yet",
+        "New friends often move away quite quickly",
+      ],
+      1,
+      "it rests on one fragile fact: you haven't had to live inside the differences yet.",
+    ),
+    q(
+      'Why does the host suggest saying "this is culture shock, and it\'s normal"?',
+      [
+        "A problem with a name is easier to handle",
+        "It proves that your plan was a mistake",
+        "It shows other people feel the same way",
+      ],
+      0,
+      "because a problem with a name is easier to handle than a mysterious sadness.",
+    ),
+    q(
+      'What does "a home away from home" mean?',
+      [
+        "A hotel room where you stay for a short time",
+        "A friend's house where you stay while you look for a job",
+        "A place far from where you grew up that feels as comfortable as home",
+      ],
+      2,
+      "a place far from where you grew up that feels as comfortable as home.",
+    ),
+  ]),
+  quiz("fr", "b2", "mots-du-quebec", [
+    q(
+      "Que veut dire « magasiner » au Québec ?",
+      [
+        "Garder un petit magasin ouvert très tard le soir",
+        "Se promener dans un quartier sans rien acheter",
+        "Faire les magasins, ou faire des achats",
+      ],
+      2,
+      "C'est simplement faire les magasins, ou faire des achats.",
+    ),
+    q(
+      "Quel endroit cherchez-vous si vous avez faim à vingt-deux heures ?",
+      [
+        "Au dépanneur, le petit magasin du coin",
+        "Chez le propriétaire de votre logement",
+        "Au guichet de la banque près de chez vous",
+      ],
+      0,
+      "Deuxième mot : le dépanneur, que l'on appelle souvent « le dép ». C'est le petit magasin du coin, ouvert très tard",
+    ),
+    q(
+      "Quand la caissière répond « bienvenue » à votre « merci », que dit-elle ?",
+      [
+        "Elle vous souhaite un bon séjour au Québec",
+        "Elle dit simplement « de rien »",
+        "Elle vous demande de revenir très bientôt",
+      ],
+      1,
+      "Elle ne vous accueille pas une deuxième fois. Elle dit simplement « de rien ».",
+    ),
+    q(
+      "Dans quelle situation dit-on « ça va bien aller » ?",
+      [
+        "À un ami inquiet, pour le réconforter",
+        "À un voisin qui fait trop de bruit le soir",
+        "À un client qui veut changer de produit",
+      ],
+      0,
+      "C'est une phrase de réconfort. Elle veut dire que tout va s'arranger. On la dit à un ami inquiet",
+    ),
+    q(
+      "Au Québec, à quel moment de la journée dîne-t-on ?",
+      [
+        "Le matin, avant de partir au travail",
+        "Le soir, quand le travail est fini",
+        "À midi, comme le déjeuner en France",
+      ],
+      2,
+      "on déjeune le matin, on dîne à midi, et on soupe le soir.",
+    ),
+    q(
+      "Que dit l'épisode à propos d'un accent ?",
+      [
+        "Qu'il faut le corriger dans sa tête avant de parler",
+        "Que ce n'est pas une erreur, mais une façon de parler d'un endroit",
+        "Qu'il est surtout difficile à comprendre pour les enfants",
+      ],
+      1,
+      "Un accent n'est pas une erreur, c'est une façon de parler d'un endroit.",
+    ),
+    q(
+      "Comment l'épisode décrit-il le français du Québec ?",
+      [
+        "Comme une forme abîmée du français de France",
+        "Comme un français qui a sa propre histoire et ses propres habitudes",
+        "Comme un français réservé aux émissions de télévision",
+      ],
+      1,
+      "le français du Québec n'est pas du mauvais français. C'est un français qui a sa propre histoire et ses propres habitudes",
+    ),
+  ]),
+  quiz("fr", "c1", "pourquoi-on-rale-autant", [
+    q(
+      "Quelle est la différence entre râler et se plaindre ?",
+      [
+        "Se plaindre, c'est attendre une solution ; râler, c'est dire sans attendre un changement",
+        "Se plaindre est toujours poli, alors que râler est toujours grossier",
+        "Râler s'adresse à quelqu'un qui peut agir, se plaindre non",
+      ],
+      0,
+      "Se plaindre, c'est généralement attendre quelque chose : une solution, une réparation, de l'attention. On se plaint à quelqu'un qui peut agir. Râler, c'est autre chose. On râle sans attendre que quoi que ce soit change. Le but n'est pas d'obtenir, c'est de dire.",
+    ),
+    q(
+      "À quoi sert surtout le fait de râler contre la pluie ou les transports ?",
+      [
+        "À obtenir que les transports s'améliorent vite",
+        "À créer du lien : nous sommes dans la même situation",
+        "À montrer que l'on est plus lucide que les autres",
+      ],
+      1,
+      "Alors à quoi sert ce message ? À créer du lien. Quand vous râlez contre la pluie, les transports ou la réunion qui n'en finit pas, vous dites en réalité : « Nous sommes dans la même situation, vous et moi. »",
+    ),
+    q(
+      "Quelle est la première règle du jeu de la râlerie ?",
+      [
+        "On râle surtout contre ses collègues, pour se faire entendre d'eux",
+        "On râle le plus longtemps possible, sans jamais s'arrêter",
+        "On râle contre une chose partagée, pas contre une personne présente",
+      ],
+      2,
+      "Première règle : on râle contre une chose partagée, pas contre une personne présente.",
+    ),
+    q(
+      "Que se passe-t-il si vous râlez pendant dix minutes ?",
+      [
+        "Les autres se mettent à râler avec vous",
+        "Vous vous plaignez, et l'ambiance change",
+        "Vous finissez par obtenir ce que vous voulez",
+      ],
+      1,
+      "Si vous continuez pendant dix minutes, vous ne râlez plus, vous vous plaignez, et l'ambiance change.",
+    ),
+    q(
+      "Que veut dire « avoir le cafard » ?",
+      [
+        "Se sentir triste, un peu sombre, sans raison très précise",
+        "Être fatigué par un travail trop compliqué",
+        "Être en colère contre une personne qui vous a déçu",
+      ],
+      0,
+      "Cela veut dire se sentir triste, un peu sombre, sans raison très précise.",
+    ),
+    q(
+      "Quelle expression décrit quelqu'un qui boude ?",
+      ["Avoir le cafard", "Tourner en rond", "Faire la tête"],
+      2,
+      "Troisième expression : « faire la tête ». Elle est courante, un peu familière. Elle décrit quelqu'un qui boude",
+    ),
+    q(
+      "Pourquoi l'épisode précise-t-il le registre de certaines expressions ?",
+      [
+        "Parce que ces expressions sont réservées aux personnes de moins de trente ans",
+        "Parce que l'on doit les utiliser dans chaque courriel professionnel",
+        "Parce que certaines conviennent entre collègues ou amis, pas dans un courriel à un directeur",
+      ],
+      2,
+      "certaines des expressions que je vais citer sont familières, et je le préciserai. Elles conviennent entre collègues ou amis, pas dans un courriel adressé à un directeur.",
+    ),
+  ]),
+  quiz("es", "b2", "primeros-meses-en-un-trabajo-nuevo", [
+    q(
+      "¿Cuál es el objetivo de las primeras semanas en un trabajo nuevo?",
+      [
+        "Terminar todas las tareas antes de que acabe el mes",
+        "Demostrar que aprendes, y no que ya sabes",
+        "Conocer a todas las personas de la empresa",
+      ],
+      1,
+      "el objetivo de las primeras semanas no es demostrar que ya sabes, sino demostrar que aprendes.",
+    ),
+    q(
+      "¿Qué preguntas son las mejores al principio?",
+      [
+        "Las que te ayudan a trabajar",
+        "Las que muestran cuánto sabes del tema",
+        "Las que cuentan algo de tu vida personal",
+      ],
+      0,
+      "Las mejores preguntas al principio son las que te ayudan a trabajar, no las que solo aclaran tu curiosidad.",
+    ),
+    q(
+      "¿Qué significa callar en las primeras semanas?",
+      [
+        "Desaparecer y no hablar con nadie",
+        "No contestar los mensajes hasta que te pregunten",
+        "Observar antes de proponer",
+      ],
+      2,
+      "callar no significa desaparecer. Significa observar antes de proponer.",
+    ),
+    q(
+      "¿Por qué es mejor decir «ya intenté esto, y me quedé en este punto» que «no entiendo nada»?",
+      [
+        "Muestra que trabajaste, y facilita que te ayuden",
+        "Suena más amable y más educado, sin importar el contenido",
+        "Evita que la otra persona tenga que responderte",
+      ],
+      0,
+      "La segunda frase muestra que trabajaste, y facilita que la otra persona te ayude.",
+    ),
+    q(
+      "¿Qué consejo da el episodio sobre aceptar tareas?",
+      [
+        "Aceptar todas, para quedar bien con todos al principio",
+        "No prometer demasiado, y cumplir lo que dices",
+        "Rechazar cualquier tarea que no sea de tu área",
+      ],
+      1,
+      'Pero prometer demasiado es peligroso, porque si no cumples, la primera impresión se daña. Es más sensato decir: "Puedo tenerlo listo el jueves", y entregarlo el jueves. Mejor ir con calma, y cumplir lo que dices.',
+    ),
+    q(
+      "Pasadas unas semanas, ¿qué puedes hacer para saber cómo vas?",
+      [
+        "Esperar seis meses y revisar tus resultados por tu cuenta",
+        "Preguntar a tus compañeros qué opinan de tu jefe",
+        "Pedir a tu jefa o jefe una conversación corta",
+      ],
+      2,
+      'puedes decirle a tu jefa o a tu jefe: "¿Podemos hablar diez minutos sobre cómo voy?". Es una conversación corta, evita sorpresas y muestra que te importa mejorar.',
+    ),
+    q(
+      "¿Qué significa «ponerse al día»?",
+      [
+        "Aprender lo que te falta para estar al mismo nivel que los demás",
+        "Terminar el trabajo del día antes de la hora de salida",
+        "Dedicar un día completo a conocer a tus compañeros",
+      ],
+      0,
+      "Significa aprender lo que te falta para estar al mismo nivel que los demás.",
+    ),
+  ]),
+  quiz("es", "c1", "el-arte-de-la-indirecta", [
+    q(
+      "Según el episodio, ¿para qué sirve la indirecta?",
+      [
+        "Para mostrar respeto a quien tiene más autoridad",
+        "Para evitar que la otra persona entienda el mensaje",
+        "Para proteger la relación mientras se comunica la verdad",
+      ],
+      2,
+      "La indirecta no sirve para ocultar la verdad. Sirve para proteger la relación mientras se comunica la verdad.",
+    ),
+    q(
+      "¿Qué señal suele indicar que probablemente no hay plan?",
+      [
+        "Que la otra persona sonríe mucho al responder",
+        "Que nadie propone un día concreto",
+        "Que la respuesta llega después de una semana",
+      ],
+      1,
+      "Si nadie propone un día concreto, normalmente no hay plan.",
+    ),
+    q(
+      "¿Por qué decir «no» de frente puede tener un costo?",
+      [
+        "La otra persona puede sentir que la rechazas a ella",
+        "Quien escucha siempre se queda sin una respuesta clara",
+        "Se pierde tiempo que podría usarse para otra propuesta",
+      ],
+      0,
+      "Si rechazas una propuesta sin rodeos, la otra persona puede sentir que la rechazas a ella.",
+    ),
+    q(
+      "¿Por qué una persona que aprende un idioma puede malinterpretar «ya veremos»?",
+      [
+        "Porque nunca ha escuchado esa expresión en clase",
+        "Porque la gente la dice siempre con un tono enojado",
+        "Porque lo entiende literalmente y cree que sí habrá una próxima vez",
+      ],
+      2,
+      'entiende literalmente lo que escucha: oye "ya veremos" y cree que sí habrá una próxima vez.',
+    ),
+    q(
+      "¿Cómo se puede hablar con claridad sin ser duro, según el episodio?",
+      [
+        "Agradecer, decir lo que sí es posible, y ser honesto en lo que no",
+        "Responder con una excusa amable y cambiar de tema",
+        "Esperar a que la otra persona retire su propuesta",
+      ],
+      0,
+      "Puedes agradecer, decir lo que sí es posible, y ser honesto en lo que no.",
+    ),
+    q(
+      "¿Qué significa «dar evasivas»?",
+      [
+        "Dar una respuesta clara y muy rápida, sin pensarlo",
+        "Responder con rodeos, para no comprometerse ni decir que no",
+        "Dejar que otra persona decida por ti en todo momento",
+      ],
+      1,
+      "Significa responder con rodeos, para no comprometerse ni decir que no.",
+    ),
+    q(
+      "¿Qué consejo final da el episodio ante un «lo voy a pensar»?",
+      [
+        "Dejar pasar dos semanas y no insistir más",
+        "Escuchar el tono, ver si hay una fecha y preguntar con amabilidad",
+        "Entender siempre que esa respuesta es un no definitivo",
+      ],
+      1,
+      "Escucha el tono, mira si hay una fecha, y pregunta con amabilidad.",
+    ),
+  ]),
+  quiz("es", "c1", "otra-persona-en-otro-idioma", [
+    q(
+      "¿Cuál es la idea central del episodio?",
+      [
+        "Cambiamos de herramientas, de historia y de público, no de personalidad",
+        "Cambiamos de personalidad cada vez que aprendemos un idioma",
+        "Solo cambiamos de público, porque las palabras pesan igual",
+      ],
+      0,
+      "no cambiamos de personalidad cuando cambiamos de idioma, pero sí cambiamos de herramientas, de historia y de público.",
+    ),
+    q(
+      "¿Por qué una persona puede sonar más directa en un idioma que apenas domina?",
+      [
+        "Porque en ese idioma la gente habla de forma más directa",
+        "Porque ese idioma no permite hacer ninguna broma",
+        "Porque no conoce la manera suave de decirlo",
+      ],
+      2,
+      "A veces eso te vuelve más directo, porque no conoces la manera suave de decirlo.",
+    ),
+    q(
+      "¿Qué pasa con las palabras de un idioma aprendido de adulto, comparadas con las de la primera lengua?",
+      [
+        "Pierden su significado y se vuelven imposibles de usar",
+        "Pesan menos, porque todavía no cargan toda esa historia",
+        "Pesan más, porque se aprenden con mucho esfuerzo",
+      ],
+      1,
+      'Muchas personas cuentan que las palabras de un idioma aprendido después pesan menos. Un insulto en otra lengua puede parecer casi un juego, y un "te quiero" puede costar más o menos que en la propia. No es que falten las emociones, sino que las palabras todavía no cargan toda esa historia.',
+    ),
+    q(
+      "¿Por qué algunas personas se sienten más extrovertidas en su segundo idioma?",
+      [
+        "Porque dominan mejor ese idioma que el propio",
+        "Porque en ese idioma las palabras son más sencillas",
+        "Porque nadie las conoce como tímidas",
+      ],
+      2,
+      "Hay personas que descubren que son más extrovertidas en su segundo idioma, porque nadie las conoce como tímidas.",
+    ),
+    q(
+      "¿Qué advierte el episodio sobre lo que cuentan muchas personas?",
+      [
+        "Que prueba que todos cambian de carácter en otro idioma",
+        "Que no demuestra una regla, porque cada persona es distinta",
+        "Que solo les ocurre a quienes hablan tres idiomas o más",
+      ],
+      1,
+      "Que mucha gente cuente algo así no demuestra una regla. Cada persona es distinta",
+    ),
+    q(
+      "¿Qué significa «soltarse»?",
+      [
+        "Relajarse y hablar o actuar con más libertad",
+        "Dejar de seguir una conversación o una idea",
+        "Sentir más seguridad con el tiempo",
+      ],
+      0,
+      "Significa relajarse y hablar o actuar con más libertad.",
+    ),
+    q(
+      "¿Qué consejo da el episodio sobre la diferencia entre tus dos idiomas?",
+      [
+        "Evita hablar hasta dominar el idioma por completo",
+        "Finge ser la misma persona en los dos idiomas",
+        "Usa la diferencia como laboratorio para probar maneras de hablar",
+      ],
+      2,
+      "usa la diferencia como laboratorio. Puedes probar una manera de hablar que en tu idioma te daría vergüenza, y ver cómo se siente.",
+    ),
+  ]),
+];
