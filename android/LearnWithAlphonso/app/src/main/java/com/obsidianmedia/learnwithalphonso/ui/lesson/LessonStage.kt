@@ -647,7 +647,7 @@ fun LessonStart(roomId: String, unitLine: String, title: String, meta: String, s
                         Box(Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(ds.choiceTint), contentAlignment = Alignment.Center) { DsIcon(step.icon, ds.actionText) }
                         Column(Modifier.weight(1f)) {
                             Text(step.label, style = HeadlineType, color = ds.brand)
-                            Text(step.detail, style = CaptionType, color = ds.inkSoft, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            Text(step.detail, style = CaptionType, color = ds.inkSoft, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
                     }
                 }

@@ -313,7 +313,7 @@ private fun YouBubble(body: String, whenLabel: String, state: String?) {
                 body, style = BodyType, color = ds.card,
                 modifier = Modifier.clip(RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp)).background(ds.choice).padding(horizontal = AlphonsoTokens.Space.s4, vertical = AlphonsoTokens.Space.s3),
             )
-            Text(whenLabel + (state?.let { " · $it" } ?: ""), style = CaptionType, color = ds.inkFaint, modifier = Modifier.clearAndSetSemantics { })
+            Text(whenLabel + (state?.let { " · $it" } ?: ""), style = CaptionType, color = ds.inkSoft, modifier = Modifier.clearAndSetSemantics { })
         }
     }
 }
@@ -369,7 +369,7 @@ private fun AiBubble(message: SupportMessage, whenLabel: String, onOpenLink: (Su
                 }
             }
         }
-        Text(whenLabel, style = CaptionType, color = ds.inkFaint, modifier = Modifier.clearAndSetSemantics { })
+        Text(whenLabel, style = CaptionType, color = ds.inkSoft, modifier = Modifier.clearAndSetSemantics { })
     }
 }
 
@@ -394,7 +394,7 @@ private fun PersonBubble(message: SupportMessage, whenLabel: String) {
             body, style = BodyType, color = ds.ink,
             modifier = Modifier.clip(shape).background(ds.choiceTint).border(2.dp, ds.choiceEdge, shape).padding(horizontal = AlphonsoTokens.Space.s4, vertical = AlphonsoTokens.Space.s3),
         )
-        Text(whenLabel, style = CaptionType, color = ds.inkFaint, modifier = Modifier.clearAndSetSemantics { })
+        Text(whenLabel, style = CaptionType, color = ds.inkSoft, modifier = Modifier.clearAndSetSemantics { })
     }
 }
 

@@ -89,7 +89,7 @@ function HectorPage() {
   }, []);
   return (
     <SaveWordProvider>
-      <AiConsentGate backTo="/learn">
+      <AiConsentGate backTo="/learn" framed>
         <HectorGate key={course} course={course} />
       </AiConsentGate>
     </SaveWordProvider>

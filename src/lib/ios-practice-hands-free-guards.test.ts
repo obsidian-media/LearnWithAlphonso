@@ -195,9 +195,7 @@ describe("the empty-transcript path knows about hands-free", () => {
 
     it(`${file}: a too-short recording shows no "Hold the button" line while hands-free is on`, () => {
       const capture = fn(file, "handle");
-      expect(capture).toContain(
-        'notice = voice.isHandsFreeOn ? nil : "Didn\'t catch that. Hold the button while you speak."',
-      );
+      expect(capture).toContain("notice = voice.isHandsFreeOn ? nil : TalkInput.didntCatch");
     });
   }
 
