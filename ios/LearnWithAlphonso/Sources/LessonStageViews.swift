@@ -428,7 +428,7 @@ struct LessonHUD: View {
             .background(Capsule().fill(pill))
             .dsElevation(AlphonsoDS.Elevation.resting, line: ds.line)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(hearts.map { "\($0) hearts" } ?? "Unlimited hearts")
+            .accessibilityLabel(hearts.map { HeartsEconomy.countText($0) } ?? "Unlimited hearts")
         }
     }
 }
@@ -583,11 +583,16 @@ struct LessonTextField: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous)
-        TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(ds.inkFaint), axis: axis)
+        TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(ds.inkSoft), axis: axis)
             .dsText(.answer)
             .foregroundStyle(ds.ink)
             .lineLimit(axis == .vertical ? 2...6 : 1...1)
             .textFieldStyle(.plain)
+            // A typed FR/ES answer must reach grading as typed: autocorrect silently rewrote words, and a capital
+            // appeared at the start. Return finishes typing (audit iOS P1-3).
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
+            .submitLabel(.done)
             .focused($focused)
             .padding(AlphonsoDS.Space.s4)
             .background { shape.fill(ds.card) }
@@ -842,7 +847,7 @@ struct LessonStartView: View {
         .scrollBounceBehavior(.basedOnSize)
         .background(ds.surface)
         .safeAreaInset(edge: .bottom) {
-            Button(waiting ? "Opening lesson..." : "Start lesson", action: onStart)
+            Button(waiting ? "Opening lesson…" : "Start lesson", action: onStart)
                 .buttonStyle(LessonEdgeButtonStyle(variant: .primary))
                 .disabled(waiting)
                 .padding(.horizontal, AlphonsoDS.Space.s4)

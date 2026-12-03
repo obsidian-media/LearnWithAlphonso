@@ -65,6 +65,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -364,7 +367,7 @@ private fun QuizStage(vm: LessonViewModel, state: LessonUiState, course: Course,
         }
         when {
             state.isSubmitting -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = LocalAlphonsoTokens.current.choice) }
-            state.isChecking -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { Text("Checking...", color = LocalAlphonsoTokens.current.ink, modifier = Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }) }
+            state.isChecking -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { Text("Checking…", color = LocalAlphonsoTokens.current.ink, modifier = Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }) }
             !answered -> Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 LessonEdgeButton("Check", EdgeVariant.PRIMARY, { vm.check() }, enabled = !state.picked.isNullOrBlank())
             }
@@ -424,33 +427,39 @@ private fun LeagueUpTakeover(tier: String, onContinue: () -> Unit) {
     }
 }
 
+/**
+ * The words to learn as one scrolling list, used at the largest text sizes (a fixed card would clip its words). Drawn in
+ * the design system like the card deck: DS tokens and type, and a drawn speaker button instead of the 🔊 emoji, whose
+ * look and name depended on the device's emoji font (audit Android A-17).
+ */
 @Composable
 private fun VocabScreen(container: AppContainer, lesson: Lesson, items: List<VocabItem>, course: Course, onStart: () -> Unit) {
-    val palette = AlphonsoColor.palette
+    val ds = LocalAlphonsoTokens.current
     val context = LocalContext.current
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        AlphonsoSectionHeader("Vocabulary · ${lesson.subtitle}")
-        Text(lesson.title, style = MaterialTheme.typography.headlineMedium, color = palette.ink)
-        Text("${items.size} word${if (items.size == 1) "" else "s"} to learn before you practice.", style = MaterialTheme.typography.bodyMedium, color = palette.inkSoft)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().padding(AlphonsoTokens.Space.gutter), verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3)) {
+        Text("Vocabulary · ${lesson.subtitle}", style = FootnoteType, color = ds.actionText)
+        Text(lesson.title, style = TitleType, color = ds.brand, modifier = Modifier.semantics { heading() })
+        Text("${items.size} word${if (items.size == 1) "" else "s"} to learn before you practice.", style = BodyType, color = ds.inkSoft)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3)) {
             items.forEach { item ->
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(AlphonsoRadius.lg)).background(palette.parchment).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                DsCard {
                     item.image?.let { VocabImage(it) }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(item.term, style = MaterialTheme.typography.titleLarge, color = palette.ink)
-                        TextButton(onClick = { Speech.get(context).speak(item.term, course) }) { Text("🔊", color = palette.inkSoft) }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s2)) {
+                        Text(item.term, style = HeadlineType, color = ds.brand, modifier = Modifier.weight(1f, fill = false))
+                        Box(
+                            Modifier.size(AlphonsoTokens.Space.minTouch).clip(CircleShape).background(ds.choiceTint)
+                                .clickable(role = Role.Button, onClickLabel = "Hear ${item.term}") { Speech.get(context).speak(item.term, course) }
+                                .semantics { contentDescription = "Hear ${item.term}" },
+                            contentAlignment = Alignment.Center,
+                        ) { DsIcon(R.drawable.ds_speaker, ds.choice, 20.dp) }
                     }
-                    if (item.meaning.isNotEmpty()) {
-                        Text(item.meaning, style = MaterialTheme.typography.bodySmall, color = palette.inkSoft)
-                    }
-                    if (item.example.isNotEmpty()) {
-                        Text(item.example, style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic), color = palette.inkSoft)
-                    }
+                    if (item.meaning.isNotEmpty()) Text(item.meaning, style = FootnoteType, color = ds.inkSoft)
+                    if (item.example.isNotEmpty()) Text(item.example, style = FootnoteType.copy(fontStyle = FontStyle.Italic), color = ds.inkSoft)
                     ExplainInMyLanguage(container, ExplainRules.word(item.term, item.example, course.code))
                 }
             }
         }
-        AlphonsoPrimaryButton("Start practice", onClick = onStart)
+        LessonEdgeButton("Start practice", EdgeVariant.PRIMARY, onStart)
     }
 }
 

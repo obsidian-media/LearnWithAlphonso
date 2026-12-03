@@ -231,7 +231,7 @@ struct SayThePictureView: View {
     private var isSaved: Bool { if case .saved = saveState { return true } else { return false } }
     private var saveTitle: String {
         switch saveState {
-        case .saving: return "Adding..."
+        case .saving: return "Adding…"
         case .saved: return "Added to your review deck"
         default: return "Add them to your review deck"
         }
@@ -368,8 +368,8 @@ struct SayThePictureView: View {
     private var bubbleText: String {
         switch run.phase {
         case .right: return run.combo >= 2 ? "\(run.combo) in a row!" : "First try. Brilliant!"
-        case .reveal: return voice.isRecording ? "Mm-hm, I'm listening..." : "Now say it with me."
-        default: return voice.isRecording ? "Mm-hm, I'm listening..." : "Have a look. What's this one?"
+        case .reveal: return voice.isRecording ? "Mm-hm, I'm listening…" : "Now say it with me."
+        default: return voice.isRecording ? "Mm-hm, I'm listening…" : "Have a look. What's this one?"
         }
     }
 
@@ -400,7 +400,7 @@ struct SayThePictureView: View {
         VStack(spacing: AlphonsoDS.Space.s3) {
             if canCapture {
                 if voice.isBusy {
-                    ProgressView("Checking what you said...").tint(ds.choice).dsText(.footnote).foregroundStyle(ds.inkSoft)
+                    ProgressView("Checking what you said…").tint(ds.choice).dsText(.footnote).foregroundStyle(ds.inkSoft)
                 } else {
                     micRing(size: 98)
                 }
@@ -441,7 +441,7 @@ struct SayThePictureView: View {
             if let message = visibleError { Text(message).dsText(.footnote).foregroundStyle(ds.wrongInk).multilineTextAlignment(.center) }
             if run.heard == nil && canCapture {
                 if voice.isBusy {
-                    ProgressView("Checking what you said...").tint(ds.choice).dsText(.footnote).foregroundStyle(ds.inkSoft)
+                    ProgressView("Checking what you said…").tint(ds.choice).dsText(.footnote).foregroundStyle(ds.inkSoft)
                 } else {
                     micRing(size: 76)
                 }
@@ -475,13 +475,13 @@ struct SayThePictureView: View {
 
     private var captureHint: String {
         if voice.isRecording { return "Listening. Let go or tap to send." }
-        if voice.isBusy { return "Checking what you said..." }
+        if voice.isBusy { return "Checking what you said…" }
         return "What is this? Hold to talk, or tap to start and tap to stop."
     }
 
     private var revealHint: String {
         if voice.isRecording { return "Listening. Let go or tap to send." }
-        if voice.isBusy { return "Checking what you said..." }
+        if voice.isBusy { return "Checking what you said…" }
         return run.heard != nil ? "Nice. That is it for this word." : "Now say it once yourself."
     }
 

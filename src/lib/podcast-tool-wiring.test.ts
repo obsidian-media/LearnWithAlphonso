@@ -71,4 +71,25 @@ describe("podcast-tool.ts wiring", () => {
       tool.indexOf("async function cmdPublish"),
     );
   });
+
+  it("validates a --dialogue script and its voices before any credential or network use", () => {
+    const add = tool.slice(tool.indexOf("async function cmdAdd"));
+    const parse = add.indexOf("parseDialogueScript(");
+    expect(parse).toBeGreaterThan(-1);
+    expect(parse).toBeLessThan(add.indexOf("const db = supabase();"));
+    expect(add).toMatch(/parseDialogueVoices\(voicesFlag, dialogueCourse\)/);
+  });
+
+  it("synthesises a dialogue per turn through the same Deepgram URL builder, after the dry run", () => {
+    expect(tool).toMatch(/planDialogueRequests\(turns, voices\)/);
+    expect(tool).toMatch(/speak\(key, request\.voice, request\.text/);
+    expect(tool.indexOf("await synthesiseDialogue(")).toBeGreaterThan(
+      tool.indexOf("Synthesis is billed, so it runs only with --confirm."),
+    );
+  });
+
+  it("records every dialogue voice in voice_model, and lists the flags in the usage text", () => {
+    expect(tool).toMatch(/voiceModel = dialogueVoiceModel\(dialogue\.turns, dialogue\.voices\)/);
+    expect(tool).toMatch(/\[--dialogue --voices <LABEL=voice,LABEL=voice>\]/);
+  });
 });

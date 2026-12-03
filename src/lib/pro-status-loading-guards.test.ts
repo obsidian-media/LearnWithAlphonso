@@ -91,3 +91,24 @@ describe("the checking copy is the same on iOS, Android and web", () => {
     expect(web).toContain('PRO_STATUS_CHECKING = "Checking your Pro status"');
   });
 });
+
+describe("an unread Pro is asked again, by login and never by a bare read", () => {
+  it("one owner per platform, connectivity-aware, repeating the login", () => {
+    // iOS: RootView owns it; the loading view only waits.
+    expect(code(`${IOS}/RootView.swift`)).toContain(
+      "entitlementStore.retryWhileUnknown(online: networkMonitor.isConnected)",
+    );
+    expect(code(`${IOS}/EntitlementStore.swift`)).toContain(
+      "ProStatusRetry.delayMilliseconds(attempt: attempt)",
+    );
+    expect(code(`${IOS}/HectorView.swift`)).not.toContain("retryIfUnknown");
+    // Android: AppContainer owns it; the loading screen only waits.
+    const container = code(`${AND}/AppContainer.kt`);
+    expect(container).toContain("entitlements.retryIfUnknown()");
+    expect(container).toContain("while (entitlements.shouldRetry())");
+    expect(container).toContain("ProStatusRetry.delayMs(attempt++)");
+    const loading = code(`${AND}/ui/paywall/ProStatusLoading.kt`);
+    expect(loading).not.toContain("retryIfUnknown");
+    expect(loading).not.toContain("entitlements.refresh()");
+  });
+});

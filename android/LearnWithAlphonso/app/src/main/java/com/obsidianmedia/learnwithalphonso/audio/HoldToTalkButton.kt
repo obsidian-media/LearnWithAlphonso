@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.obsidianmedia.learnwithalphonso.ui.theme.AlphonsoTokens
 import com.obsidianmedia.learnwithalphonso.ui.theme.toTextStyle
 import com.obsidianmedia.learnwithalphonso.core.logic.SayItRight
+import com.obsidianmedia.learnwithalphonso.core.logic.TalkLatch
 import com.obsidianmedia.learnwithalphonso.core.logic.TalkInput
 import com.obsidianmedia.learnwithalphonso.core.logic.TurnPhase
 import com.obsidianmedia.learnwithalphonso.ui.theme.AlphonsoColor
@@ -71,8 +72,9 @@ fun HoldToTalkButton(
                     .clip(CircleShape)
                     .background(if (recording) palette.destructive else tint)
                     .semantics {
-                        contentDescription = "$accessibilityLabel. ${TalkInput.HINT}"
-                        stateDescription = if (recording) TalkInput.STATE_RECORDING else TalkInput.STATE_READY
+                        contentDescription = accessibilityLabel
+                        // The usage hint rides on the state, not on the name, so the name stays what it was.
+                        stateDescription = if (recording) TalkInput.STATE_RECORDING else "${TalkInput.STATE_READY}. ${TalkInput.HINT}"
                         role = Role.Button
                         if (enabled) onClick(label = if (recording) "Stop and send" else "Start talking") {
                             if (recording) onPressEnded() else onPressBegan()
@@ -100,15 +102,15 @@ internal fun Modifier.holdOrTapToTalk(
 ): Modifier = pointerInput(enabled) {
     if (!enabled) return@pointerInput
     detectTapGestures(onPress = {
-        val wasRecording = isRecording()
-        val pressedAt = System.currentTimeMillis()
-        if (!wasRecording) onBegan()
-        var latched = false
+        val latch = TalkLatch()
+        if (latch.press(isRecording(), System.currentTimeMillis())) onBegan()
+        var ended = false
         try {
             val released = tryAwaitRelease()
-            latched = released && !SayItRight.releaseStops(System.currentTimeMillis() - pressedAt, wasRecording)
+            ended = latch.release(System.currentTimeMillis(), completed = released)
         } finally {
-            if (!latched) onEnded()
+            // Cancelled with the coroutine too (the screen went): the turn ends.
+            if (ended || latch.release(System.currentTimeMillis(), completed = false)) onEnded()
         }
     })
 }
