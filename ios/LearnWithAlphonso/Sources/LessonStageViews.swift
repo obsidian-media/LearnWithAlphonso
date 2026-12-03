@@ -588,6 +588,11 @@ struct LessonTextField: View {
             .foregroundStyle(ds.ink)
             .lineLimit(axis == .vertical ? 2...6 : 1...1)
             .textFieldStyle(.plain)
+            // A typed FR/ES answer must reach grading as typed: autocorrect silently rewrote words, and a capital
+            // appeared at the start. Return finishes typing (audit iOS P1-3).
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
+            .submitLabel(.done)
             .focused($focused)
             .padding(AlphonsoDS.Space.s4)
             .background { shape.fill(ds.card) }
