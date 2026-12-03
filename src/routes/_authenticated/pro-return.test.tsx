@@ -40,6 +40,8 @@ describe("after checkout", () => {
     const Page = Route.options.component!;
     render(<Page />);
     expect(screen.getByText("Payment received, activating…")).toBeInTheDocument();
+    // The waiting screen has its own h1 (every page has exactly one).
+    expect(screen.getByRole("heading", { level: 1, name: "Alphonso Pro" })).toBeInTheDocument();
     await advance(4_100);
     expect(screen.queryByText("Welcome to Pro")).toBeNull();
     pro = true;

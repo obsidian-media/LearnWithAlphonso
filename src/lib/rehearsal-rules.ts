@@ -359,6 +359,17 @@ export const COUNTERPART_PLACEHOLDERS: Record<EventKind, string> = {
   other: "e.g. the person I need to speak to",
 };
 
+/** The example in the "What worries you most?" field, per kind. */
+export const WORRIES_PLACEHOLDERS: Record<EventKind, string> = {
+  interview: "e.g. questions about salary, and my English when I am nervous",
+  meeting: "e.g. speaking up when people talk fast",
+  presentation: "e.g. answering questions after my talk",
+  appointment: "e.g. understanding what they ask and saying what I need",
+  housing: "e.g. asking about the rent and the contract",
+  first_day: "e.g. introducing myself and following fast instructions",
+  other: "e.g. understanding fast speech and finding my words",
+};
+
 export const STAGE_LABELS: Record<Stage, string> = {
   warmup: "Warm-up",
   conversation: "The real conversation",

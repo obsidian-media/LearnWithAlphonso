@@ -501,7 +501,7 @@ struct LessonBrowserView: View {
         }
         // Pro comes from the app's one entitlement store (the one Hector and the paywall read). With none, it is unknown.
         let pro = RehearsalProStatus.resolve(
-            hectorAvailable: state.hectorAvailable, storeIsPro: hectorAccess?.entitlementStore.isPro)
+            hectorAvailable: state.hectorAvailable, storeIsPro: hectorAccess?.entitlementStore.isProIfKnown)
         switch RehearsalEntry.decide(state: state, pro: pro) {
         case .unavailable: rehearsalNotice = RehearsalError.retry.userMessage
         case .paywall: showRehearsalPaywall = true

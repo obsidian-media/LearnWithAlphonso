@@ -17,6 +17,9 @@ import { RehearsalRailCard } from "./RehearsalRailCard";
  * cards. Review and the path open their screens; the team mission and challenges open their full card in place below
  * the rail (they have no screen of their own). Each card says what it holds in its accessible name.
  */
+/** What a card whose read failed says: the card itself is the retry (a failed read is not a dead end). */
+const FAILED_VALUE = "Couldn't load. Tap to retry";
+
 export function ForYouRail({ course, dueCount }: { course: Course; dueCount: number }) {
   const { state, reload } = usePath(course);
   const team = useTeamMission();
@@ -38,7 +41,7 @@ export function ForYouRail({ course, dueCount }: { course: Course; dueCount: num
 
   const showTeam = team.showError || Boolean(team.mission);
   const teamValue = team.showError
-    ? "Couldn't load"
+    ? FAILED_VALUE
     : team.mission?.status === "needs_members"
       ? "Invite a friend"
       : team.mission?.status === "complete"
@@ -50,7 +53,7 @@ export function ForYouRail({ course, dueCount }: { course: Course; dueCount: num
   const showWeekly = challenges.failed || list.length > 0 || questList.length > 0;
   const doneCount = list.filter((c) => c.completed).length;
   const weeklyValue = challenges.failed
-    ? "Couldn't load"
+    ? FAILED_VALUE
     : list.length === 0
       ? `${questList.length} quests`
       : `${doneCount} of ${list.length} done`;
@@ -108,7 +111,7 @@ export function ForYouRail({ course, dueCount }: { course: Course; dueCount: num
             onClick={() => void reload()}
             className={CARD}
           >
-            <CardBody icon="compass" label="My path" value="Couldn't load" />
+            <CardBody icon="compass" label="My path" value={FAILED_VALUE} />
           </button>
         )}
         {showTeam && (
@@ -117,7 +120,10 @@ export function ForYouRail({ course, dueCount }: { course: Course; dueCount: num
             aria-expanded={open === "team"}
             aria-controls="for-you-detail"
             aria-label={`Team mission: ${teamValue}`}
-            onClick={() => setOpen(open === "team" ? null : "team")}
+            onClick={() => {
+              if (team.showError) team.retry();
+              setOpen(open === "team" ? null : "team");
+            }}
             className={CARD}
           >
             <CardBody icon="handshake" label="Team mission" value={teamValue} />
@@ -129,7 +135,10 @@ export function ForYouRail({ course, dueCount }: { course: Course; dueCount: num
             aria-expanded={open === "weekly"}
             aria-controls="for-you-detail"
             aria-label={`Weekly challenges: ${weeklyValue}${claimReady ? ", reward ready to claim" : ""}`}
-            onClick={() => setOpen(open === "weekly" ? null : "weekly")}
+            onClick={() => {
+              if (challenges.failed) challenges.retry();
+              setOpen(open === "weekly" ? null : "weekly");
+            }}
             className={CARD}
           >
             <CardBody
