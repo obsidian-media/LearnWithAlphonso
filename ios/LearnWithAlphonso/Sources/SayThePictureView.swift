@@ -690,7 +690,7 @@ private struct SayPictureMicRing: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Hold to say the word")
         .accessibilityValue(isRecording ? "Recording" : "Ready")
-        .accessibilityHint("Press and hold, say the word, then let go to send it. Or double-tap to start, and double-tap to stop.")
+        .accessibilityHint(TalkInput.hint)
         .accessibilityAddTraits(.isButton)
         .accessibilityDirectTouch(true, options: .requiresActivation)
         .gesture(
