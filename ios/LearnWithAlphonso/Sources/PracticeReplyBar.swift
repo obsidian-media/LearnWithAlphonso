@@ -16,7 +16,7 @@ struct PracticeReplyBar: View {
 
     var body: some View {
         HStack(alignment: .bottom, spacing: AlphonsoDS.Space.s2) {
-            TextField("", text: $text, prompt: Text("Your reply").foregroundStyle(ds.inkFaint), axis: .vertical)
+            TextField("", text: $text, prompt: Text("Your reply").foregroundStyle(ds.inkSoft), axis: .vertical)
                 .dsText(.body)
                 .foregroundStyle(ds.ink)
                 .lineLimit(1...5)

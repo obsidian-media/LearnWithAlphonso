@@ -27,6 +27,10 @@ import androidx.compose.ui.unit.dp
 import com.obsidianmedia.learnwithalphonso.BuildConfig
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -330,10 +334,14 @@ private fun SignedInApp(
         }
     }
 
+    // While a full-screen cover (first run, name, notifications) is up, the app beneath it is hidden from TalkBack.
+    val coverShown = firstRunCover != null || namePresentation?.takeIf { it.userId == userId } != null || (userId != null && notificationsShownFor == userId)
+    Box(Modifier.fillMaxSize().then(if (coverShown) Modifier.clearAndSetSemantics { } else Modifier)) {
     Scaffold(
         containerColor = ds.surface,
         bottomBar = {
-            Column {
+            // Off the tabs the bar holds only the mini-player (or nothing): it clears the 3-button bar itself, keyed on showBar and never on the padding's size.
+            Column(if (showBar) Modifier else Modifier.navigationBarsPadding()) {
             // Docked above the tab bar on every screen, as View.podcastMiniBar does per tab on iOS.
             PodcastMiniBar(container)
             if (showBar) {
@@ -385,7 +393,14 @@ private fun SignedInApp(
         androidx.compose.runtime.CompositionLocalProvider(
             com.obsidianmedia.learnwithalphonso.ui.support.LocalOpenHelp provides { nav.navigate(Routes.HELP_REPLY) { launchSingleTop = true } },
         ) {
-        NavHost(nav, startDestination = Routes.LEARN, modifier = Modifier.padding(padding)) {
+        // Off the tabs the bottomBar column carries the navigation-bar inset itself (see above), so the padding always clears the
+        // 3-button bar, with or without the mini-player. Mark what the padding covers as consumed and lift the whole screen above the keyboard once
+        // (imePadding), so no screen's field or Check/Send button sits under the keyboard or the 3-button bar.
+        NavHost(
+            nav, startDestination = Routes.LEARN,
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding)
+                .imePadding(),
+        ) {
             composable(Routes.LEARN) {
                 LearnScreen(
                     container,
@@ -565,6 +580,7 @@ private fun SignedInApp(
             }
         }
         }
+    }
     }
 
     firstRunCover?.let { cover ->

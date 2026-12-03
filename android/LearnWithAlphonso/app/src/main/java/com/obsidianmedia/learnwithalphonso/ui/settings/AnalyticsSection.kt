@@ -13,6 +13,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.obsidianmedia.learnwithalphonso.Analytics
 
 private const val TITLE = "Share anonymous usage data"
@@ -29,7 +31,7 @@ internal fun AnalyticsSection() {
     Section(TITLE, footer = "Which lessons and screens are used, never what you type or say, and never your name or email. Turn it off any time.") {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(TITLE, style = HeadlineType, color = ds.ink, modifier = Modifier.weight(1f))
-            DsSwitch(checked = on, onChange = { wantsOn -> on = wantsOn; Analytics.setConsent(wantsOn) })
+            DsSwitch(checked = on, onChange = { wantsOn -> on = wantsOn; Analytics.setConsent(wantsOn) }, modifier = Modifier.semantics { contentDescription = TITLE })
         }
     }
 }

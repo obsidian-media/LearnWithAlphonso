@@ -272,8 +272,8 @@ class HandsFreeLoopTest {
         assertFalse(practice.contains("Hector"))
         assertTrue(HandsFreeCopy.firstUseBody("Hector").startsWith("Hector listens"))
         assertTrue(practice.contains("Best with earbuds or a quiet room."))
-        assertEquals("Alphonso is replying...", HandsFreeCopy.statusLine(Status.Waiting, "Alphonso"))
-        assertEquals("Hector is replying...", HandsFreeCopy.statusLine(Status.Waiting))
+        assertEquals("Alphonso is replying…", HandsFreeCopy.statusLine(Status.Waiting, "Alphonso"))
+        assertEquals("Hector is replying…", HandsFreeCopy.statusLine(Status.Waiting))
     }
 
     @Test

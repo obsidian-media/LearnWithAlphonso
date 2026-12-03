@@ -101,6 +101,8 @@ struct LessonPlayerView: View {
     @State private var showingReviewInstead = false
     @State private var showingHector = false
     @State private var showingHectorPaywall = false
+    /// The X asks "Leave this lesson?" once an answer is in, so one stray tap does not throw the run away.
+    @State private var showingLeaveConfirm = false
     @Environment(\.dismiss) private var dismiss
 
     private enum HeartsGateState { case open, blocked, reviewInstead }
@@ -221,14 +223,22 @@ struct LessonPlayerView: View {
 
     private func practiceWithHector() {
         guard let hectorAccess else { return }
-        if hectorAccess.entitlementStore.isPro { showingHector = true } else { showingHectorPaywall = true }
+        // Unknown Pro opens Hector, which waits for the answer itself; only a known free learner meets the paywall.
+        if hectorAccess.entitlementStore.isProIfKnown == false { showingHectorPaywall = true } else { showingHector = true }
     }
 
     @Environment(\.scenePhase) private var scenePhase
 
+    /// Pro, or Pro not known yet (never "free" for a read that has not answered: a paying learner is not shown a count,
+    /// charged a heart or walled while RevenueCat is still answering or offline). No entitlement store means free.
+    private var heartsUnlimited: Bool {
+        guard let store = hectorAccess?.entitlementStore else { return false }
+        return store.isProIfKnown != false
+    }
+
     /// Hearts for the HUD: nil (shown as ∞) for Alphonso Pro.
     private var hudHearts: Int? {
-        if hectorAccess?.entitlementStore.isPro ?? false { return nil }
+        if heartsUnlimited { return nil }
         return syncQueueStore.lastKnownProgress()?.hearts ?? HeartsEconomy.maxHearts
     }
 
@@ -322,6 +332,12 @@ struct LessonPlayerView: View {
                     onClose: { showingHector = false })
             }
         }
+        .alert(LessonLeaveCopy.lesson.title, isPresented: $showingLeaveConfirm) {
+            Button(LessonLeaveCopy.lesson.stay, role: .cancel) {}
+            Button(LessonLeaveCopy.lesson.leave, role: .destructive) { dismiss() }
+        } message: {
+            Text(LessonLeaveCopy.lesson.body)
+        }
         .sheet(isPresented: $showingHectorPaywall) {
             if let hectorAccess {
                 PaywallView(entitlementStore: hectorAccess.entitlementStore, source: .lessonComplete, onClose: { showingHectorPaywall = false })
@@ -346,6 +362,11 @@ struct LessonPlayerView: View {
                 },
                 onPracticeInstead: {
                     heartsGateState = .reviewInstead
+                    outOfHearts = nil
+                },
+                onNotNow: {
+                    // Leaves the lesson (the sheet's onDismiss does it for .blocked), by choice rather than by swipe.
+                    heartsGateState = .blocked
                     outOfHearts = nil
                 },
                 notificationScheduler: notificationScheduler,
@@ -407,10 +428,10 @@ struct LessonPlayerView: View {
                     roomID: roomID, unitLine: unitLine, title: lesson.title, meta: startMeta, steps: startSteps,
                     hearts: hudHearts, topInset: topInset, waiting: startWhenOpen,
                     goalTag: lesson.questions.contains { $0.hasVariant(forGoal: goal) } ? goal : nil,
-                    onClose: { dismiss() }, onStart: startLesson)
+                    onClose: requestClose, onStart: startLesson)
             case .vocab:
                 VStack(spacing: 0) {
-                    LessonHUD(progress: 0, hearts: hudHearts, onLight: true, onClose: { dismiss() })
+                    LessonHUD(progress: 0, hearts: hudHearts, onLight: true, onClose: requestClose)
                         .padding(.horizontal)
                         .padding(.top, 8)
                     VocabScreen(
@@ -427,6 +448,11 @@ struct LessonPlayerView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Has the learner started answering? Alphonso listens (neutral) from the first pick or placed word.
+    /// The close button: leaves at once while nothing has been answered, otherwise asks first.
+    private func requestClose() {
+        if LessonLeaveCopy.needsConfirmation(answered: answers.count) { showingLeaveConfirm = true } else { dismiss() }
+    }
+
     private var hasStartedAnswer: Bool {
         !(picked ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || reorderStarted
     }
@@ -454,7 +480,7 @@ struct LessonPlayerView: View {
                     ) {
                         LessonHUD(
                             progress: Double(idx + (checked ? 1 : 0)) / Double(max(1, total)), hearts: hudHearts,
-                            valueText: "Question \(idx + 1) of \(total)", onClose: { dismiss() })
+                            valueText: "Question \(idx + 1) of \(total)", onClose: requestClose)
                             .padding(.horizontal, 16)
                             .padding(.top, topInset + 16)
                     }
@@ -520,7 +546,7 @@ struct LessonPlayerView: View {
         if isSubmitting {
             ProgressView().frame(maxWidth: .infinity, minHeight: 64).lessonSurface()
         } else if isCheckingTranslation {
-            ProgressView("Checking...").frame(maxWidth: .infinity, minHeight: 64).lessonSurface()
+            ProgressView("Checking…").frame(maxWidth: .infinity, minHeight: 64).lessonSurface()
         } else if !checked {
             Button("Check") {
                 // Every other type grades synchronously. A translation has
@@ -753,7 +779,7 @@ struct LessonPlayerView: View {
     /// Returns whether the cached count went down, which is what the header shows.
     private func spendHeartForWrongAnswer() -> Bool {
         // Alphonso Pro has unlimited hearts (the server skips Pro too).
-        guard HeartsEconomy.wrongAnswerCostsHeart(unlimited: hectorAccess?.entitlementStore.isPro ?? false) else {
+        guard HeartsEconomy.wrongAnswerCostsHeart(unlimited: heartsUnlimited) else {
             return false
         }
         var heartLost = false
@@ -795,7 +821,7 @@ struct LessonPlayerView: View {
                    hearts: cached.hearts,
                    heartsRefillAt: cached.heartsRefillAt.map { Date(timeIntervalSince1970: $0 / 1000) },
                    now: Date(),
-                   unlimited: hectorAccess?.entitlementStore.isPro ?? false) {
+                   unlimited: heartsUnlimited) {
                 block(refillAt: refillAt)
             }
             return
@@ -1537,7 +1563,7 @@ private struct LeaguePromotionOverlay: View {
                     .padding(.horizontal)
                 Spacer()
                 Button("Continue", action: onContinue)
-                    .buttonStyle(.alphonsoPrimary)
+                    .buttonStyle(.dsButton())
                     .padding(.horizontal, 40)
                     .padding(.bottom, 40)
             }

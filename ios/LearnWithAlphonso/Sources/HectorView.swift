@@ -25,7 +25,10 @@ struct HectorView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if !entitlementStore.isPro || showingWelcome {
+                if entitlementStore.isProIfKnown == nil && !showingWelcome {
+                    // RevenueCat has not answered: neither the paywall nor Hector, never "free" for an unread entitlement.
+                    HectorProStatusLoadingView(entitlementStore: entitlementStore)
+                } else if entitlementStore.isProIfKnown == false || showingWelcome {
                     PaywallView(entitlementStore: entitlementStore, source: .hectorTab, onWelcome: { showingWelcome = $0 })
                 } else {
                     HectorConversationView(
@@ -56,6 +59,24 @@ struct HectorView: View {
             }
         }
         .tint(AlphonsoDS.current.choice)
+    }
+}
+
+/// Shown while the entitlement is unread, so a Pro learner never sees the paywall flash or a false "Welcome to Pro".
+private struct HectorProStatusLoadingView: View {
+    let entitlementStore: EntitlementStore
+    @Environment(\.alphonsoDS) private var ds
+
+    var body: some View {
+        VStack(spacing: AlphonsoDS.Space.s3) {
+            ProgressView()
+            Text(ProStatusCopy.checking).dsText(.body).foregroundStyle(ds.inkSoft)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(ds.surface)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("hectorProStatusLoading")
+        // No retry loop here: RootView owns the single retry (connectivity-aware, login not a bare read).
     }
 }
 
@@ -528,7 +549,10 @@ private struct HectorConversationView: View {
         }
         .fullScreenCover(isPresented: $showingPlacement) {
             if let contentStore {
-                PlacementView(contentStore: contentStore, session: session, course: course) {
+                PlacementView(contentStore: contentStore, session: session, course: course, onExit: {
+                    // Walking away is not taking the test: the offer stays.
+                    showingPlacement = false
+                }) {
                     showingPlacement = false
                     placementTaken = true
                 }
@@ -686,7 +710,7 @@ private struct HectorConversationView: View {
         switch capture {
         case .tooShort:
             // Hands-free has no button to hold; its own status line says what happens next.
-            notice = voice.isHandsFreeOn ? nil : "Didn't catch that. Hold the button while you speak."
+            notice = voice.isHandsFreeOn ? nil : TalkInput.didntCatch
         case let .audio(audio, generation, debugTiming):
             await runTurn(audio: audio, generation: generation, debugTiming: debugTiming)
         }

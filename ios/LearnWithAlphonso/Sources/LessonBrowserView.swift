@@ -501,7 +501,7 @@ struct LessonBrowserView: View {
         }
         // Pro comes from the app's one entitlement store (the one Hector and the paywall read). With none, it is unknown.
         let pro = RehearsalProStatus.resolve(
-            hectorAvailable: state.hectorAvailable, storeIsPro: hectorAccess?.entitlementStore.isPro)
+            hectorAvailable: state.hectorAvailable, storeIsPro: hectorAccess?.entitlementStore.isProIfKnown)
         switch RehearsalEntry.decide(state: state, pro: pro) {
         case .unavailable: rehearsalNotice = RehearsalError.retry.userMessage
         case .paywall: showRehearsalPaywall = true
@@ -908,7 +908,10 @@ struct LessonBrowserView: View {
                 firstRunLevel = await PlacementOfferLoader.firstRunLevel(session: session)
             }
             .fullScreenCover(isPresented: $showingPlacementTest) {
-                PlacementView(contentStore: contentStore, session: session, course: course) {
+                PlacementView(contentStore: contentStore, session: session, course: course, onExit: {
+                    // Walking away is not taking the test: the offer stays.
+                    showingPlacementTest = false
+                }) {
                     showingPlacementTest = false
                     placementTaken = true
                 }
@@ -1339,7 +1342,7 @@ private struct WeeklyQuestsSection: View {
                                 .foregroundStyle(ds.inkSoft)
                             Spacer()
                             if q.claimable {
-                                Button(claimingID == q.id ? "Claiming..." : "Claim") { onClaim(q) }
+                                Button(claimingID == q.id ? "Claiming…" : "Claim") { onClaim(q) }
                                     .disabled(claimingID != nil)
                                     .buttonStyle(.borderedProminent)
                                     .accessibilityLabel("Claim \(q.title), \(q.xpReward) XP")

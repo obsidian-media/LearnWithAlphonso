@@ -1,0 +1,15 @@
+{
+  "lessonLeave": {
+    "title": "Leave this lesson?",
+    "body": "You will lose your progress in this lesson. Anything you got wrong still comes back in Review.",
+    "stay": "Keep going",
+    "leave": "Leave lesson"
+  },
+  "placementLeave": {
+    "title": "Leave the placement test?",
+    "body": "Your answers so far will not be saved. You can take the test later from Learn.",
+    "stay": "Keep going",
+    "leave": "Leave test"
+  },
+  "outOfHeartsNotNow": "Not now"
+}

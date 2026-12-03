@@ -328,11 +328,9 @@ describe("1280 and up: labelled rail, 720px main, 336px panel", () => {
     mockPathname = "/profile";
     mockHash = "settings";
     shell(
-      <>
-        <MobileFrame>
-          <h2 id="settings-heading">Settings</h2>
-        </MobileFrame>
-      </>,
+      <MobileFrame>
+        <h2 id="settings-heading">Settings</h2>
+      </MobileFrame>,
     );
     const scroll = vi.fn();
     document.getElementById("settings-heading")!.scrollIntoView = scroll;

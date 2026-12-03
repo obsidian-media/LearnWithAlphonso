@@ -21,6 +21,11 @@ import Foundation
 /// re-deriving the logic from scratch.
 public enum HeartsEconomy {
     public static let maxHearts = 5
+
+    /// "1 heart", "2 hearts": the count as VoiceOver and labels say it.
+    public static func countText(_ count: Int) -> String {
+        "\(count) \(count == 1 ? "heart" : "hearts")"
+    }
     public static let heartRefillSeconds: TimeInterval = 30 * 60
     public static let streakHeartMilestoneDays = 7
     public static let xpHeartCost = 50

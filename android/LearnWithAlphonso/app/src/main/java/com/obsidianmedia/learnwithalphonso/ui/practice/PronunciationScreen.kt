@@ -1,5 +1,6 @@
 package com.obsidianmedia.learnwithalphonso.ui.practice
 
+import com.obsidianmedia.learnwithalphonso.core.logic.TalkInput
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -296,7 +297,7 @@ fun PronunciationScreen(container: AppContainer, course: Course, seedWords: List
     ) {
         Text("Say it right", style = Type.headline.toTextStyle(), color = ds.ink, modifier = Modifier.semantics { heading() })
         when {
-            ui.loading -> SirNote("Getting your words...")
+            ui.loading -> SirNote("Getting your words…")
             ui.loadFailed -> {
                 SirNote("Couldn't read the words you have learned just now. Check your connection and try again.")
                 HubButton("Try again") { vm.startSession() }
@@ -468,7 +469,7 @@ internal fun SayItRightContent(
                         recording -> "Listening. Let go or tap to send."
                         busy -> SayItRight.CHECKING_LINE
                         session.phase == PronunciationPhase.RETRY -> SayItRight.RETRY_HINT
-                        else -> "Hold to talk, or tap to start and tap to stop."
+                        else -> TalkInput.IDLE_LINE
                     },
                     style = Type.footnote.toTextStyle(), color = ds.inkSoft, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
@@ -508,7 +509,7 @@ internal fun SirMic(recording: Boolean, busy: Boolean, reduceMotion: Boolean, on
     Box(
         Modifier.testTag("sir-mic").size(size)
             .semantics {
-                contentDescription = "Hold to say the word. Press and hold, say the word, then let go to send it. Or tap to start, and tap to stop."
+                contentDescription = "Hold to say the word. ${TalkInput.HINT}"
                 stateDescription = if (recording) "Recording" else "Ready"
                 role = Role.Button
                 onClick(label = if (recording) "Stop and send" else "Start recording") { if (recording) onPressEnded() else onPressBegan(); true }

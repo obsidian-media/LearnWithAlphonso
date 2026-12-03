@@ -163,7 +163,7 @@ describe("Hector's call", () => {
     expect(classic).toContain("composer");
     expect(classic).not.toContain("PracticeCallView");
     // Pro gating lives in HectorView, outside the conversation screen, and is untouched.
-    expect(hector).toContain("if !entitlementStore.isPro");
+    expect(hector).toContain("entitlementStore.isProIfKnown == false || showingWelcome");
     expect(hector).toContain("source: .hectorRefused");
     expect(hector).toContain("if tutorError == .notEntitled { showPaywall = true }");
   });
