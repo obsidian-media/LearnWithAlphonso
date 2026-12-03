@@ -161,17 +161,33 @@ fun RehearsalPhrasebookScreen(container: AppContainer, snapshot: PhrasebookSnaps
     val isConnected by container.connectivity.isConnected.collectAsState()
     val consent by container.aiConsent.state.collectAsState()
     val consentStatus = container.aiConsent.statusOf(consent)
+    val recorder = remember { container.newRecorder() }
     val engine = remember {
         ConversationTurnEngine(
-            container.newRecorder(), { container.micPermission.request() },
+            recorder, { container.micPermission.request() },
             { audio, timing -> PhraseSayIt.transcribe { container.aiClient.transcribe(audio, "audio/m4a", course.code, timing) } },
             scope,
         )
     }
     val phase by engine.phase.collectAsState()
-    DisposableEffect(Unit) { onDispose { hearing?.cancel(); playback.stop(); Speech.stopIfStarted(); engine.tearDown() } }
+    // Hands-free (the one setting shared by the one-shot exercises): it listens row by row. `hfRow` is the row being
+    // listened to (null between rows); after a row's result the next row opens two seconds later, and after the last it
+    // loops back to the first and says so ("loop back to the start and it should be mentioned that it did loop back").
+    val hf = remember { com.obsidianmedia.learnwithalphonso.ui.practice.OneShotHandsFree(scope, engine, { try { recorder.levelDBFS() } catch (e: Exception) { null } }, container.prefs, press = { engine.pressBegan() }) }
+    val handsFreeOn by hf.on.collectAsState()
+    val hfStatus by hf.status.collectAsState()
+    var hfRow by remember { mutableStateOf<Int?>(null) }
+    var loopedBack by remember { mutableStateOf(false) }
+    // Reduce Motion (or the app in the background): the loop waits for the learner's Next, from this row.
+    var waitingFrom by remember { mutableStateOf<Int?>(null) }
+    val reduceMotion = com.obsidianmedia.learnwithalphonso.ui.lesson.rememberReduceMotion()
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val handsFreeActive = handsFreeOn && hf.noteConfirmed() && isConnected && consentStatus == AiConsentStatus.GRANTED && snapshot.entries.isNotEmpty()
+    DisposableEffect(Unit) { onDispose { hearing?.cancel(); playback.stop(); Speech.stopIfStarted(); hf.tearDown(); engine.tearDown() } }
     LaunchedEffect(engine) {
         engine.events.collect { event ->
+            // Before the row's own state moves: noise pauses hands-free, a refused mic or a failure pauses it.
+            hf.onTurnEvent(event)
             val row = busyRow ?: return@collect
             busyRow = null
             when (event) {
@@ -242,6 +258,41 @@ fun RehearsalPhrasebookScreen(container: AppContainer, snapshot: PhrasebookSnaps
         }
     }
 
+    // Starts listening to a row: the same state as a tap on its mic, with hands-free doing the pressing.
+    fun hfEnter(row: Int) {
+        if (!handsFreeActive || row !in snapshot.entries.indices || busyRow != null || phase != TurnPhase.IDLE) return
+        results.remove(row)
+        error = null
+        errorRow = row
+        tapAgainRow = null
+        stopHearing()
+        busyRow = row
+        hfRow = row
+    }
+    // The next phrase: after the last it loops back to the first, and says so (the live region below announces it once).
+    fun hfProceed(row: Int) {
+        waitingFrom = null
+        val (next, looped) = com.obsidianmedia.learnwithalphonso.core.logic.OneShotHandsFreeRule.nextLoopRow(row, snapshot.entries.size)
+        loopedBack = looped
+        hfEnter(next)
+    }
+    // Switching hands-free on starts at the first row; off drops the loop.
+    LaunchedEffect(handsFreeActive) {
+        if (handsFreeActive) hfEnter(0) else { hfRow = null; loopedBack = false; waitingFrom = null }
+    }
+    // A row's result moves the loop on after two seconds, unless hands-free paused (noise, a failure, the learner).
+    LaunchedEffect(busyRow) {
+        val row = hfRow
+        if (busyRow == null && row != null && handsFreeActive && results[row] != null && hf.controller.status.value !is com.obsidianmedia.learnwithalphonso.core.logic.HandsFreeLoop.Status.Paused) {
+            hfRow = null
+            if (reduceMotion) { waitingFrom = row; return@LaunchedEffect }
+            kotlinx.coroutines.delay(com.obsidianmedia.learnwithalphonso.core.logic.OneShotHandsFreeRule.AUTO_ADVANCE_MS)
+            // Not in front: wait for the learner to come back instead of opening a mic nobody is looking at.
+            if (owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) hfProceed(row) else waitingFrom = row
+        }
+    }
+    if (handsFreeActive) com.obsidianmedia.learnwithalphonso.ui.practice.OneShotHandsFreeEffects(hf, engine, listening = hfRow != null)
+
     Column(Modifier.fillMaxSize().background(ds.surface).verticalScroll(rememberScrollState())) {
         DsBackBar("Plan", onBack)
         Column(Modifier.padding(horizontal = AlphonsoTokens.Space.gutter), verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3)) {
@@ -253,6 +304,18 @@ fun RehearsalPhrasebookScreen(container: AppContainer, snapshot: PhrasebookSnaps
             }
             Text(if (onDeviceVoice) Phrasebook.HEAR_HINT else Phrasebook.HEAR_ALPHONSO_HINT, style = FootnoteType, color = ds.inkSoft)
             Text(PhraseSayIt.FRAMING, style = FootnoteType, color = ds.inkSoft)
+            if (isConnected && consentStatus == AiConsentStatus.GRANTED) {
+                com.obsidianmedia.learnwithalphonso.ui.practice.OneShotHandsFreeBar(
+                    hf, "Alphonso", listening = handsFreeActive && hfRow != null,
+                    waitingNext = waitingFrom != null, onNextNow = { waitingFrom?.let { hfProceed(it) } },
+                )
+                if (loopedBack && handsFreeActive) {
+                    Text(
+                        com.obsidianmedia.learnwithalphonso.core.logic.OneShotHandsFreeCopy.LOOP_BACK, style = FootnoteType, color = ds.choice,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+            }
             snapshot.entries.forEachIndexed { i, phrase ->
                 val label = Phrasebook.hearLabel(phrase.text)
                 val busy = busyRow != null
@@ -273,7 +336,8 @@ fun RehearsalPhrasebookScreen(container: AppContainer, snapshot: PhrasebookSnaps
                         Row(
                             Modifier.weight(1f).heightIn(min = AlphonsoTokens.Space.minTouch).alpha(if (busy) 0.5f else 1f)
                                 // The Hear buttons are off while a row records or is checked: a phrase is never played into the mic.
-                                .clickable(enabled = !busy, role = Role.Button, onClickLabel = label) { hear(phrase.text) }
+                                // Never while a row is being listened to: a phrase is never played into an open mic.
+                                .clickable(enabled = !busy && !(handsFreeActive && hfRow != null), role = Role.Button, onClickLabel = label) { hear(phrase.text) }
                                 // Read as the phrase and its meaning; the click label says what a tap does.
                                 .semantics(mergeDescendants = true) {},
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3),

@@ -1,4 +1,7 @@
+import { useEffect, useRef, useState } from "react";
 import { DsIcon } from "./ds/DsIcon";
+import { OneShotHandsFree } from "./OneShotHandsFree";
+import { useOneShotHandsFree, useOneShotHandsFreeSetup } from "../lib/use-one-shot-hands-free";
 import { AI_CONSENT_COPY } from "../lib/ai-consent-copy";
 import { useOptionalAiConsent } from "../lib/ai-consent-context";
 import { canSpeak, speak } from "../lib/speech";
@@ -44,10 +47,27 @@ export function SpeakAnswer({
   onChange: (text: string) => void;
   checked: boolean;
 }) {
-  const { state, error, failed, canRecord, start, stop } = useSpeechCapture({
-    onTranscript: (text) => onChange(text),
-    course,
-  });
+  // Hands-free (one shared setting for the one-shot exercises): the mic opens by itself, the turn ends when you pause,
+  // and the transcript shows as before; Check is still yours to press. Off by default; tap still works.
+  const hfSetup = useOneShotHandsFreeSetup();
+  // True while the phrase is being said to the learner ("Hear it first"): the mic stays closed under it.
+  const [hearing, setHearing] = useState(false);
+  const hearTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (hearTimer.current) clearTimeout(hearTimer.current);
+    },
+    [],
+  );
+  const { state, starting, error, failed, canRecord, start, stop, cancel, getStream } =
+    useSpeechCapture({
+      onTranscript: (text) => onChange(text),
+      course,
+      handsFree: hfSetup.wanted && !checked && value === null && !hearing,
+      onNoWords: hfSetup.noWords,
+      onFailure: hfSetup.failed,
+      onMicDenied: hfSetup.micDenied,
+    });
   // Speech recognition sends the recording to Deepgram, so it needs the account's AI consent. Without it the
   // control is the typed fallback, and nothing is recorded or sent.
   const consent = useOptionalAiConsent();
@@ -62,6 +82,14 @@ export function SpeakAnswer({
   // never produce an answer, and Check stays disabled because `picked` is
   // still null. There is no skip: the lesson would be unfinishable.
   const showTyping = needsConsent || !canRecord || failed;
+  const waiting = !showTyping && !checked && value === null && !hearing;
+  const hf = useOneShotHandsFree(hfSetup, {
+    capture: { state, starting, start, stop, cancel, getStream },
+    live: waiting,
+    speaking: hearing,
+    failure: error,
+    partner: "Alphonso",
+  });
 
   return (
     <div>
@@ -71,7 +99,14 @@ export function SpeakAnswer({
         {canSpeak() && (
           <button
             type="button"
-            onClick={() => speak(target, locale)}
+            onClick={() => {
+              speak(target, locale);
+              // The device voice reports no end; give the phrase its time before the mic may open again. A second tap
+              // restarts the time, and leaving the screen cancels it, so it never clears early or late.
+              setHearing(true);
+              if (hearTimer.current) clearTimeout(hearTimer.current);
+              hearTimer.current = setTimeout(() => setHearing(false), 2500);
+            }}
             className="mt-2 flex w-fit items-center gap-1.5 rounded-full bg-ds-choice-tint px-3 py-1.5 ds-type-footnote font-bold text-ds-choice"
           >
             <DsIcon name="speaker" className="size-4" />
@@ -105,6 +140,9 @@ export function SpeakAnswer({
                   ? "Tap to say it again"
                   : "Tap and say the phrase"}
           </p>
+          <div className="w-full">
+            <OneShotHandsFree call={hf.call} live={waiting} nextIn={null} />
+          </div>
           {value && (
             <div className="w-full rounded-[18px] bg-ds-card px-4 py-3 shadow-[var(--ds-shadow-resting)]">
               <p className="ds-type-overline text-ds-ink-soft">We heard</p>

@@ -44,6 +44,7 @@ import { VOCAB_IMAGES } from "../../data/vocab-images";
 import { canSpeak, speak } from "../../lib/speech";
 import { useProgress } from "../../lib/progress";
 import { useProStatus } from "../../lib/use-pro-status";
+import { chargesHeart, hudHeartsFor } from "../../lib/lesson-hearts";
 import {
   buyHeartWithXpRemote,
   completeLessonRemote,
@@ -492,7 +493,7 @@ function LessonPage() {
     // The verdict's sound (a lost heart follows the wrong-answer sound rather than over it). The heart sound plays only
     // when the header really shows one fewer: never for Pro, a reinforcement round, or with no hearts left to lose.
     const losesHeart =
-      !isCorrect && !isReinforcing && proStatus.state === "free" && state.hearts > 0;
+      !isCorrect && !isReinforcing && chargesHeart(proStatus.state) && state.hearts > 0;
     if (isCorrect) playSfx("right");
     else
       playSfxCues(
@@ -520,7 +521,7 @@ function LessonPage() {
       setMissedQs((m) => [...m, { q, yours: submittedAnswer }]);
       // Alphonso Pro has unlimited hearts (the server agrees: lose_heart and the lesson settlement skip Pro).
       // Only a KNOWN free learner loses a heart: while Pro is still being read (or the read failed) nobody is charged.
-      if (proStatus.state === "free") {
+      if (chargesHeart(proStatus.state)) {
         loseHeartLocal();
         void loseHeartRemote();
       }
@@ -696,7 +697,7 @@ function LessonPage() {
       <LessonHud
         progress={progress}
         valueText={valueText}
-        hearts={proStatus.state === "free" ? state.hearts : null}
+        hearts={hudHeartsFor(proStatus.state, state.hearts)}
         onClose={close}
         onLight={onLight}
       />

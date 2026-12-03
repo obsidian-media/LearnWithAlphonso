@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { DsIcon } from "../ds/DsIcon";
+import type { HudHearts } from "../../lib/lesson-hearts";
 import { expressionSrc, type LessonExpression } from "../../lib/lesson-stage";
 import { usePrefersReducedMotion } from "../../lib/use-prefers-reduced-motion";
 
@@ -64,8 +65,12 @@ export function LessonHud({
 }: {
   /** 0 to 1. */
   progress: number;
-  /** A number, or null for Alphonso Pro (unlimited, shown as ∞). */
-  hearts: number | null;
+  /**
+   * A number for a free learner, null for Alphonso Pro (unlimited, shown as ∞), "unknown" while the Pro check is still
+   * running or failed: then no count and no ∞ is shown (an invisible placeholder keeps the bar's width), because either
+   * would be a claim the app cannot back (see lesson-hearts.ts).
+   */
+  hearts: HudHearts;
   onClose: () => void;
   /** On a plain screen (no room behind it): solid pills and a sunk track. */
   onLight?: boolean;
@@ -101,11 +106,23 @@ export function LessonHud({
       </div>
       <span
         data-hearts=""
-        aria-label={hearts === null ? "Unlimited hearts" : `${hearts} hearts`}
-        className={`flex h-10 shrink-0 items-center gap-1.5 rounded-full ${pill} pl-2.5 pr-3.5 ds-type-headline font-extrabold tabular-nums text-ds-ink shadow-[var(--ds-shadow-resting)]`}
+        data-hearts-state={
+          hearts === "unknown" ? "unknown" : hearts === null ? "unlimited" : "count"
+        }
+        aria-hidden={hearts === "unknown" ? true : undefined}
+        aria-label={
+          hearts === "unknown"
+            ? undefined
+            : hearts === null
+              ? "Unlimited hearts"
+              : `${hearts} hearts`
+        }
+        className={`flex h-10 shrink-0 items-center gap-1.5 rounded-full ${pill} pl-2.5 pr-3.5 ds-type-headline font-extrabold tabular-nums text-ds-ink shadow-[var(--ds-shadow-resting)] ${hearts === "unknown" ? "invisible" : ""}`}
       >
         <DsIcon name="heart" solid className="size-[22px] text-ds-heart" />
-        <span aria-hidden="true">{hearts === null ? "∞" : hearts}</span>
+        <span aria-hidden="true">
+          {hearts === "unknown" ? "  " : hearts === null ? "∞" : hearts}
+        </span>
       </span>
     </div>
   );

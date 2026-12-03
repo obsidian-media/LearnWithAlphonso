@@ -154,6 +154,12 @@ private fun Overline(text: String, color: Color, modifier: Modifier = Modifier) 
     Text(text.uppercase(), style = OverlineType, color = color, modifier = modifier)
 }
 
+/** Night room: the mock's brightness .6 and saturate .85 on the painting only. */
+internal val NIGHT_ROOM_MATRIX = ColorMatrix().apply {
+    setToSaturation(0.85f)
+    timesAssign(ColorMatrix(floatArrayOf(0.6f, 0f, 0f, 0f, 0f, 0f, 0.6f, 0f, 0f, 0f, 0f, 0f, 0.6f, 0f, 0f, 0f, 0f, 0f, 1f, 0f)))
+}
+
 /** The lesson's screen colour. */
 @Composable
 fun lessonSurface(): Color = LocalAlphonsoTokens.current.surface

@@ -13,6 +13,7 @@ import {
   SAY_IT_FRAMING,
   sayItResultText,
 } from "@/lib/say-it-copy";
+import { OneShotHandsFree } from "@/components/OneShotHandsFree";
 import { useSayIt } from "./use-say-it";
 
 /**
@@ -64,6 +65,26 @@ export function Phrasebook({ rehearsal, onBack }: { rehearsal: Rehearsal; onBack
           <p className="mt-1 ds-type-footnote text-ds-ink-soft">{SAY_IT_FRAMING}</p>
         )}
       </div>
+      {say.canRecord && !say.needsConsent && (
+        <>
+          <OneShotHandsFree
+            call={say.handsFree.call}
+            live={say.handsFree.live}
+            nextIn={null}
+            waitingNext={say.handsFree.waitingNext}
+            onNextNow={say.handsFree.nextNow}
+          />
+          {/* After the last phrase the loop goes back to the first, and says so (announced to a screen reader). */}
+          <p
+            role="status"
+            aria-live="polite"
+            data-testid="phrasebook-loop-back"
+            className="ds-type-footnote font-bold text-ds-choice empty:hidden"
+          >
+            {say.handsFree.loopedBack ?? ""}
+          </p>
+        </>
+      )}
       <ul className="flex flex-col gap-3">
         {rows.map((row, i) => (
           <li
@@ -74,7 +95,7 @@ export function Phrasebook({ rehearsal, onBack }: { rehearsal: Rehearsal; onBack
               type="button"
               aria-label={`Hear: ${row.phrase}`}
               onClick={() => void play(row.phrase)}
-              disabled={say.busyRow !== null}
+              disabled={say.busyRow !== null || say.handsFree.live}
               className="disabled:opacity-50 grid size-11 shrink-0 place-items-center rounded-full bg-ds-brand text-ds-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               <svg

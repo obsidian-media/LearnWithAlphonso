@@ -33,8 +33,25 @@ struct PronunciationView: View {
     @Environment(\.alphonsoDS) private var ds
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The one hands-free setting shared by the one-shot exercises (see OneShotHandsFreeViews.swift).
+    @AppStorage(OneShotHandsFreePreference.key) private var handsFreeOn = false
+    @AppStorage(HandsFreeCopy.noteSeenKey) private var handsFreeNoteSeen = false
+    /// The word is being fetched or spoken (from the moment it is asked for): the mic never opens under it, which
+    /// `clips.playing` alone cannot say (it is set only after the TTS fetch).
+    @State private var preparing = false
+    @State private var preparingToken = 0
+    /// The round whose word hands-free has asked for, so the mic cannot open in the gap before the word starts.
+    @State private var saidRound: Int?
 
     private var hasAIConsent: Bool { aiConsent.isGranted }
+    /// Waiting for an answer with the word not playing: the only time hands-free listens.
+    private var handsFreeListening: Bool {
+        let said = OneShotHandsFreeRule.wordBeingSaid(
+            awaitingFirstWord: OneShotHandsFreeRule.awaitingFirstWord(
+                switchOn: handsFreeOn && handsFreeNoteSeen, isAsk: run.phase == .ask, saidRound: saidRound, round: run.index),
+            preparing: preparing, playing: clips.playing != nil)
+        return canCapture && (run.phase == .ask || run.phase == .retry) && !said
+    }
     private var micUnavailable: Bool { captureFailed || voice.microphoneUnavailable || voice.recorderStartFailed }
     private var canCapture: Bool { hasAIConsent && !micUnavailable }
 
@@ -74,6 +91,19 @@ struct PronunciationView: View {
             voice.disappeared()
             voice.onCapture = nil
             clips.release()
+        }
+        // Hands-free: listen while a word waits, and bring the next one by itself two seconds after a result.
+        .oneShotHandsFree(
+            voice: voice, listening: handsFreeListening,
+            advanceWhen: run.phase == .result && !run.isLast,
+            onAdvance: { errorMessage = nil; run.next() })
+        // Hands-free also says the word itself when it arrives (the mic stays closed while it plays).
+        .task(id: "\(run.index)-\(run.phase == .ask)-\(handsFreeOn)") {
+            guard handsFreeOn, handsFreeNoteSeen, run.phase == .ask, let word = run.current else { return }
+            // Asked for now, so listening waits for it (the flag is set before the first suspension).
+            preparing = true
+            saidRound = run.index
+            await playModel(word.term)
         }
         // The word moved on (or the round ended): free the attempt and the model audio.
         .onChange(of: run.index) { _, _ in clips.release() }
@@ -247,6 +277,7 @@ struct PronunciationView: View {
                     HStack { Spacer(minLength: 0); micButton }
                 }
                 Text(captureHint).dsText(.footnote).foregroundStyle(ds.inkSoft)
+                OneShotHandsFreeBar(voice: voice, partner: "Alphonso", listening: handsFreeListening)
             } else {
                 // Graceful: no consent, no microphone or a failed transcription. The word can always be heard.
                 note(unavailableCopy)
@@ -266,6 +297,12 @@ struct PronunciationView: View {
     private var result: some View {
         VStack(spacing: AlphonsoDS.Space.s3) {
             Button(run.nextLabel) { errorMessage = nil; run.next() }.buttonStyle(.dsButton(.primary))
+            if canCapture {
+                OneShotHandsFreeBar(
+                    voice: voice, partner: "Alphonso", listening: false,
+                    nextIn: run.isLast || reduceMotion ? nil : Int(OneShotHandsFreeRule.autoAdvanceSeconds),
+                    onNextNow: { errorMessage = nil; run.next() })
+            }
         }
         .frame(maxWidth: .infinity)
     }
@@ -327,6 +364,7 @@ struct PronunciationView: View {
         case .tooShort:
             // Nothing captured is not a miss.
             errorMessage = "Didn't catch that. Try again."
+            if voice.isHandsFreeOn { voice.handsFreeHeardNoWords() }
         case let .audio(audio, generation, debugTiming):
             // Keep this attempt in memory so the learner can hear it next to Alphonso. It leaves the device only as the
             // /api/stt upload below, which already happened before.
@@ -353,9 +391,12 @@ struct PronunciationView: View {
             switch outcome {
             case .retry:
                 errorMessage = nil
+                // The model plays next; the mic stays closed from this very moment, not from when the task starts.
+                preparing = true
                 if let word = run.current { Task { await playModel(word.term) } }
             case .unheard:
                 errorMessage = "Didn't catch that. Try again."
+                if voice.isHandsFreeOn { voice.handsFreeHeardNoWords() }
             case .great, .finished:
                 errorMessage = nil
             }
@@ -371,7 +412,12 @@ struct PronunciationView: View {
     /// waveform never cost a second /api/tts call), else from /api/tts once, with the on-device voice when it cannot be
     /// fetched or played. `slow` plays it at a slower rate.
     private func playModel(_ term: String, slow: Bool = false) async {
-        guard clipTapsAllowed else { return }
+        guard clipTapsAllowed else { preparing = false; return }
+        // From here to the end the word is "being said": a newer call takes over, so an older one never clears it early.
+        preparingToken += 1
+        let token = preparingToken
+        preparing = true
+        defer { if token == preparingToken { preparing = false } }
         voice.cancelRecording()
         if clips.hasModel(for: term), clips.play(.model(slow: slow)) { return }
         let voiceID = VoicePrefsCache().voice(.alphonso, course: course.wireCode)
@@ -390,6 +436,8 @@ struct PronunciationView: View {
         // The device voice must not talk over a clip that is still playing.
         clips.stop()
         FirstRunVoice.speak(term, course: course, slow: slow)
+        // The device voice reports no end: the word gets its time before the mic may open.
+        try? await Task.sleep(for: .seconds(1.8))
     }
 }
 

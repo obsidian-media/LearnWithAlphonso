@@ -34,3 +34,27 @@ export function writeHandsFreePreference(on: boolean): void {
     /* the choice is not remembered; nothing else depends on it */
   }
 }
+
+/**
+ * The one-shot exercises (Say it right, Say the picture, the lesson speaking card, the phrasebook) share ONE hands-free
+ * setting, separate from calls'. Owner decision 2026-12-02: "to keep it simple, all one-shot screens share ONE hands-free
+ * setting ... turning it on in one place turns it on everywhere, remembered per device, with the same once-per-device
+ * safety note. Separate from calls' hands-free."
+ */
+export const ONE_SHOT_HANDS_FREE_KEY = "handsFree.oneShot.v1";
+
+export function readOneShotHandsFree(): boolean {
+  try {
+    return window.localStorage.getItem(ONE_SHOT_HANDS_FREE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function writeOneShotHandsFree(on: boolean): void {
+  try {
+    window.localStorage.setItem(ONE_SHOT_HANDS_FREE_KEY, on ? "1" : "0");
+  } catch {
+    /* the choice is not remembered; nothing else depends on it */
+  }
+}
