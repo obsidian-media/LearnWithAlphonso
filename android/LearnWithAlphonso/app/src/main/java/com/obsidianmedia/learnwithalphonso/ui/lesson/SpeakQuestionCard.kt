@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,19 +65,26 @@ data class SpeakUiState(val heard: String? = null, val error: String? = null, va
  * catch that", never a wrong answer (Plan 3 Review Focus 2).
  */
 class SpeakQuestionViewModel(
-    recorder: RecorderPort,
+    private val recorder: RecorderPort,
     requestMic: suspend () -> Boolean,
     private val ai: AiConversationClient,
     private val course: Course,
     private val onPick: (String?) -> Unit,
+    handsFreePrefs: android.content.SharedPreferences? = null,
 ) : ViewModel() {
     val engine = ConversationTurnEngine(recorder, requestMic, { audio, timing -> ai.transcribe(audio, "audio/m4a", course.code, timing) }, viewModelScope)
+    /** Hands-free on the one-shot exercises: the one shared setting (see OneShotHandsFree). */
+    val handsFree = com.obsidianmedia.learnwithalphonso.ui.practice.OneShotHandsFree(
+        viewModelScope, engine, { try { recorder.levelDBFS() } catch (e: Exception) { null } }, handsFreePrefs, press = { pressBegan() },
+    )
     private val _state = MutableStateFlow(SpeakUiState())
     val state: StateFlow<SpeakUiState> = _state.asStateFlow()
 
     init {
         viewModelScope.launch {
             engine.events.collect { event ->
+                // Before the screen's own state moves: noise pauses hands-free, a refused mic or a failure pauses it.
+                handsFree.onTurnEvent(event)
                 when (event) {
                     is TurnEvent.Transcribed -> {
                         val text = event.text.trim()
@@ -93,7 +101,7 @@ class SpeakQuestionViewModel(
 
     fun pressBegan() { _state.update { it.copy(error = null) }; engine.pressBegan() }
     fun pressEnded() = engine.pressEnded()
-    override fun onCleared() = engine.tearDown()
+    override fun onCleared() { handsFree.tearDown(); engine.tearDown() }
 }
 
 @Composable
@@ -102,7 +110,7 @@ fun SpeakQuestionCard(container: AppContainer, question: Question.Speak, course:
     val context = LocalContext.current
     val isConnected by container.connectivity.isConnected.collectAsState()
     val vm: SpeakQuestionViewModel = viewModel(key = "speak-${question.id}") {
-        SpeakQuestionViewModel(container.newRecorder(), { container.micPermission.request() }, container.aiClient, course, onPick)
+        SpeakQuestionViewModel(container.newRecorder(), { container.micPermission.request() }, container.aiClient, course, onPick, container.prefs)
     }
     val state by vm.state.collectAsState()
     val phase by vm.engine.phase.collectAsState()
@@ -115,18 +123,28 @@ fun SpeakQuestionCard(container: AppContainer, question: Question.Speak, course:
     var showConsent by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val canCapture = isConnected && !state.micUnavailable && hasAiConsent
+    // Hands-free listens while the phrase waits for an answer and is not being said to the learner. Check stays theirs.
+    var hearing by remember { mutableStateOf(false) }
+    val handsFreeListening = canCapture && !checked && state.heard == null && (picked ?: "").isBlank() && !hearing
+    LaunchedEffect(hearing) { vm.handsFree.modelPlaying.value = hearing }
+    val hear: () -> Unit = {
+        Speech.get(context).speak(question.answer, course)
+        // The device voice reports no end; give the phrase its time before the mic may open again.
+        scope.launch { hearing = true; kotlinx.coroutines.delay(2500); hearing = false }
+    }
+    if (canCapture) com.obsidianmedia.learnwithalphonso.ui.practice.OneShotHandsFreeEffects(vm.handsFree, vm.engine, handsFreeListening)
 
     Column(verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s2)) {
         if (inStage) {
             // In the lesson's room (round 6): Alphonso's bubble asks, the verdict sheet explains.
-            LessonSpeakPhraseCard(question.answer) { Speech.get(context).speak(question.answer, course) }
+            LessonSpeakPhraseCard(question.answer) { hear() }
         } else {
             AlphonsoSectionHeader("Speaking")
             AskingAlphonso(question.prompt, hasMedia = true)
             DsCard(spacing = AlphonsoTokens.Space.s1) {
                 Text("YOUR PHRASE", style = CaptionType, color = ds.inkSoft)
                 Text(question.answer, style = TitleType, color = ds.ink)
-                AlphonsoSecondaryButton("🔊  Hear it first", onClick = { Speech.get(context).speak(question.answer, course) }, fullWidth = false)
+                AlphonsoSecondaryButton("🔊  Hear it first", onClick = { hear() }, fullWidth = false)
             }
         }
         if (canCapture) {
@@ -140,6 +158,7 @@ fun SpeakQuestionCard(container: AppContainer, question: Question.Speak, course:
                 tint = ds.choice, hint = hint, accessibilityLabel = "Hold to say the phrase", enabled = !checked,
                 onPressBegan = vm::pressBegan, onPressEnded = vm::pressEnded,
             )
+            com.obsidianmedia.learnwithalphonso.ui.practice.OneShotHandsFreeBar(vm.handsFree, "Alphonso", handsFreeListening)
             state.heard?.let {
                 DsCard(fill = ds.sunk, spacing = AlphonsoTokens.Space.s1) {
                     Text("WE HEARD", style = CaptionType, color = ds.inkSoft)

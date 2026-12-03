@@ -84,6 +84,7 @@ import com.obsidianmedia.learnwithalphonso.core.logic.AiConsentStatus
 import com.obsidianmedia.learnwithalphonso.core.logic.ConversationTurnEngine
 import com.obsidianmedia.learnwithalphonso.core.logic.Pronunciation
 import com.obsidianmedia.learnwithalphonso.core.logic.PronunciationOutcome
+import com.obsidianmedia.learnwithalphonso.core.logic.OneShotHandsFreeRule
 import com.obsidianmedia.learnwithalphonso.core.logic.PronunciationPhase
 import com.obsidianmedia.learnwithalphonso.core.logic.PronunciationSession
 import com.obsidianmedia.learnwithalphonso.core.logic.PronunciationSpeech
@@ -132,7 +133,7 @@ data class PronunciationUi(
  */
 class PronunciationViewModel(
     context: Context,
-    recorder: RecorderPort,
+    private val recorder: RecorderPort,
     requestMic: suspend () -> Boolean,
     ai: AiConversationClient,
     private val course: Course,
@@ -143,6 +144,7 @@ class PronunciationViewModel(
     private val voice: () -> String?,
     /** The on-device voice (slowed when asked), when the model audio cannot be fetched or played. */
     private val deviceSpeak: (String, Boolean) -> Unit,
+    handsFreePrefs: android.content.SharedPreferences? = null,
 ) : ViewModel() {
     private val speech = PronunciationSpeech(ai)
     /**
@@ -160,6 +162,10 @@ class PronunciationViewModel(
         },
         viewModelScope,
     )
+    /** Hands-free on the one-shot exercises: the one shared setting (see OneShotHandsFree). */
+    val handsFree = OneShotHandsFree(
+        viewModelScope, engine, { try { recorder.levelDBFS() } catch (e: Exception) { null } }, handsFreePrefs, press = { pressBegan() },
+    )
     private val _state = MutableStateFlow(PronunciationUi(PronunciationSession(emptyList())))
     val state: StateFlow<PronunciationUi> = _state.asStateFlow()
 
@@ -167,6 +173,8 @@ class PronunciationViewModel(
         startSession()
         viewModelScope.launch {
             engine.events.collect { event ->
+                // Before the screen's own state moves: noise pauses hands-free, a refused mic or a failure pauses it.
+                handsFree.onTurnEvent(event)
                 when (event) {
                     is TurnEvent.Transcribed -> onTranscript(event.text, event.confidence)
                     TurnEvent.Empty, TurnEvent.TooShort -> _state.update { it.copy(error = "Didn't catch that. Try again.") }
@@ -203,6 +211,8 @@ class PronunciationViewModel(
         val (next, outcome) = _state.value.session.submit(text, confidence, course)
         _state.update { it.copy(session = next, error = if (outcome == PronunciationOutcome.Unheard) "Didn't catch that. Try again." else null) }
         if (outcome is PronunciationOutcome.Retry) next.current?.let { playModel(it.term) }
+        // An empty transcript is noise, not speech: hands-free pauses instead of listening again.
+        if (outcome == PronunciationOutcome.Unheard) handsFree.controller.turnHadNoWords()
     }
 
     fun pressBegan() { clips.stop(); _state.update { it.copy(error = null) }; engine.pressBegan() }
@@ -249,11 +259,16 @@ class PronunciationViewModel(
             // The device voice must not talk over a clip that is still playing.
             clips.stop()
             deviceSpeak(term, slow)
+            // It reports no end: hands-free keeps the mic closed for the word's time.
+            handsFree.modelPlaying.value = true
+            kotlinx.coroutines.delay(1800)
+            handsFree.modelPlaying.value = false
         }
     }
 
     override fun onCleared() {
         clips.release()
+        handsFree.tearDown()
         engine.tearDown()
     }
 }
@@ -274,6 +289,7 @@ fun PronunciationScreen(container: AppContainer, course: Course, seedWords: List
             },
             voice = { container.voicePrefs.voice(VoiceCharacter.Alphonso, course.code) },
             deviceSpeak = { term, slow -> Speech.get(context).speak(term, course, if (slow) Waveform.SLOW_RATE else 1f) },
+            handsFreePrefs = container.prefs,
         )
     }
     val ui by vm.state.collectAsState()
@@ -290,6 +306,19 @@ fun PronunciationScreen(container: AppContainer, course: Course, seedWords: List
     val session = ui.session
     val canCapture = isConnected && hasAiConsent && !ui.micUnavailable
     val reduceMotion = rememberReduceMotion()
+    // Hands-free (the one setting shared by the one-shot exercises): listens while a word waits and is not playing, and
+    // brings the next word by itself two seconds after a result (Reduce Motion waits for Next).
+    val handsFreeOn by vm.handsFree.on.collectAsState()
+    val clipPlaying = vm.clips.playing != null
+    LaunchedEffect(clipPlaying) { vm.handsFree.modelPlaying.value = clipPlaying }
+    val handsFreeListening = canCapture && (session.phase == PronunciationPhase.ASK || session.phase == PronunciationPhase.RETRY) && !clipPlaying
+    val handsFreeResult = session.phase == PronunciationPhase.RESULT && !session.isLast
+    if (canCapture) OneShotHandsFreeEffects(vm.handsFree, vm.engine, handsFreeListening, handsFreeResult, reduceMotion) { vm.next() }
+    // It says the word itself when a new one arrives (the mic stays closed while it plays).
+    LaunchedEffect(session.index, session.phase, handsFreeOn) {
+        val word = session.current
+        if (canCapture && handsFreeOn && vm.handsFree.noteConfirmed() && session.phase == PronunciationPhase.ASK && word != null) vm.playModel(word.term)
+    }
 
     Column(
         Modifier.testTag("say-it-right").fillMaxSize().background(ds.surface).verticalScroll(rememberScrollState()).padding(Space.gutter),
@@ -330,6 +359,13 @@ fun PronunciationScreen(container: AppContainer, course: Course, seedWords: List
                         else -> Unit
                     }
                 },
+            )
+        }
+        if (canCapture && !ui.loading && !ui.loadFailed && session.phase != PronunciationPhase.DONE) {
+            OneShotHandsFreeBar(
+                vm.handsFree, "Alphonso", handsFreeListening,
+                nextIn = if (handsFreeResult && !reduceMotion) (OneShotHandsFreeRule.AUTO_ADVANCE_MS / 1000).toInt() else null,
+                onNextNow = { vm.next() },
             )
         }
         if (ui.loading || ui.loadFailed || (seedWords == null && session.words.size < Pronunciation.MIN_POOL)) HubSecondaryButton("Back to Practice", onExit)
