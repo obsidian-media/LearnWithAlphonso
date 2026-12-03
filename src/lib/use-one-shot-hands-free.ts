@@ -138,23 +138,28 @@ export function useAutoAdvance({
   const [left, setLeft] = useState<number | null>(null);
   const advanceRef = useRef(onAdvance);
   advanceRef.current = onAdvance;
+  // A hidden tab is not a place to bring the next word: no countdown runs while it is hidden (the learner's Next is
+  // still there), and coming back starts the two seconds afresh.
+  const [hidden, setHidden] = useState(() => typeof document !== "undefined" && document.hidden);
   useEffect(() => {
-    if (!active || reduceMotion) {
+    const onVisibility = () => setHidden(document.hidden);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+  useEffect(() => {
+    if (!active || reduceMotion || hidden) {
       setLeft(null);
       return;
     }
     setLeft(Math.ceil(AUTO_ADVANCE_MS / 1000));
     const tick = setInterval(() => setLeft((n) => (n && n > 1 ? n - 1 : n)), 1000);
-    // A hidden tab is not a place to bring the next word: it waits for the learner to come back.
-    const go = setTimeout(() => {
-      if (!document.hidden) advanceRef.current();
-    }, AUTO_ADVANCE_MS);
+    const go = setTimeout(() => advanceRef.current(), AUTO_ADVANCE_MS);
     return () => {
       clearInterval(tick);
       clearTimeout(go);
       setLeft(null);
     };
-  }, [active, reduceMotion]);
+  }, [active, reduceMotion, hidden]);
   return left;
 }
 

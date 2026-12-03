@@ -417,7 +417,10 @@ struct PronunciationView: View {
         preparingToken += 1
         let token = preparingToken
         preparing = true
-        defer { if token == preparingToken { preparing = false } }
+        // The device voice's hold outlives this task (a cancel during it must not clear `preparing` early), so that path
+        // hands the clearing to its own timer.
+        var holdsOpen = false
+        defer { if token == preparingToken, !holdsOpen { preparing = false } }
         voice.cancelRecording()
         if clips.hasModel(for: term), clips.play(.model(slow: slow)) { return }
         let voiceID = VoicePrefsCache().voice(.alphonso, course: course.wireCode)
@@ -436,8 +439,13 @@ struct PronunciationView: View {
         // The device voice must not talk over a clip that is still playing.
         clips.stop()
         FirstRunVoice.speak(term, course: course, slow: slow)
-        // The device voice reports no end: the word gets its time before the mic may open.
-        try? await Task.sleep(for: .seconds(1.8))
+        // The device voice reports no end: the word gets its time before the mic may open, kept by a timer that a
+        // cancelled task cannot cut short.
+        holdsOpen = true
+        Task {
+            try? await Task.sleep(for: .seconds(1.8))
+            if token == preparingToken { preparing = false }
+        }
     }
 }
 

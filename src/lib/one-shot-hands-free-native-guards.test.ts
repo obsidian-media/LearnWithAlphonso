@@ -104,4 +104,13 @@ describe("Android: each one-shot screen has the shared switch and listens only w
     expect(t).toContain("if (reduceMotion) { waitingFrom = row");
     expect(t).toContain("!(handsFreeActive && hfRow != null)");
   });
+
+  it("review edge cases: a restored process asks for the word again, and a cancelled task cannot clear the hold", () => {
+    const sir = text(AND + "practice/PronunciationScreen.kt");
+    expect(sir).toContain("var saidIndex by remember { mutableStateOf(-1) }");
+    expect(sir).not.toContain("saidIndex by rememberSaveable");
+    const ios = text(IOS + "PronunciationView.swift");
+    expect(ios).toContain("defer { if token == preparingToken, !holdsOpen { preparing = false } }");
+    expect(ios).toContain("holdsOpen = true");
+  });
 });
