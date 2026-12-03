@@ -11,6 +11,9 @@ export const SLOW_RATE = 0.75;
 
 export type ClipKind = "you" | "model";
 
+/** The time the device voice is given for a word, since it reports no end. */
+export const DEVICE_VOICE_MS = 1800;
+
 /** What is playing now: which clip, and whether the model is the slowed version. */
 export type NowPlaying = { kind: ClipKind; slow: boolean } | null;
 
@@ -49,6 +52,10 @@ export function useSayItRightAudio({
   onPlayStart?: () => void;
 }) {
   const [playing, setPlaying] = useState<NowPlaying>(null);
+  // From the moment a model is asked for until its audio is playing (the TTS fetch) and, for the device voice, for the
+  // word's time: the word is "being said" even though no clip is playing yet, so a hands-free mic never opens under it.
+  const [preparing, setPreparing] = useState(false);
+  const deviceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [progress, setProgress] = useState(0);
   const [hasYou, setHasYou] = useState(false);
   const [youPeaks, setYouPeaks] = useState<number[] | null>(null);
@@ -69,6 +76,9 @@ export function useSayItRightAudio({
 
   const stop = useCallback(() => {
     token.current += 1;
+    setPreparing(false);
+    if (deviceTimer.current) clearTimeout(deviceTimer.current);
+    deviceTimer.current = null;
     const a = active.current;
     active.current = null;
     if (a) {
@@ -183,15 +193,25 @@ export function useSayItRightAudio({
     // Inside the tap: the persistent element may then play the model after its fetch.
     voicePlayback().unlock();
     const mine = token.current;
+    setPreparing(true);
     try {
       const clip = await ensureModel(text);
       if (mine !== token.current) return;
       await start("model", clip.url, slow);
+      // The clip is playing (`playing` says so from here); `stop` settles it when it ends.
+      if (mine === token.current) setPreparing(false);
     } catch {
       // No TTS (offline, over quota): the device voice, so a miss still teaches something audible.
       if (mine === token.current && canSpeak()) {
         deviceSpoke.current = true;
         speak(text, localeForCourse(opts.current.course), slow ? SLOW_RATE : 1);
+        // The device voice reports no end: the word gets its time before the mic may open.
+        if (deviceTimer.current) clearTimeout(deviceTimer.current);
+        deviceTimer.current = setTimeout(() => {
+          if (mine === token.current) setPreparing(false);
+        }, DEVICE_VOICE_MS);
+      } else if (mine === token.current) {
+        setPreparing(false);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -226,6 +246,8 @@ export function useSayItRightAudio({
 
   return {
     playing,
+    /** A model is being fetched, played or (device voice) spoken: the word is being said. */
+    speaking: preparing || playing !== null,
     progress,
     hasYou,
     youPeaks,

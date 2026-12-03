@@ -4,6 +4,14 @@ import { useOptionalAiConsent } from "@/lib/ai-consent-context";
 import { checkPhrase, type PhraseCheck } from "@/lib/phrase-check";
 import { MAX_RECORD_MS } from "@/lib/say-the-picture";
 import { useSpeechCapture } from "@/lib/use-speech-capture";
+import {
+  AUTO_ADVANCE_MS,
+  nextLoopRow,
+  useOneShotHandsFree,
+  useOneShotHandsFreeSetup,
+} from "@/lib/use-one-shot-hands-free";
+import { oneShotText } from "@/lib/one-shot-hands-free-copy";
+import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import { voicePlayback } from "@/lib/voice-playback";
 
 /**
@@ -20,14 +28,63 @@ export function useSayIt(course: Course, phrases: readonly string[]) {
   const phrasesRef = useRef(phrases);
   phrasesRef.current = phrases;
 
-  const settle = (check: PhraseCheck) => {
+  // Hands-free (one shared setting for the one-shot exercises): it listens row by row. `hfRow` is the row being listened
+  // to (null between rows and while paused-off); after a row's result the next row opens by itself, and after the last
+  // it loops back to the first and says so (owner: "loop back to the start and it should be mentioned that it did loop back").
+  const hfSetup = useOneShotHandsFreeSetup();
+  const [hfRow, setHfRow] = useState<number | null>(null);
+  const [loopedBack, setLoopedBack] = useState(false);
+  const hfRowRef = useRef<number | null>(null);
+  hfRowRef.current = hfRow;
+  const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // With Reduce Motion (or a hidden tab) the next phrase waits for the learner's Next instead of coming by itself.
+  const reduceMotion = usePrefersReducedMotion();
+  const [waitingFrom, setWaitingFrom] = useState<number | null>(null);
+  const proceed = (from: number) => {
+    setWaitingFrom(null);
+    const n = phrasesRef.current.length;
+    if (n === 0) return;
+    const { row, loopedBack: looped } = nextLoopRow(from, n);
+    setLoopedBack(looped);
+    setHfRow(row);
+  };
+  const goNext = (from: number) => {
+    if (advanceTimer.current) clearTimeout(advanceTimer.current);
+    setHfRow(null);
+    if (reduceMotion) {
+      setWaitingFrom(from);
+      return;
+    }
+    advanceTimer.current = setTimeout(() => {
+      advanceTimer.current = null;
+      if (document.hidden) setWaitingFrom(from);
+      else proceed(from);
+    }, AUTO_ADVANCE_MS);
+  };
+  useEffect(
+    () => () => {
+      if (advanceTimer.current) clearTimeout(advanceTimer.current);
+    },
+    [],
+  );
+  const settle = (check: PhraseCheck, advance = true) => {
     const at = activeRef.current;
     if (at !== null) setResults((r) => ({ ...r, [at]: check }));
+    // A row that was listened to by hands-free moves the loop on, whatever the result was (but not after a pause).
+    if (advance && at !== null && hfSetup.wanted && hfRowRef.current === at) goNext(at);
   };
   const capture = useSpeechCapture({
     course,
     reportNoWords: true,
-    onNoWords: () => settle({ result: "not_yet", listenAgain: [] }),
+    handsFree: hfSetup.wanted && hfRow !== null,
+    onFailure: hfSetup.failed,
+    onMicDenied: hfSetup.micDenied,
+    onNoWords: () => {
+      // Noise or silence is shown on the row as "not yet" (as before) and also pauses the loop, like a call.
+      const looping = hfSetup.wanted && hfRowRef.current !== null;
+      settle({ result: "not_yet", listenAgain: [] }, !looping);
+      if (looping) hfSetup.noWords();
+    },
     onTranscript: (text, _confidence, words) => {
       const at = activeRef.current;
       if (at === null) return;
@@ -35,6 +92,43 @@ export function useSayIt(course: Course, phrases: readonly string[]) {
     },
   });
   const recording = capture.state === "recording";
+  const hf = useOneShotHandsFree(hfSetup, {
+    capture,
+    live: hfSetup.wanted && hfRow !== null,
+    speaking: false,
+    failure: capture.error,
+    partner: "Alphonso",
+  });
+  // Turning the switch on starts at the first row; turning it off drops the loop.
+  useEffect(() => {
+    if (hfSetup.wanted) {
+      if (hfRowRef.current === null && !advanceTimer.current) setHfRow(0);
+    } else {
+      if (advanceTimer.current) clearTimeout(advanceTimer.current);
+      advanceTimer.current = null;
+      setHfRow(null);
+      setLoopedBack(false);
+      setWaitingFrom(null);
+    }
+  }, [hfSetup.wanted]);
+  // The loop opens the mic on the row it is on: the same start as a tap on that row's mic.
+  const hfBegin = useRef<() => void>(() => {});
+  hfBegin.current = () => {
+    const at = hfRowRef.current;
+    if (at === null) return;
+    voicePlayback().stop();
+    activeRef.current = at;
+    setActive(at);
+    setResults((r) => {
+      const { [at]: _dropped, ...rest } = r;
+      return rest;
+    });
+    capture.clearError();
+  };
+  useEffect(() => {
+    if (hfSetup.wanted && hfRow !== null) hfBegin.current();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hfRow]);
 
   const stopRef = useRef(capture.stop);
   stopRef.current = capture.stop;
@@ -56,6 +150,8 @@ export function useSayIt(course: Course, phrases: readonly string[]) {
       return;
     }
     voicePlayback().stop();
+    // A tap on a row takes over the loop: it listens to that row and carries on from there.
+    if (hfSetup.wanted) setHfRow(index);
     activeRef.current = index;
     setActive(index);
     setResults((r) => {
@@ -77,5 +173,17 @@ export function useSayIt(course: Course, phrases: readonly string[]) {
     errorRow: active,
     error: capture.error,
     toggle,
+    /** Hands-free for the phrasebook: the switch, the row it is listening to, and the loop-back line. */
+    handsFree: {
+      call: hf.call,
+      row: hfRow,
+      live: hfSetup.wanted && hfRow !== null,
+      loopedBack: loopedBack ? oneShotText("loop_back") : null,
+      /** Reduce Motion (or a hidden tab): the loop waits for this Next. */
+      waitingNext: waitingFrom !== null,
+      nextNow: () => {
+        if (waitingFrom !== null) proceed(waitingFrom);
+      },
+    },
   };
 }

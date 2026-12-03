@@ -7,12 +7,15 @@ import LearnWithAlphonsoKit
 @MainActor
 final class SayThePictureModelPlayer {
     private var player: AVAudioPlayer?
+    /// How long the clip last played runs, so a screen can keep its microphone closed under it.
+    private(set) var lastDuration: TimeInterval = 0
 
     func play(_ audio: Data) -> Bool {
         VoiceAudioHooks.pauseOtherAudio?()
         try? VoiceSessionController.configureForVoice()
         guard let newPlayer = try? AVAudioPlayer(data: audio) else { return false }
         player = newPlayer
+        lastDuration = newPlayer.duration
         return newPlayer.play()
     }
 
@@ -46,6 +49,11 @@ struct SayThePictureView: View {
     @State private var captureFailed = false
     @State private var showDisclosure = false
     @State private var modelPlayer = SayThePictureModelPlayer()
+    /// The word is being said to the learner: hands-free keeps the microphone closed under it.
+    @State private var modelSpeaking = false
+    @State private var modelToken = 0
+    /// The one hands-free setting shared by the one-shot exercises (see OneShotHandsFreeViews.swift).
+    @AppStorage(OneShotHandsFreePreference.key) private var handsFreeOn = false
     /// The missed words handed to Say it right from the summary; nil while on this screen.
     @State private var drillWords: [VocabItem]?
     @State private var saveState: SaveState = .idle
@@ -74,6 +82,12 @@ struct SayThePictureView: View {
     private var hasAIConsent: Bool { aiConsent.isGranted }
     private var micUnavailable: Bool { captureFailed || voice.microphoneUnavailable || voice.recorderStartFailed }
     private var canCapture: Bool { hasAIConsent && !micUnavailable }
+    /// Waiting for an answer (the picture, or the repeat after a reveal) with the word not playing.
+    private var handsFreeListening: Bool {
+        canCapture && !modelSpeaking && (run.phase == .ask || (run.phase == .reveal && run.heard == nil))
+    }
+    /// A result is showing (a win, or the repeat done) and there is a word to go on to.
+    private var handsFreeResult: Bool { (run.phase == .right || (run.phase == .reveal && run.heard != nil)) && !run.isLast }
     private var pose: SayPicturePose { SayPicturePose.pose(phase: run.phase, listening: voice.isRecording) }
 
     var body: some View {
@@ -109,6 +123,10 @@ struct SayThePictureView: View {
         .toolbar(.hidden, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
         .aiDisclosureSheet(isPresented: $showDisclosure) {}
+        // Hands-free: listen while a picture waits, and bring the next word by itself two seconds after a result.
+        .oneShotHandsFree(
+            voice: voice, listening: handsFreeListening, advanceWhen: handsFreeResult,
+            onAdvance: { errorMessage = nil; run.next() })
         .onAppear {
             voice.onCapture = { capture in await handle(capture) }
             voice.appeared()
@@ -387,6 +405,7 @@ struct SayThePictureView: View {
                     micRing(size: 98)
                 }
                 Text(captureHint).dsText(.footnote).foregroundStyle(ds.inkSoft)
+                OneShotHandsFreeBar(voice: voice, partner: "Alphonso", listening: handsFreeListening)
             } else {
                 // Graceful: no consent, no microphone or a failed transcription. The word can always be revealed.
                 note(unavailableCopy)
@@ -406,6 +425,12 @@ struct SayThePictureView: View {
     private var right: some View {
         VStack(spacing: AlphonsoDS.Space.s3) {
             Button(run.nextLabel) { run.next() }.buttonStyle(.dsButton(.primary))
+            if canCapture {
+                OneShotHandsFreeBar(
+                    voice: voice, partner: "Alphonso", listening: false,
+                    nextIn: run.isLast || reduceMotion ? nil : Int(OneShotHandsFreeRule.autoAdvanceSeconds),
+                    onNextNow: { run.next() })
+            }
         }
         .frame(maxWidth: .infinity)
     }
@@ -424,6 +449,12 @@ struct SayThePictureView: View {
             Button(run.nextWordLabel) { errorMessage = nil; run.next() }
                 .buttonStyle(.dsButton(run.heard == nil ? .secondary : .primary))
                 .disabled(voice.isRecording || voice.isBusy)
+            if canCapture {
+                OneShotHandsFreeBar(
+                    voice: voice, partner: "Alphonso", listening: handsFreeListening,
+                    nextIn: run.heard != nil && !run.isLast && !reduceMotion ? Int(OneShotHandsFreeRule.autoAdvanceSeconds) : nil,
+                    onNextNow: { errorMessage = nil; run.next() })
+            }
         }
         .frame(maxWidth: .infinity)
     }
@@ -468,6 +499,8 @@ struct SayThePictureView: View {
 
     private func revealWord() {
         guard run.showWord(), let word = run.current else { return }
+        // The mic stays closed from this very moment, not from when the task starts.
+        modelSpeaking = true
         Task { await playModel(word.term) }
     }
 
@@ -476,6 +509,7 @@ struct SayThePictureView: View {
         case .tooShort:
             // Nothing captured is not a miss.
             errorMessage = "Didn't catch that. Try again, or tap Show me the word."
+            if voice.isHandsFreeOn { voice.handsFreeHeardNoWords() }
         case let .audio(audio, generation, debugTiming):
             await transcribe(audio: audio, generation: generation, debugTiming: debugTiming)
         }
@@ -498,9 +532,13 @@ struct SayThePictureView: View {
             let outcome = run.submit(transcript: text, course: course)
             switch outcome {
             case .reveal:
-                if let word = run.current { Task { await playModel(word.term) } }
+                if let word = run.current {
+                    modelSpeaking = true
+                    Task { await playModel(word.term) }
+                }
             case .unheard:
                 errorMessage = "Didn't catch that. Try again."
+                if voice.isHandsFreeOn { voice.handsFreeHeardNoWords() }
             case .right, .repeated:
                 errorMessage = nil
             }
@@ -514,6 +552,12 @@ struct SayThePictureView: View {
 
     /// The model pronunciation from /api/tts, with the on-device voice when it cannot be fetched or played.
     private func playModel(_ term: String) async {
+        // The microphone stays closed while the word plays; the device voice reports no end, so it is given its time.
+        // A newer call takes over, so an older one never clears it early.
+        modelToken += 1
+        let token = modelToken
+        modelSpeaking = true
+        defer { if token == modelToken { modelSpeaking = false } }
         let courseCode = course.wireCode
         let voiceID = VoicePrefsCache().voice(.alphonso, course: courseCode)
         if hasAIConsent, let accessToken = await session.freshAccessToken() {
@@ -522,9 +566,13 @@ struct SayThePictureView: View {
                 accessToken: { accessToken },
                 refreshAccessToken: { await session.freshAccessToken(forceRefresh: true) })
             if let audio = try? await SayThePicture.modelAudio(client, term: term, voice: voiceID, course: course),
-               modelPlayer.play(audio) { return }
+               modelPlayer.play(audio) {
+                try? await Task.sleep(for: .seconds(modelPlayer.lastDuration + 0.3))
+                return
+            }
         }
         FirstRunVoice.speak(term, course: course)
+        try? await Task.sleep(for: .seconds(1.8))
     }
 
     /// "Add them to your review deck": each missed single word goes through the existing save-word route

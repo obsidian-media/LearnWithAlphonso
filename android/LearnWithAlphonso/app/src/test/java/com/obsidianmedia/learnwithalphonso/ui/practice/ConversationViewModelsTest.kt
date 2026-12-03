@@ -313,16 +313,16 @@ class ConversationViewModelsTest {
         // Plan 3 Review Focus 2.
         var picked: String? = null
         val s = server(transcript = "she is a doctor")
-        val v = SpeakQuestionViewModel(InstantRecorder(), { true }, ai(s), Course.ENGLISH) { picked = it }
+        val v = SpeakQuestionViewModel(InstantRecorder(), { true }, ai(s), Course.ENGLISH, onPick = { picked = it })
         v.pressBegan(); v.pressEnded()
         awaitTrue("heard") { v.state.value.heard != null }
         assertEquals("she is a doctor", picked)
-        val silent = SpeakQuestionViewModel(InstantRecorder(bytes = 10), { true }, ai(server()), Course.ENGLISH) { picked = it }
+        val silent = SpeakQuestionViewModel(InstantRecorder(bytes = 10), { true }, ai(server()), Course.ENGLISH, onPick = { picked = it })
         picked = null
         silent.pressBegan(); silent.pressEnded()
         awaitTrue("empty") { silent.state.value.error != null }
         assertNull(picked)
-        val denied = SpeakQuestionViewModel(InstantRecorder(), { false }, ai(server()), Course.ENGLISH) { }
+        val denied = SpeakQuestionViewModel(InstantRecorder(), { false }, ai(server()), Course.ENGLISH, onPick = { })
         denied.pressBegan()
         awaitTrue("denied") { denied.state.value.micUnavailable }
     }

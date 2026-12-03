@@ -5,6 +5,12 @@ import { PracticeStars } from "./PracticeStars";
 import { AI_CONSENT_COPY } from "@/lib/ai-consent-copy";
 import { useOptionalAiConsent } from "@/lib/ai-consent-context";
 import { useSpeechCapture } from "@/lib/use-speech-capture";
+import { OneShotHandsFree } from "../OneShotHandsFree";
+import {
+  useAutoAdvance,
+  useOneShotHandsFree,
+  useOneShotHandsFreeSetup,
+} from "@/lib/use-one-shot-hands-free";
 import { useSayItRightAudio } from "@/lib/use-say-it-right-audio";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import { WAVE_BARS } from "@/lib/waveform";
@@ -119,8 +125,20 @@ export function SayItRight({
     }
   };
 
-  const { state, error, canRecord, start, stop, cancel } = useSpeechCapture({
+  // Hands-free (one shared setting for the one-shot exercises): the mic opens by itself once the word has been spoken,
+  // the turn ends when you pause, and the next word comes by itself. Off by default; hold and tap still work.
+  const hfSetup = useOneShotHandsFreeSetup();
+  // The word has been asked for this round (so the mic cannot open in the gap before the effect below starts it).
+  const roundKey = `${session}:${index}`;
+  const [saidRound, setSaidRound] = useState<string | null>(null);
+  const awaitingWord = hfSetup.wanted && phase === "ask" && saidRound !== roundKey;
+  const hfLive = (phase === "ask" || phase === "retry") && !audio.speaking && !awaitingWord;
+  const { state, starting, error, canRecord, start, stop, cancel, getStream } = useSpeechCapture({
     course,
+    handsFree: hfSetup.wanted && hfLive,
+    onNoWords: hfSetup.noWords,
+    onFailure: hfSetup.failed,
+    onMicDenied: hfSetup.micDenied,
     onClip: (clip) => audio.setYouClip(clip),
     onTranscript: (text, confidence) => {
       const w = wordRef.current;
@@ -145,6 +163,26 @@ export function SayItRight({
       }
     },
   });
+  const hf = useOneShotHandsFree(hfSetup, {
+    capture: { state, starting, start, stop, cancel, getStream },
+    live: hfLive,
+    speaking: audio.speaking,
+    failure: error,
+    partner: "Alphonso",
+  });
+  const nextIn = useAutoAdvance({
+    active: hfSetup.wanted && hfSetup.supported && phase === "result" && index + 1 < rounds.length,
+    reduceMotion,
+    onAdvance: next,
+  });
+  // Hands-free says the word itself when a new one arrives (the mic stays closed while it plays), so no tap is needed.
+  useEffect(() => {
+    if (hfSetup.wanted && hfSetup.supported && phase === "ask" && word) {
+      void playModel(word.term);
+      setSaidRound(roundKey);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, session, hfSetup.wanted, hfSetup.supported]);
   const recording = state === "recording";
   recordingRef.current = recording;
   cancelRef.current = cancel;
@@ -443,6 +481,9 @@ export function SayItRight({
                 {error}
               </p>
             )}
+            <div className="w-full justify-self-stretch">
+              <OneShotHandsFree call={hf.call} live={hfLive} nextIn={null} />
+            </div>
             <button
               type="button"
               onClick={next}
@@ -459,6 +500,12 @@ export function SayItRight({
             <button type="button" onClick={next} className={edgeButtonClass("right")}>
               {last ? "Finish" : "Next"}
             </button>
+            <OneShotHandsFree
+              call={hf.call}
+              live={false}
+              nextIn={last ? null : nextIn}
+              onNextNow={next}
+            />
           </div>
         )}
       </div>

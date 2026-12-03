@@ -100,6 +100,7 @@ import com.obsidianmedia.learnwithalphonso.core.logic.SavedWordException
 import com.obsidianmedia.learnwithalphonso.core.logic.SavedWordPolicy
 import com.obsidianmedia.learnwithalphonso.core.logic.SayPictureOutcome
 import com.obsidianmedia.learnwithalphonso.core.logic.SayItRight
+import com.obsidianmedia.learnwithalphonso.core.logic.OneShotHandsFreeRule
 import com.obsidianmedia.learnwithalphonso.core.logic.SayPicturePhase
 import com.obsidianmedia.learnwithalphonso.core.logic.SayPicturePose
 import com.obsidianmedia.learnwithalphonso.core.logic.SayPictureResult
@@ -154,7 +155,7 @@ data class SayPictureUi(
  * bundled vocabulary and its image table every time a session starts ([SayThePicture.pool]), never cached.
  */
 class SayPictureViewModel(
-    recorder: RecorderPort,
+    private val recorder: RecorderPort,
     requestMic: suspend () -> Boolean,
     ai: AiConversationClient,
     private val course: Course,
@@ -168,9 +169,14 @@ class SayPictureViewModel(
     /** The existing save-word route (`/api/define-word`): word, sentence, course code. */
     private val defineWord: suspend (String, String, String) -> Unit = { _, _, _ -> },
     private val signedIn: () -> Boolean = { true },
+    handsFreePrefs: android.content.SharedPreferences? = null,
 ) : ViewModel() {
     private val speech = SayPictureSpeech(ai)
     val engine = ConversationTurnEngine(recorder, requestMic, { audio, timing -> SttResult(speech.transcribe(audio, course, timing), null) }, viewModelScope)
+    /** Hands-free on the one-shot exercises: the one shared setting (see OneShotHandsFree). */
+    val handsFree = OneShotHandsFree(
+        viewModelScope, engine, { try { recorder.levelDBFS() } catch (e: Exception) { null } }, handsFreePrefs, press = { pressBegan() },
+    )
     private val _state = MutableStateFlow(SayPictureUi(startSession()))
     val state: StateFlow<SayPictureUi> = _state.asStateFlow()
 
@@ -183,6 +189,8 @@ class SayPictureViewModel(
     init {
         viewModelScope.launch {
             engine.events.collect { event ->
+                // Before the screen's own state moves: noise pauses hands-free, a refused mic or a failure pauses it.
+                handsFree.onTurnEvent(event)
                 when (event) {
                     is TurnEvent.Transcribed -> onTranscript(event.text)
                     TurnEvent.Empty, TurnEvent.TooShort ->
@@ -203,6 +211,8 @@ class SayPictureViewModel(
         val (next, outcome) = _state.value.session.submit(text, course)
         _state.update { it.copy(session = next, error = if (outcome == SayPictureOutcome.UNHEARD) "Didn't catch that. Try again." else null) }
         if (outcome == SayPictureOutcome.REVEAL) next.current?.let { playModel(it.term) }
+        // An empty transcript is noise, not speech: hands-free pauses instead of listening again.
+        if (outcome == SayPictureOutcome.UNHEARD) handsFree.controller.turnHadNoWords()
     }
 
     fun pressBegan() { _state.update { it.copy(error = null) }; engine.pressBegan() }
@@ -249,14 +259,24 @@ class SayPictureViewModel(
     }
 
     /** The model pronunciation from /api/tts, with the on-device voice when it cannot be fetched or played. */
+    private var modelCalls = 0
+
     fun playModel(term: String) {
+        // From this very moment the word is "being said": the microphone stays closed (the device voice reports no end,
+        // so it gets its time). A newer call takes over, so an older one never clears it early.
+        val call = ++modelCalls
+        handsFree.modelPreparing.value = true
         viewModelScope.launch {
-            val audio = runCatching { speech.modelAudio(term, voice(), course) }.getOrNull()
-            if (audio == null || !play(audio)) deviceSpeak(term)
+            try {
+                val audio = runCatching { speech.modelAudio(term, voice(), course) }.getOrNull()
+                if (audio == null || !play(audio)) { deviceSpeak(term); kotlinx.coroutines.delay(1800) }
+            } finally {
+                if (call == modelCalls) handsFree.modelPreparing.value = false
+            }
         }
     }
 
-    override fun onCleared() = engine.tearDown()
+    override fun onCleared() { handsFree.tearDown(); engine.tearDown() }
 }
 
 @Composable
@@ -273,6 +293,7 @@ fun SayThePictureScreen(container: AppContainer, course: Course, onExit: () -> U
             deviceSpeak = { Speech.get(context).speak(it, course) },
             defineWord = { word, sentence, code -> container.aiClient.defineWord(word, sentence, code) },
             signedIn = { container.session.currentAccessToken() != null },
+            handsFreePrefs = container.prefs,
         )
     }
     val ui by vm.state.collectAsState()
@@ -295,6 +316,14 @@ fun SayThePictureScreen(container: AppContainer, course: Course, onExit: () -> U
     BackHandler(onBack = onExit)
 
     val canCapture = isConnected && hasAiConsent && !ui.micUnavailable
+    // Hands-free (the one setting shared by the one-shot exercises): listens while a picture waits (or the repeat after a
+    // reveal) with the word not playing, and brings the next word by itself two seconds after a result.
+    val reduceMotionNow = rememberReduceMotion()
+    val modelPlaying by vm.handsFree.modelPreparing.collectAsState()
+    val s = ui.session
+    val handsFreeListening = canCapture && !modelPlaying && (s.phase == SayPicturePhase.ASK || (s.phase == SayPicturePhase.REVEAL && s.heard == null))
+    val handsFreeResult = (s.phase == SayPicturePhase.RIGHT || (s.phase == SayPicturePhase.REVEAL && s.heard != null)) && !s.isLast
+    if (canCapture) OneShotHandsFreeEffects(vm.handsFree, vm.engine, handsFreeListening, handsFreeResult, reduceMotionNow) { vm.next() }
     SayThePictureContent(
         session = ui.session, phase = phase, canCapture = canCapture, error = ui.error, save = ui.save,
         canSave = SavedWordPolicy.allowsSaving(course.code),
@@ -302,6 +331,13 @@ fun SayThePictureScreen(container: AppContainer, course: Course, onExit: () -> U
         onExit = onExit, onPressBegan = vm::pressBegan, onPressEnded = vm::pressEnded,
         onShowWord = { if (phase == TurnPhase.IDLE) vm.showWord() }, onNext = { if (phase == TurnPhase.IDLE) vm.next() },
         onHear = vm::playModel, onRestart = vm::restart, onSayItRight = { drillWords = it }, onSave = vm::saveMissed,
+        handsFreeBar = {
+            if (canCapture) OneShotHandsFreeBar(
+                vm.handsFree, "Alphonso", handsFreeListening,
+                nextIn = if (handsFreeResult && !reduceMotionNow) (OneShotHandsFreeRule.AUTO_ADVANCE_MS / 1000).toInt() else null,
+                onNextNow = { vm.next() },
+            )
+        },
         unavailable = {
             // Graceful: offline, no consent, no microphone, or a failed transcription. The word can always be revealed.
             StpNote(
@@ -346,6 +382,8 @@ internal fun SayThePictureContent(
     onSayItRight: (List<VocabItem>) -> Unit,
     onSave: () -> Unit,
     unavailable: @Composable () -> Unit,
+    /** The hands-free switch row, in the control stage (the stateful screen fills it; a visual test leaves it empty). */
+    handsFreeBar: @Composable () -> Unit = {},
 ) {
     val ds = LocalAlphonsoTokens.current
     val word = session.current
@@ -378,7 +416,7 @@ internal fun SayThePictureContent(
             }
             Spacer(Modifier.weight(1f))
             StpTutor(pose, session.phase, listening, session.combo)
-            StpStage(session, phase, canCapture, error, listening, reduceMotion, onPressBegan, onPressEnded, onShowWord, onNext, unavailable)
+            StpStage(session, phase, canCapture, error, listening, reduceMotion, onPressBegan, onPressEnded, onShowWord, onNext, unavailable, handsFreeBar)
         }
     }
 }
@@ -510,6 +548,7 @@ private fun StpStage(
     onShowWord: () -> Unit,
     onNext: () -> Unit,
     unavailable: @Composable () -> Unit,
+    handsFreeBar: @Composable () -> Unit = {},
 ) {
     val ds = LocalAlphonsoTokens.current
     val busy = phase == TurnPhase.TRANSCRIBING
@@ -529,9 +568,11 @@ private fun StpStage(
                 } else unavailable()
                 error?.let { Text(it, style = Type.footnote.toTextStyle(), color = ds.wrongInk, textAlign = TextAlign.Center) }
                 HubSecondaryButton("Show me the word", onShowWord)
+                handsFreeBar()
             }
             SayPicturePhase.RIGHT -> {
                 HubButton(session.nextLabel, onNext)
+                handsFreeBar()
             }
             SayPicturePhase.REVEAL -> {
                 Text(
@@ -541,6 +582,7 @@ private fun StpStage(
                 error?.let { Text(it, style = Type.footnote.toTextStyle(), color = ds.wrongInk, textAlign = TextAlign.Center) }
                 if (session.heard == null && canCapture) StpMicRing(listening, busy, 76.dp, reduceMotion, onPressBegan, onPressEnded)
                 if (session.heard == null) HubSecondaryButton(session.nextWordLabel, onNext) else HubButton(session.nextWordLabel, onNext)
+                handsFreeBar()
             }
             SayPicturePhase.DONE -> Unit
         }
