@@ -18,11 +18,15 @@ struct FirstLaunchNotificationView: View {
 
     @ObservedObject private var store = NotificationPrefsStore.shared
     @Environment(\.alphonsoDS) private var ds
+    @Environment(\.colorScheme) private var colorScheme
     @State private var busy = false
     /// The learner has answered (either button): a save that is still running must not finish the screen a second time.
     @State private var answered = false
     /// The running "Allow" work, so "Not now" can stop it before it records or schedules anything.
     @State private var allowTask: Task<Void, Never>?
+
+    /// Royal night only (Meadow has no night): Alphonso gets the same faint rim light as in the lesson and first run.
+    private var night: Bool { AlphonsoThemeManager.shared.paletteID.usesNight(deviceDark: colorScheme == .dark) }
 
     var body: some View {
         ScrollView {
@@ -30,6 +34,7 @@ struct FirstLaunchNotificationView: View {
                 if let art = Self.art {
                     Image(uiImage: art).resizable().scaledToFit()
                         .frame(height: AlphonsoDS.Space.s12 * 3)
+                        .shadow(color: night ? ds.choice.opacity(0.38) : .clear, radius: 10)
                         .accessibilityHidden(true)
                 }
                 Text(FirstLaunchNotificationCopy.title)

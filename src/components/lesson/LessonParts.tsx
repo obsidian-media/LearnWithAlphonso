@@ -50,6 +50,9 @@ export function edgeButtonClass(variant: EdgeVariant): string {
   return `${EDGE_BASE} ${EDGE_VARIANT[variant]}`;
 }
 
+/** Grows a smaller control's hit area to 44px without changing how it looks (a transparent pseudo-element, 2px each side of a 40px button). */
+export const TAP_44 = "before:absolute before:-inset-0.5 before:content-['']";
+
 // ---------------------------------------------------------------- HUD
 
 /** Close, the thick progress bar and the hearts pill, floating over the room. */
@@ -82,7 +85,7 @@ export function LessonHud({
         type="button"
         onClick={onClose}
         aria-label="Close"
-        className={`grid size-10 shrink-0 place-items-center rounded-full ${pill} text-ds-brand shadow-[var(--ds-shadow-resting)]`}
+        className={`relative grid size-10 shrink-0 place-items-center rounded-full ${pill} text-ds-brand shadow-[var(--ds-shadow-resting)] ${TAP_44}`}
       >
         <DsIcon name="close" className="size-5" />
       </button>
@@ -191,6 +194,7 @@ export function LessonRoom({
       <div
         aria-hidden="true"
         className="absolute inset-0 z-[1]"
+        data-room-scrim={titleScrim ? "title" : "plain"}
         style={{ background: titleScrim ? ROOM_SCRIM_TITLE : ROOM_SCRIM }}
       />
       {glow && (

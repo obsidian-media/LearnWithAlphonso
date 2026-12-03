@@ -40,21 +40,9 @@ enum LessonData {
     static let timing: LessonTiming? = try? LessonTiming.bundled()
 }
 
-// MARK: - Light scope and helpers
-
-private struct LessonLightScope: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .environment(\.alphonsoDS, AlphonsoDS.colors(AlphonsoThemeManager.shared.paletteID, night: false))
-            .environment(\.colorScheme, .light)
-    }
-}
+// MARK: - Helpers
 
 extension View {
-    /// Lessons stay light in night mode: the chosen palette's light values, and a light colour scheme for system
-    /// controls. Meadow still comes through the palette setting.
-    func lessonLightScope() -> some View { modifier(LessonLightScope()) }
-
     /// A design-system elevation: its layers as shadows, tinted navy (or the palette's line colour), never black.
     func dsElevation(_ layers: [AlphonsoDS.ShadowLayer], line: Color) -> some View {
         layers.reduce(AnyView(self)) { view, layer in
@@ -604,6 +592,17 @@ struct LessonTextField: View {
             .textInputAutocapitalization(.never)
             .submitLabel(.done)
             .focused($focused)
+            // Return finishes typing. A vertical-axis field may take Return as a new line, so it also gets a Done button on
+            // the keyboard that drops the focus either way.
+            .onSubmit { focused = false }
+            .toolbar {
+                if axis == .vertical {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button("Done") { focused = false }
+                    }
+                }
+            }
             .padding(AlphonsoDS.Space.s4)
             .background { shape.fill(ds.card) }
             .overlay { shape.strokeBorder(focused ? ds.choice : ds.edge, lineWidth: 2) }

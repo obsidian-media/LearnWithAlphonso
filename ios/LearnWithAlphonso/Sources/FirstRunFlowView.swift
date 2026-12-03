@@ -584,7 +584,7 @@ struct FirstRunPlanStep: View {
         .padding(.vertical, AlphonsoDS.Space.s2)
         .frame(maxWidth: .infinity)
         .background(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous).fill(ds.card))
-        .overlay(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous).strokeBorder(ds.line, lineWidth: 2))
+        .overlay(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous).strokeBorder(ds.edge, lineWidth: 2))
         .accessibilityElement(children: .combine)
     }
 }
@@ -636,7 +636,7 @@ private struct FirstRunPlanPath: View {
         }
         .frame(height: 224)
         .background(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.bubble, style: .continuous).fill(ds.card))
-        .overlay(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.bubble, style: .continuous).strokeBorder(ds.line, lineWidth: 2))
+        .overlay(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.bubble, style: .continuous).strokeBorder(ds.edge, lineWidth: 2))
         .clipShape(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.bubble, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Your first units")

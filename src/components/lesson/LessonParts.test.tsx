@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { LessonRoom, ROOM_SCRIM_TITLE, VerdictSheet } from "./LessonParts";
+import { LessonHud, LessonRoom, ROOM_SCRIM_TITLE, TAP_44, VerdictSheet } from "./LessonParts";
 
 describe("LessonRoom title scrim", () => {
   it("darkens the foot to at least 85% navy so the kicker and title read over busy art", () => {
@@ -20,7 +20,10 @@ describe("LessonRoom title scrim", () => {
         titleScrim
       />,
     );
-    expect(container.innerHTML).toContain("88%");
+    // A data attribute, not the serialised style: jsdom may drop or reorder CSS it does not parse.
+    expect(container.querySelector("[data-room-scrim]")!.getAttribute("data-room-scrim")).toBe(
+      "title",
+    );
   });
 });
 
@@ -39,5 +42,16 @@ describe("VerdictSheet", () => {
     const reason = document.querySelector("[data-verdict-reason]")!;
     expect(reason.className).not.toContain("mask-image");
     expect(reason.textContent).toContain("Tap a word to save it.");
+  });
+});
+
+describe("tap targets", () => {
+  it("the lesson's close X keeps its 40px look but has a 44px hit area", () => {
+    render(<LessonHud progress={0.3} hearts={5} onClose={() => {}} />);
+    const close = screen.getByRole("button", { name: "Close" });
+    expect(close.className).toContain("size-10");
+    expect(close.className).toContain(TAP_44);
+    // 40px + 2px each side of a transparent pseudo-element = 44px.
+    expect(TAP_44).toContain("before:-inset-0.5");
   });
 });

@@ -7,6 +7,10 @@ import { usePrefersReducedMotion } from "../../lib/use-prefers-reduced-motion";
 import { FirstRunIcon, type FirstRunIconName } from "./FirstRunIcons";
 
 /**
+ * The first run follows the theme, Royal night included (it was pinned light with .ds-light). Owner, 2026-12-02: "lesson should follow the theme and go dark also", then "yes" to "Should first run go dark like lessons?". In night the room
+ * painting is dimmed (--lesson-room-filter) and the figure gets a rim light (--lesson-rim), both in styles.css; Meadow
+ * has no night.
+ *
  * The first run's parts in the round-6 design system, drawn after the approved mock-up (03-first-run-mockup v2):
  * Alphonso in a room that changes with the answers, a HUD with the eight-step bar, his speech bubble, and the
  * pressable options, tiles, age cards and chips. Every colour and type size is a token.
@@ -87,7 +91,11 @@ export function FirstRunRoom({
           exit={{ opacity: 0 }}
           transition={fade}
           className="absolute inset-0 bg-cover"
-          style={{ backgroundImage: `url(${room})`, backgroundPosition: "center 35%" }}
+          style={{
+            backgroundImage: `url(${room})`,
+            backgroundPosition: "center 35%",
+            filter: "var(--lesson-room-filter, none)",
+          }}
         />
       </AnimatePresence>
       <div
@@ -107,7 +115,7 @@ export function FirstRunRoom({
           exit={{ opacity: 0 }}
           transition={fade}
           className="absolute bottom-0 left-1/2 z-[2] max-w-none -translate-x-1/2 select-none"
-          style={{ width }}
+          style={{ width, filter: "var(--lesson-rim, none)" }}
         />
       </AnimatePresence>
       {top}
@@ -252,7 +260,7 @@ export function FirstRunBubble({
 // ---------------------------------------------------------------- choices
 
 const FACE_IDLE =
-  "border-ds-line bg-ds-card text-ds-brand shadow-[0_4px_0_var(--c-line)] active:translate-y-[3px] active:shadow-[0_1px_0_var(--c-line)]";
+  "border-ds-edge bg-ds-card text-ds-brand shadow-[0_4px_0_var(--c-line)] active:translate-y-[3px] active:shadow-[0_1px_0_var(--c-line)]";
 const FACE_ON = "border-ds-brand bg-ds-choice-tint text-ds-brand shadow-[0_4px_0_var(--c-brand)]";
 const PRESS =
   "transition-[transform,box-shadow,background-color,border-color] duration-[var(--ds-duration-select)] ease-[var(--ds-ease-out)] motion-reduce:transition-none";
@@ -296,7 +304,7 @@ export function ChoiceRow({
       </span>
       <span
         aria-hidden="true"
-        className={`grid size-6 shrink-0 place-items-center rounded-full border-2 ${selected ? "border-ds-brand bg-ds-brand text-ds-card" : "border-ds-line"}`}
+        className={`grid size-6 shrink-0 place-items-center rounded-full border-2 ${selected ? "border-ds-brand bg-ds-brand text-ds-card" : "border-ds-edge"}`}
       >
         {selected && <DsIcon name="check" className="size-3.5 [stroke-width:3.5]" />}
       </span>
@@ -375,7 +383,7 @@ export function InterestChip({
       className={`inline-flex min-h-11 items-center gap-2 rounded-full border-2 py-1.5 pl-3 pr-4 ds-type-footnote font-bold ${PRESS} ${
         selected
           ? "border-ds-brand bg-ds-brand text-ds-card shadow-[0_3px_0_var(--c-hero-b)]"
-          : "border-ds-line bg-ds-card text-ds-brand shadow-[0_3px_0_var(--c-line)]"
+          : "border-ds-edge bg-ds-card text-ds-brand shadow-[0_3px_0_var(--c-line)]"
       }`}
     >
       <FirstRunIcon name={icon} className="size-5" />
@@ -438,7 +446,7 @@ export function SwitchRow({
 }) {
   const subId = useId();
   return (
-    <div className="flex items-center gap-3 rounded-[var(--ds-radius-control)] border-2 border-ds-line bg-ds-card px-3.5 py-2.5">
+    <div className="flex items-center gap-3 rounded-[var(--ds-radius-control)] border-2 border-ds-edge bg-ds-card px-3.5 py-2.5">
       <span className="min-w-0 flex-1">
         <span className="block ds-type-footnote font-bold text-ds-brand">{label}</span>
         {sub && (
@@ -537,7 +545,7 @@ export function PickerSheet({
           <DsIcon name="close" className="size-5" />
         </button>
       </div>
-      <label className="mx-4 mt-3 flex items-center gap-2 rounded-[14px] border-2 border-ds-line bg-ds-card px-3 py-2 text-ds-ink-soft focus-within:border-ds-brand">
+      <label className="mx-4 mt-3 flex items-center gap-2 rounded-[14px] border-2 border-ds-edge bg-ds-card px-3 py-2 text-ds-ink-soft focus-within:border-ds-brand">
         <FirstRunIcon name="search" className="size-5" />
         <span className="sr-only">{searchLabel}</span>
         <input

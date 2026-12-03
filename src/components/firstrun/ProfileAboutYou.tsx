@@ -190,7 +190,7 @@ export function ProfileAboutYou({ leaderboardCountry }: { leaderboardCountry: st
         <Link
           to="/complete-profile"
           search={{ edit: true }}
-          className="flex min-h-11 items-center justify-between rounded-[var(--ds-radius-control)] border-2 border-ds-line bg-ds-card px-4 ds-type-footnote font-bold text-ds-brand"
+          className="flex min-h-11 items-center justify-between rounded-[var(--ds-radius-control)] border-2 border-ds-edge bg-ds-card px-4 ds-type-footnote font-bold text-ds-brand"
         >
           Edit your answers
           <span aria-hidden="true">→</span>

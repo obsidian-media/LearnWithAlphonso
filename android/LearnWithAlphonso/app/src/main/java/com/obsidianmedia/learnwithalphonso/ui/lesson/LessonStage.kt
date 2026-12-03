@@ -133,7 +133,7 @@ import kotlin.math.sin
 // Alphonso and the HUD, his speech bubble, the numbered answer buttons, the pressable buttons, the verdict sheet,
 // lesson start and lesson complete. The same parts as the web's LessonParts.tsx / LessonCelebration.tsx and the iOS
 // LessonStageViews.swift. Every colour and type size is a token (LocalAlphonsoTokens, AlphonsoTokens.Type), so Meadow
-// is a palette switch, and the lesson follows the theme, Royal night included (owner, 2026-12-02: "lesson should follow the theme and go dark also"); first run and profile screens still use LessonLightScope.
+// is a palette switch, and the lesson follows the theme, Royal night included (owner, 2026-12-02: "lesson should follow the theme and go dark also").
 
 private val QuestionType by lazy { AlphonsoTokens.Type.question.toTextStyle() }
 private val QuestionSmallType by lazy { AlphonsoTokens.Type.questionSmall.toTextStyle() }
@@ -154,19 +154,8 @@ private fun Overline(text: String, color: Color, modifier: Modifier = Modifier) 
     Text(text.uppercase(), style = OverlineType, color = color, modifier = modifier)
 }
 
-/**
- * The light scope: the chosen palette's light values (first run, profile and settings use it; the lesson no longer does), for the design system and for the older parts
- * still inside the lesson (the vocabulary list, generated practice) alike. Meadow comes through the palette setting.
- */
-@Composable
-fun LessonLightScope(themeId: AlphonsoThemeId, paletteId: AlphonsoPaletteId, content: @Composable () -> Unit) {
-    AlphonsoTheme(themeId, systemDark = false, paletteId = paletteId) {
-        CompositionLocalProvider(LocalAlphonsoTokens provides AlphonsoTokens.colors(paletteId, false), content = content)
-    }
-}
-
 /** Night room: the mock's brightness .6 and saturate .85 on the painting only. */
-private val NIGHT_ROOM_MATRIX = ColorMatrix().apply {
+internal val NIGHT_ROOM_MATRIX = ColorMatrix().apply {
     setToSaturation(0.85f)
     timesAssign(ColorMatrix(floatArrayOf(0.6f, 0f, 0f, 0f, 0f, 0f, 0.6f, 0f, 0f, 0f, 0f, 0f, 0.6f, 0f, 0f, 0f, 0f, 0f, 1f, 0f)))
 }
@@ -483,7 +472,7 @@ fun LessonTextField(value: String, onChange: (String) -> Unit, placeholder: Stri
                 .onFocusChanged { focused = it.isFocused }.semantics { contentDescription = com.obsidianmedia.learnwithalphonso.core.logic.FieldDescription.describe("Your answer", value) },
             decorationBox = { inner ->
                 Box(Modifier.padding(AlphonsoTokens.Space.s4)) {
-                    if (value.isEmpty()) Text(placeholder, style = AnswerType, color = ds.inkFaint)
+                    if (value.isEmpty()) Text(placeholder, style = AnswerType, color = ds.inkSoft)
                     inner()
                 }
             },

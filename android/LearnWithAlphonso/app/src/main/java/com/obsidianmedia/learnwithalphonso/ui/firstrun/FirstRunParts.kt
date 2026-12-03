@@ -84,6 +84,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import com.obsidianmedia.learnwithalphonso.ui.lesson.NIGHT_ROOM_MATRIX
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
@@ -230,11 +233,25 @@ internal fun FirstRunRoom(
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val room = rememberFirstRunAsset("scenes/$roomId.webp") ?: rememberFirstRunAsset("scenes/${LessonStage.FALLBACK_ROOM}.webp")
     val figure = rememberFirstRunAsset(figurePath)
+    // Royal night only (Meadow has no night): the painting is dimmed and the figure gets a rim light, as in the lesson.
+    val night = ds.surface == AlphonsoTokens.royalNight.surface
     BoxWithConstraints(Modifier.fillMaxWidth().height(size.height + statusTop).clipToBounds().background(ds.sunk)) {
         val figureSide = minOf(maxWidth * 0.62f, maxHeight * 0.82f)
-        room?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, alignment = BiasAlignment(0f, -0.24f), modifier = Modifier.fillMaxSize()) }
+        room?.let {
+            Image(
+                it, contentDescription = null, contentScale = ContentScale.Crop, alignment = BiasAlignment(0f, -0.24f), modifier = Modifier.fillMaxSize(),
+                colorFilter = if (night) ColorFilter.colorMatrix(NIGHT_ROOM_MATRIX) else null,
+            )
+        }
         Box(Modifier.fillMaxSize().background(GradientBrush.verticalGradient(0f to ds.heroB.copy(alpha = 0.46f), 0.3f to Color.Transparent, 0.72f to Color.Transparent, 1f to ds.surface)))
         figure?.let {
+            // A faint blurred halo behind the figure (Modifier.blur does nothing below Android 12, so there it is absent).
+            if (night) {
+                Image(
+                    it, null, contentScale = ContentScale.Fit, colorFilter = ColorFilter.tint(ds.choice, androidx.compose.ui.graphics.BlendMode.SrcIn),
+                    modifier = Modifier.align(Alignment.BottomCenter).offset(y = LessonStage.ALPHONSO_SINK.dp).requiredSize(figureSide).blur(10.dp).alpha(0.38f),
+                )
+            }
             Image(
                 it, contentDescription = null, contentScale = ContentScale.Fit,
                 modifier = Modifier.align(Alignment.BottomCenter).offset(y = LessonStage.ALPHONSO_SINK.dp).requiredSize(figureSide)
@@ -357,7 +374,7 @@ internal fun FirstRunCard(
         Box(Modifier.matchParentSize().offset(y = edge).clip(shape).background(if (selected) ds.choiceEdge else ds.line))
         Box(
             Modifier.fillMaxWidth().offset(y = sink).clip(shape).background(if (selected) ds.choiceTint else ds.card)
-                .border(2.dp, if (selected) ds.choice else ds.line, shape)
+                .border(2.dp, if (selected) ds.choice else ds.edge, shape)
                 .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         ) { content() }
     }
@@ -367,7 +384,7 @@ internal fun FirstRunCard(
 internal fun FirstRunRadio(on: Boolean) {
     val ds = LocalAlphonsoTokens.current
     Box(
-        Modifier.size(26.dp).clip(CircleShape).then(if (on) Modifier.background(ds.choice) else Modifier.border(2.dp, ds.line, CircleShape)),
+        Modifier.size(26.dp).clip(CircleShape).then(if (on) Modifier.background(ds.choice) else Modifier.border(2.dp, ds.edge, CircleShape)),
         contentAlignment = Alignment.Center,
     ) { if (on) Icon(Icons.Filled.Check, contentDescription = null, tint = ds.card, modifier = Modifier.size(16.dp)) }
 }
@@ -435,7 +452,7 @@ internal fun FirstRunInterestChip(icon: String, label: String, selected: Boolean
     val ds = LocalAlphonsoTokens.current
     Row(
         Modifier.heightIn(min = AlphonsoTokens.Space.minTouch).clip(CircleShape).background(if (selected) ds.choice else ds.card)
-            .border(2.dp, if (selected) ds.choice else ds.line, CircleShape)
+            .border(2.dp, if (selected) ds.choice else ds.edge, CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { this.selected = selected; if (selected) stateDescription = "Selected" }
             .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -487,7 +504,7 @@ internal fun FirstRunSwitchRow(label: String, sub: String, checked: Boolean, onC
     val ds = LocalAlphonsoTokens.current
     val shape = RoundedCornerShape(AlphonsoTokens.Radius.control)
     Row(
-        Modifier.fillMaxWidth().clip(shape).background(ds.card).border(2.dp, ds.line, shape)
+        Modifier.fillMaxWidth().clip(shape).background(ds.card).border(2.dp, ds.edge, shape)
             .clickable(role = Role.Switch) { onChange(!checked) }
             .semantics(mergeDescendants = true) { stateDescription = if (checked) "On" else "Off" }
             .padding(horizontal = AlphonsoTokens.Space.s4, vertical = AlphonsoTokens.Space.s3),
@@ -557,7 +574,7 @@ internal fun FirstRunPickerDialog(
                 textStyle = HeadlineType.copy(color = ds.ink), cursorBrush = SolidColor(ds.choice),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = AlphonsoTokens.Space.gutter)
                     .clip(RoundedCornerShape(AlphonsoTokens.Radius.control)).background(ds.card)
-                    .border(2.dp, ds.line, RoundedCornerShape(AlphonsoTokens.Radius.control))
+                    .border(2.dp, ds.edge, RoundedCornerShape(AlphonsoTokens.Radius.control))
                     .padding(AlphonsoTokens.Space.s3).semantics { contentDescription = searchLabel },
                 decorationBox = { inner -> if (query.isEmpty()) Text(searchLabel, style = HeadlineType, color = ds.inkFaint); inner() },
             )
@@ -618,7 +635,7 @@ internal fun AvatarPickerGrid(value: String, name: String, initialsSeed: String,
                         contentAlignment = Alignment.Center,
                     ) {
                         val side = maxWidth - 8.dp
-                        Box(Modifier.size(side + 6.dp).border(if (on) 3.dp else 2.dp, if (on) ds.brand else ds.line, CircleShape), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(side + 6.dp).border(if (on) 3.dp else 2.dp, if (on) ds.brand else ds.edge, CircleShape), contentAlignment = Alignment.Center) {
                             ProfileAvatar(seed, name, side - 4.dp)
                         }
                         if (on) {

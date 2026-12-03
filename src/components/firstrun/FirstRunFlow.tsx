@@ -760,7 +760,7 @@ function PlanStep({
       </div>
       <div
         data-plan-path=""
-        className="relative mx-4 mt-4 h-[224px] overflow-hidden rounded-[var(--ds-radius-bubble)] border-2 border-ds-line bg-ds-card"
+        className="relative mx-4 mt-4 h-[224px] overflow-hidden rounded-[var(--ds-radius-bubble)] border-2 border-ds-edge bg-ds-card"
       >
         <svg
           aria-hidden="true"
@@ -863,7 +863,7 @@ function TeamMate({
   pro?: boolean;
 }) {
   return (
-    <li className="flex items-center gap-2.5 rounded-[var(--ds-radius-control)] border-2 border-ds-line bg-ds-card px-3 py-2">
+    <li className="flex items-center gap-2.5 rounded-[var(--ds-radius-control)] border-2 border-ds-edge bg-ds-card px-3 py-2">
       <span
         aria-hidden="true"
         className="size-11 shrink-0 rounded-full bg-ds-sunk bg-[length:175%] bg-[center_16%] bg-no-repeat"

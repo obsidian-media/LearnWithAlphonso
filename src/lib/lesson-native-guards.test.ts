@@ -119,3 +119,76 @@ describe("the lesson follows the theme on Android (owner, 2026-12-02: 'lesson sh
     expect(stage).toContain(".border(2.dp, ds.edge,");
   });
 });
+
+describe("the first run follows the theme on iOS and Android (owner, 2026-12-02: 'yes' to 'Should first run go dark like lessons?')", () => {
+  it("iOS: the first-run flow and the profile editor are no longer pinned light, and the room takes the night treatment", () => {
+    expect(read(`${IOS}FirstRunParts.swift`)).not.toMatch(/^\s*\.lessonLightScope\(\)/m);
+    expect(read(`${IOS}ProfileAboutYouView.swift`)).not.toMatch(/^\s*\.lessonLightScope\(\)/m);
+    const parts = read(`${IOS}FirstRunParts.swift`);
+    expect(parts).toContain(".brightness(night ? -0.25 : 0)");
+    expect(parts).toContain("night ? ds.choice.opacity(0.38) : .clear");
+    expect(parts).toContain("strokeBorder(selected ? ds.choice : ds.edge, lineWidth: 2)");
+  });
+
+  it("Android: RootScreen no longer wraps the first run in LessonLightScope, and the room is dimmed in night", () => {
+    expect(read(`${ANDROID}RootScreen.kt`)).not.toContain("LessonLightScope(");
+    const parts = read(`${ANDROID}firstrun/FirstRunParts.kt`);
+    expect(parts).toContain("ColorFilter.colorMatrix(NIGHT_ROOM_MATRIX)");
+    expect(parts).toContain("val night = ds.surface == AlphonsoTokens.royalNight.surface");
+    expect(parts).toContain(".border(2.dp, ds.edge,");
+  });
+});
+
+describe("lesson follow-ups after review (#880, #881)", () => {
+  it("Android's LessonScreen reads DS tokens, not the legacy palette (it was illegible in night)", () => {
+    const src = read(`${ANDROID}lesson/LessonScreen.kt`);
+    expect(src).not.toContain("AlphonsoColor.palette");
+    expect(src).not.toContain("palette.ink");
+    expect(src).not.toContain("palette.moss");
+  });
+
+  it("typed-answer placeholders are inkSoft on iOS and Android (inkFaint was only just passing), as on web", () => {
+    expect(read(`${IOS}LessonStageViews.swift`)).toContain(
+      "prompt: Text(placeholder).foregroundStyle(ds.inkSoft)",
+    );
+    expect(read(`${ANDROID}lesson/LessonStage.kt`)).toContain(
+      "Text(placeholder, style = AnswerType, color = ds.inkSoft)",
+    );
+  });
+
+  it("the iOS typed-answer field drops the keyboard on Return and has a Done button for the multi-line field", () => {
+    const field = section(
+      read(`${IOS}LessonStageViews.swift`),
+      "struct LessonTextField",
+      "/// A small card",
+    );
+    expect(field).toContain(".onSubmit { focused = false }");
+    expect(field).toContain("ToolbarItemGroup(placement: .keyboard)");
+  });
+});
+
+describe("first-launch notification screen and profile editor (review of #889)", () => {
+  it("iOS and Android give Alphonso the night rim light on the first-launch screen", () => {
+    const ios = read(`${IOS}FirstLaunchNotificationView.swift`);
+    expect(ios).toContain("night ? ds.choice.opacity(0.38) : .clear");
+    expect(ios).toContain("usesNight(deviceDark: colorScheme == .dark)");
+    const android = read(`${ANDROID}onboarding/FirstLaunchNotificationScreen.kt`);
+    expect(android).toContain("ds.surface == AlphonsoTokens.royalNight.surface");
+    expect(android).toContain("ColorFilter.tint(ds.choice, BlendMode.SrcIn)");
+  });
+
+  it("Android's profile hub and Settings (avatar picker included) follow the theme (owner: 'settings should follow the theme too')", () => {
+    expect(read(`${ANDROID}profile/ProfileHubScreen.kt`)).not.toContain("LessonLightScope(");
+    expect(read(`${ANDROID}settings/SettingsScreen.kt`)).not.toContain("LessonLightScope");
+  });
+
+  it("nothing is pinned light any more: the light scope is deleted on Android and iOS", () => {
+    expect(read(`${ANDROID}lesson/LessonStage.kt`)).not.toContain("fun LessonLightScope");
+    expect(read(`${IOS}LessonStageViews.swift`)).not.toContain("func lessonLightScope");
+    expect(read(`${IOS}LessonStageViews.swift`)).not.toContain("struct LessonLightScope");
+  });
+
+  it("the iOS avatar ring uses the edge token", () => {
+    expect(read(`${IOS}FirstRunParts.swift`)).toContain("strokeBorder(on ? ds.brand : ds.edge");
+  });
+});

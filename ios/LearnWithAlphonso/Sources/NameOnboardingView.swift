@@ -69,7 +69,7 @@ struct NameOnboardingView: View {
                     .background(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous).fill(ds.card))
                     .overlay(
                         RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous)
-                            .strokeBorder(state.isProblem ? ds.wrongInk : (fieldFocused ? ds.choice : ds.line), lineWidth: 2))
+                            .strokeBorder(state.isProblem ? ds.wrongInk : (fieldFocused ? ds.choice : ds.edge), lineWidth: 2))
 
                     if let message = state.message {
                         Text(message)

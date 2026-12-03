@@ -460,6 +460,13 @@ describe("Placement test", () => {
     expect(navigate).toHaveBeenCalledWith({ to: "/learn" });
   });
 
+  it("the exit X keeps its look but has a hit area over 44px (the glyph is 11x19)", () => {
+    renderPage();
+    const x = screen.getByRole("button", { name: "Exit placement test" });
+    expect(x.className).toContain("before:-inset-x-[17px]");
+    expect(x.className).toContain("before:-inset-y-[13px]");
+  });
+
   it("asks before leaving once an answer is in: Keep going stays, Leave test goes", async () => {
     const user = userEvent.setup();
     renderPage();
