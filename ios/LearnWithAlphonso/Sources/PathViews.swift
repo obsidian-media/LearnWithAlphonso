@@ -290,7 +290,7 @@ struct PathCardSection: View {
         case .failed(let error):
             VStack(alignment: .leading, spacing: AlphonsoDS.Space.s2) {
                 Text(error.userMessage).dsText(.footnote).foregroundStyle(ds.wrongInk)
-                Button("Try again") { Task { await model?.load() } }.buttonStyle(.alphonsoSecondary)
+                Button("Try again") { Task { await model?.load() } }.buttonStyle(.dsButton(.secondary))
             }
             .listRowBackground(ds.card)
         case .none:
@@ -365,7 +365,7 @@ struct PathScreen: View {
                 ProgressView("Loading your path\u{2026}").tint(ds.choice)
             case .failed(let error):
                 Text(error.userMessage).dsText(.footnote).foregroundStyle(ds.wrongInk)
-                Button("Try again") { Task { await model?.load() } }.buttonStyle(.alphonsoSecondary)
+                Button("Try again") { Task { await model?.load() } }.buttonStyle(.dsButton(.secondary))
             case .none:
                 Text("You have no path yet. Build one from the Learn tab.").dsText(.footnote).foregroundStyle(ds.inkSoft)
             case .ready(let path):
@@ -408,7 +408,7 @@ struct PathScreen: View {
                 Text("Lessons first until \(path.trimUntil.map(GoalCopy.formatDate) ?? "you resume").")
                     .dsText(.footnote).foregroundStyle(ds.ink)
                 Button("Resume my mix") { Task { await model?.apply(.resume) } }
-                    .buttonStyle(.alphonsoSecondary).disabled(model?.busy ?? false)
+                    .buttonStyle(.dsButton(.secondary)).disabled(model?.busy ?? false)
             }
         }
         if path.status == "behind", !path.recovery.isEmpty { recovery(path) }
@@ -491,7 +491,7 @@ struct PathScreen: View {
                 Text(error).dsText(.footnote).foregroundStyle(ds.wrongInk)
             }
             Button("Update my path") { Task { await applyRecovery(path, id: chosenID) } }
-                .buttonStyle(.alphonsoPrimary).disabled(model?.busy ?? false)
+                .buttonStyle(.dsButton()).disabled(model?.busy ?? false)
         }
     }
 
