@@ -157,7 +157,7 @@ struct JourneyListBlock: View {
                     .accessibilityLabel(row.spoken)
                 }
                 Button(seeAll) { onOpen(nil) }
-                    .buttonStyle(.alphonsoSecondary)
+                    .buttonStyle(.dsButton(.secondary))
             }
         }
     }
@@ -266,16 +266,20 @@ struct JourneyFlowView: View {
             .accessibilityLabel(JourneyText.text(.commonLoading))
         case .signIn:
             // The session is gone: say so. Not a retry (it would fail the same way) and never the pick list.
-            Text(JourneyText.signIn).dsText(.footnote).foregroundStyle(ds.wrongInk)
-                .padding(AlphonsoDS.Space.gutter)
-                .accessibilityAddTraits(.updatesFrequently)
+            VStack(alignment: .leading, spacing: AlphonsoDS.Space.s3) {
+                Text(JourneyText.signIn).dsText(.footnote).foregroundStyle(ds.wrongInk)
+                    .accessibilityAddTraits(.updatesFrequently)
+                Button(JourneyText.text(.commonClose)) { onClose() }
+                    .buttonStyle(.dsButton(.secondary))
+            }
+            .padding(AlphonsoDS.Space.gutter)
         case .error:
             // A failed read is an error with a retry. Never "no journey", never the pick list.
             VStack(alignment: .leading, spacing: AlphonsoDS.Space.s3) {
                 Text(JourneyText.text(.errorLoad)).dsText(.footnote).foregroundStyle(ds.wrongInk)
                     .accessibilityAddTraits(.updatesFrequently)
                 Button(JourneyText.text(.retry)) { Task { await model.refresh() } }
-                    .buttonStyle(.alphonsoSecondary)
+                    .buttonStyle(.dsButton(.secondary))
             }
             .padding(AlphonsoDS.Space.gutter)
             .accessibilityElement(children: .contain)
@@ -285,12 +289,20 @@ struct JourneyFlowView: View {
                 onChangeDate: { sheet = .date(journey) }, onShare: { sheet = .share(journey) }, onEnd: { sheet = .end }, onDelete: { sheet = .delete },
                 onOpenLesson: onOpenLesson)
         case .otherCourse(let other, _):
-            Text(JourneyText.text(.cardOtherCourse, ["course": JourneyText.courseLabel(other)]))
-                .dsText(.footnote).foregroundStyle(ds.ink)
-                .padding(AlphonsoDS.Space.gutter)
+            VStack(alignment: .leading, spacing: AlphonsoDS.Space.s3) {
+                Text(JourneyText.text(.cardOtherCourse, ["course": JourneyText.courseLabel(other)]))
+                    .dsText(.footnote).foregroundStyle(ds.ink)
+                Button(JourneyText.text(.commonClose)) { onClose() }
+                    .buttonStyle(.dsButton(.secondary))
+            }
+            .padding(AlphonsoDS.Space.gutter)
         case .nothingAvailable:
-            Text(JourneyText.text(.errorUnknownTemplate)).dsText(.footnote).foregroundStyle(ds.ink)
-                .padding(AlphonsoDS.Space.gutter)
+            VStack(alignment: .leading, spacing: AlphonsoDS.Space.s3) {
+                Text(JourneyText.text(.errorUnknownTemplate)).dsText(.footnote).foregroundStyle(ds.ink)
+                Button(JourneyText.text(.retry)) { Task { await model.refresh() } }
+                    .buttonStyle(.dsButton(.secondary))
+            }
+            .padding(AlphonsoDS.Space.gutter)
         case .pick(let offers):
             JourneyPickView(model: model, offers: offers, onSomethingElse: onSomethingElse)
         }
@@ -443,7 +455,7 @@ private struct JourneyHomeView: View {
             }
             Text(JourneyHeader.dateLine(journey: journey)).dsText(.footnote).foregroundStyle(ds.inkSoft)
             Button(JourneyHeader.dateButton(journey: journey)) { onChangeDate() }
-                .buttonStyle(.alphonsoSecondary)
+                .buttonStyle(.dsButton(.secondary))
             if journey.compressed { JourneyNotice(text: JourneyText.text(.dateCompressed)) }
         }
     }
@@ -608,9 +620,9 @@ private struct JourneyHomeView: View {
         let action = JourneyStepAction.make(step: step, early: early)
         if let label = action.label {
             if primary {
-                Button(label) { run(action, step) }.buttonStyle(.alphonsoPrimary).disabled(model.busy)
+                Button(label) { run(action, step) }.buttonStyle(.dsButton()).disabled(model.busy)
             } else {
-                Button(label) { run(action, step) }.buttonStyle(.alphonsoSecondary).disabled(model.busy)
+                Button(label) { run(action, step) }.buttonStyle(.dsButton(.secondary)).disabled(model.busy)
             }
         }
     }
@@ -760,7 +772,7 @@ struct JourneyDateSheet: View {
                     DatePicker(dateLabel, selection: dateBinding, in: range, displayedComponents: .date)
                         .datePickerStyle(.graphical)
                         .labelsHidden()
-                        .tint(ds.action)
+                        .tint(ds.datePickerTint)
                     if let line = entry.daysLine {
                         Text(line).dsText(.footnote).foregroundStyle(entry.passed ? ds.wrongInk : ds.inkSoft)
                     }
@@ -772,10 +784,10 @@ struct JourneyDateSheet: View {
                     Text(error).dsText(.footnote).foregroundStyle(ds.wrongInk).accessibilityAddTraits(.updatesFrequently)
                 }
                 Button(submitLabel) { Task { await submit() } }
-                    .buttonStyle(.alphonsoPrimary(fullWidth: true))
+                    .buttonStyle(.dsButton())
                     .disabled(busy || !entry.usable)
                 Button(JourneyText.text(.pickNotNow)) { onClose() }
-                    .buttonStyle(.alphonsoSecondary(fullWidth: true))
+                    .buttonStyle(.dsButton(.secondary))
                 Text(JourneyText.text(.dateChangeLater)).dsText(.caption).foregroundStyle(ds.inkSoft)
             }
             .padding(AlphonsoDS.Space.gutter)
@@ -851,10 +863,10 @@ struct JourneyConfirmSheet: View {
                         if let failure { error = failure }
                     }
                 }
-                .buttonStyle(.alphonsoPrimary(fullWidth: true))
+                .buttonStyle(.dsButton())
                 .disabled(busy)
                 Button(JourneyText.text(.pickNotNow)) { onClose() }
-                    .buttonStyle(.alphonsoSecondary(fullWidth: true))
+                    .buttonStyle(.dsButton(.secondary))
             }
             .padding(AlphonsoDS.Space.gutter)
         }
@@ -899,10 +911,10 @@ struct JourneyPaywallSheet: View {
                     }
                     if entitlementStore != nil {
                         Button(JourneyText.text(.paywallSeePro)) { showingPro = true }
-                            .buttonStyle(.alphonsoPrimary(fullWidth: true))
+                            .buttonStyle(.dsButton())
                     }
                     Button(JourneyText.text(.pickNotNow)) { onClose() }
-                        .buttonStyle(.alphonsoSecondary(fullWidth: true))
+                        .buttonStyle(.dsButton(.secondary))
                 }
                 .padding(AlphonsoDS.Space.gutter)
             }

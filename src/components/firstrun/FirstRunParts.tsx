@@ -16,6 +16,12 @@ import { FirstRunIcon, type FirstRunIconName } from "./FirstRunIcons";
  * pressable options, tiles, age cards and chips. Every colour and type size is a token.
  */
 
+/**
+ * The first-run frame: sign-in, sign-up, reset password and the first questions. It follows the device like the rest
+ * of the app (Royal night when the device is dark; Meadow stays light). It used to force the light values (`.ds-light`),
+ * which left these pages cream on a dark phone. Owner, 2026-12-02, on the signed-out pages staying light on dark
+ * devices: "Not intended".
+ */
 export function FirstRunScreen({ children }: { children: ReactNode }) {
   return (
     <div

@@ -41,7 +41,7 @@ fun ProfileHubScreen(
     onOpenReview: (Course) -> Unit, onOpenPaywall: () -> Unit, onOpenMemory: () -> Unit = {},
 ) {
     val course by container.activeCourse.course.collectAsState()
-    val isPro = container.entitlements.state.collectAsState().value.isPro
+    val isPro = container.entitlements.state.collectAsState().value.let { if (it.known) it.isPro else null }
     var overview by remember { mutableStateOf<ProfileOverviewModel?>(null) }
     var failed by remember { mutableStateOf(false) }
     var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(ProfileTab.OVERVIEW) }
