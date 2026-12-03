@@ -10,6 +10,7 @@ import { REHEARSAL_ERROR_TEXT } from "@/lib/rehearsal-copy";
 import { localToday, shortDay } from "@/lib/rehearsal-dates";
 import {
   COUNTERPART_PLACEHOLDERS,
+  WORRIES_PLACEHOLDERS,
   EVENT_KINDS,
   EVENT_KIND_LABELS,
   INTAKE_TEXT_MAX,
@@ -223,6 +224,7 @@ export function RehearsalIntakeForm({
             value={worries}
             maxLength={INTAKE_TEXT_MAX}
             rows={3}
+            placeholder={kind ? WORRIES_PLACEHOLDERS[kind] : WORRIES_PLACEHOLDERS.other}
             onChange={(e) => setWorries(e.target.value)}
             className="rounded-xl border border-ds-line bg-ds-card px-3 py-3 ds-type-footnote text-ds-ink"
           />

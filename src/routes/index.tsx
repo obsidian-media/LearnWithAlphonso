@@ -172,15 +172,17 @@ function Landing() {
             data-landing-room=""
             className="relative mx-auto aspect-[4/3] w-full max-w-[520px] overflow-hidden rounded-[var(--ds-radius-sheet)] bg-ds-sunk shadow-[var(--ds-shadow-floating)]"
           >
+            {/* The scene is a painted room that is calmer in Royal night, where the card sits on a dark page. */}
             <img
               src="/avatar/scenes/coffee.webp"
               alt=""
-              className="absolute inset-0 size-full object-cover"
+              className="absolute inset-0 size-full object-cover [:root[data-ds-mode=night]_&]:brightness-[.8]"
             />
+            {/* Centred and larger: pinned to the right edge he left most of the room empty. */}
             <img
               src="/figures/alphonso-waving.webp"
               alt="Alphonso, a llama in a navy and gold robe, waving"
-              className="absolute bottom-0 right-4 h-[88%] w-auto"
+              className="absolute bottom-0 left-1/2 h-[94%] w-auto -translate-x-1/2"
             />
           </div>
         </motion.section>
@@ -293,15 +295,24 @@ function Landing() {
             Support
           </Link>
           <span aria-hidden>·</span>
-          <Link to="/privacy" className="inline-flex min-h-11 items-center hover:text-ds-ink">
+          <Link
+            to="/privacy"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 hover:text-ds-ink"
+          >
             Privacy
           </Link>
           <span aria-hidden>·</span>
-          <Link to="/terms" className="inline-flex min-h-11 items-center hover:text-ds-ink">
+          <Link
+            to="/terms"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 hover:text-ds-ink"
+          >
             Terms
           </Link>
           <span aria-hidden>·</span>
-          <Link to="/cookies" className="inline-flex min-h-11 items-center hover:text-ds-ink">
+          <Link
+            to="/cookies"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 hover:text-ds-ink"
+          >
             Cookies
           </Link>
         </div>

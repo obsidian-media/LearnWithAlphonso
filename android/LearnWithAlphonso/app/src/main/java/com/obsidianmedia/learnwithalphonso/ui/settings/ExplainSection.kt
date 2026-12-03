@@ -80,7 +80,7 @@ internal fun ExplainSection(container: AppContainer) {
     Section(ExplainCopy.SETTINGS_TITLE, footer = "${ExplainCopy.ABOUT_HEADING} ${ExplainCopy.ABOUT_NOTE}") {
         if (!settings.loaded) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (loadFailed) ExplainCopy.SAVE_FAILED else "Loading...", style = HeadlineType, color = ds.inkSoft, modifier = Modifier.weight(1f))
+                Text(if (loadFailed) ExplainCopy.SAVE_FAILED else "Loading…", style = HeadlineType, color = ds.inkSoft, modifier = Modifier.weight(1f))
                 if (loadFailed) TextButton(onClick = { loadFailed = false; scope.launch { store.ensureLoaded(force = true); loadFailed = !store.state.value.loaded } }) { Text(ExplainCopy.RETRY, color = ds.choice) }
             }
             return@Section

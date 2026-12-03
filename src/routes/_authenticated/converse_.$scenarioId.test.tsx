@@ -701,13 +701,18 @@ describe("Converse call screen (setting on, the default)", () => {
   it("holding the talk button records, and releasing it stops", async () => {
     await renderCall();
     const talk = screen.getByRole("button", { name: "Hold to talk" });
+    // A real hold (not a tap, which latches the recording on): the clock moves 600 ms between press and release.
+    let now = 1_000_000;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
     fireEvent.pointerDown(talk);
     await waitFor(() => expect(lastRecorder?.state).toBe("recording"));
     await waitFor(() =>
       expect(screen.getByTestId("call-state")).toHaveTextContent(/listening to you/i),
     );
     expect(screen.getByTestId("you-tile")).toHaveAttribute("data-live", "true");
+    now += 600;
     fireEvent.pointerUp(talk);
+    clock.mockRestore();
     expect(lastRecorder?.state).toBe("inactive");
   });
 
@@ -1030,7 +1035,7 @@ describe("Hands-free on a Practice call", () => {
     await waitFor(() => expect(room.reads).toBeGreaterThanOrEqual(calibrated), { timeout: 10_000 });
     room.rms = SPEECH;
     await waitFor(
-      () => expect(screen.getByTestId("hands-free-status")).toHaveTextContent("Hearing you..."),
+      () => expect(screen.getByTestId("hands-free-status")).toHaveTextContent("Hearing you…"),
       { timeout: 10_000 },
     );
     room.rms = QUIET;

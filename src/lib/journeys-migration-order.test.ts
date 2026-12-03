@@ -16,6 +16,9 @@ const JOURNEYS = "20261205100000_journeys.sql";
 const SHARES = "20261205110000_journey_shares.sql";
 // The streak-freeze record (20261206100000) lands later; it depends on local_days only, not on journeys.
 const FREEZE_SAVED = "20261206100000_streak_freeze_saved.sql";
+// Podcast quiz seeds (r48 = 20261207100000, r49, ...) land later still. They depend only on the podcast tables, not on
+// journeys, so every later batch is allowed here and must not force an edit to this file.
+const isQuizSeed = (f: string) => /_podcast_quiz_seed_r\d+\.sql$/.test(f);
 
 describe("the journeys migration sorts after what it depends on", () => {
   it("exists under the version the plan names", () => {
@@ -37,7 +40,11 @@ describe("the journeys migration sorts after what it depends on", () => {
   it("is not behind any file other than the shares migration (a later landing forces a bump)", () => {
     const behind = files.filter(
       (f) =>
-        version(f) >= version(JOURNEYS) && f !== JOURNEYS && f !== SHARES && f !== FREEZE_SAVED,
+        version(f) >= version(JOURNEYS) &&
+        f !== JOURNEYS &&
+        f !== SHARES &&
+        f !== FREEZE_SAVED &&
+        !isQuizSeed(f),
     );
     expect(behind).toEqual([]);
   });
@@ -59,7 +66,10 @@ describe("the journeys migration sorts after what it depends on", () => {
 
   it("nothing else sorts at or after the shares migration (a later landing forces a bump)", () => {
     expect(
-      files.filter((f) => version(f) >= version(SHARES) && f !== SHARES && f !== FREEZE_SAVED),
+      files.filter(
+        (f) =>
+          version(f) >= version(SHARES) && f !== SHARES && f !== FREEZE_SAVED && !isQuizSeed(f),
+      ),
     ).toEqual([]);
   });
 });

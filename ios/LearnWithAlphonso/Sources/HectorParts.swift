@@ -244,7 +244,7 @@ struct HectorComposer: View {
     }
 
     private var field: some View {
-        TextField("", text: $text, prompt: Text("Type or tap the mic…").foregroundStyle(ds.inkFaint), axis: .vertical)
+        TextField("", text: $text, prompt: Text("Type or tap the mic…").foregroundStyle(ds.inkSoft), axis: .vertical)
             .lineLimit(1...4)
             .dsText(.body)
             .foregroundStyle(ds.ink)

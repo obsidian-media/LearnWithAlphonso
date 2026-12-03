@@ -100,7 +100,9 @@ describe("ForYouRail", () => {
     getMyTeam.mockResolvedValue({ teamId: "t1" });
     const user = userEvent.setup();
     renderRail();
-    const card = await screen.findByRole("button", { name: "Team mission: Couldn't load" });
+    const card = await screen.findByRole("button", {
+      name: "Team mission: Couldn't load. Tap to retry",
+    });
     await user.click(card);
     expect(await screen.findByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
@@ -139,11 +141,30 @@ describe("ForYouRail", () => {
       </QueryClientProvider>
     );
     const first = render(ui);
-    await screen.findByRole("button", { name: "Weekly challenges: Couldn't load" });
+    await screen.findByRole("button", { name: "Weekly challenges: Couldn't load. Tap to retry" });
     first.unmount();
     render(ui);
     expect(
       await screen.findByRole("button", { name: "Weekly challenges: 1 of 1 done" }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("ForYouRail: the row scrolls sideways", () => {
+  it("carries a soft fade on its right edge, so a card cut off by the edge reads as 'more to scroll'", async () => {
+    const { container } = renderRail();
+    await screen.findByRole("link", { name: /Review missed items/ });
+    const fade = container.querySelector("[data-rail-fade]");
+    expect(fade).not.toBeNull();
+    expect(fade!.className).toContain("after:bg-gradient-to-l");
+    expect(fade!.className).toContain("after:pointer-events-none");
+    // A grid item sizes to its content unless told otherwise: without min-w-0 the nowrap cards stretched the whole page
+    // sideways (e2e-signed-in saw 40px of side scroll at 320 wide).
+    expect(fade!.className).toContain("min-w-0");
+    // The last card is not under the gradient: the fade is no wider than the row's own right padding.
+    expect(fade!.className).toContain("after:w-4");
+    expect(fade!.querySelector(".overflow-x-auto")!.className).toContain("px-4");
+    // The fade sits over the scroller, never inside it: it does not scroll away with the cards.
+    expect(fade!.querySelector(".overflow-x-auto")).not.toBeNull();
   });
 });

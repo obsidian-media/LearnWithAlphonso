@@ -91,7 +91,7 @@ struct NotificationSettingsSection: View {
             .disabled(isDenied)
             .accessibilityIdentifier("notificationStudyTime")
 
-            Text("Quiet hours: 9:30 pm to 8 am. No reminders then. At most 2 a day.")
+            Text(NotificationPolicy.quietHoursLine)
                 .dsText(.caption)
                 .foregroundStyle(ds.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)

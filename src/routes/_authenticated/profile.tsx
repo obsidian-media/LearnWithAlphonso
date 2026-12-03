@@ -1,7 +1,7 @@
 import { ProfileSettings } from "../../components/profile/ProfileSettings";
 import { PathProfileCard } from "../../components/path/PathProfileCard";
 import { DELETE_WEB_SUBSCRIPTION_NOTE } from "@/lib/account-deletion-copy";
-import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouterState, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type Ref } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MobileFrame } from "../../components/AppShell";
@@ -153,9 +153,17 @@ function ProfilePage() {
     setTab("overview");
     window.setTimeout(() => settingsRef.current?.scrollIntoView({ behavior: "smooth" }), 0);
   };
+  // The desktop rail's Settings item opens Profile at #settings: land on the Settings section, whichever tab was open.
+  const hash = useRouterState({ select: (s) => s.location.hash });
+  useEffect(() => {
+    if (hash === "settings") goToSettings();
+    // goToSettings only calls a state setter and reads a ref, so it is not a dependency.
+  }, [hash]);
   return (
     <MobileFrame>
       <div className="min-h-dvh bg-ds-surface pb-12 font-[family-name:var(--ds-font-body)] text-ds-brand">
+        {/* While the overview loads or failed there is no name heading yet; the page still has its h1. */}
+        {o ? null : <h1 className="sr-only">Profile</h1>}
         {o ? (
           <>
             <div className="grid gap-3 px-3.5 pt-4" aria-busy={switching || overview.isFetching}>

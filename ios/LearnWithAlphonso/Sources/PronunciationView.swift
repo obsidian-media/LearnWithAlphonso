@@ -43,7 +43,7 @@ struct PronunciationView: View {
             VStack(spacing: AlphonsoDS.Space.s4) {
                 header
                 if loading {
-                    ProgressView("Getting your words...").tint(ds.choice).dsText(.footnote).foregroundStyle(ds.inkSoft)
+                    ProgressView("Getting your words…").tint(ds.choice).dsText(.footnote).foregroundStyle(ds.inkSoft)
                 } else if loadFailed {
                     loadFailedNote
                 } else if seedWords == nil && run.words.count < Pronunciation.minPool {
@@ -283,9 +283,9 @@ struct PronunciationView: View {
     // MARK: Copy
 
     private var captureHint: String {
-        if voice.isRecording { return "Listening. Let go when you are done." }
+        if voice.isRecording { return TalkInput.recordingLine }
         if voice.isBusy { return SayItRight.checkingLine }
-        return run.phase == .retry ? SayItRight.retryHint : "Hold and say it."
+        return run.phase == .retry ? SayItRight.retryHint : TalkInput.idleLine
     }
 
     private var unavailableCopy: String {
@@ -428,7 +428,7 @@ private struct SayItRightMic: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Hold to say the word")
         .accessibilityValue(isRecording ? "Recording" : "Ready")
-        .accessibilityHint("Press and hold, say the word, then let go to send it. Or double-tap to start, and double-tap to stop.")
+        .accessibilityHint(TalkInput.hint)
         .accessibilityAddTraits(.isButton)
         .accessibilityDirectTouch(true, options: .requiresActivation)
         .gesture(

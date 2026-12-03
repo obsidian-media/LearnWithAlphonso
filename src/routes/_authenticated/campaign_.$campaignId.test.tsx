@@ -724,9 +724,14 @@ describe("Campaign call screen (setting on, the default)", () => {
   it("holding the talk button records, and releasing it stops", async () => {
     await renderCall();
     const talk = screen.getByRole("button", { name: "Hold to talk" });
+    // A real hold (not a tap, which latches the recording on): the clock moves 600 ms between press and release.
+    let now = 1_000_000;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
     fireEvent.pointerDown(talk);
     await waitFor(() => expect(talk).toHaveAttribute("aria-pressed", "true"));
+    now += 600;
     fireEvent.pointerUp(talk);
+    clock.mockRestore();
     await waitFor(() => expect(talk).toHaveAttribute("aria-pressed", "false"));
   });
 

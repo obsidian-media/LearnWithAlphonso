@@ -8,6 +8,11 @@ import LearnWithAlphonsoKit
 /// per-course, so this view is Course-independent, matching the RPC's own
 /// join. The RPC has no `isYou` flag; this view computes it the same way
 /// the web app does, by comparing each row's userID to Session.userID.
+/// The two screens the League menu opens.
+private enum LeagueDestination: Hashable {
+    case teams, season
+}
+
 struct LeaderboardView: View {
     let session: Session
 
@@ -21,6 +26,8 @@ struct LeaderboardView: View {
     @State private var errorMessage: String?
     @State private var overtakeToastMessage: String?
     @State private var showingWeeklyRecap = false
+    /// Where the League menu's Teams and Season lead.
+    @State private var destination: LeagueDestination?
     @State private var blockTarget: SocialTarget?
     @State private var reportTarget: SocialTarget?
     /// The hero's tier and this week's XP, loaded with the screen (see `loadHero`).
@@ -59,7 +66,9 @@ struct LeaderboardView: View {
                         DSCard { ProgressView().tint(ds.choice).frame(maxWidth: .infinity) }
                             .dsListRow()
                     } else if let errorMessage {
-                        DSEmptyState(art: "Alphonso-thinking", title: "Couldn't load the leaderboard", message: errorMessage)
+                        DSEmptyState(
+                            art: "Alphonso-thinking", title: "Couldn't load the leaderboard", message: errorMessage,
+                            actionTitle: "Try again", action: { Task { await load() } })
                             .dsListRow()
                     } else if rows.isEmpty {
                         DSEmptyState(art: "Alphonso-waving", title: emptyStateTitle, message: emptyStateDescription)
@@ -80,6 +89,8 @@ struct LeaderboardView: View {
                     }
                 }
                 .dsSceneList(.profile)
+                // Pull down to read the board again, the same as Practice and Profile.
+                .refreshable { await load(refreshing: true); await loadHero() }
 
                 if let overtakeToastMessage {
                     ToastBanner(message: overtakeToastMessage, iconName: "arrow.up.arrow.down.circle.fill")
@@ -90,22 +101,29 @@ struct LeaderboardView: View {
             .navigationTitle("League")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // One menu for the two places this screen leads to, and the recap as an icon, instead of three words
+                // side by side in the bar.
                 ToolbarItem(placement: .topBarLeading) {
-                    NavigationLink("Teams") {
-                        TeamsView(session: session)
+                    Menu {
+                        Button { destination = .teams } label: { Label("Teams", systemImage: "person.3.fill") }
+                            .accessibilityHint("Opens your team and the team leaderboard")
+                        Button { destination = .season } label: { Label("Season", systemImage: "flag.checkered") }
+                            .accessibilityHint("Opens this season's division")
+                    } label: {
+                        Label("More", systemImage: "ellipsis.circle")
                     }
-                    .accessibilityLabel("Teams")
-                    .accessibilityHint("Opens your team and the team leaderboard")
-                }
-                ToolbarItem(placement: .topBarLeading) {
-                    NavigationLink("Season") {
-                        SeasonView(session: session)
-                    }
-                    .accessibilityLabel("Season")
-                    .accessibilityHint("Opens this season's division")
+                    .accessibilityIdentifier("leagueMoreMenu")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Recap", systemImage: "calendar") { showingWeeklyRecap = true }
+                    Button { showingWeeklyRecap = true } label: { Label("Recap", systemImage: "calendar") }
+                        .labelStyle(.iconOnly)
+                        .accessibilityLabel("Weekly recap")
+                }
+            }
+            .navigationDestination(item: $destination) { destination in
+                switch destination {
+                case .teams: TeamsView(session: session)
+                case .season: SeasonView(session: session)
                 }
             }
             .sheet(isPresented: $showingWeeklyRecap) {
@@ -201,12 +219,12 @@ struct LeaderboardView: View {
             if result.ok {
                 BlockedUserSignal.post(userID: target.id)
                 rows.removeAll { $0.userID == target.id }
-                showToast("\(target.displayName) blocked.", into: $overtakeToastMessage)
+                showToast("\(target.displayName) blocked.", into: $overtakeToastMessage, key: "league")
             } else {
-                showToast("Couldn't block \(target.displayName). Try again.", into: $overtakeToastMessage)
+                showToast("Couldn't block \(target.displayName). Try again.", into: $overtakeToastMessage, key: "league")
             }
         } catch {
-            showToast("Couldn't block \(target.displayName). Try again.", into: $overtakeToastMessage)
+            showToast("Couldn't block \(target.displayName). Try again.", into: $overtakeToastMessage, key: "league")
         }
     }
 
@@ -226,8 +244,9 @@ struct LeaderboardView: View {
         }
     }
 
-    private func load() async {
-        isLoading = true
+    /// `refreshing` is a pull-down: the rows stay on screen while it reads, and a failed read leaves them there.
+    private func load(refreshing: Bool = false) async {
+        if !refreshing { isLoading = true }
         errorMessage = nil
         guard let accessToken = session.accessToken else {
             errorMessage = "You've been signed out. Please sign in again."
@@ -238,7 +257,7 @@ struct LeaderboardView: View {
         do {
             rows = try await client.fetchLeaderboard(scope: scope.rawValue, period: period.rawValue)
         } catch {
-            errorMessage = "Check your connection and try again."
+            if !refreshing || rows.isEmpty { errorMessage = "Check your connection and try again." }
         }
         isLoading = false
     }
@@ -260,7 +279,7 @@ struct LeaderboardView: View {
         let current = liveRows.map { LeaderboardSnapshotEntry(userID: $0.userID, xp: $0.xp) }
 
         if let previous = LeaderboardSnapshotCache.lastSnapshot, wasOvertaken(previous: previous, current: current, me: userID) {
-            showToast("Someone passed you on the leaderboard!", into: $overtakeToastMessage)
+            showToast("Someone passed you on the leaderboard!", into: $overtakeToastMessage, key: "league")
         }
         LeaderboardSnapshotCache.lastSnapshot = current
     }

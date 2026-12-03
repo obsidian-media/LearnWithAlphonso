@@ -182,7 +182,7 @@ private fun NotClear(container: AppContainer, result: Explanation, course: Strin
     var picking by remember(result) { mutableStateOf(false) }
     when (state) {
         ReportState.Sent -> Text(AiConsentCopy.reportThanks, style = CaptionStyle, color = ds.inkSoft, modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        ReportState.Sending -> Text("Sending...", style = CaptionStyle, color = ds.inkSoft, modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        ReportState.Sending -> Text("Sending…", style = CaptionStyle, color = ds.inkSoft, modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite })
         else -> Column(modifier) {
             Text(
                 ExplainCopy.NOT_CLEAR, style = CaptionStyle.copy(textDecoration = TextDecoration.Underline), color = ds.inkSoft,
