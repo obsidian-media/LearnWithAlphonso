@@ -36,6 +36,10 @@ struct PlacementView: View {
     /// fullScreenCover from RootView or from LessonBrowserView)
     /// dismiss itself without this view needing to know which.
     var onFinished: () -> Void = {}
+    /// Called when the learner leaves with the ✕ instead of finishing. Separate from `onFinished` so a host can tell
+    /// "took the test" from "walked away": only finishing marks placement as taken. Defaults to `onFinished`, which
+    /// is right for hosts (first-run) that only advance either way.
+    var onExit: (() -> Void)?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.alphonsoDS) private var ds
@@ -48,16 +52,22 @@ struct PlacementView: View {
     @State private var picked: String?
     @State private var answers: [Bool] = []
     @State private var done = false
+    /// The ✕ asks first once an answer is in (nothing is saved until the end).
+    @State private var showingLeaveConfirm = false
     /// Whether the result reached the server; `.failed` shows "couldn't save, try again" on the results screen.
     private enum SaveState { case idle, saving, saved, failed }
     @State private var saveState: SaveState = .idle
     @State private var saveTask: Task<Void, Never>?
 
-    init(contentStore: ContentStore, session: Session, course: Course, onFinished: @escaping () -> Void = {}) {
+    init(
+        contentStore: ContentStore, session: Session, course: Course, onExit: (() -> Void)? = nil,
+        onFinished: @escaping () -> Void = {}
+    ) {
         self.contentStore = contentStore
         self.session = session
         self.course = course
         self.onFinished = onFinished
+        self.onExit = onExit
         _attempt = State(initialValue: PlacementAttempt(pool: contentStore.placementPool(for: course)))
     }
 
@@ -91,7 +101,7 @@ struct PlacementView: View {
                             .dsText(.footnote)
                             .foregroundStyle(ds.inkSoft)
                             .multilineTextAlignment(.center)
-                        Button("Back to Learn") { onFinished() }
+                        Button("Back to Learn") { leave() }
                             .buttonStyle(.dsButton(.primary))
                     }
                     .padding()
@@ -103,7 +113,7 @@ struct PlacementView: View {
                 if !done {
                     ToolbarItem(placement: .topBarLeading) {
                         Button {
-                            onFinished()
+                            if LessonLeaveCopy.needsConfirmation(answered: answers.count) { showingLeaveConfirm = true } else { leave() }
                         } label: {
                             Image(systemName: "xmark")
                         }
@@ -112,8 +122,16 @@ struct PlacementView: View {
                 }
             }
         }
+        .alert(LessonLeaveCopy.placement.title, isPresented: $showingLeaveConfirm) {
+            Button(LessonLeaveCopy.placement.stay, role: .cancel) {}
+            Button(LessonLeaveCopy.placement.leave, role: .destructive) { leave() }
+        } message: {
+            Text(LessonLeaveCopy.placement.body)
+        }
         .tint(ds.choice)
     }
+
+    private func leave() { (onExit ?? onFinished)() }
 
     /// One chip per band. A skipped band is outlined with no fill and a passed one is filled, so credit and a real
     /// pass never look alike; each reads its state aloud.

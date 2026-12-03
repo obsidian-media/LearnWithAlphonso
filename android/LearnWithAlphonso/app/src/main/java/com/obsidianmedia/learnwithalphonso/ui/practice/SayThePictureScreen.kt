@@ -1,5 +1,6 @@
 package com.obsidianmedia.learnwithalphonso.ui.practice
 
+import com.obsidianmedia.learnwithalphonso.core.logic.TalkInput
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -574,7 +575,7 @@ internal fun StpMicRing(recording: Boolean, busy: Boolean, size: androidx.compos
     Box(
         Modifier.testTag("stp-mic").size(size)
             .semantics {
-                contentDescription = "Hold to say the word. Press and hold, say the word, then let go to send it. Or tap to start, and tap to stop."
+                contentDescription = "Hold to say the word. ${TalkInput.HINT}"
                 stateDescription = if (recording) "Recording" else "Ready"
                 role = Role.Button
                 onClick(label = if (recording) "Stop and send" else "Start recording") { if (recording) onPressEnded() else onPressBegan(); true }

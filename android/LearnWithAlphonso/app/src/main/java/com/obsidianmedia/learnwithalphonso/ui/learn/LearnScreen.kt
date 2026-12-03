@@ -1,5 +1,7 @@
 package com.obsidianmedia.learnwithalphonso.ui.learn
 
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import com.obsidianmedia.learnwithalphonso.core.content.hasVariantForGoal
 import com.obsidianmedia.learnwithalphonso.core.logic.StreakDisplay
 import com.obsidianmedia.learnwithalphonso.core.logic.StreakFreezeCopy
@@ -704,7 +706,12 @@ fun StatusHeader(progress: LessonCompletionProgress?, showFreezeShop: Boolean = 
     var showFreezeInfo by rememberSaveable { mutableStateOf(false) }
     if (showFreezeInfo) StreakFreezeSheet(progress.streakFreezes, onDismiss = { showFreezeInfo = false })
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        // A FlowRow, so at a large font size the pills wrap onto a second line instead of clipping.
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             // Missed days a streak freeze covers: the snowflake the freeze row uses, as on iOS.
             StatPill(
                 "🔥", "${streak.streak}", StreakDisplay.accessibilityLabel(streak), hint = if (streak.state == StreakDisplay.State.PROTECTED) "❄️" else null,
@@ -757,7 +764,10 @@ private fun StatPill(icon: String, value: String, label: String, hint: String? =
         Text(value, style = FootnoteType, fontWeight = FontWeight.Bold, color = ds.ink)
         if (hint != null) Text(hint, style = CaptionType, color = ds.inkSoft)
         // A tappable pill says so: the chevron shows (and flips) the streak-freeze shop.
-        if (onClick != null) Text(if (stateText != null && stateText.startsWith("Streak freezes shown")) "▴" else "▾", style = CaptionType, color = ds.inkSoft, modifier = Modifier.clearAndSetSemantics { })
+        if (onClick != null) androidx.compose.material3.Icon(
+            if (stateText != null && stateText.startsWith("Streak freezes shown")) androidx.compose.material.icons.Icons.Filled.KeyboardArrowUp else androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown,
+            contentDescription = null, tint = ds.inkSoft, modifier = Modifier.size(16.dp).clearAndSetSemantics { },
+        )
     }
 }
 
