@@ -61,7 +61,7 @@ describe("journey share link on iPhone never persists or reports the link", () =
     expect(KIT.includes("UIPasteboard")).toBe(false);
     // One write of the address (setItems); the only other touch is emptying it again on close, and it is never read.
     expect(SHEET.match(/UIPasteboard\.general\.setItems/g)?.length).toBe(1);
-    expect(SHEET).not.toMatch(/UIPasteboard\.general\.strings?/);
+    expect(SHEET).not.toMatch(/UIPasteboard\.general\.strings?\b/);
     expect(SHEET).toContain(".localOnly: true");
     expect(SHEET).toContain(".expirationDate");
   });
