@@ -17,9 +17,16 @@
  *   bun run scripts/podcast-tool.ts folder   --parent <path|root> --slug intro-a1 --title "..." [--course en] [--level A1] [--confirm]
  *   bun run scripts/podcast-tool.ts add      --folder en/a1 --file ./ep1.mp3 --provider human --slug ordering-coffee --title "..." [--confirm]
  *   bun run scripts/podcast-tool.ts add      --folder en/a1 --script ./ep1.txt --course en --slug ordering-coffee --title "..." [--voice aura-2-thalia-en] [--confirm]
+ *   bun run scripts/podcast-tool.ts add      --folder en/b1 --script ./ep2.script.txt --dialogue --voices MAYA=aura-2-thalia-en,LEO=aura-2-apollo-en --course en --slug why-texts-get-misread --title "..." [--transcript ./ep2.transcript.txt] [--confirm]
  *   bun run scripts/podcast-tool.ts validate --folder en/a1 --slug ordering-coffee
  *   bun run scripts/podcast-tool.ts publish  --folder en/a1 --slug ordering-coffee [--confirm]
  *   bun run scripts/podcast-tool.ts unpublish (--folder en/a1 --slug ordering-coffee | --list ./old.txt | --unlicensed) [--remove-audio] [--confirm]
+ *
+ * A `--dialogue` script is two-host: plain `SPEAKER: text` lines (docs: CONTENT-PLAYBOOK.md 3b), one
+ * Deepgram request per turn in the voice `--voices` maps that speaker to, joined with a short silent
+ * gap between turns (src/lib/podcast-turn-gap.ts). voice_model records the voices joined by `+`.
+ * Prefer a `--transcript` with the speaker labels left out: the labels are not spoken, so they
+ * would sit in the way of timed highlighting and tap-to-save.
  *
  * Only Deepgram-voiced (`--script`) and human-recorded audio can be published: every episode
  * records its provider, `add --file` requires `--provider`, and `publish` refuses the rest.
@@ -50,9 +57,16 @@ import {
   chunkScript,
   DEFAULT_VOICE_FOR_COURSE,
   deepgramSpeakUrl,
+  dialogueSummary,
+  dialogueVoiceModel,
   fileProviderProblem,
+  parseDialogueScript,
+  parseDialogueVoices,
+  planDialogueRequests,
   voiceMatchesCourse,
+  type DialogueTurn,
 } from "../src/lib/podcast-tts";
+import { turnGapMp3 } from "../src/lib/podcast-turn-gap";
 import {
   isPublishableProvider,
   LICENSED_PROVIDERS,
@@ -98,7 +112,7 @@ const BUCKET = DRAFT_AUDIO_BUCKET;
  * silent dry-run that motivated all of this.
  */
 const FLAG_SPEC = {
-  booleans: ["confirm", "remove-audio", "unlicensed"],
+  booleans: ["confirm", "remove-audio", "unlicensed", "dialogue"],
   values: [
     "transcript",
     "parent",
@@ -112,6 +126,7 @@ const FLAG_SPEC = {
     "file",
     "script",
     "voice",
+    "voices",
     "provider",
     "list",
   ],
@@ -191,6 +206,16 @@ function joinMp3Chunks(chunks: Uint8Array[]): Uint8Array {
   return joined;
 }
 
+async function speak(key: string, voice: string, text: string, where: string): Promise<Uint8Array> {
+  const response = await fetch(deepgramSpeakUrl(voice), {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Token ${key}` },
+    body: JSON.stringify({ text }),
+  });
+  if (!response.ok) fail(`Deepgram returned ${response.status} on ${where}.`);
+  return new Uint8Array(await response.arrayBuffer());
+}
+
 async function synthesise(script: string, voice: string): Promise<Uint8Array> {
   const key = process.env.DEEPGRAM_API_KEY;
   if (!key) fail("DEEPGRAM_API_KEY must be set to synthesise a script.");
@@ -200,15 +225,28 @@ async function synthesise(script: string, voice: string): Promise<Uint8Array> {
 
   const audio: Uint8Array[] = [];
   for (const [index, piece] of pieces.entries()) {
-    const response = await fetch(deepgramSpeakUrl(voice), {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Token ${key}` },
-      body: JSON.stringify({ text: piece }),
-    });
-    if (!response.ok) {
-      fail(`Deepgram returned ${response.status} on chunk ${index + 1}/${pieces.length}.`);
-    }
-    audio.push(new Uint8Array(await response.arrayBuffer()));
+    audio.push(await speak(key, voice, piece, `chunk ${index + 1}/${pieces.length}`));
+  }
+  return joinMp3Chunks(audio);
+}
+
+/** One request per turn (chunked if the turn is long), each in its speaker's voice, a silent gap before every turn but the first. */
+async function synthesiseDialogue(
+  turns: DialogueTurn[],
+  voices: Record<string, string>,
+): Promise<Uint8Array> {
+  const key = process.env.DEEPGRAM_API_KEY;
+  if (!key) fail("DEEPGRAM_API_KEY must be set to synthesise a script.");
+  const requests = planDialogueRequests(turns, voices);
+  console.log(`  synthesising ${requests.length} request(s) for ${turns.length} turn(s)...`);
+
+  const gap = turnGapMp3();
+  const audio: Uint8Array[] = [];
+  for (const [index, request] of requests.entries()) {
+    if (request.turnStart && index > 0) audio.push(gap);
+    audio.push(
+      await speak(key, request.voice, request.text, `request ${index + 1}/${requests.length}`),
+    );
   }
   return joinMp3Chunks(audio);
 }
@@ -317,6 +355,38 @@ async function cmdAdd(flags: CliFlags) {
     if (transcriptText === null) fail(`${transcriptPath} has no text in it.`);
   }
 
+  // A dialogue script is parsed and every voice checked here, still before credentials or the
+  // network: a misspelt speaker label should cost nothing, not a paid half-synthesis.
+  let dialogue: { turns: DialogueTurn[]; voices: Record<string, string> } | null = null;
+  if (flags.dialogue === true) {
+    if (!script) fail("--dialogue needs --script: it describes how a script is voiced.");
+    if (flags.voice !== undefined) {
+      fail("--voice is for a single-voice script; a --dialogue script takes --voices.");
+    }
+    const voicesFlag = flags.voices as string | undefined;
+    if (!voicesFlag) {
+      fail(
+        "--voices is required with --dialogue, e.g. --voices MAYA=aura-2-thalia-en,LEO=aura-2-apollo-en.",
+      );
+    }
+    const dialogueCourse = requireOneOf(flags, "course", COURSE_IDS) as EpisodeDraft["course"];
+    if (!dialogueCourse) {
+      fail("--course is required with --dialogue, so the voices can be checked against it.");
+    }
+    if (!existsSync(script)) fail(`script not found: ${script}`);
+    try {
+      const voices = parseDialogueVoices(voicesFlag, dialogueCourse);
+      dialogue = {
+        voices,
+        turns: parseDialogueScript(readFileSync(script, "utf-8"), Object.keys(voices)),
+      };
+    } catch (e) {
+      fail(`${script}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  } else if (flags.voices !== undefined) {
+    fail("--voices only applies to a --dialogue script.");
+  }
+
   const db = supabase();
   const folders = toFolders(await loadFolders(db));
   const folder = resolveFolderPath(folders, splitPath(folderPath));
@@ -355,14 +425,19 @@ async function cmdAdd(flags: CliFlags) {
   if (script) {
     if (!course)
       fail("--course is required with --script, so the voice can be checked against it.");
-    voice = (flags.voice as string | undefined) ?? DEFAULT_VOICE_FOR_COURSE[course];
-    if (!voiceMatchesCourse(voice, course)) {
-      fail(
-        `voice "${voice}" does not speak course "${course}". Use ${DEFAULT_VOICE_FOR_COURSE[course]}.`,
-      );
+    if (dialogue) {
+      // Already checked against the course above; recorded as the voices in order of appearance.
+      voiceModel = dialogueVoiceModel(dialogue.turns, dialogue.voices);
+    } else {
+      voice = (flags.voice as string | undefined) ?? DEFAULT_VOICE_FOR_COURSE[course];
+      if (!voiceMatchesCourse(voice, course)) {
+        fail(
+          `voice "${voice}" does not speak course "${course}". Use ${DEFAULT_VOICE_FOR_COURSE[course]}.`,
+        );
+      }
+      voiceModel = voice;
     }
     provider = "deepgram";
-    voiceModel = voice;
   } else {
     const named = requireOneOf(flags, "provider", VOICE_PROVIDERS);
     if (!named) {
@@ -384,10 +459,25 @@ async function cmdAdd(flags: CliFlags) {
   if (script && flags.confirm !== true) {
     if (!existsSync(script)) fail(`script not found: ${script}`);
     const text = readFileSync(script, "utf-8");
-    console.log(
-      `Dry run. Would synthesise ${chunkScript(text).length} chunk(s), ${text.trim().length} characters, ` +
-        `with ${voice} (Deepgram, mip_opt_out=true),`,
-    );
+    if (dialogue) {
+      const requests = planDialogueRequests(dialogue.turns, dialogue.voices);
+      const characters = dialogue.turns.reduce((sum, turn) => sum + turn.text.length, 0);
+      console.log(
+        `Dry run. Would synthesise ${dialogue.turns.length} turn(s) in ${requests.length} request(s), ` +
+          `${characters} characters (Deepgram, mip_opt_out=true), with a short silence between turns:`,
+      );
+      for (const entry of dialogueSummary(dialogue.turns)) {
+        console.log(
+          `  ${entry.speaker}: ${entry.turns} turn(s), ${entry.characters} characters, voice ${dialogue.voices[entry.speaker]}`,
+        );
+      }
+      console.log(`  voice_model would be recorded as ${voiceModel}.`);
+    } else {
+      console.log(
+        `Dry run. Would synthesise ${chunkScript(text).length} chunk(s), ${text.trim().length} characters, ` +
+          `with ${voice} (Deepgram, mip_opt_out=true),`,
+      );
+    }
     console.log(
       `  upload to ${BUCKET}/${storagePathFor(draft)} and insert "${slug}" (course=${course}, unpublished).`,
     );
@@ -410,7 +500,9 @@ async function cmdAdd(flags: CliFlags) {
     }
   } else {
     if (!existsSync(script!)) fail(`script not found: ${script}`);
-    audio = await synthesise(readFileSync(script!, "utf-8"), voice);
+    audio = dialogue
+      ? await synthesiseDialogue(dialogue.turns, dialogue.voices)
+      : await synthesise(readFileSync(script!, "utf-8"), voice);
   }
 
   const duration = await durationSecondsOf(audio);
@@ -875,7 +967,7 @@ async function cmdUnpublish(flags: CliFlags) {
 
 const USAGE = `usage:
   podcast-tool.ts folder     --parent <path|root> --slug <slug> --title <title> [--course en] [--level A1] [--confirm]
-  podcast-tool.ts add        --folder <path> --slug <slug> --title <title> --course <en|fr|es> (--file <mp3> --provider <provider> | --script <txt>) [--transcript <txt>] [--voice <model>] [--confirm]
+  podcast-tool.ts add        --folder <path> --slug <slug> --title <title> --course <en|fr|es> (--file <mp3> --provider <provider> | --script <txt> [--dialogue --voices <LABEL=voice,LABEL=voice>]) [--transcript <txt>] [--voice <model>] [--confirm]
   podcast-tool.ts transcript --folder <path> --slug <slug> --transcript <txt> [--confirm]
   podcast-tool.ts validate   --folder <path> --slug <slug>
   podcast-tool.ts publish    --folder <path> --slug <slug> [--confirm]
