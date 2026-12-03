@@ -31,8 +31,14 @@ export async function fetchModelSpeech(
  * always teaches something audible when the device can speak at all. It returns once the clip has started loading, not
  * when it ends.
  */
-export function useModelSpeech(course: Course) {
+export function useModelSpeech(
+  course: Course,
+  /** Told when the model starts and when it has finished, so a screen can keep its microphone closed under it. */
+  onSpeaking?: (speaking: boolean) => void,
+) {
   const run = useRef(0);
+  const speakingRef = useRef(onSpeaking);
+  speakingRef.current = onSpeaking;
   useEffect(
     () => () => {
       // Leaving the screen stops its voice.
@@ -49,13 +55,23 @@ export function useModelSpeech(course: Course) {
       // Inside the tap that asked for it, so the element may play after the fetch below.
       playback.unlock();
       const device = () => {
-        if (mine === run.current && canSpeak()) speak(text, localeForCourse(course));
+        if (mine === run.current && canSpeak()) {
+          speak(text, localeForCourse(course));
+          // The device voice reports no end; give a word its time, then let the screen listen.
+          setTimeout(() => {
+            if (mine === run.current) speakingRef.current?.(false);
+          }, 1800);
+        } else if (mine === run.current) speakingRef.current?.(false);
       };
+      speakingRef.current?.(true);
       try {
         const blob = await fetchModelSpeech(text, course);
         if (mine !== run.current) return;
         void playback.play(blob).then((outcome) => {
-          if (outcome.result !== "blocked" && outcome.result !== "error") return;
+          if (outcome.result !== "blocked" && outcome.result !== "error") {
+            if (mine === run.current) speakingRef.current?.(false);
+            return;
+          }
           void track("voice_playback_failed", {
             surface: "model_speech",
             reason: outcome.result === "blocked" ? "play_blocked" : "play_error",

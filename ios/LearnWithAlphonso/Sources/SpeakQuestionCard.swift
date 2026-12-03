@@ -41,8 +41,13 @@ struct SpeakQuestionCard: View {
     /// a speak question (BACKLOG 0.0-z #2).
     @EnvironmentObject private var aiConsent: AIConsentStore
     @State private var showDisclosure = false
+    /// The phrase is being said to the learner ("Hear it"): hands-free keeps the microphone closed under it.
+    @State private var hearing = false
 
     private var hasAIConsent: Bool { aiConsent.isGranted }
+    /// Hands-free (the one setting shared by the one-shot exercises) listens while the phrase waits for an answer. Check
+    /// stays the learner's to press: the transcript shows back as before.
+    private var handsFreeListening: Bool { canCapture && !checked && (picked ?? "").isEmpty && !hearing }
 
     private var canCapture: Bool { isConnected && !micUnavailable && hasAIConsent }
     /// Voice would work if the learner opted in -- worth offering the choice.
@@ -55,6 +60,7 @@ struct SpeakQuestionCard: View {
         // the phrase, the microphone and the typing fallback, in the lesson's style (LessonStageViews).
         VStack(alignment: .leading, spacing: AlphonsoDS.Space.s3) {
             LessonSpeakPhraseCard(phrase: question.answer, onHear: hearPhrase)
+                .oneShotHandsFree(voice: voice, listening: handsFreeListening)
 
             if canCapture {
                 captureControls
@@ -102,6 +108,12 @@ struct SpeakQuestionCard: View {
         let utterance = AVSpeechUtterance(string: question.answer)
         utterance.voice = SpeechVoice.voice(for: course)
         speakCardSynthesizer.speak(utterance)
+        // The device voice reports no end; give the phrase its time before the mic may open again.
+        hearing = true
+        Task {
+            try? await Task.sleep(for: .seconds(2.5))
+            hearing = false
+        }
     }
 
     private var captureControls: some View {
@@ -126,6 +138,7 @@ struct SpeakQuestionCard: View {
             Text(captureHint)
                 .dsText(.footnote)
                 .foregroundStyle(ds.inkSoft)
+            OneShotHandsFreeBar(voice: voice, partner: "Alphonso", listening: handsFreeListening)
 
             if let said = picked, !said.isEmpty {
                 LessonCard {
@@ -158,7 +171,12 @@ struct SpeakQuestionCard: View {
         switch capture {
         case .tooShort:
             // Nothing captured is not a wrong answer: `picked` stays, so Check cannot submit silence. Typing opens
-            // up too.
+            // up too. With hands-free on it pauses instead (noise is not a broken microphone) and Resume tries again.
+            if voice.isHandsFreeOn {
+                errorMessage = "Didn't catch that. Try again."
+                voice.handsFreeHeardNoWords()
+                return
+            }
             errorMessage = "Didn't catch that. Try again, or type the phrase."
             captureFailed = true
         case let .audio(audio, generation, debugTiming):
@@ -186,6 +204,7 @@ struct SpeakQuestionCard: View {
             // Gate on the NORMALISED text: hesitation noise ("Um.") must not become an answer that costs a heart.
             if SpokenAnswer.normalise(text).isEmpty {
                 errorMessage = "Didn't catch that. Try again."
+                if voice.isHandsFreeOn { voice.handsFreeHeardNoWords() }
             } else {
                 picked = text
             }

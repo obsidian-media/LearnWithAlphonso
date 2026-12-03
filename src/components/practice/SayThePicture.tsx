@@ -8,6 +8,13 @@ import { AI_CONSENT_COPY } from "@/lib/ai-consent-copy";
 import { useOptionalAiConsent } from "@/lib/ai-consent-context";
 import { usePhoneCover } from "@/lib/use-phone-cover";
 import { useSpeechCapture } from "@/lib/use-speech-capture";
+import { OneShotHandsFree } from "../OneShotHandsFree";
+import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
+import {
+  useAutoAdvance,
+  useOneShotHandsFree,
+  useOneShotHandsFreeSetup,
+} from "@/lib/use-one-shot-hands-free";
 import { useModelSpeech } from "@/lib/use-model-speech";
 import {
   MAX_RECORD_MS,
@@ -92,7 +99,10 @@ export function SayThePicture({
   phaseRef.current = phase;
   const indexRef = useRef(index);
   indexRef.current = index;
-  const playModel = useModelSpeech(course);
+  // True while the word is being said to the learner: the microphone never opens under it.
+  const [modelSpeaking, setModelSpeaking] = useState(false);
+  const playModel = useModelSpeech(course, setModelSpeaking);
+  const reduceMotion = usePrefersReducedMotion();
 
   const next = () => {
     setHeard(null);
@@ -110,8 +120,15 @@ export function SayThePicture({
     if (wordRef.current) void playModel(wordRef.current.term);
   };
 
-  const { state, error, canRecord, start, stop } = useSpeechCapture({
+  // Hands-free (one shared setting for the one-shot exercises): off by default; hold and tap still work.
+  const hfSetup = useOneShotHandsFreeSetup();
+  const hfLive = (phase === "ask" || (phase === "reveal" && !heard)) && !modelSpeaking;
+  const { state, starting, error, canRecord, start, stop, cancel, getStream } = useSpeechCapture({
     course,
+    handsFree: hfSetup.wanted && hfLive,
+    onNoWords: hfSetup.noWords,
+    onFailure: hfSetup.failed,
+    onMicDenied: hfSetup.micDenied,
     onTranscript: (text) => {
       const w = wordRef.current;
       if (!w) return;
@@ -128,6 +145,22 @@ export function SayThePicture({
         reveal();
       }
     },
+  });
+  const hf = useOneShotHandsFree(hfSetup, {
+    capture: { state, starting, start, stop, cancel, getStream },
+    live: hfLive,
+    speaking: modelSpeaking,
+    failure: error,
+    partner: "Alphonso",
+  });
+  const nextIn = useAutoAdvance({
+    active:
+      hfSetup.wanted &&
+      hfSetup.supported &&
+      (phase === "right" || (phase === "reveal" && !!heard)) &&
+      index + 1 < rounds.length,
+    reduceMotion,
+    onAdvance: next,
   });
   const recording = state === "recording";
   const transcribing = state === "transcribing";
@@ -602,6 +635,7 @@ export function SayThePicture({
             >
               Show me the word
             </button>
+            <OneShotHandsFree call={hf.call} live={hfLive} nextIn={null} />
           </>
         )}
 
@@ -610,6 +644,12 @@ export function SayThePicture({
             <button type="button" onClick={next} className={`${edgeButtonClass("right")} w-full`}>
               {last ? "Finish" : "Next"}
             </button>
+            <OneShotHandsFree
+              call={hf.call}
+              live={false}
+              nextIn={last ? null : nextIn}
+              onNextNow={next}
+            />
           </>
         )}
 
@@ -639,6 +679,12 @@ export function SayThePicture({
             >
               {last ? "Finish" : "Next word"}
             </button>
+            <OneShotHandsFree
+              call={hf.call}
+              live={hfLive}
+              nextIn={heard && !last ? nextIn : null}
+              onNextNow={next}
+            />
           </>
         )}
       </div>

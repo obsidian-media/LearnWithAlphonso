@@ -1,0 +1,12 @@
+{
+  "first_use_body": "{partner} listens after each word and checks it when you pause, while this screen stays open. It pauses after 8 seconds of quiet and after background noise, and anything it hears is sent for transcription like a held recording. Don't use it while driving or anywhere you need your full attention. Best with earbuds or a quiet room.",
+  "subtitle_off": "Talks back and listens for you",
+  "subtitle_on": "On",
+  "subtitle_paused": "On, paused",
+  "waiting": "Your turn in a moment",
+  "listening": "Listening. Just say it.",
+  "checking": "Checking",
+  "next_in": "Next word in {n}…",
+  "next_now": "Next now",
+  "loop_back": "Back to the first phrase"
+}

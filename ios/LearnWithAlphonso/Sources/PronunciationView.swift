@@ -33,8 +33,15 @@ struct PronunciationView: View {
     @Environment(\.alphonsoDS) private var ds
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The one hands-free setting shared by the one-shot exercises (see OneShotHandsFreeViews.swift).
+    @AppStorage(OneShotHandsFreePreference.key) private var handsFreeOn = false
+    @AppStorage(HandsFreeCopy.noteSeenKey) private var handsFreeNoteSeen = false
 
     private var hasAIConsent: Bool { aiConsent.isGranted }
+    /// Waiting for an answer with the word not playing: the only time hands-free listens.
+    private var handsFreeListening: Bool {
+        canCapture && (run.phase == .ask || run.phase == .retry) && clips.playing == nil
+    }
     private var micUnavailable: Bool { captureFailed || voice.microphoneUnavailable || voice.recorderStartFailed }
     private var canCapture: Bool { hasAIConsent && !micUnavailable }
 
@@ -74,6 +81,16 @@ struct PronunciationView: View {
             voice.disappeared()
             voice.onCapture = nil
             clips.release()
+        }
+        // Hands-free: listen while a word waits, and bring the next one by itself two seconds after a result.
+        .oneShotHandsFree(
+            voice: voice, listening: handsFreeListening,
+            advanceWhen: run.phase == .result && !run.isLast,
+            onAdvance: { errorMessage = nil; run.next() })
+        // Hands-free also says the word itself when it arrives (the mic stays closed while it plays).
+        .task(id: "\(run.index)-\(run.phase == .ask)-\(handsFreeOn)") {
+            guard handsFreeOn, handsFreeNoteSeen, run.phase == .ask, let word = run.current else { return }
+            await playModel(word.term)
         }
         // The word moved on (or the round ended): free the attempt and the model audio.
         .onChange(of: run.index) { _, _ in clips.release() }
@@ -247,6 +264,7 @@ struct PronunciationView: View {
                     HStack { Spacer(minLength: 0); micButton }
                 }
                 Text(captureHint).dsText(.footnote).foregroundStyle(ds.inkSoft)
+                OneShotHandsFreeBar(voice: voice, partner: "Alphonso", listening: handsFreeListening)
             } else {
                 // Graceful: no consent, no microphone or a failed transcription. The word can always be heard.
                 note(unavailableCopy)
@@ -266,6 +284,12 @@ struct PronunciationView: View {
     private var result: some View {
         VStack(spacing: AlphonsoDS.Space.s3) {
             Button(run.nextLabel) { errorMessage = nil; run.next() }.buttonStyle(.dsButton(.primary))
+            if canCapture {
+                OneShotHandsFreeBar(
+                    voice: voice, partner: "Alphonso", listening: false,
+                    nextIn: run.isLast || reduceMotion ? nil : Int(OneShotHandsFreeRule.autoAdvanceSeconds),
+                    onNextNow: { errorMessage = nil; run.next() })
+            }
         }
         .frame(maxWidth: .infinity)
     }
@@ -327,6 +351,7 @@ struct PronunciationView: View {
         case .tooShort:
             // Nothing captured is not a miss.
             errorMessage = "Didn't catch that. Try again."
+            if voice.isHandsFreeOn { voice.handsFreeHeardNoWords() }
         case let .audio(audio, generation, debugTiming):
             // Keep this attempt in memory so the learner can hear it next to Alphonso. It leaves the device only as the
             // /api/stt upload below, which already happened before.
@@ -356,6 +381,7 @@ struct PronunciationView: View {
                 if let word = run.current { Task { await playModel(word.term) } }
             case .unheard:
                 errorMessage = "Didn't catch that. Try again."
+                if voice.isHandsFreeOn { voice.handsFreeHeardNoWords() }
             case .great, .finished:
                 errorMessage = nil
             }

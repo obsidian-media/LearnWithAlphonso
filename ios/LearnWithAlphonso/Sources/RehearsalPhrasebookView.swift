@@ -70,6 +70,45 @@ struct RehearsalPhrasebookView: View {
 
     private var online: Bool { networkMonitor?.isConnected ?? true }
 
+    // Hands-free (the one setting shared by the one-shot exercises): it listens row by row. `hfRow` is the row being
+    // listened to (nil between rows); after a row's result the next row opens two seconds later, and after the last it
+    // loops back to the first and says so ("loop back to the start and it should be mentioned that it did loop back").
+    @AppStorage(OneShotHandsFreePreference.key) private var handsFreeOn = false
+    @AppStorage(HandsFreeCopy.noteSeenKey) private var handsFreeNoteSeen = false
+    @State private var hfRow: Int?
+    @State private var loopedBack = false
+    @State private var hfAdvance: Task<Void, Never>?
+    private var handsFreeActive: Bool { handsFreeOn && handsFreeNoteSeen && aiConsent.isGranted && online && !snapshot.rows.isEmpty }
+    private var hfListening: Bool { handsFreeActive && hfRow != nil }
+    private var hfPaused: Bool {
+        if case .paused = voiceSession.handsFreeStatus { return true }
+        return false
+    }
+
+    /// Starts listening to `row`: the same state as a tap on its mic, with the voice engine's hands-free doing the pressing.
+    private func hfEnter(_ row: Int) {
+        guard handsFreeActive, snapshot.rows.indices.contains(row), say.busyRow == nil else { return }
+        hearing?.cancel(); player.stop(); HectorFixSpeaker.shared.stop()
+        hfRow = row
+        errorRow = row
+        rowNote[row] = nil
+        _ = say.micTapped(row: row)
+    }
+
+    /// The row's result is in: after two seconds the next row opens (a pause stops the loop).
+    private func hfScheduleNext(from row: Int) {
+        hfAdvance?.cancel()
+        hfRow = nil
+        hfAdvance = Task {
+            try? await Task.sleep(for: .seconds(OneShotHandsFreeRule.autoAdvanceSeconds))
+            guard !Task.isCancelled, handsFreeActive else { return }
+            let next = OneShotHandsFreeRule.nextLoopRow(from: row, count: snapshot.rows.count)
+            loopedBack = next.loopedBack
+            if next.loopedBack { AccessibilityNotification.Announcement(OneShotHandsFreeCopy.loopBack).post() }
+            hfEnter(next.row)
+        }
+    }
+
     /// The hint under the title: what the next tap will use, until a tap shows what really played.
     private var usingDeviceVoice: Bool {
         deviceVoice ?? (RehearsalPhrasebook.voice(hasAIConsent: aiConsent.isGranted, isOnline: online, modelFailed: false) == .device)
@@ -93,6 +132,13 @@ struct RehearsalPhrasebookView: View {
                     Text(PhraseSayCopy.framing).dsText(.footnote).foregroundStyle(ds.inkSoft)
                     if let note { Text(note).dsText(.footnote).foregroundStyle(ds.inkSoft) }
                 }
+                if aiConsent.isGranted && online {
+                    OneShotHandsFreeBar(voice: voiceSession, partner: "Alphonso", listening: hfListening)
+                    if loopedBack, handsFreeActive {
+                        Text(OneShotHandsFreeCopy.loopBack).dsText(.footnote).foregroundStyle(ds.choice)
+                            .accessibilityIdentifier("phrasebookLoopBack")
+                    }
+                }
                 ForEach(Array(snapshot.rows.enumerated()), id: \.offset) { index, row in phraseRow(row, index: index) }
             }
             .padding(AlphonsoDS.Space.gutter)
@@ -105,11 +151,22 @@ struct RehearsalPhrasebookView: View {
         .aiDisclosureSheet(isPresented: $showDisclosure) {
             if let row = consentRow { rowNote[row] = PhraseSayCopy.tapAgain }
         }
+        .oneShotHandsFree(voice: voiceSession, listening: hfListening)
         .onAppear {
             voiceSession.onCapture = { capture in await handle(capture) }
             voiceSession.appeared()
+            if handsFreeActive { hfEnter(0) }
+        }
+        // Switching hands-free on starts at the first row; off drops the loop.
+        .onChange(of: handsFreeActive) { _, active in
+            if active { hfEnter(0) } else { hfAdvance?.cancel(); hfRow = nil; loopedBack = false }
+        }
+        // A row's result moves the loop on, unless hands-free paused (noise, a failure, the learner).
+        .onChange(of: say.busyRow) { _, busy in
+            if busy == nil, let row = hfRow, handsFreeActive, say.results[row] != nil, !hfPaused { hfScheduleNext(from: row) }
         }
         .onDisappear {
+            hfAdvance?.cancel()
             hearing?.cancel(); player.stop(); HectorFixSpeaker.shared.stop()
             voiceSession.disappeared()
             voiceSession.onCapture = nil
@@ -252,8 +309,9 @@ struct RehearsalPhrasebookView: View {
     private func handle(_ capture: VoiceCapture) async {
         switch capture {
         case .tooShort:
-            // Silence reads "Not understood yet".
+            // Silence reads "Not understood yet". With hands-free on it also pauses the loop, like a call.
             say.heardNothing()
+            if voiceSession.isHandsFreeOn { voiceSession.handsFreeHeardNoWords() }
         case let .audio(audio, generation, debugTiming):
             say.recordingEnded()
             await transcribe(audio: audio, generation: generation, debugTiming: debugTiming)
@@ -278,7 +336,10 @@ struct RehearsalPhrasebookView: View {
                 audio: audio, mimeType: "audio/m4a", course: course.sttCourseCode, debugTiming: debugTiming)
             guard voiceSession.isCurrent(generation) else { return }
             let heard = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            if heard.isEmpty { say.heardNothing() } else { say.transcribed(expected: expected, heard: heard, words: result.words) }
+            if heard.isEmpty {
+                say.heardNothing()
+                if voiceSession.isHandsFreeOn { voiceSession.handsFreeHeardNoWords() }
+            } else { say.transcribed(expected: expected, heard: heard, words: result.words) }
         } catch {
             say.failed()
             voiceSession.fail(generation, TutorError.from(error))

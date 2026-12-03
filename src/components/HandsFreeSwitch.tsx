@@ -21,6 +21,8 @@ export type HandsFreeCall = {
   onTogglePause: () => void;
   /** Who is on the call; the note names them. */
   partner: string;
+  /** The safety note's own words, for a screen whose hands-free is not a call (the one-shot exercises). */
+  noteBody?: string;
 };
 
 function noteSeen(): boolean {
@@ -63,7 +65,7 @@ function useHandsFreeNote(call: HandsFreeCall) {
         {HANDS_FREE_FIRST_USE_TITLE}
       </h2>
       <p id={bodyId} className="ds-type-footnote text-ds-ink-soft">
-        {handsFreeFirstUseBody(call.partner)}
+        {call.noteBody ?? handsFreeFirstUseBody(call.partner)}
       </p>
       <div className="flex flex-col gap-2">
         <DsButton
