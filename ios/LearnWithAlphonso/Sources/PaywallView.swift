@@ -152,7 +152,7 @@ struct PaywallView: View {
                 Button(presentation.retryTitle ?? PaywallCopy.tryAgain) {
                     Task { await entitlementStore.loadOffering() }
                 }
-                .buttonStyle(.alphonsoSecondary)
+                .buttonStyle(.dsButton(.secondary))
             }
 
         case .loaded:
@@ -189,7 +189,7 @@ struct PaywallView: View {
                             Text(ctaTitle)
                         }
                     }
-                    .buttonStyle(.alphonsoEmber)
+                    .buttonStyle(.dsButton())
                     .disabled(state.isPurchasing || state.isRestoring)
                     .accessibilityLabel(ctaTitle)
                 }

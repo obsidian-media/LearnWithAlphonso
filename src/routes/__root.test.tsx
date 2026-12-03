@@ -199,6 +199,18 @@ describe("first-paint theme script", () => {
     expect(script).toContain("localStorage");
   });
 
+  it("the <html> it edits before hydration is marked suppressHydrationWarning (the cause of React's 'A tree hydrated but some attributes of the server rendered HTML didn't match')", () => {
+    // The script writes data-palette (and data-ds-mode on a dark device) onto <html> before React hydrates; the server's
+    // <html> never has them, so every route logged the warning. Only <html>'s own attributes are exempt.
+    const tree = (
+      Shell as unknown as (p: { children: null }) => React.ReactElement<{
+        suppressHydrationWarning?: boolean;
+      }>
+    )({ children: null });
+    expect(tree.type).toBe("html");
+    expect(tree.props.suppressHydrationWarning).toBe(true);
+  });
+
   it("sets the page language and a theme-colour for light and dark", () => {
     expect(markup).toContain('<html lang="en">');
     expect(markup).toContain(

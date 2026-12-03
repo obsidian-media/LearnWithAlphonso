@@ -241,7 +241,7 @@ class HandsFreeWiringTest {
         val s = server(transcript = "  ")
         val vm = scenarioVm(s, CountingRecorder())
         vm.pressBegan(); vm.pressEnded()
-        awaitTrue("message", 25_000) { vm.state.value.error == "Didn't catch that. Try again." }
+        awaitTrue("message", 25_000) { vm.state.value.error == com.obsidianmedia.learnwithalphonso.core.logic.TalkInput.DIDNT_CATCH }
     }
 
     @Test

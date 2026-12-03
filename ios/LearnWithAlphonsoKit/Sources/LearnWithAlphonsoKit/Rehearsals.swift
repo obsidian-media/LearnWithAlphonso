@@ -42,6 +42,20 @@ public enum RehearsalEventKind: String, CaseIterable, Sendable, Equatable {
         }
     }
 
+    /// The example in the "What worries you most?" field, per kind (tests/fixtures/rehearsal-intake-copy.json, the same
+    /// words on the web and Android).
+    public var worriesPlaceholder: String {
+        switch self {
+        case .interview: return "e.g. questions about salary, and my English when I am nervous"
+        case .meeting: return "e.g. speaking up when people talk fast"
+        case .presentation: return "e.g. answering questions after my talk"
+        case .appointment: return "e.g. understanding what they ask and saying what I need"
+        case .housing: return "e.g. asking about the rent and the contract"
+        case .firstDay: return "e.g. introducing myself and following fast instructions"
+        case .other: return "e.g. understanding fast speech and finding my words"
+        }
+    }
+
     /// The event as a short noun ("That was a full interview").
     public var shortNoun: String {
         switch self {
@@ -611,6 +625,10 @@ public struct RehearsalIntakeDraft: Equatable, Sendable {
 
     public var counterpartPlaceholder: String {
         kind?.counterpartPlaceholder ?? "e.g. a hiring manager at a hospital"
+    }
+
+    public var worriesPlaceholder: String {
+        (kind ?? .other).worriesPlaceholder
     }
 }
 

@@ -216,6 +216,7 @@ export function BottomTabs() {
   );
 }
 
+/** The keyboard focus ring: the same 2px choice-colour ring as everywhere in the app (src/styles.css, @layer base). */
 const RAIL_FOCUS =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-choice";
 
@@ -238,12 +239,12 @@ function RailLink({
       aria-label={label}
       title={labelled ? undefined : label}
       aria-current={active ? "page" : undefined}
-      className={`ds-type-footnote flex min-h-[52px] items-center rounded-2xl border-2 font-extrabold uppercase tracking-wide transition-colors motion-reduce:transition-none ${RAIL_FOCUS} ${
+      className={`ds-type-footnote flex min-h-[52px] items-center rounded-2xl font-extrabold tracking-wide transition-colors motion-reduce:transition-none ${RAIL_FOCUS} ${
         labelled ? "gap-3.5 px-3.5" : "w-[60px] justify-center"
       } ${
-        active
-          ? "border-ds-choice bg-ds-choice-tint text-ds-choice"
-          : "border-transparent text-ds-ink-soft hover:bg-ds-sunk"
+        // The current page is a filled pill. It has no outline of its own: a 2px choice-colour outline here looked
+        // exactly like the keyboard focus ring, so a focused item and the active one could not be told apart.
+        active ? "bg-ds-choice-tint text-ds-choice" : "text-ds-ink-soft hover:bg-ds-sunk"
       }`}
     >
       <span className={active ? "text-ds-choice" : "text-ds-ink-faint"}>{icon}</span>
@@ -259,11 +260,18 @@ function RailLink({
  */
 export function DesktopRail({ labelled }: { labelled: boolean }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const hash = useRouterState({ select: (s) => s.location.hash });
+  // Settings is a section of Profile (it opens Profile scrolled to it), so it is the lit item there and Profile is not:
+  // two rail items that both open the same page, both lit or neither, told the learner nothing.
+  const onSettings = pathname === "/profile" && hash === "settings";
   const course = useProgress((s) => s.course);
   const level = useProgress((s) => s.cefrLevel);
   const courseMeta = COURSES.find((c) => c.id === course);
   return (
-    <div
+    // A labelled landmark, so the logo, Settings and the learner card are inside a region (axe "region") and a screen
+    // reader can jump to the sidebar. Its "Main" navigation is nested inside.
+    <aside
+      aria-label="Sidebar"
       data-shell-rail=""
       className={`sticky top-0 flex h-dvh shrink-0 flex-col border-r border-ds-line bg-ds-card/90 py-5 ${
         labelled ? "w-[248px] px-3.5" : "w-[84px] items-center px-2.5"
@@ -292,7 +300,7 @@ export function DesktopRail({ labelled }: { labelled: boolean }) {
             key={item.to}
             to={item.to}
             label={item.label}
-            active={item.active(pathname)}
+            active={item.active(pathname) && !(onSettings && item.to === "/profile")}
             labelled={labelled}
             icon={item.icon("size-6")}
           />
@@ -301,15 +309,17 @@ export function DesktopRail({ labelled }: { labelled: boolean }) {
       <div className={`mt-auto flex flex-col gap-1.5 ${labelled ? "" : "items-center"}`}>
         <Link
           to="/profile"
+          hash="settings"
           aria-label="Settings"
+          aria-current={onSettings ? "page" : undefined}
           title={labelled ? undefined : "Settings"}
-          className={`ds-type-footnote flex min-h-[44px] items-center rounded-2xl font-bold text-ds-ink-soft transition-colors hover:bg-ds-sunk motion-reduce:transition-none ${RAIL_FOCUS} ${
+          className={`ds-type-footnote flex min-h-[44px] items-center rounded-2xl font-bold transition-colors motion-reduce:transition-none ${RAIL_FOCUS} ${
             labelled ? "gap-3.5 px-3.5" : "w-[60px] justify-center"
-          }`}
+          } ${onSettings ? "bg-ds-choice-tint text-ds-choice" : "text-ds-ink-soft hover:bg-ds-sunk"}`}
         >
           <svg
             viewBox="0 0 24 24"
-            className="size-6 text-ds-ink-faint"
+            className={`size-6 ${onSettings ? "text-ds-choice" : "text-ds-ink-faint"}`}
             fill="none"
             aria-hidden="true"
           >
@@ -326,7 +336,8 @@ export function DesktopRail({ labelled }: { labelled: boolean }) {
         {labelled ? (
           <div
             data-rail-me=""
-            className="flex items-center gap-2.5 rounded-2xl border border-ds-line bg-ds-sunk p-2.5"
+            // Plain text beside the flag, not a bordered, filled card: that shape looks like a button and it is not one.
+            className="flex items-center gap-2.5 px-3.5 py-2.5"
           >
             <span aria-hidden="true" className="text-2xl leading-none">
               {courseMeta?.flag}
@@ -340,7 +351,7 @@ export function DesktopRail({ labelled }: { labelled: boolean }) {
           </div>
         ) : null}
       </div>
-    </div>
+    </aside>
   );
 }
 

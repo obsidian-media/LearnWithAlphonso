@@ -710,7 +710,7 @@ private struct HectorConversationView: View {
         switch capture {
         case .tooShort:
             // Hands-free has no button to hold; its own status line says what happens next.
-            notice = voice.isHandsFreeOn ? nil : "Didn't catch that. Hold the button while you speak."
+            notice = voice.isHandsFreeOn ? nil : TalkInput.didntCatch
         case let .audio(audio, generation, debugTiming):
             await runTurn(audio: audio, generation: generation, debugTiming: debugTiming)
         }
