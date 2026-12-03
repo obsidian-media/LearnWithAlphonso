@@ -122,7 +122,8 @@ public enum PaywallCopy {
     public static let appleEULA = "Apple Standard EULA"
     public static let loadingAccessibilityLabel = "Loading subscription options"
     public static let pending = "Waiting for approval. Pro unlocks as soon as the purchase is approved."
-    public static let restoreEmpty = "No active subscription found for this Apple Account."
+    public static let restoreEmpty = "No purchases to restore"
+    public static let giftNothingToManage = "Your Pro is a gift, nothing to manage"
     public static let restoreFailed = "Couldn't restore purchases. Check your connection and try again."
     public static let purchaseFailed = "The purchase couldn't be completed. Please try again."
     public static let purchasedNotActive = "Your purchase went through, but Pro isn't active yet. Tap Restore Purchases to check again."
@@ -137,7 +138,7 @@ public enum PaywallCopy {
     public static let allUserFacing = [
         fallbackTitle, mascotMessage, featureBlurb, loadFailed, tryAgain, startFreeTrial, subscribe, restore,
         manage, termsOfUse, privacyPolicy, appleEULA, loadingAccessibilityLabel, pending, restoreEmpty,
-        restoreFailed, purchaseFailed, purchasedNotActive, genericRenewal, practiceCardTitle, practiceCardSubtitle,
+        restoreFailed, purchaseFailed, purchasedNotActive, giftNothingToManage, genericRenewal, practiceCardTitle, practiceCardSubtitle,
     ]
 }
 
