@@ -3,6 +3,7 @@ package com.obsidianmedia.learnwithalphonso.ui.lesson
 import com.obsidianmedia.learnwithalphonso.core.content.hasVariantForGoal
 import com.obsidianmedia.learnwithalphonso.ui.components.GoalTagPill
 import com.obsidianmedia.learnwithalphonso.ui.components.DsCard
+import com.obsidianmedia.learnwithalphonso.ui.components.DsConfirmDialog
 import com.obsidianmedia.learnwithalphonso.ui.components.DsEmptyState
 import com.obsidianmedia.learnwithalphonso.ui.firstrun.TitleType
 import com.obsidianmedia.learnwithalphonso.ui.firstrun.HeadlineType
@@ -88,6 +89,7 @@ import com.obsidianmedia.learnwithalphonso.core.logic.LessonFinishCopy
 import com.obsidianmedia.learnwithalphonso.core.logic.LessonLockedCopy
 import com.obsidianmedia.learnwithalphonso.core.logic.LessonStage
 import com.obsidianmedia.learnwithalphonso.core.logic.LessonTiming
+import com.obsidianmedia.learnwithalphonso.core.logic.LessonLeaveCopy
 import com.obsidianmedia.learnwithalphonso.core.logic.LessonXp
 import com.obsidianmedia.learnwithalphonso.core.logic.OutOfHeartsModel
 import com.obsidianmedia.learnwithalphonso.core.logic.ReminderPermission
@@ -113,7 +115,10 @@ fun LessonScreen(container: AppContainer, course: Course, lessonId: String, onEx
     val ds = LocalAlphonsoTokens.current
     val found = container.content.findLesson(lessonId, course)
     if (found == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Lesson not found", color = palette.ink) }
+        Column(Modifier.fillMaxSize().systemBarsPadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
+            Text("Lesson not found", color = palette.ink)
+            com.obsidianmedia.learnwithalphonso.ui.components.AlphonsoSecondaryButton("Back", onClick = onExit)
+        }
         return
     }
     val vm: LessonViewModel = viewModel(key = "lesson-$lessonId") {
@@ -125,7 +130,8 @@ fun LessonScreen(container: AppContainer, course: Course, lessonId: String, onEx
             rememberTier = { container.tierCache.lastKnownTier = it },
             hasAiConsent = { container.aiConsent.isGranted },
             ownerUserId = { container.session.userId },
-            isPro = { container.entitlements.isPro },
+            // "isPro" here means unlimited hearts: Pro, or Pro not read yet (see EntitlementStore.heartsUnlimited).
+            isPro = { container.entitlements.heartsUnlimited },
             learnerGoal = { container.learnerProfileClient.fetch().answers.goal },
         )
     }
@@ -177,9 +183,23 @@ fun LessonScreen(container: AppContainer, course: Course, lessonId: String, onEx
     val unitIndex = unit?.let { u -> container.content.bundle(course).units.indexOfFirst { it.id == u.id } } ?: -1
     val unitLine = if (unit != null && unitIndex >= 0) "Unit ${unitIndex + 1} · ${unit.title}" else state.lesson.subtitle
     // Hearts for the HUD: null (shown as ∞) for Alphonso Pro.
-    val pro = container.entitlements.isPro
+    val pro = container.entitlements.state.collectAsState().value.let { !it.known || it.isPro }
     val hearts by produceState<Int?>(if (pro) null else HeartsEconomy.MAX_HEARTS, pro, state.heartsSpent) {
         value = if (pro) null else container.syncStore.lastKnownProgress()?.hearts ?: HeartsEconomy.MAX_HEARTS
+    }
+
+    // "Leave this lesson?": the HUD X and system Back ask first once an answer is in, so one stray tap or swipe does not
+    // throw the run away. Before the first answer there is nothing to lose and they leave at once (same as the web and iPhone).
+    var showLeaveConfirm by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val requestClose: () -> Unit = { if (LessonLeaveCopy.needsConfirmation(state.answers.size)) showLeaveConfirm = true else onExit() }
+    val inLesson = state.phase == LessonPhase.Overview || state.phase == LessonPhase.Vocab || state.phase == LessonPhase.Quiz
+    androidx.activity.compose.BackHandler(enabled = inLesson && state.outOfHearts == null && !state.lessonLocked, onBack = requestClose)
+    if (showLeaveConfirm) {
+        DsConfirmDialog(
+            title = LessonLeaveCopy.LESSON.title, message = LessonLeaveCopy.LESSON.body,
+            confirmLabel = LessonLeaveCopy.LESSON.leave, cancelLabel = LessonLeaveCopy.LESSON.stay, destructive = true,
+            onConfirm = { showLeaveConfirm = false; onExit() }, onDismiss = { showLeaveConfirm = false },
+        )
     }
 
     SaveWordHost(container) {
@@ -220,25 +240,25 @@ fun LessonScreen(container: AppContainer, course: Course, lessonId: String, onEx
                         LessonStart(
                             roomId, unitLine, state.lesson.title,
                             "About $minutes min · $total question${if (total == 1) "" else "s"} · Up to ${LessonXp.maxXp(total)} XP",
-                            steps, hearts, onClose = onExit, onStart = vm::begin, waiting = state.startPending,
+                            steps, hearts, onClose = requestClose, onStart = vm::begin, waiting = state.startPending,
                             goalTag = state.goal?.takeIf { g -> state.lesson.questions.any { it.hasVariantForGoal(g) } },
                         )
                     }
                     LessonPhase.Vocab -> if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f) {
                         // At the largest text sizes a fixed card would clip its words, so the words stay one scrolling list.
                         Column {
-                            Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) { LessonHud(0f, hearts, onExit, onLight = true) }
+                            Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) { LessonHud(0f, hearts, requestClose, onLight = true) }
                             VocabScreen(container, state.lesson, vm.vocab, course, onStart = vm::startPractice)
                         }
                     } else {
                         LessonWordDeck(
                             overline = "Vocabulary \u00B7 ${state.lesson.subtitle}", title = state.lesson.title, items = vm.vocab,
-                            hearts = hearts, onClose = onExit, onSpeak = { Speech.get(context).speak(it, course) },
+                            hearts = hearts, onClose = requestClose, onSpeak = { Speech.get(context).speak(it, course) },
                             image = { VocabImage(it, height = 160.dp) }, onStart = vm::startPractice,
                             extra = { item -> ExplainInMyLanguage(container, ExplainRules.word(item.term, item.example, course.code)) },
                         )
                     }
-                    LessonPhase.Quiz -> QuizStage(vm, state, course, container, roomId, hearts, onExit)
+                    LessonPhase.Quiz -> QuizStage(vm, state, course, container, roomId, hearts, requestClose)
                     is LessonPhase.Finished -> {
                         val result = phase.result
                         val correct = state.correctCount

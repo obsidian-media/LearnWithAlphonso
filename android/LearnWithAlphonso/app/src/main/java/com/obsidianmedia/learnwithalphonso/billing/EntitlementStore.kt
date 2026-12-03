@@ -59,6 +59,13 @@ class EntitlementStore(private val port: BillingPort?) {
     val state: StateFlow<EntitlementUiState> = _state.asStateFlow()
     val isPro: Boolean get() = _state.value.isPro
 
+    /**
+     * Pro, or Pro not read yet: the hearts economy treats both as unlimited, so a paying learner is never charged a
+     * heart, shown a count or walled by "out of hearts" while the store is still answering or offline. Only a KNOWN
+     * free learner has hearts.
+     */
+    val heartsUnlimited: Boolean get() = _state.value.let { !it.known || it.isPro }
+
     private val unavailable = "Subscriptions aren't available in this build yet."
 
     /** Bumped by [reset]: a login that started before a sign-out must not put that account's Pro back. */
@@ -104,10 +111,11 @@ class EntitlementStore(private val port: BillingPort?) {
     suspend fun refresh() {
         val p = port ?: run { _state.update { it.copy(isPro = false, isGift = false, known = true) }; return }
         val answer = runCatching { p.isPro() }
-        val pro = answer.getOrDefault(false)
+        // A failed read is not an answer: offline or in an outage a Pro learner keeps the last known Pro, and an unknown
+        // state stays unknown (never "free"). It used to write isPro = false here, which walled offline Pro learners.
+        val pro = answer.getOrNull() ?: return
         val gift = pro && runCatching { p.isGift() }.getOrDefault(false)
-        // A failed read is not an answer: Pro stays as it was and unknown stays unknown.
-        _state.update { it.copy(isPro = pro, isGift = gift, known = it.known || answer.isSuccess) }
+        _state.update { it.copy(isPro = pro, isGift = gift, known = true) }
     }
 
     suspend fun loadOffering() {
@@ -130,11 +138,13 @@ class EntitlementStore(private val port: BillingPort?) {
         _state.update { it.copy(isPro = result.getOrDefault(it.isPro), known = it.known || result.isSuccess, error = if (result.isFailure) "Purchase couldn't be completed. Please try again." else null) }
     }
 
-    suspend fun restorePurchases() {
-        val p = port ?: run { _state.update { it.copy(error = unavailable) }; return }
+    /** Returns whether the learner is Pro afterwards: false for an empty or failed restore (see ProStatusCopy / the caller's notice). */
+    suspend fun restorePurchases(): Boolean {
+        val p = port ?: run { _state.update { it.copy(error = unavailable) }; return false }
         _state.update { it.copy(error = null) }
         val result = runCatching { p.restore() }
         _state.update { it.copy(isPro = result.getOrDefault(it.isPro), known = it.known || result.isSuccess, error = if (result.isFailure) "Couldn't restore purchases. Please try again." else null) }
+        return _state.value.isPro
     }
 }
 

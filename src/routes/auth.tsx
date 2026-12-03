@@ -33,6 +33,13 @@ import {
  */
 export const PENDING_VERIFY_EMAIL_KEY = "lwa.auth.verifyEmail.v1";
 
+/**
+ * The text links under the sign-in form ("Forgot your password?", "New here? Create an account"): the only way to
+ * reset a password or sign up, so each is a full 44px target in the readable ink colour, not 16px of faint grey.
+ */
+const AUTH_LINK_BUTTON =
+  "flex min-h-11 w-full items-center justify-center rounded-full text-center text-sm font-medium text-ds-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-choice";
+
 function readPendingVerifyEmail(): string | null {
   try {
     return typeof window === "undefined"
@@ -514,7 +521,7 @@ function AuthPage() {
               type="button"
               onClick={resendCode}
               disabled={busy || (Boolean(captchaSiteKey) && !captchaToken)}
-              className="w-full text-center text-xs text-ds-ink-soft hover:text-ds-ink disabled:opacity-50"
+              className={`${AUTH_LINK_BUTTON} disabled:opacity-50`}
             >
               Send a new code
             </button>
@@ -528,7 +535,7 @@ function AuthPage() {
                 setError(null);
                 setNotice(null);
               }}
-              className="w-full text-center text-xs text-ds-ink-soft hover:text-ds-ink"
+              className={AUTH_LINK_BUTTON}
             >
               Forgot your password?
             </button>
@@ -542,7 +549,7 @@ function AuthPage() {
               setError(null);
               setNotice(null);
             }}
-            className="w-full py-2 text-center text-xs text-ds-ink-soft hover:text-ds-ink"
+            className={AUTH_LINK_BUTTON}
           >
             {mode === "verify"
               ? "Use a different email"

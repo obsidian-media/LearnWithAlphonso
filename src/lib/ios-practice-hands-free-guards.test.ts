@@ -195,9 +195,7 @@ describe("the empty-transcript path knows about hands-free", () => {
 
     it(`${file}: a too-short recording shows no "Hold the button" line while hands-free is on`, () => {
       const capture = fn(file, "handle");
-      expect(capture).toContain(
-        'notice = voice.isHandsFreeOn ? nil : "Didn\'t catch that. Hold the button while you speak."',
-      );
+      expect(capture).toContain("notice = voice.isHandsFreeOn ? nil : TalkInput.didntCatch");
     });
   }
 
@@ -231,7 +229,7 @@ describe("hands-free in Practice is free", () => {
 
   it("leaves Hector's own Pro gate where it was", () => {
     const hector = code(`${APP}/HectorView.swift`);
-    expect(hector).toContain("if !entitlementStore.isPro");
+    expect(hector).toContain("entitlementStore.isProIfKnown == false || showingWelcome");
   });
 });
 

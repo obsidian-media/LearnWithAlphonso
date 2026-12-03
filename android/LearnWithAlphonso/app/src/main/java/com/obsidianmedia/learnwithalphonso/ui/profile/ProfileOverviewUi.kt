@@ -95,7 +95,7 @@ import java.io.File
  * number comes from [ProfileOverviewData] (one batched read) through [ProfileMath]; no figure is typed into a view.
  */
 class ProfileOverviewModel(
-    val data: ProfileOverviewData, content: ContentStore, val course: Course, isPro: Boolean,
+    val data: ProfileOverviewData, content: ContentStore, val course: Course, isPro: Boolean?,
     /** The learner's chosen daily time (LearnerProfile.dailyMinutes), or null when they never picked one. */
     val dailyGoalMinutes: Int? = null,
 ) {

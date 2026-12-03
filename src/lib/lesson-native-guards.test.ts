@@ -1,0 +1,60 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+/**
+ * Text-level guards for lesson behaviours the Swift and Kotlin unit tests cannot reach (SwiftUI and Compose views are
+ * built in CI only). Each reads the native source and fails when the property is lost. They do not run the native
+ * code: the iOS and Android CI builds are the signal that it compiles, and a device pass is the signal that it works.
+ */
+const IOS = "../../ios/LearnWithAlphonso/Sources/";
+const ANDROID =
+  "../../android/LearnWithAlphonso/app/src/main/java/com/obsidianmedia/learnwithalphonso/ui/";
+const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8");
+
+/** The body of `struct name` / `fun name` up to the next top-level declaration. */
+function section(src: string, startMarker: string, endMarker: string): string {
+  const a = src.indexOf(startMarker);
+  expect(a, `${startMarker} exists`).toBeGreaterThanOrEqual(0);
+  const b = src.indexOf(endMarker, a + startMarker.length);
+  return src.slice(a, b === -1 ? undefined : b);
+}
+
+describe("iOS leaving (audit P1-2, P1-6, P3-8, P2-7)", () => {
+  it("the lesson's three close buttons go through the confirmation, never straight to dismiss", () => {
+    const src = read(`${IOS}LessonPlayerView.swift`);
+    expect(src).toContain("onClose: requestClose");
+    expect(src).not.toMatch(/onClose: \{ dismiss\(\) \}/);
+    expect(src).toContain("LessonLeaveCopy.lesson.title");
+  });
+
+  it("walking away from placement in Learn and Hector does not mark it taken", () => {
+    for (const file of ["LessonBrowserView.swift", "HectorView.swift"]) {
+      const src = read(`${IOS}${file}`);
+      const at = src.indexOf("PlacementView(contentStore:");
+      expect(at, `${file} hosts PlacementView`).toBeGreaterThan(0);
+      const call = src.slice(at, at + 520);
+      const exit = call.slice(call.indexOf("onExit:"), call.indexOf("}) {"));
+      expect(exit).toContain("onExit:");
+      expect(exit).not.toContain("placementTaken = true");
+      // ... while finishing still does.
+      expect(call.slice(call.indexOf("}) {"))).toContain("placementTaken = true");
+    }
+  });
+
+  it("the out-of-hearts sheet has Not now and cannot be swiped away", () => {
+    const src = read(`${IOS}OutOfHeartsSheet.swift`);
+    expect(src).toContain("LessonLeaveCopy.outOfHeartsNotNow");
+    expect(src).toContain(".interactiveDismissDisabled(true)");
+  });
+});
+
+describe("Android leaving (audit A-07, plus placement)", () => {
+  it("system Back and the X ask before leaving a lesson and a placement test", () => {
+    const lesson = read(`${ANDROID}lesson/LessonScreen.kt`);
+    expect(lesson).toContain("BackHandler(enabled = inLesson");
+    expect(lesson).toContain("LessonLeaveCopy.LESSON.title");
+    const placement = read(`${ANDROID}placement/PlacementScreen.kt`);
+    expect(placement).toContain("BackHandler(enabled = !state.done");
+    expect(placement).toContain("LessonLeaveCopy.PLACEMENT.title");
+  });
+});

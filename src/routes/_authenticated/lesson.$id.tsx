@@ -477,7 +477,7 @@ function LessonPage() {
     // The verdict's sound (a lost heart follows the wrong-answer sound rather than over it). The heart sound plays only
     // when the header really shows one fewer: never for Pro, a reinforcement round, or with no hearts left to lose.
     const losesHeart =
-      !isCorrect && !isReinforcing && proStatus.state !== "pro" && state.hearts > 0;
+      !isCorrect && !isReinforcing && proStatus.state === "free" && state.hearts > 0;
     if (isCorrect) playSfx("right");
     else
       playSfxCues(
@@ -504,7 +504,8 @@ function LessonPage() {
     else {
       setMissedQs((m) => [...m, { q, yours: submittedAnswer }]);
       // Alphonso Pro has unlimited hearts (the server agrees: lose_heart and the lesson settlement skip Pro).
-      if (proStatus.state !== "pro") {
+      // Only a KNOWN free learner loses a heart: while Pro is still being read (or the read failed) nobody is charged.
+      if (proStatus.state === "free") {
         loseHeartLocal();
         void loseHeartRemote();
       }
@@ -680,7 +681,7 @@ function LessonPage() {
       <LessonHud
         progress={progress}
         valueText={valueText}
-        hearts={proStatus.state === "pro" ? null : state.hearts}
+        hearts={proStatus.state === "free" ? state.hearts : null}
         onClose={close}
         onLight={onLight}
       />

@@ -288,8 +288,8 @@ fun PathItemRow(item: PathItem, onClick: (() -> Unit)? = null, goalTag: String? 
     ) {
         PathTypeBadge(item.kind)
         Column(Modifier.weight(1f)) {
-            Text(item.title, style = HeadlineType, color = ds.ink, maxLines = 1)
-            Text(item.subtitle, style = FootnoteType, color = ds.inkSoft, maxLines = 1)
+            Text(item.title, style = HeadlineType, color = ds.ink, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text(item.subtitle, style = FootnoteType, color = ds.inkSoft, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             if (goalTag != null) com.obsidianmedia.learnwithalphonso.ui.components.GoalTagPill(goalTag, Modifier.padding(top = 2.dp))
         }
         Text((if (done) "✓ " else "") + "${item.minutes} min", style = CaptionType, color = if (done) ds.rightInk else ds.inkSoft)
