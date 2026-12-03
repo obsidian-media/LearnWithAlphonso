@@ -2865,7 +2865,7 @@ export const PODCAST_QUIZZES_R50: PodcastQuiz[] = [
       "At the end, what does the host say you can now do?",
       [
         "Talk to a doctor about your health",
-        "Work in a clothes shop",
+        "Ask for help in any shop",
         "Shop for clothes in English",
       ],
       2,
@@ -3053,7 +3053,7 @@ export const PODCAST_QUIZZES_R50: PodcastQuiz[] = [
       "At the end, what does the host say reporting a problem is?",
       [
         "Something you only do in a real emergency",
-        "A thing that makes landlords angry",
+        "Something the landlord should notice first",
         "Not rude. It is part of living in a home",
       ],
       2,

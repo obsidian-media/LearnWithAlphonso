@@ -41,7 +41,7 @@ WHERE e.course = 'en' AND f.slug = 'a2' AND e.slug = 'buying-clothes-in-a-shop'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q7', 'At the end, what does the host say you can now do?', '["Talk to a doctor about your health","Work in a clothes shop","Shop for clothes in English"]'::jsonb, 2, 7
+SELECT e.id, 'q7', 'At the end, what does the host say you can now do?', '["Talk to a doctor about your health","Ask for help in any shop","Shop for clothes in English"]'::jsonb, 2, 7
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'a2' AND e.slug = 'buying-clothes-in-a-shop'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
@@ -173,7 +173,7 @@ WHERE e.course = 'en' AND f.slug = 'b1' AND e.slug = 'reporting-a-problem-in-you
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q7', 'At the end, what does the host say reporting a problem is?', '["Something you only do in a real emergency","A thing that makes landlords angry","Not rude. It is part of living in a home"]'::jsonb, 2, 7
+SELECT e.id, 'q7', 'At the end, what does the host say reporting a problem is?', '["Something you only do in a real emergency","Something the landlord should notice first","Not rude. It is part of living in a home"]'::jsonb, 2, 7
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'b1' AND e.slug = 'reporting-a-problem-in-your-flat'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
