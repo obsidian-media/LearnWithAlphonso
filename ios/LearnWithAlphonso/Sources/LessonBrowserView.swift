@@ -908,7 +908,10 @@ struct LessonBrowserView: View {
                 firstRunLevel = await PlacementOfferLoader.firstRunLevel(session: session)
             }
             .fullScreenCover(isPresented: $showingPlacementTest) {
-                PlacementView(contentStore: contentStore, session: session, course: course) {
+                PlacementView(contentStore: contentStore, session: session, course: course, onExit: {
+                    // Walking away is not taking the test: the offer stays.
+                    showingPlacementTest = false
+                }) {
                     showingPlacementTest = false
                     placementTaken = true
                 }

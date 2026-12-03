@@ -2255,17 +2255,17 @@ export const PODCAST_QUIZZES_R49: PodcastQuiz[] = [
     ),
     q(
       'What does "since yesterday" mean?',
-      ["Only for one day, yesterday", "From yesterday until now", "Before yesterday, and for a week"],
+      [
+        "Only for one day, yesterday",
+        "From yesterday until now",
+        "Before yesterday, and for a week",
+      ],
       1,
       "It means from yesterday until now.",
     ),
     q(
       "What is an appointment?",
-      [
-        "A time to see the doctor",
-        "A small box of medicine",
-        "A person who answers the phone",
-      ],
+      ["A time to see the doctor", "A small box of medicine", "A person who answers the phone"],
       0,
       "An appointment is a time to see the doctor.",
     ),
@@ -2281,11 +2281,7 @@ export const PODCAST_QUIZZES_R49: PodcastQuiz[] = [
     ),
     q(
       "What does the doctor give you?",
-      [
-        "A long list of food to eat",
-        "A letter for the doctor's office",
-        "A small box of medicine",
-      ],
+      ["A long list of food to eat", "A letter for the doctor's office", "A small box of medicine"],
       2,
       "she gives you a small box of medicine.",
     ),
@@ -2297,7 +2293,7 @@ export const PODCAST_QUIZZES_R49: PodcastQuiz[] = [
         "I'd like to see a doctor today, please.",
       ],
       0,
-      "Now the most important sentence of the call. \"I'd like to make an appointment.\"",
+      'Now the most important sentence of the call. "I\'d like to make an appointment."',
     ),
     q(
       "What is the problem in the phone call?",
@@ -2307,7 +2303,7 @@ export const PODCAST_QUIZZES_R49: PodcastQuiz[] = [
         "The caller has no time and feels very tired",
       ],
       1,
-      "I have a headache, and I feel dizzy.",
+      "I have a headache, and I feel dizzy. Since when?",
     ),
   ]),
   quiz("en", "b2", "disagree-politely-at-work", [
@@ -2319,7 +2315,7 @@ export const PODCAST_QUIZZES_R49: PodcastQuiz[] = [
         "They hear a promise that you will drop the matter for good",
       ],
       0,
-      "When you say \"I see it differently,\" they hear an invitation to look at the problem together.",
+      'When you say "I see it differently," they hear an invitation to look at the problem together.',
     ),
     q(
       "What should you do first, before you object?",
@@ -2466,7 +2462,7 @@ export const PODCAST_QUIZZES_R49: PodcastQuiz[] = [
       "C'est simplement faire les magasins, ou faire des achats.",
     ),
     q(
-      "Si vous cherchez de quoi manger à vingt-deux heures, où devez-vous aller ?",
+      "Quel endroit cherchez-vous si vous avez faim à vingt-deux heures ?",
       [
         "Au dépanneur, le petit magasin du coin",
         "Chez le propriétaire de votre logement",
@@ -2643,7 +2639,7 @@ export const PODCAST_QUIZZES_R49: PodcastQuiz[] = [
         "Rechazar cualquier tarea que no sea de tu área",
       ],
       1,
-      "Pero prometer demasiado es peligroso, porque si no cumples, la primera impresión se daña. Es más sensato decir: \"Puedo tenerlo listo el jueves\", y entregarlo el jueves. Mejor ir con calma, y cumplir lo que dices.",
+      'Pero prometer demasiado es peligroso, porque si no cumples, la primera impresión se daña. Es más sensato decir: "Puedo tenerlo listo el jueves", y entregarlo el jueves. Mejor ir con calma, y cumplir lo que dices.',
     ),
     q(
       "Pasadas unas semanas, ¿qué puedes hacer para saber cómo vas?",
@@ -2653,7 +2649,7 @@ export const PODCAST_QUIZZES_R49: PodcastQuiz[] = [
         "Pedir a tu jefa o jefe una conversación corta",
       ],
       2,
-      "puedes decirle a tu jefa o a tu jefe: \"¿Podemos hablar diez minutos sobre cómo voy?\". Es una conversación corta, evita sorpresas y muestra que te importa mejorar.",
+      'puedes decirle a tu jefa o a tu jefe: "¿Podemos hablar diez minutos sobre cómo voy?". Es una conversación corta, evita sorpresas y muestra que te importa mejorar.',
     ),
     q(
       "¿Qué significa «ponerse al día»?",
@@ -2705,7 +2701,7 @@ export const PODCAST_QUIZZES_R49: PodcastQuiz[] = [
         "Porque lo entiende literalmente y cree que sí habrá una próxima vez",
       ],
       2,
-      "entiende literalmente lo que escucha: oye \"ya veremos\" y cree que sí habrá una próxima vez.",
+      'entiende literalmente lo que escucha: oye "ya veremos" y cree que sí habrá una próxima vez.',
     ),
     q(
       "¿Cómo se puede hablar con claridad sin ser duro, según el episodio?",
@@ -2767,7 +2763,7 @@ export const PODCAST_QUIZZES_R49: PodcastQuiz[] = [
         "Pesan más, porque se aprenden con mucho esfuerzo",
       ],
       1,
-      "Muchas personas cuentan que las palabras de un idioma aprendido después pesan menos. Un insulto en otra lengua puede parecer casi un juego, y un \"te quiero\" puede costar más o menos que en la propia. No es que falten las emociones, sino que las palabras todavía no cargan toda esa historia.",
+      'Muchas personas cuentan que las palabras de un idioma aprendido después pesan menos. Un insulto en otra lengua puede parecer casi un juego, y un "te quiero" puede costar más o menos que en la propia. No es que falten las emociones, sino que las palabras todavía no cargan toda esa historia.',
     ),
     q(
       "¿Por qué algunas personas se sienten más extrovertidas en su segundo idioma?",

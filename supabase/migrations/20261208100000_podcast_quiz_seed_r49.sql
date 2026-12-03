@@ -187,7 +187,7 @@ WHERE e.course = 'fr' AND f.slug = 'b2' AND e.slug = 'mots-du-quebec'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q2', 'Si vous cherchez de quoi manger à vingt-deux heures, où devez-vous aller ?', '["Au dépanneur, le petit magasin du coin","Chez le propriétaire de votre logement","Au guichet de la banque près de chez vous"]'::jsonb, 0, 2
+SELECT e.id, 'q2', 'Quel endroit cherchez-vous si vous avez faim à vingt-deux heures ?', '["Au dépanneur, le petit magasin du coin","Chez le propriétaire de votre logement","Au guichet de la banque près de chez vous"]'::jsonb, 0, 2
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'fr' AND f.slug = 'b2' AND e.slug = 'mots-du-quebec'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
