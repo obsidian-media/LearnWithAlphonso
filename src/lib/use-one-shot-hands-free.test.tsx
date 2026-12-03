@@ -72,7 +72,9 @@ describe("a hidden tab does not bring the next word", () => {
     vi.useFakeTimers();
     Object.defineProperty(document, "hidden", { configurable: true, value: true });
     const onAdvance = vi.fn();
-    const { result } = renderHook(() => useAutoAdvance({ active: true, reduceMotion: false, onAdvance }));
+    const { result } = renderHook(() =>
+      useAutoAdvance({ active: true, reduceMotion: false, onAdvance }),
+    );
     expect(result.current).toBeNull();
     act(() => void vi.advanceTimersByTime(5000));
     expect(onAdvance).not.toHaveBeenCalled();
