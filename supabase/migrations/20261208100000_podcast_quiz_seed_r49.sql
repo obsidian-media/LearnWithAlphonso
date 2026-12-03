@@ -5,7 +5,7 @@
 
 -- en/a1/introducing-yourself-a1
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q1', 'What do you say when you meet someone new?', '["How are you?","Nice to meet you.","Where are you from?"]'::jsonb, 1, 1
+SELECT e.id, 'q1', 'In the conversation, what does Tom say right after "My name is Tom"?', '["How are you?","Nice to meet you.","Where are you from?"]'::jsonb, 1, 1
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'a1' AND e.slug = 'introducing-yourself-a1'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
@@ -79,7 +79,7 @@ WHERE e.course = 'en' AND f.slug = 'a2' AND e.slug = 'feeling-sick-at-the-doctor
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q6', 'Which is the most important sentence of the call?', '["I''d like to make an appointment.","I have a headache, and I feel dizzy.","I''d like to see a doctor today, please."]'::jsonb, 0, 6
+SELECT e.id, 'q6', 'In the call, what do you say first, after "Hello, Doctor Lee''s office"?', '["I''d like to make an appointment.","I have a headache, and I feel dizzy.","Since yesterday."]'::jsonb, 0, 6
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'a2' AND e.slug = 'feeling-sick-at-the-doctor'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
@@ -249,7 +249,7 @@ WHERE e.course = 'fr' AND f.slug = 'c1' AND e.slug = 'pourquoi-on-rale-autant'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q5', 'Que veut dire « avoir le cafard » ?', '["Se sentir triste, un peu sombre, sans raison très précise","Être fatigué par un travail trop compliqué","Bouder en gardant le silence et un visage fermé"]'::jsonb, 0, 5
+SELECT e.id, 'q5', 'Que veut dire « avoir le cafard » ?', '["Se sentir triste, un peu sombre, sans raison très précise","Être fatigué par un travail trop compliqué","Être en colère contre une personne qui vous a déçu"]'::jsonb, 0, 5
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'fr' AND f.slug = 'c1' AND e.slug = 'pourquoi-on-rale-autant'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
@@ -313,7 +313,7 @@ ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = E
 
 -- es/c1/el-arte-de-la-indirecta
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q1', 'Según el episodio, ¿para qué sirve la indirecta?', '["Para ocultar la verdad cuando conviene a quien habla","Para evitar que la otra persona entienda el mensaje","Para proteger la relación mientras se comunica la verdad"]'::jsonb, 2, 1
+SELECT e.id, 'q1', 'Según el episodio, ¿para qué sirve la indirecta?', '["Para mostrar respeto a quien tiene más autoridad","Para evitar que la otra persona entienda el mensaje","Para proteger la relación mientras se comunica la verdad"]'::jsonb, 2, 1
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'es' AND f.slug = 'c1' AND e.slug = 'el-arte-de-la-indirecta'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
@@ -363,7 +363,7 @@ WHERE e.course = 'es' AND f.slug = 'c1' AND e.slug = 'otra-persona-en-otro-idiom
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q2', '¿Por qué una persona puede sonar más directa en un idioma que apenas domina?', '["Porque en realidad su carácter es más brusco","Porque ese idioma no permite hacer ninguna broma","Porque no conoce la manera suave de decirlo"]'::jsonb, 2, 2
+SELECT e.id, 'q2', '¿Por qué una persona puede sonar más directa en un idioma que apenas domina?', '["Porque en ese idioma la gente habla de forma más directa","Porque ese idioma no permite hacer ninguna broma","Porque no conoce la manera suave de decirlo"]'::jsonb, 2, 2
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'es' AND f.slug = 'c1' AND e.slug = 'otra-persona-en-otro-idioma'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,

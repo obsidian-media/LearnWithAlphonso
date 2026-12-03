@@ -2184,10 +2184,10 @@ export const PODCAST_QUIZZES_R48: PodcastQuiz[] = [
 export const PODCAST_QUIZZES_R49: PodcastQuiz[] = [
   quiz("en", "a1", "introducing-yourself-a1", [
     q(
-      "What do you say when you meet someone new?",
+      'In the conversation, what does Tom say right after "My name is Tom"?',
       ["How are you?", "Nice to meet you.", "Where are you from?"],
       1,
-      'First, "Nice to meet you." You say this when you meet someone new.',
+      "Hi, Anna. My name is Tom. Nice to meet you.",
     ),
     q(
       'What is the answer to "How are you?" in this episode?',
@@ -2286,14 +2286,14 @@ export const PODCAST_QUIZZES_R49: PodcastQuiz[] = [
       "she gives you a small box of medicine.",
     ),
     q(
-      "Which is the most important sentence of the call?",
+      'In the call, what do you say first, after "Hello, Doctor Lee\'s office"?',
       [
         "I'd like to make an appointment.",
         "I have a headache, and I feel dizzy.",
-        "I'd like to see a doctor today, please.",
+        "Since yesterday.",
       ],
       0,
-      'Now the most important sentence of the call. "I\'d like to make an appointment."',
+      "Hello, Doctor Lee's office. Hello. I'd like to make an appointment, please.",
     ),
     q(
       "What is the problem in the phone call?",
@@ -2568,7 +2568,7 @@ export const PODCAST_QUIZZES_R49: PodcastQuiz[] = [
       [
         "Se sentir triste, un peu sombre, sans raison très précise",
         "Être fatigué par un travail trop compliqué",
-        "Bouder en gardant le silence et un visage fermé",
+        "Être en colère contre une personne qui vous a déçu",
       ],
       0,
       "Cela veut dire se sentir triste, un peu sombre, sans raison très précise.",
@@ -2666,7 +2666,7 @@ export const PODCAST_QUIZZES_R49: PodcastQuiz[] = [
     q(
       "Según el episodio, ¿para qué sirve la indirecta?",
       [
-        "Para ocultar la verdad cuando conviene a quien habla",
+        "Para mostrar respeto a quien tiene más autoridad",
         "Para evitar que la otra persona entienda el mensaje",
         "Para proteger la relación mientras se comunica la verdad",
       ],
@@ -2748,7 +2748,7 @@ export const PODCAST_QUIZZES_R49: PodcastQuiz[] = [
     q(
       "¿Por qué una persona puede sonar más directa en un idioma que apenas domina?",
       [
-        "Porque en realidad su carácter es más brusco",
+        "Porque en ese idioma la gente habla de forma más directa",
         "Porque ese idioma no permite hacer ninguna broma",
         "Porque no conoce la manera suave de decirlo",
       ],
