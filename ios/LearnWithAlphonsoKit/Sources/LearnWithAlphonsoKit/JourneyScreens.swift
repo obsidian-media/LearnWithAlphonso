@@ -223,7 +223,6 @@ public enum JourneyKey: String, CaseIterable, Sendable {
     case shareViewWorkingOn = "share_view_working_on"
     case shareViewTotal = "share_view_total"
     case sharePreviewHeading = "share_preview_heading"
-    case shareSend = "share_send"
     case shareNewLink = "share_new_link"
     case shareCopied = "share_copied"
     case shareActive = "share_active"
