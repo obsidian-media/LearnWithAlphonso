@@ -321,7 +321,9 @@ fun PronunciationScreen(container: AppContainer, course: Course, seedWords: List
     LaunchedEffect(clipPlaying) { vm.handsFree.modelPlaying.value = clipPlaying }
     // Hands-free says the word itself when a new one arrives, so until that has been asked for the screen is not yet
     // waiting for an answer (the gap between the switch going on and the word starting).
-    var saidIndex by rememberSaveable { mutableStateOf(-1) }
+    // Plain remember, not saveable: after a process restore it must not claim the word was already asked for (the mic
+    // could then open with no prompt); the effect below asks again.
+    var saidIndex by remember { mutableStateOf(-1) }
     val awaitingWord = OneShotHandsFreeRule.awaitingFirstWord(handsFreeOn && vm.handsFree.noteConfirmed(), session.phase == PronunciationPhase.ASK, saidIndex.takeIf { it >= 0 }, session.index)
     val handsFreeListening = canCapture && (session.phase == PronunciationPhase.ASK || session.phase == PronunciationPhase.RETRY) &&
         !OneShotHandsFreeRule.wordBeingSaid(awaitingWord, preparing = false, playing = clipPlaying)

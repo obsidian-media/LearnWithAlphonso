@@ -67,6 +67,21 @@ describe("a hidden tab does not bring the next word", () => {
     expect(onAdvance).not.toHaveBeenCalled();
     Object.defineProperty(document, "hidden", { configurable: true, value: false });
   });
+
+  it("shows no countdown while hidden, and starts the two seconds afresh when the tab comes back", () => {
+    vi.useFakeTimers();
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    const onAdvance = vi.fn();
+    const { result } = renderHook(() => useAutoAdvance({ active: true, reduceMotion: false, onAdvance }));
+    expect(result.current).toBeNull();
+    act(() => void vi.advanceTimersByTime(5000));
+    expect(onAdvance).not.toHaveBeenCalled();
+    Object.defineProperty(document, "hidden", { configurable: true, value: false });
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    expect(result.current).toBe(2);
+    act(() => void vi.advanceTimersByTime(2100));
+    expect(onAdvance).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("the phrasebook loop", () => {
