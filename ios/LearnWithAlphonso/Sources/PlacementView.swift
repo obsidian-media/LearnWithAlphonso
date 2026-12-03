@@ -267,6 +267,10 @@ struct PlacementView: View {
                 axis: .vertical
             )
             .lineLimit(3...6)
+            // Same as the lesson's typed answers: no autocorrect or auto-capital rewriting what was typed.
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
+            .submitLabel(.done)
             .dsField()
         }
     }

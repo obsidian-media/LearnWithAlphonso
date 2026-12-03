@@ -144,6 +144,21 @@ final class HeartsEconomyTests: XCTestCase {
         XCTAssertNil(HeartsEconomy.nextHeartCountdown(hearts: 3, heartsRefillAt: nil, now: now))
     }
 
+    func testSpokenWaitChangesOncePerMinuteNotEverySecond() {
+        let now = Date(timeIntervalSince1970: 1_000)
+        func spoken(_ s: TimeInterval, _ at: Date) -> String? {
+            HeartsEconomy.nextHeartSpokenWait(hearts: 3, heartsRefillAt: now.addingTimeInterval(s), now: at)
+        }
+        // 3:42 left, and one second later: the same words.
+        XCTAssertEqual(spoken(222, now), "4 minutes")
+        XCTAssertEqual(spoken(222, now.addingTimeInterval(1)), "4 minutes")
+        XCTAssertEqual(spoken(60, now), "1 minute")
+        XCTAssertEqual(spoken(1, now), "1 minute")
+        XCTAssertNil(HeartsEconomy.nextHeartSpokenWait(hearts: 3, heartsRefillAt: now, now: now))
+        XCTAssertNil(HeartsEconomy.nextHeartSpokenWait(hearts: 5, heartsRefillAt: now.addingTimeInterval(90), now: now))
+        XCTAssertNil(HeartsEconomy.nextHeartSpokenWait(hearts: 3, heartsRefillAt: nil, now: now))
+    }
+
     // MARK: - afterLosingHeart
     func testLosingTheLastHeartStartsTheRefillTimer() {
         let now = Date(timeIntervalSince1970: 1_000)

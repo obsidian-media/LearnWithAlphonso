@@ -312,7 +312,7 @@ fun DsField(
             keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,
             modifier = modifier.fillMaxWidth().heightIn(min = AlphonsoTokens.Space.minTouch).onFocusChanged { focused = it.isFocused }
                 .clip(shape).background(ds.card).border(2.dp, if (isError) ds.wrong else if (focused) ds.choice else ds.line, shape).padding(AlphonsoTokens.Space.s3)
-                .semantics { contentDescription = if (value.isEmpty()) name else "$name, $value" },
+                .semantics { contentDescription = com.obsidianmedia.learnwithalphonso.core.logic.FieldDescription.describe(name, value) },
             decorationBox = { inner ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
