@@ -9,7 +9,7 @@ import {
   PaywallFacts,
   PaywallRoomDesktop,
 } from "./paywall/PaywallParts";
-import { PaywallBuying } from "./WebPaywall";
+import { PaywallBuying, type PaywallOffering } from "./WebPaywall";
 import { usePaywallOffering } from "./paywall/use-paywall-offering";
 
 /**
@@ -26,7 +26,20 @@ export function WebPaywallDesktop({
   source: PaywallSource;
   onClose?: () => void;
 }) {
-  const { state, load } = usePaywallOffering(source);
+  const offering = usePaywallOffering(source);
+  return <WebPaywallDesktopView source={source} onClose={onClose} offering={offering} />;
+}
+
+/** The two-pane layout over an offering the caller owns, so crossing 1024 does not refetch it or report the view twice. */
+export function WebPaywallDesktopView({
+  source,
+  onClose,
+  offering: { state, load },
+}: {
+  source: PaywallSource;
+  onClose?: () => void;
+  offering: PaywallOffering;
+}) {
   const name = useCardName();
   const course = useProgress((s) => s.course);
   const panel = (

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { track } from "../lib/analytics";
 import { authHeaders } from "@/lib/auth-headers";
 import {
@@ -9,7 +9,6 @@ import {
 } from "@/lib/paywall-copy";
 import {
   PAYWALL_TEXT_ROLE,
-  orderPlans,
   planPriceLine,
   planTrialLine,
   whenLine,
@@ -86,8 +85,23 @@ export function PaywallBuying({
   );
 }
 
+export type PaywallOffering = ReturnType<typeof usePaywallOffering>;
+
+/** The phone paywall. Callers that can change layout (the Hector tab) own the offering and use [WebPaywallView]. */
 export function WebPaywall({ source, onClose }: { source: PaywallSource; onClose?: () => void }) {
-  const { state, load } = usePaywallOffering(source);
+  const offering = usePaywallOffering(source);
+  return <WebPaywallView source={source} onClose={onClose} offering={offering} />;
+}
+
+export function WebPaywallView({
+  source,
+  onClose,
+  offering: { state, load },
+}: {
+  source: PaywallSource;
+  onClose?: () => void;
+  offering: PaywallOffering;
+}) {
   const name = useCardName();
   const course = useProgress((s) => s.course);
 

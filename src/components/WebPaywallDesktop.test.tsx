@@ -19,7 +19,12 @@ vi.mock("./AppShell", () => ({
   ),
 }));
 
-const { WebPaywallDesktop } = await import("./WebPaywallDesktop");
+const track = vi.fn();
+vi.mock("@/lib/analytics", () => ({ track: (...a: unknown[]) => track(...a) }));
+
+const { WebPaywallDesktop, WebPaywallDesktopView } = await import("./WebPaywallDesktop");
+const { WebPaywallView } = await import("./WebPaywall");
+const { usePaywallOffering } = await import("./paywall/use-paywall-offering");
 
 const realFetch = globalThis.fetch;
 // TEST FIXTURES: made-up offers standing in for RevenueCat's answer. The paywall itself holds no price.
@@ -90,5 +95,32 @@ describe("WebPaywallDesktop: story in the main column, buying in the panel", () 
     expect(
       screen.getByTestId("main").querySelector("[data-paywall-room] img")?.getAttribute("src"),
     ).toBe("/avatar/scenes/library.webp");
+  });
+});
+
+function Swap({ desktop }: { desktop: boolean }) {
+  // What HectorPaywall does: the offering lives above the layout switch.
+  const offering = usePaywallOffering("hector_tab");
+  return desktop ? (
+    <WebPaywallDesktopView source="hector_tab" offering={offering} />
+  ) : (
+    <WebPaywallView source="hector_tab" offering={offering} />
+  );
+}
+
+describe("crossing 1024 swaps the layout without refetching or re-reporting", () => {
+  it("fetches the offering once and sends paywall_viewed once", async () => {
+    track.mockClear();
+    const { rerender } = render(<Swap desktop={false} />);
+    expect(await screen.findByRole("radiogroup", { name: "Choose a plan" })).toBeTruthy();
+    rerender(<Swap desktop />);
+    expect(await screen.findByTestId("panel")).toBeTruthy();
+    rerender(<Swap desktop={false} />);
+    expect(await screen.findByRole("radiogroup", { name: "Choose a plan" })).toBeTruthy();
+    const offerings = (
+      globalThis.fetch as unknown as { mock: { calls: unknown[][] } }
+    ).mock.calls.filter((c) => String(c[0]).includes("/api/pro-offering"));
+    expect(offerings).toHaveLength(1);
+    expect(track.mock.calls.filter((c) => c[0] === "paywall_viewed")).toHaveLength(1);
   });
 });
