@@ -298,7 +298,7 @@ export function ChoiceRow({
       </span>
       <span
         aria-hidden="true"
-        className={`grid size-6 shrink-0 place-items-center rounded-full border-2 ${selected ? "border-ds-brand bg-ds-brand text-ds-card" : "border-ds-line"}`}
+        className={`grid size-6 shrink-0 place-items-center rounded-full border-2 ${selected ? "border-ds-brand bg-ds-brand text-ds-card" : "border-ds-edge"}`}
       >
         {selected && <DsIcon name="check" className="size-3.5 [stroke-width:3.5]" />}
       </span>

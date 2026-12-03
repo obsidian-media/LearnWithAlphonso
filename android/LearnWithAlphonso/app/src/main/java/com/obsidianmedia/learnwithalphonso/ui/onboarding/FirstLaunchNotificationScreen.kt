@@ -37,6 +37,11 @@ import com.obsidianmedia.learnwithalphonso.ui.firstrun.FootnoteType
 import com.obsidianmedia.learnwithalphonso.ui.firstrun.HeadlineType
 import com.obsidianmedia.learnwithalphonso.ui.firstrun.TitleType
 import com.obsidianmedia.learnwithalphonso.ui.firstrun.rememberFirstRunAsset
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.foundation.layout.Box
 import com.obsidianmedia.learnwithalphonso.ui.theme.AlphonsoTokens
 import com.obsidianmedia.learnwithalphonso.ui.theme.LocalAlphonsoTokens
 import kotlinx.coroutines.launch
@@ -66,7 +71,17 @@ fun FirstLaunchNotificationScreen(container: AppContainer, onFinish: () -> Unit)
     ) {
         // Alphonso, from the art the Practice call already ships (assets/avatar).
         rememberFirstRunAsset("avatar/base.webp")?.let {
-            Image(it, null, contentScale = ContentScale.Fit, modifier = Modifier.height(AlphonsoTokens.Space.s12 * 3).clearAndSetSemantics { })
+            // Royal night only (Meadow has no night): the same faint rim light as in the lesson and first run (a blurred
+            // halo; Modifier.blur does nothing below Android 12, so there it is absent).
+            Box(contentAlignment = Alignment.Center) {
+                if (ds.surface == AlphonsoTokens.royalNight.surface) {
+                    Image(
+                        it, null, contentScale = ContentScale.Fit, colorFilter = ColorFilter.tint(ds.choice, BlendMode.SrcIn),
+                        modifier = Modifier.height(AlphonsoTokens.Space.s12 * 3).blur(10.dp).alpha(0.38f).clearAndSetSemantics { },
+                    )
+                }
+                Image(it, null, contentScale = ContentScale.Fit, modifier = Modifier.height(AlphonsoTokens.Space.s12 * 3).clearAndSetSemantics { })
+            }
         }
         Text(Copy.TITLE, style = TitleType, color = ds.brand, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
         Text(Copy.SUBTITLE, style = BodyType, color = ds.inkSoft, textAlign = TextAlign.Center)

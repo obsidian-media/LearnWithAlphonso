@@ -166,3 +166,23 @@ describe("lesson follow-ups after review (#880, #881)", () => {
     expect(field).toContain("ToolbarItemGroup(placement: .keyboard)");
   });
 });
+
+describe("first-launch notification screen and profile editor (review of #889)", () => {
+  it("iOS and Android give Alphonso the night rim light on the first-launch screen", () => {
+    const ios = read(`${IOS}FirstLaunchNotificationView.swift`);
+    expect(ios).toContain("night ? ds.choice.opacity(0.38) : .clear");
+    expect(ios).toContain("usesNight(deviceDark: colorScheme == .dark)");
+    const android = read(`${ANDROID}onboarding/FirstLaunchNotificationScreen.kt`);
+    expect(android).toContain("ds.surface == AlphonsoTokens.royalNight.surface");
+    expect(android).toContain("ColorFilter.tint(ds.choice, BlendMode.SrcIn)");
+  });
+
+  it("Android's profile hub is no longer pinned light (Settings still is: no owner decision covers it)", () => {
+    expect(read(`${ANDROID}profile/ProfileHubScreen.kt`)).not.toContain("LessonLightScope(");
+    expect(read(`${ANDROID}settings/SettingsScreen.kt`)).toContain("LessonLightScope(");
+  });
+
+  it("the iOS avatar ring uses the edge token", () => {
+    expect(read(`${IOS}FirstRunParts.swift`)).toContain("strokeBorder(on ? ds.brand : ds.edge");
+  });
+});

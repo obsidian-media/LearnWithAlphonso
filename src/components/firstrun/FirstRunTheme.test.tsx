@@ -17,9 +17,19 @@ describe("the first run follows the theme", () => {
     expect(src).toContain('filter: "var(--lesson-rim, none)"');
   });
 
-  it("its controls use the edge outline token, not the line colour", () => {
-    const src = readFileSync("src/components/firstrun/FirstRunParts.tsx", "utf8");
-    expect(src).toContain("border-ds-edge");
-    expect(src).not.toMatch(/border-2 border-ds-line/);
+  it("no first-run control uses the line colour for its outline (the edge token, so night keeps a visible 3:1 edge)", () => {
+    for (const f of [
+      "FirstRunParts.tsx",
+      "FirstRunFlow.tsx",
+      "AfterSignIn.tsx",
+      "ProfileAboutYou.tsx",
+      "AvatarPicker.tsx",
+    ]) {
+      const src = readFileSync(`src/components/firstrun/${f}`, "utf8");
+      expect(src, f).not.toContain("border-ds-line");
+    }
+    expect(readFileSync("src/components/firstrun/FirstRunParts.tsx", "utf8")).toContain(
+      "border-ds-edge",
+    );
   });
 });

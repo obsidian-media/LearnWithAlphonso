@@ -18,7 +18,11 @@ struct FirstLaunchNotificationView: View {
 
     @ObservedObject private var store = NotificationPrefsStore.shared
     @Environment(\.alphonsoDS) private var ds
+    @Environment(\.colorScheme) private var colorScheme
     @State private var busy = false
+
+    /// Royal night only (Meadow has no night): Alphonso gets the same faint rim light as in the lesson and first run.
+    private var night: Bool { AlphonsoThemeManager.shared.paletteID.usesNight(deviceDark: colorScheme == .dark) }
 
     var body: some View {
         ScrollView {
@@ -26,6 +30,7 @@ struct FirstLaunchNotificationView: View {
                 if let art = Self.art {
                     Image(uiImage: art).resizable().scaledToFit()
                         .frame(height: AlphonsoDS.Space.s12 * 3)
+                        .shadow(color: night ? ds.choice.opacity(0.38) : .clear, radius: 10)
                         .accessibilityHidden(true)
                 }
                 Text(FirstLaunchNotificationCopy.title)

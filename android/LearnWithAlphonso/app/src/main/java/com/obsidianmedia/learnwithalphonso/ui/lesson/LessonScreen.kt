@@ -115,7 +115,10 @@ fun LessonScreen(container: AppContainer, course: Course, lessonId: String, onEx
     val ds = LocalAlphonsoTokens.current
     val found = container.content.findLesson(lessonId, course)
     if (found == null) {
-        Box(Modifier.fillMaxSize().background(ds.surface), contentAlignment = Alignment.Center) { Text("Lesson not found", style = HeadlineType, color = ds.ink) }
+        Column(Modifier.fillMaxSize().background(ds.surface).systemBarsPadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
+            Text("Lesson not found", style = HeadlineType, color = ds.ink)
+            com.obsidianmedia.learnwithalphonso.ui.components.AlphonsoSecondaryButton("Back", onClick = onExit)
+        }
         return
     }
     val vm: LessonViewModel = viewModel(key = "lesson-$lessonId") {
@@ -360,8 +363,8 @@ private fun QuizStage(vm: LessonViewModel, state: LessonUiState, course: Course,
             }
         }
         when {
-            state.isSubmitting -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            state.isChecking -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { Text("Checking...") }
+            state.isSubmitting -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = LocalAlphonsoTokens.current.choice) }
+            state.isChecking -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { Text("Checking...", color = LocalAlphonsoTokens.current.ink, modifier = Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }) }
             !answered -> Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 LessonEdgeButton("Check", EdgeVariant.PRIMARY, { vm.check() }, enabled = !state.picked.isNullOrBlank())
             }

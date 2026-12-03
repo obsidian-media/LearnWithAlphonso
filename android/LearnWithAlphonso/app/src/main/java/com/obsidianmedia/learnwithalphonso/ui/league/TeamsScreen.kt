@@ -94,7 +94,7 @@ import com.obsidianmedia.learnwithalphonso.ui.theme.AlphonsoColor
 fun ScreenHeader(title: String, onBack: () -> Unit, actions: @Composable () -> Unit = {}) {
     val palette = AlphonsoColor.palette
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = palette.moss) }
+        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = com.obsidianmedia.learnwithalphonso.ui.theme.LocalAlphonsoTokens.current.choice) }
         Text(title, style = MaterialTheme.typography.titleMedium, color = palette.ink, modifier = Modifier.weight(1f))
         actions()
     }

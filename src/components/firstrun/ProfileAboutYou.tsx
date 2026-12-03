@@ -33,7 +33,7 @@ export function ProfileAvatarEditor({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="min-h-6 ds-type-caption text-ds-choice underline underline-offset-4"
+        className="inline-flex min-h-11 items-center ds-type-caption text-ds-choice underline underline-offset-4"
       >
         Change profile picture
       </button>

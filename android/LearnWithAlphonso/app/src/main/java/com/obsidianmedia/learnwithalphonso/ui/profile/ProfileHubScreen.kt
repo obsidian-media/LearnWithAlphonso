@@ -29,7 +29,6 @@ import com.obsidianmedia.learnwithalphonso.ui.firstrun.AvatarPickerDialog
 import com.obsidianmedia.learnwithalphonso.ui.firstrun.TitleType
 import com.obsidianmedia.learnwithalphonso.ui.lesson.EdgeVariant
 import com.obsidianmedia.learnwithalphonso.ui.lesson.LessonEdgeButton
-import com.obsidianmedia.learnwithalphonso.ui.lesson.LessonLightScope
 import com.obsidianmedia.learnwithalphonso.ui.theme.AlphonsoTokens
 import com.obsidianmedia.learnwithalphonso.ui.theme.LocalAlphonsoTokens
 import kotlinx.coroutines.CancellationException
@@ -68,7 +67,9 @@ fun ProfileHubScreen(
             failed = overview == null
         }
     }
-    LessonLightScope(container.themeManager.theme.collectAsState().value, container.themeManager.palette.collectAsState().value) {
+    // Follows the theme, Royal night included (it was pinned light with LessonLightScope), like iPhone and web. Owner, 2026-12-02:
+    // "yes" to "Should first run go dark like lessons?"; the About-you card is the first-run flow in edit mode.
+    run {
         val ds = LocalAlphonsoTokens.current
         val context = LocalContext.current
         Column(

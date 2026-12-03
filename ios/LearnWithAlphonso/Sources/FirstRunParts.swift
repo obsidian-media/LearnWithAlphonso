@@ -750,7 +750,7 @@ struct AvatarPickerGrid: View {
             GeometryReader { geo in
                 let side = min(geo.size.width, geo.size.height) - 6
                 content(side)
-                    .overlay(Circle().strokeBorder(on ? ds.brand : ds.line, lineWidth: on ? 3 : 2).padding(on ? -3 : 0))
+                    .overlay(Circle().strokeBorder(on ? ds.brand : ds.edge, lineWidth: on ? 3 : 2).padding(on ? -3 : 0))
                     .overlay(alignment: .topTrailing) {
                         if on {
                             DSIconView(icon: .check, size: 12)
