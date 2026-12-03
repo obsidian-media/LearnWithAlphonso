@@ -16,6 +16,8 @@ import { HectorPanel } from "../../components/hector/HectorPanel";
 import { SaveWordHint, SaveWordProvider } from "../../components/SaveWord";
 import { TappableText } from "../../components/TappableText";
 import { WebPaywall } from "../../components/WebPaywall";
+import { WebPaywallDesktop } from "../../components/WebPaywallDesktop";
+import { hasPanel, useViewportTier } from "../../lib/use-viewport-tier";
 import type { Course } from "../../data/courses";
 import { isAiConsentRequired, useAiConsent } from "../../lib/ai-consent-context";
 import { authHeaders } from "../../lib/auth-headers";
@@ -118,6 +120,7 @@ const HECTOR_EXIT_LABEL = "Back to Learn";
 function HectorGate({ course }: { course: Course }) {
   const pro = useProStatus();
   const navigate = useNavigate();
+  const tier = useViewportTier();
   // A 403 mid-conversation (lapsed, refunded) swaps in the paywall with its own source.
   const [refusedSource, setRefusedSource] = useState<PaywallSource | null>(null);
 
@@ -173,6 +176,15 @@ function HectorGate({ course }: { course: Course }) {
           </button>
         </div>
       </MobileFrame>
+    );
+  }
+  if ((pro.state === "free" || refusedSource) && hasPanel(tier)) {
+    // From 1024: inside the sidebar app, story in the main column and the buying half in the right panel.
+    return (
+      <WebPaywallDesktop
+        source={refusedSource ?? "hector_tab"}
+        onClose={() => void navigate({ to: "/learn" })}
+      />
     );
   }
   if (pro.state === "free" || refusedSource) {
