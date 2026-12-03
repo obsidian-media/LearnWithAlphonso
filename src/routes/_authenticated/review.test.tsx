@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("@tanstack/react-router", async (importOriginal) => {
@@ -55,6 +55,33 @@ beforeEach(() => {
   claimReviewClearBonusRemote.mockReset();
   claimReviewClearBonusRemote.mockResolvedValue({ granted: false, hearts: null });
   useProgress.getState().reset();
+  // The root has adopted the account (and so its course) by the time a learner has Review open.
+  useProgress.setState({ userId: "u1" });
+});
+
+describe("Review page: loading is never the empty state", () => {
+  it("waits for the account's course before asking for the queue (the course is English until then)", async () => {
+    useProgress.setState({ userId: null });
+    fetchDueReviews.mockResolvedValue({ due: [], total: 4, dueTotal: 0 });
+    renderPage();
+    expect(screen.getByText("Loading your review queue…")).toBeInTheDocument();
+    expect(fetchDueReviews).not.toHaveBeenCalled();
+    expect(screen.queryByText("Nothing due today")).toBeNull();
+    act(() => useProgress.setState({ userId: "u1", course: "es" }));
+    expect(await screen.findByText("Nothing due today")).toBeInTheDocument();
+    expect(fetchDueReviews).toHaveBeenCalledTimes(1);
+    expect(fetchDueReviews.mock.calls[0][0]).toEqual({ data: { course: "es" } });
+  });
+
+  it("a course switch shows loading at once, not the last course's empty state", async () => {
+    fetchDueReviews.mockResolvedValueOnce({ due: [], total: 4, dueTotal: 0 });
+    fetchDueReviews.mockReturnValueOnce(new Promise(() => {}));
+    renderPage();
+    expect(await screen.findByText(/none are due yet/)).toBeInTheDocument();
+    act(() => useProgress.setState({ course: "fr" }));
+    expect(screen.getByText("Loading your review queue…")).toBeInTheDocument();
+    expect(screen.queryByText("Nothing due today")).toBeNull();
+  });
 });
 
 describe("Review page", () => {

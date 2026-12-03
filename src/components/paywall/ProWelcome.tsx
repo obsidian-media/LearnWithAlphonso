@@ -21,11 +21,16 @@ export function ProWelcome({
 }) {
   return (
     <section
-      className="ds-light relative flex min-h-dvh flex-col overflow-hidden bg-ds-surface font-[family-name:var(--ds-font-body)] text-ds-ink"
+      className="relative flex min-h-dvh flex-col overflow-hidden bg-ds-surface font-[family-name:var(--ds-font-body)] text-ds-ink"
       data-pro-welcome=""
     >
       <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[560px]">
-        <img src={WELCOME_ROOM_SRC} alt="" className="size-full object-cover object-[center_30%]" />
+        <img
+          src={WELCOME_ROOM_SRC}
+          alt=""
+          className="size-full object-cover object-[center_30%]"
+          style={{ filter: "var(--lesson-room-filter, none)" }}
+        />
         <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_30%,var(--c-surface)_60%)]" />
       </div>
       <img
@@ -49,7 +54,7 @@ export function ProWelcome({
           {PRO_WELCOME_COPY.ready}
         </h1>
         <p className="ds-type-body m-0 font-semibold! text-ds-ink-soft">{PRO_WELCOME_COPY.body}</p>
-        <div className="grid gap-2 rounded-[var(--ds-radius-control)] border-2 border-ds-line bg-ds-card p-3 text-left">
+        <div className="grid gap-2 rounded-[var(--ds-radius-control)] border-2 border-ds-edge bg-ds-card p-3 text-left">
           <h2
             id="pro-welcome-openers"
             className="ds-type-footnote m-0 font-extrabold! uppercase tracking-[0.06em] text-ds-brand"

@@ -90,7 +90,19 @@ function ReviewPage() {
   const claimBonus = useServerFn(claimReviewClearBonusRemote);
   const course = useProgress((s) => s.course);
   const gainHeartsLocal = useProgress((s) => s.gainHeartsLocal);
+  const userId = useProgress((s) => s.userId);
   const [cards, setCards] = useState<Card[] | null>(null);
+  // The course and batch the cards were loaded for. Cards for any other pair are stale, so they are never shown.
+  const [cardsFor, setCardsFor] = useState<string | null>(null);
+  // The course is English until the root adopts the account (its own course, a moment after the first paint).
+  // Loading before that fetches the wrong course's queue and flashes its empty state. After 5 s with no account
+  // the page loads anyway rather than wait for ever.
+  const [gaveUpWaiting, setGaveUpWaiting] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setGaveUpWaiting(true), 5000);
+    return () => clearTimeout(t);
+  }, []);
+  const courseReady = userId !== null || gaveUpWaiting;
   const [total, setTotal] = useState(0);
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
@@ -122,9 +134,12 @@ function ReviewPage() {
   const gradeInFlight = useRef<Promise<GradeOutcome> | null>(null);
   const continuing = useRef(false);
 
+  const loadKey = `${course}:${batch}`;
   useEffect(() => {
+    if (!courseReady) return;
     let alive = true;
     setCards(null);
+    setCardsFor(null);
     setLoadFailed(false);
     setIdx(0);
     const questionIndex = getCourse(course).questionIndex;
@@ -171,6 +186,7 @@ function ReviewPage() {
           }
         }
         setCards(built);
+        setCardsFor(loadKey);
         setTotal(res.total);
         setMoreDue(Math.max(0, (res.dueTotal ?? res.due.length) - res.due.length));
       })
@@ -180,7 +196,7 @@ function ReviewPage() {
     return () => {
       alive = false;
     };
-  }, [load, course, batch]);
+  }, [load, course, batch, courseReady, loadKey]);
 
   const baseCard = cards && idx < cards.length ? cards[idx] : null;
   // Goal-flavoured variants (goal-variants.ts): a due question is shown in the version written for the learner's goal.
@@ -363,7 +379,8 @@ function ReviewPage() {
       continuing.current = false;
     }
   }
-  const stage = reviewStage(cards === null ? null : cards.length, idx);
+  // Loading until the due list for THIS course and batch is known, never the empty state meanwhile.
+  const stage = reviewStage(cards === null || cardsFor !== loadKey ? null : cards.length, idx);
 
   if (loadFailed) {
     return (
