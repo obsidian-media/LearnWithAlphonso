@@ -40,21 +40,9 @@ enum LessonData {
     static let timing: LessonTiming? = try? LessonTiming.bundled()
 }
 
-// MARK: - Light scope and helpers
-
-private struct LessonLightScope: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .environment(\.alphonsoDS, AlphonsoDS.colors(AlphonsoThemeManager.shared.paletteID, night: false))
-            .environment(\.colorScheme, .light)
-    }
-}
+// MARK: - Helpers
 
 extension View {
-    /// Lessons stay light in night mode: the chosen palette's light values, and a light colour scheme for system
-    /// controls. Meadow still comes through the palette setting.
-    func lessonLightScope() -> some View { modifier(LessonLightScope()) }
-
     /// A design-system elevation: its layers as shadows, tinted navy (or the palette's line colour), never black.
     func dsElevation(_ layers: [AlphonsoDS.ShadowLayer], line: Color) -> some View {
         layers.reduce(AnyView(self)) { view, layer in

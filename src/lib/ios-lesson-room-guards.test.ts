@@ -145,7 +145,7 @@ describe("The stage", () => {
   });
 
   it("the lesson follows the theme (owner, 2026-12-02: 'lesson should follow the theme and go dark also')", () => {
-    // It used to be pinned light with .lessonLightScope(); that scope stays for first-run and profile screens only.
+    // It used to be pinned light; the light scope is gone entirely (no screen is pinned light any more).
     expect(from(player, "var body: some View {").slice(0, 400)).not.toContain(
       ".lessonLightScope()",
     );

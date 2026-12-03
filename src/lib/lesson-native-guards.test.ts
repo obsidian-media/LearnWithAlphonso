@@ -177,9 +177,15 @@ describe("first-launch notification screen and profile editor (review of #889)",
     expect(android).toContain("ColorFilter.tint(ds.choice, BlendMode.SrcIn)");
   });
 
-  it("Android's profile hub is no longer pinned light (Settings still is: no owner decision covers it)", () => {
+  it("Android's profile hub and Settings (avatar picker included) follow the theme (owner: 'settings should follow the theme too')", () => {
     expect(read(`${ANDROID}profile/ProfileHubScreen.kt`)).not.toContain("LessonLightScope(");
-    expect(read(`${ANDROID}settings/SettingsScreen.kt`)).toContain("LessonLightScope(");
+    expect(read(`${ANDROID}settings/SettingsScreen.kt`)).not.toContain("LessonLightScope");
+  });
+
+  it("nothing is pinned light any more: the light scope is deleted on Android and iOS", () => {
+    expect(read(`${ANDROID}lesson/LessonStage.kt`)).not.toContain("fun LessonLightScope");
+    expect(read(`${IOS}LessonStageViews.swift`)).not.toContain("func lessonLightScope");
+    expect(read(`${IOS}LessonStageViews.swift`)).not.toContain("struct LessonLightScope");
   });
 
   it("the iOS avatar ring uses the edge token", () => {

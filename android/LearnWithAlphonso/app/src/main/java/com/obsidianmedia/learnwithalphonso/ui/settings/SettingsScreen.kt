@@ -27,7 +27,6 @@ import com.obsidianmedia.learnwithalphonso.ui.firstrun.HeadlineType
 import com.obsidianmedia.learnwithalphonso.ui.firstrun.FootnoteType
 import com.obsidianmedia.learnwithalphonso.ui.firstrun.AvatarPickerDialog
 import com.obsidianmedia.learnwithalphonso.ui.firstrun.ProfileAvatar
-import com.obsidianmedia.learnwithalphonso.ui.lesson.LessonLightScope
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -206,10 +205,10 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onOpenHelp: () -
         }
     }
 
+    // Settings follows the theme, Royal night included, avatar picker too (it was pinned to the light values).
+    // Owner, 2026-12-02: "settings should follow the theme too". Meadow has no night.
     if (pickingAvatar) {
-        LessonLightScope(theme, container.themeManager.palette.collectAsState().value) {
-            AvatarPickerDialog(container, identity.displayName, identity.avatarSeed.ifEmpty { "a" }, onClose = { pickingAvatar = false }, onSaved = identityVm::avatarSaved)
-        }
+        AvatarPickerDialog(container, identity.displayName, identity.avatarSeed.ifEmpty { "a" }, onClose = { pickingAvatar = false }, onSaved = identityVm::avatarSaved)
     }
 
     if (showDelete) {
