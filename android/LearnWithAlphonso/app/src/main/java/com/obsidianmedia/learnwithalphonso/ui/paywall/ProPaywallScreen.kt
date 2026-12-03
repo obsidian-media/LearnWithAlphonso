@@ -44,10 +44,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -86,6 +90,7 @@ import com.obsidianmedia.learnwithalphonso.ui.firstrun.HeadlineType
 import com.obsidianmedia.learnwithalphonso.ui.firstrun.OverlineType
 import com.obsidianmedia.learnwithalphonso.ui.firstrun.TitleType
 import com.obsidianmedia.learnwithalphonso.ui.firstrun.rememberFirstRunAsset
+import com.obsidianmedia.learnwithalphonso.ui.lesson.NIGHT_ROOM_MATRIX
 import com.obsidianmedia.learnwithalphonso.ui.theme.AlphonsoTokens
 import com.obsidianmedia.learnwithalphonso.ui.theme.LocalAlphonsoTokens
 import com.obsidianmedia.learnwithalphonso.ui.theme.toTextStyle
@@ -250,12 +255,21 @@ private fun PaywallRoomTop(name: String?) {
     val ds = LocalAlphonsoTokens.current
     val room = rememberFirstRunAsset("scenes/library.webp")
     val hector = rememberFirstRunAsset("firstrun/hector-talk.webp")
+    // Royal night only (Meadow has no night): the painting is dimmed and Hector gets a rim light, as in the lesson.
+    val night = ds.surface == AlphonsoTokens.royalNight.surface
     BoxWithConstraints(Modifier.fillMaxWidth().heightIn(max = ROOM_MAX_HEIGHT_DP.dp)) {
         val side = minOf(maxWidth, ROOM_MAX_HEIGHT_DP.dp)
         Box(Modifier.size(side).align(Alignment.TopCenter)) {
-            room?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+            room?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, colorFilter = if (night) ColorFilter.colorMatrix(NIGHT_ROOM_MATRIX) else null, modifier = Modifier.fillMaxSize()) }
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to ds.heroB.copy(alpha = 0.18f), 0.3f to Color.Transparent, 0.62f to Color.Transparent, 0.97f to ds.surface)))
             hector?.let {
+                // A faint blurred halo behind Hector in Royal night (Modifier.blur does nothing below Android 12), as in the lesson stage.
+                if (night) {
+                    Image(
+                        it, null, contentScale = ContentScale.Fit, colorFilter = ColorFilter.tint(ds.choice, BlendMode.SrcIn),
+                        modifier = Modifier.align(Alignment.BottomCenter).width(side * 0.77f).blur(10.dp).alpha(0.38f),
+                    )
+                }
                 Image(
                     it, contentDescription = null, contentScale = ContentScale.Fit,
                     modifier = Modifier.align(Alignment.BottomCenter).width(side * 0.77f).semantics { contentDescription = ProPaywallCopy.ROOM_LABEL; role = Role.Image },

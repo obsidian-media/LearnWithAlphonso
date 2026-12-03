@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("@tanstack/react-router", async (importOriginal) => {
@@ -55,6 +55,58 @@ beforeEach(() => {
   claimReviewClearBonusRemote.mockReset();
   claimReviewClearBonusRemote.mockResolvedValue({ granted: false, hearts: null });
   useProgress.getState().reset();
+  // The root has adopted the account (and so its course) by the time a learner has Review open.
+  useProgress.setState({ userId: "u1" });
+});
+
+describe("Review page: loading is never the empty state", () => {
+  it("waits for the account's course before asking for the queue (the course is English until then)", async () => {
+    useProgress.setState({ userId: null });
+    fetchDueReviews.mockResolvedValue({ due: [], total: 4, dueTotal: 0 });
+    renderPage();
+    expect(screen.getByText("Loading your review queue…")).toBeInTheDocument();
+    expect(fetchDueReviews).not.toHaveBeenCalled();
+    expect(screen.queryByText("Nothing due today")).toBeNull();
+    act(() => useProgress.setState({ userId: "u1", course: "es" }));
+    expect(await screen.findByText("Nothing due today")).toBeInTheDocument();
+    expect(fetchDueReviews).toHaveBeenCalledTimes(1);
+    expect(fetchDueReviews.mock.calls[0][0]).toEqual({ data: { course: "es" } });
+  });
+
+  it("a course switch: the first course's late answer never renders, the second course's does", async () => {
+    let resolveA!: (v: unknown) => void;
+    fetchDueReviews.mockReturnValueOnce(new Promise((r) => (resolveA = r)));
+    fetchDueReviews.mockResolvedValueOnce({ due: [{ itemKey: "u1l1:q1" }], total: 1, dueTotal: 1 });
+    useProgress.setState({ course: "es" });
+    renderPage();
+    expect(screen.getByText("Loading your review queue…")).toBeInTheDocument();
+    act(() => useProgress.setState({ course: "en" }));
+    expect(await screen.findByText("Which is a formal greeting?")).toBeInTheDocument();
+    // A's answer arrives late: its empty queue must not replace B's question.
+    await act(async () => resolveA({ due: [], total: 9, dueTotal: 0 }));
+    expect(screen.queryByText("Nothing due today")).toBeNull();
+    expect(screen.queryByText(/none are due yet/)).toBeNull();
+    expect(screen.getByText("Which is a formal greeting?")).toBeInTheDocument();
+  });
+
+  it("gives up waiting for the account after 5 s and loads anyway", async () => {
+    vi.useFakeTimers();
+    try {
+      useProgress.setState({ userId: null });
+      fetchDueReviews.mockResolvedValue({ due: [], total: 0, dueTotal: 0 });
+      renderPage();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(4999);
+      });
+      expect(fetchDueReviews).not.toHaveBeenCalled();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+      expect(fetchDueReviews).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("Review page", () => {

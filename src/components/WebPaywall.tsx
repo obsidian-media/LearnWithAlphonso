@@ -108,7 +108,7 @@ export function WebPaywallView({
   return (
     <section
       aria-label={PAYWALL_COPY.fallbackTitle}
-      className="ds-light relative bg-ds-surface font-[family-name:var(--ds-font-body)] text-ds-ink"
+      className="relative bg-ds-surface font-[family-name:var(--ds-font-body)] text-ds-ink"
       data-paywall=""
     >
       <PaywallRoomTop name={name} close={onClose && <CloseButton onClose={onClose} />} />
@@ -132,7 +132,7 @@ function ComingSoon() {
   return (
     <div
       role="status"
-      className="grid gap-1 rounded-[var(--ds-radius-control)] border-2 border-dashed border-ds-line bg-ds-card px-4 py-5 text-center"
+      className="grid gap-1 rounded-[var(--ds-radius-control)] border-2 border-dashed border-ds-edge bg-ds-card px-4 py-5 text-center"
       data-coming-soon=""
     >
       <p className="ds-type-headline m-0 font-extrabold text-ds-ink">
@@ -304,7 +304,7 @@ export function WebPaywallSheet({
       role="dialog"
       aria-modal="true"
       aria-label={PAYWALL_COPY.fallbackTitle}
-      className="ds-light fixed inset-0 z-40 overflow-y-auto bg-ds-surface"
+      className="fixed inset-0 z-40 overflow-y-auto bg-ds-surface"
     >
       <div className="mx-auto max-w-[430px] md:max-w-[560px]">
         <WebPaywall source={source} onClose={onClose} />

@@ -68,7 +68,7 @@ export function PreCallSheet({
     <Modal
       labelledBy={titleId}
       onEscape={onClose}
-      className="ds-light relative flex max-h-[92dvh] w-full max-w-[430px] flex-col gap-3 overflow-y-auto rounded-t-[var(--ds-radius-sheet)] bg-ds-surface px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2.5 text-ds-ink shadow-[var(--ds-shadow-sheet)] sm:rounded-[var(--ds-radius-sheet)]"
+      className="relative flex max-h-[92dvh] w-full max-w-[430px] flex-col gap-3 overflow-y-auto rounded-t-[var(--ds-radius-sheet)] bg-ds-surface px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2.5 text-ds-ink shadow-[var(--ds-shadow-sheet)] sm:rounded-[var(--ds-radius-sheet)]"
     >
       <div data-pre-call="" className="contents">
         <span aria-hidden="true" className="h-1.5 w-10 self-center rounded-full bg-ds-line" />
@@ -100,7 +100,7 @@ export function PreCallSheet({
           </button>
         </div>
 
-        <div className="rounded-[16px_16px_16px_4px] border-2 border-ds-line bg-ds-card px-3 py-2.5">
+        <div className="rounded-[16px_16px_16px_4px] border-2 border-ds-edge bg-ds-card px-3 py-2.5">
           <p className="ds-type-caption text-ds-ink-soft">
             {name} starts the {mode === "call" ? "call" : "chat"}:
           </p>
@@ -156,7 +156,7 @@ export function PreCallSheet({
               role="radio"
               aria-checked={mode === value}
               onClick={() => setMode(value)}
-              className={`min-h-11 rounded-[12px] border-2 px-2 ds-type-footnote font-bold ${mode === value ? "border-ds-brand bg-ds-choice-tint text-ds-brand" : "border-ds-line bg-ds-card text-ds-ink"}`}
+              className={`min-h-11 rounded-[12px] border-2 px-2 ds-type-footnote font-bold ${mode === value ? "border-ds-brand bg-ds-choice-tint text-ds-brand" : "border-ds-edge bg-ds-card text-ds-ink"}`}
             >
               {label}
             </button>

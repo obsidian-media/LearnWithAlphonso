@@ -110,7 +110,7 @@ struct PracticeHubView: View {
             }.background(ds.surface).foregroundStyle(ds.ink)
                 .task { if !modeInitialized { chat = !(UserDefaults.standard.object(forKey: AvatarPreference.key) as? Bool ?? AvatarPreference.defaultValue); modeInitialized = true }; await load() }.refreshable { await load() }
                 .sheet(item: $target) { t in
-                    PracticePreCall(target: t, chat: $chat, rows: rows) { target = nil; playing = t }.environment(\.alphonsoDS, ds).environment(\.colorScheme, .light)
+                    PracticePreCall(target: t, chat: $chat, rows: rows) { target = nil; playing = t }.environment(\.alphonsoDS, ds)
                 }
                 .navigationDestination(isPresented: $sayPicture) {
                     SayThePictureView(contentStore: contentStore, session: session, course: course, onExit: { sayPicture = false }).environment(\.alphonsoDS, ds)

@@ -25,8 +25,12 @@ const CARD_SHEEN =
 const CHIP =
   "bg-[linear-gradient(135deg,var(--c-on-hero-kick),var(--c-action-edge))] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--c-hero-b)_25%,transparent)]";
 
+/** Royal night dims the lit library painting and rims Hector (styles.css); light and Meadow leave both unset. */
+const ROOM_FILTER = "var(--lesson-room-filter, none)";
+const RIM_FILTER = "var(--lesson-rim, none)";
+
 /** A white tile with the warm edge, as the mock's chat, facts and "when" boxes. */
-const TILE = "border-2 border-ds-line bg-ds-card";
+const TILE = "border-2 border-ds-edge bg-ds-card";
 
 // ---------------------------------------------------------------- the top
 
@@ -45,6 +49,7 @@ export function PaywallRoomTop({ name, close }: { name: string | null; close?: R
         src={PAYWALL_ROOM_SRC}
         alt=""
         className="absolute inset-0 size-full object-cover object-[center_32%]"
+        style={{ filter: ROOM_FILTER }}
       />
       <div
         aria-hidden="true"
@@ -54,6 +59,7 @@ export function PaywallRoomTop({ name, close }: { name: string | null; close?: R
         src={HECTOR_TALK_SRC}
         alt={PRO_PAYWALL_COPY.roomAlt}
         className="absolute bottom-0 left-1/2 z-[1] w-[77%] -translate-x-1/2"
+        style={{ filter: RIM_FILTER }}
       />
       {/* Hector's waist melts into the screen, so the headline over it reads. */}
       <div
@@ -72,8 +78,8 @@ export function PaywallRoomTop({ name, close }: { name: string | null; close?: R
 
 /**
  * The desktop room (the approved mock): a shorter banner, Hector on the right, the small Pro card pinned top left.
- * The picture is the light cream library in every look (it is a lit painting, like the lesson rooms); the fades
- * melt into the THEMED screen colour, so in Royal night the room stays light inside a dark page.
+ * The picture is the light cream library in every look (owner-approved, option A); the fades melt into the THEMED
+ * screen colour, so in Royal night the room stays light inside a dark page.
  */
 export function PaywallRoomDesktop({ name, close }: { name: string | null; close?: ReactNode }) {
   return (
@@ -338,7 +344,7 @@ export function PlanPicker({
             className={`relative grid min-h-[96px] gap-px rounded-[18px] border-2 border-b-4 px-2.5 pb-2.5 pt-3.5 text-center transition-[background-color,border-color,box-shadow] duration-[var(--ds-duration-select)] ease-[var(--ds-ease-out)] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-choice ${
               on
                 ? "border-ds-brand bg-ds-choice-tint shadow-[0_8px_18px_color-mix(in_srgb,var(--c-brand)_14%,transparent)]"
-                : "border-ds-line bg-ds-card"
+                : "border-ds-edge bg-ds-card"
             }`}
           >
             {badge && (
@@ -374,7 +380,7 @@ export function PlanPicker({
 export function WhenRow({ lead, rest }: { lead: string; rest: string }) {
   return (
     <div
-      className="ds-type-body flex items-center gap-2.5 rounded-[14px] border-2 border-dashed border-ds-line bg-ds-card px-3 py-2.5 font-semibold! text-ds-ink-soft"
+      className="ds-type-body flex items-center gap-2.5 rounded-[14px] border-2 border-dashed border-ds-edge bg-ds-card px-3 py-2.5 font-semibold! text-ds-ink-soft"
       data-when=""
     >
       <svg

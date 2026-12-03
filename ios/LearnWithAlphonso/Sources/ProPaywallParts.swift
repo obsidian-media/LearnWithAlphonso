@@ -73,7 +73,11 @@ private struct ProCardFace: View {
 /// Hector in his library, fading into the screen colour, with the small tilted Pro card pinned top left.
 struct PaywallRoomTop: View {
     @Environment(\.alphonsoDS) private var ds
+    @Environment(\.colorScheme) private var colorScheme
     let name: String?
+
+    /// Royal night only (Meadow has no night): the library painting is dimmed and Hector gets a rim light, as in the lesson.
+    private var night: Bool { AlphonsoThemeManager.shared.paletteID.usesNight(deviceDark: colorScheme == .dark) }
 
     var body: some View {
         GeometryReader { geo in
@@ -82,6 +86,8 @@ struct PaywallRoomTop: View {
                 Image("Scene-hector")
                     .resizable().scaledToFill()
                     .frame(width: side, height: side).clipped()
+                    .saturation(night ? 0.85 : 1)
+                    .brightness(night ? -0.25 : 0)
                     .accessibilityHidden(true)
                 LinearGradient(stops: [.init(color: ds.heroB.opacity(0.18), location: 0), .init(color: .clear, location: 0.3),
                                        .init(color: .clear, location: 0.62), .init(color: ds.surface, location: 0.97)],
@@ -90,6 +96,7 @@ struct PaywallRoomTop: View {
                 Image("Hector-talking")
                     .resizable().scaledToFit()
                     .frame(width: side * 0.77)
+                    .shadow(color: night ? ds.choice.opacity(0.38) : .clear, radius: 10)
                     .accessibilityLabel(ProPaywallCopy.roomLabel)
                     .accessibilityAddTraits(.isImage)
                 LinearGradient(stops: [.init(color: .clear, location: 0.74), .init(color: ds.surface.opacity(0.85), location: 0.92),
