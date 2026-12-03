@@ -100,7 +100,7 @@ struct SaveWordSheet: View {
             DSCard {
                 HStack(spacing: AlphonsoDS.Space.s3) {
                     ProgressView().tint(ds.choice)
-                    Text("Looking it up...").dsText(.body).foregroundStyle(ds.inkSoft)
+                    Text("Looking it up…").dsText(.body).foregroundStyle(ds.inkSoft)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

@@ -107,7 +107,7 @@ struct SpeakQuestionCard: View {
     private var captureControls: some View {
         VStack(spacing: AlphonsoDS.Space.s2) {
             if voice.isBusy {
-                ProgressView("Checking what you said...").tint(ds.choice)
+                ProgressView("Checking what you said…").tint(ds.choice)
                     .dsText(.footnote).foregroundStyle(ds.inkSoft)
             } else {
                 // Hold to talk, release to send: the same control as the conversation screens.
@@ -139,7 +139,7 @@ struct SpeakQuestionCard: View {
 
     private var captureHint: String {
         if voice.isRecording { return TalkInput.recordingLine }
-        if voice.isBusy { return "Checking what you said..." }
+        if voice.isBusy { return "Checking what you said…" }
         return TalkInput.idleLine
     }
 

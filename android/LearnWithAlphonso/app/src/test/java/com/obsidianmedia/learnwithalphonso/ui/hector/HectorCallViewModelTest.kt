@@ -68,6 +68,8 @@ class HectorCallViewModelTest {
         val background = CountingDispatcher()
         val vm = HectorViewModel(
             InstantRecorder(), { true }, tutor(s), ai(s), s.progressClient, ReplyPlayer { true }, course = com.obsidianmedia.learnwithalphonso.core.content.Course.ENGLISH,
+            // Its own opener cache: the process-wide one is shared by every test in the JVM, so one test's still-suspended greeting fetch (or a late resume) could hold the lock or the line the next test's greeting waits on.
+            openerCache = com.obsidianmedia.learnwithalphonso.ui.practice.OpenerSpeechCache(),
             hectorLimit = { 150 }, greetingVariants = HectorGreetingVariants({ prefs[it] }, { k, v -> prefs[k] = v }),
             log = { m, _ -> logs.add(m) }, workScope = CoroutineScope(SupervisorJob() + background), greetingTimeoutMs = greetingTimeoutMs,
         )

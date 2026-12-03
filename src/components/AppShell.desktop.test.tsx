@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
@@ -322,6 +322,20 @@ describe("1280 and up: labelled rail, 720px main, 336px panel", () => {
     );
     expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Profile" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("clicking Settings while already at #settings scrolls to the section (the URL does not change, so Profile's effect would not run)", () => {
+    mockPathname = "/profile";
+    mockHash = "settings";
+    shell(
+      <MobileFrame>
+        <h2 id="settings-heading">Settings</h2>
+      </MobileFrame>,
+    );
+    const scroll = vi.fn();
+    document.getElementById("settings-heading")!.scrollIntoView = scroll;
+    fireEvent.click(screen.getByRole("link", { name: "Settings" }));
+    expect(scroll).toHaveBeenCalledTimes(1);
   });
 
   it("the lit rail item is a filled pill with no outline of its own, so it never looks like the focus ring", () => {

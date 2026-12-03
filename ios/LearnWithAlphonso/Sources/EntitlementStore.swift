@@ -42,7 +42,32 @@ final class EntitlementStore: EntitlementResetting {
     func reconcileSignedOut() async { await controller.reconcileSignedOut() }
 
     func refresh() async { await controller.refresh() }
-    func login(userID: String) async { await controller.login(userID: userID) }
+    func retryIfUnknown() async { await controller.retryIfUnknown() }
+
+    /// True from an explicit sign-in until sign-out. Observed, so the retry owner restarts when it changes.
+    private(set) var hasAccount = false
+
+    /// What the retry owner (`.task(id:)` in RootView) keys on: it restarts when connectivity, the account or the
+    /// answer changes, and stops by itself once Pro is known.
+    struct RetryTrigger: Hashable { let online: Bool; let hasAccount: Bool; let known: Bool }
+    func retryTrigger(online: Bool) -> RetryTrigger { RetryTrigger(online: online, hasAccount: hasAccount, known: state.isProKnown) }
+
+    /// The ONE place Pro is asked for again: while online, repeating the login with a growing pause (2 s ... 30 s).
+    /// Never attempts a login while offline; the network coming back changes the trigger and starts this at once.
+    func retryWhileUnknown(online: Bool) async {
+        guard online else { return }
+        var attempt = 0
+        while !Task.isCancelled, !state.isProKnown, controller.canRetry {
+            await controller.retryIfUnknown()
+            if state.isProKnown { break }
+            try? await Task.sleep(nanoseconds: ProStatusRetry.delayMilliseconds(attempt: attempt) * 1_000_000)
+            attempt += 1
+        }
+    }
+    func login(userID: String) async {
+        hasAccount = true
+        await controller.login(userID: userID)
+    }
     func loadOffering() async { await controller.loadOffering() }
     func purchase() async { await controller.purchase() }
     func select(productID: String) { controller.select(productID: productID) }
@@ -56,5 +81,8 @@ final class EntitlementStore: EntitlementResetting {
     }
 
     /// SessionLifecycle handler (AccountDataCleanup.HandlerID.entitlements).
-    func reset() async { await controller.reset() }
+    func reset() async {
+        hasAccount = false
+        await controller.reset()
+    }
 }

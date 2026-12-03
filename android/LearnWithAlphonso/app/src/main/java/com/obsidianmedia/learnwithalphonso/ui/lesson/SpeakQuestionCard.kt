@@ -132,11 +132,11 @@ fun SpeakQuestionCard(container: AppContainer, question: Question.Speak, course:
         if (canCapture) {
             val hint = when (phase) {
                 TurnPhase.RECORDING, TurnPhase.REQUESTING_MIC -> TalkInput.RECORDING_LINE
-                TurnPhase.TRANSCRIBING -> "Checking what you said..."
+                TurnPhase.TRANSCRIBING -> "Checking what you said…"
                 TurnPhase.IDLE -> TalkInput.IDLE_LINE
             }
             HoldToTalkButton(
-                phase = phase, busyLabel = if (phase == TurnPhase.TRANSCRIBING) "Checking what you said..." else null,
+                phase = phase, busyLabel = if (phase == TurnPhase.TRANSCRIBING) "Checking what you said…" else null,
                 tint = ds.choice, hint = hint, accessibilityLabel = "Hold to say the phrase", enabled = !checked,
                 onPressBegan = vm::pressBegan, onPressEnded = vm::pressEnded,
             )
