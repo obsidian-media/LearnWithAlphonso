@@ -116,6 +116,8 @@ function HectorExit({ className = "" }: { className?: string }) {
 }
 
 const HECTOR_EXIT_LABEL = "Back to Learn";
+/** Same words as iOS and Android while Pro has not been read (see ProStatusCopy). */
+const PRO_STATUS_CHECKING = "Checking your Pro status";
 
 function HectorGate({ course }: { course: Course }) {
   const pro = useProStatus();
@@ -131,7 +133,7 @@ function HectorGate({ course }: { course: Course }) {
           <HectorExit />
         </div>
         <p role="status" className="px-6 pt-10 text-sm text-ds-ink-soft/70">
-          …
+          {PRO_STATUS_CHECKING}
         </p>
       </MobileFrame>
     );

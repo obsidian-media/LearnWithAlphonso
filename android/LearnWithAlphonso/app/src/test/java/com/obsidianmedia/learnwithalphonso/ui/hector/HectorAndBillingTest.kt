@@ -153,6 +153,50 @@ class HectorAndBillingTest {
         assertTrue(restored.isPro)
     }
 
+    /** A store whose reads can be switched off, like the network. */
+    private class FlakyPort(var pro: Boolean, var offline: Boolean = false) : BillingPort {
+        override suspend fun logIn(userId: String): Boolean { if (offline) throw java.io.IOException("offline"); return pro }
+        override suspend fun isPro(): Boolean { if (offline) throw java.io.IOException("offline"); return pro }
+        override suspend fun packages() = emptyList<BillingPackage>()
+        override suspend fun purchase(activity: Activity, pkg: BillingPackage) = pro
+        override suspend fun restore() = pro
+    }
+
+    @Test
+    fun `an offline Pro learner keeps the last known Pro and never has hearts`() = runBlocking {
+        val port = FlakyPort(pro = true)
+        val store = EntitlementStore(port)
+        store.login("u1")
+        assertTrue(store.heartsUnlimited)
+        port.offline = true
+        store.refresh()
+        assertTrue("a failed read must not turn Pro into free", store.isPro)
+        assertTrue(store.state.value.known)
+        assertTrue(store.heartsUnlimited)
+    }
+
+    @Test
+    fun `Pro not read yet is unknown and counts as unlimited hearts, only a known free learner has hearts`() = runBlocking {
+        val port = FlakyPort(pro = false, offline = true)
+        val store = EntitlementStore(port)
+        store.refresh()
+        assertFalse("a failed first read stays unknown", store.state.value.known)
+        assertTrue(store.heartsUnlimited)
+        port.offline = false
+        store.refresh()
+        assertTrue(store.state.value.known)
+        assertFalse(store.heartsUnlimited)
+    }
+
+    @Test
+    fun `restore reports whether anything was restored`() = runBlocking {
+        val port = FlakyPort(pro = false)
+        val store = EntitlementStore(port)
+        assertFalse(store.restorePurchases())
+        port.pro = true
+        assertTrue(store.restorePurchases())
+    }
+
     private object FakeActivity : Activity()
 
     /** A store that remembers who it is logged in as, like RevenueCat: Pro belongs to the logged-in user. */

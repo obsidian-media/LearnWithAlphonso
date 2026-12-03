@@ -591,3 +591,26 @@ final class EntitlementControllerTests: XCTestCase {
         XCTAssertEqual(mock.calls.last, "logOut")
     }
 }
+
+final class ProStatusPolicyTests: XCTestCase {
+    func testWelcomeOnlyWhenKnownFreeBecomesPro() {
+        XCTAssertTrue(ProWelcomePolicy.shouldWelcome(from: false, to: true))
+    }
+
+    func testUnreadThenProIsNotAPurchase() {
+        XCTAssertFalse(ProWelcomePolicy.shouldWelcome(from: nil, to: true))
+    }
+
+    func testNoWelcomeForFreeOrUnreadOrProLoss() {
+        XCTAssertFalse(ProWelcomePolicy.shouldWelcome(from: false, to: false))
+        XCTAssertFalse(ProWelcomePolicy.shouldWelcome(from: false, to: nil))
+        XCTAssertFalse(ProWelcomePolicy.shouldWelcome(from: true, to: false))
+        XCTAssertFalse(ProWelcomePolicy.shouldWelcome(from: true, to: true))
+    }
+
+    func testHectorCardIsAbsentWhileProIsUnread() {
+        let weak = [ProfileWeakItem(label: "a", display: "ser and estar", lapses: 3, repetitions: 0)]
+        let events = [ProfileWeaknessEvent(category: "past-tense", eventType: "detected", createdAt: "2026-11-01")]
+        XCTAssertNil(ProfileMath.hectorCard(pro: nil, weakItems: weak, weaknessEvents: events))
+    }
+}

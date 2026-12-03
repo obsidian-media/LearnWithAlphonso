@@ -223,14 +223,22 @@ struct LessonPlayerView: View {
 
     private func practiceWithHector() {
         guard let hectorAccess else { return }
-        if hectorAccess.entitlementStore.isPro { showingHector = true } else { showingHectorPaywall = true }
+        // Unknown Pro opens Hector, which waits for the answer itself; only a known free learner meets the paywall.
+        if hectorAccess.entitlementStore.isProIfKnown == false { showingHectorPaywall = true } else { showingHector = true }
     }
 
     @Environment(\.scenePhase) private var scenePhase
 
+    /// Pro, or Pro not known yet (never "free" for a read that has not answered: a paying learner is not shown a count,
+    /// charged a heart or walled while RevenueCat is still answering or offline). No entitlement store means free.
+    private var heartsUnlimited: Bool {
+        guard let store = hectorAccess?.entitlementStore else { return false }
+        return store.isProIfKnown != false
+    }
+
     /// Hearts for the HUD: nil (shown as ∞) for Alphonso Pro.
     private var hudHearts: Int? {
-        if hectorAccess?.entitlementStore.isPro ?? false { return nil }
+        if heartsUnlimited { return nil }
         return syncQueueStore.lastKnownProgress()?.hearts ?? HeartsEconomy.maxHearts
     }
 
@@ -771,7 +779,7 @@ struct LessonPlayerView: View {
     /// Returns whether the cached count went down, which is what the header shows.
     private func spendHeartForWrongAnswer() -> Bool {
         // Alphonso Pro has unlimited hearts (the server skips Pro too).
-        guard HeartsEconomy.wrongAnswerCostsHeart(unlimited: hectorAccess?.entitlementStore.isPro ?? false) else {
+        guard HeartsEconomy.wrongAnswerCostsHeart(unlimited: heartsUnlimited) else {
             return false
         }
         var heartLost = false
@@ -813,7 +821,7 @@ struct LessonPlayerView: View {
                    hearts: cached.hearts,
                    heartsRefillAt: cached.heartsRefillAt.map { Date(timeIntervalSince1970: $0 / 1000) },
                    now: Date(),
-                   unlimited: hectorAccess?.entitlementStore.isPro ?? false) {
+                   unlimited: heartsUnlimited) {
                 block(refillAt: refillAt)
             }
             return

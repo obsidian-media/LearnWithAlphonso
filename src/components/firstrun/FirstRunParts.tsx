@@ -12,11 +12,17 @@ import { FirstRunIcon, type FirstRunIconName } from "./FirstRunIcons";
  * pressable options, tiles, age cards and chips. Every colour and type size is a token.
  */
 
+/**
+ * The first-run frame: sign-in, sign-up, reset password and the first questions. It follows the device like the rest
+ * of the app (Royal night when the device is dark; Meadow stays light). It used to force the light values (`.ds-light`),
+ * which left these pages cream on a dark phone. Owner, 2026-12-02, on the signed-out pages staying light on dark
+ * devices: "Not intended".
+ */
 export function FirstRunScreen({ children }: { children: ReactNode }) {
   return (
     <div
       data-first-run=""
-      className="ds-light min-h-dvh bg-ds-sunk font-[family-name:var(--ds-font-body)] text-ds-ink"
+      className="min-h-dvh bg-ds-sunk font-[family-name:var(--ds-font-body)] text-ds-ink"
     >
       <main
         id="main-content"
@@ -516,7 +522,7 @@ export function PickerSheet({
     <Modal
       labelledBy={titleId}
       onEscape={onClose}
-      className="ds-light relative flex max-h-[85dvh] w-full max-w-[430px] flex-col rounded-t-[var(--ds-radius-sheet)] bg-ds-surface pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[var(--ds-shadow-sheet)] sm:rounded-[var(--ds-radius-sheet)]"
+      className="relative flex max-h-[85dvh] w-full max-w-[430px] flex-col rounded-t-[var(--ds-radius-sheet)] bg-ds-surface pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[var(--ds-shadow-sheet)] sm:rounded-[var(--ds-radius-sheet)]"
     >
       <div className="flex items-center gap-3 px-4 pt-4">
         <h2 id={titleId} className="flex-1 ds-type-title text-ds-brand">
