@@ -2916,7 +2916,7 @@ export const PODCAST_QUIZZES_R50: PodcastQuiz[] = [
       "Some rooms are noisy, and it is easier to ask before you go upstairs.",
     ),
     q(
-      "What does the guest ask for to use the phone in the room?",
+      "What does the guest ask for so they can use their phone in the room?",
       ["The room number", "The wifi password", "The name of the hotel"],
       1,
       'Next, you want to use your phone in the room. You ask, "What is the wifi password?"',
@@ -3052,9 +3052,9 @@ export const PODCAST_QUIZZES_R50: PodcastQuiz[] = [
     q(
       "At the end, what does the host say reporting a problem is?",
       [
-        "Something you only do in a real emergency",
-        "Something the landlord should notice first",
-        "Not rude. It is part of living in a home",
+        "A step for real emergencies only",
+        "A job for the landlord to notice first",
+        "A normal part of living in a home",
       ],
       2,
       "Reporting a problem is not rude. It is part of living in a home.",
@@ -3104,7 +3104,7 @@ export const PODCAST_QUIZZES_R50: PodcastQuiz[] = [
       [
         "To run to the interview on time",
         "To start a job and work well at once",
-        "To learn the job quickly with a new team",
+        "To leave a job very quickly",
       ],
       1,
       "It means to start a new job and work well straight away, without needing a long period of learning.",
@@ -3155,8 +3155,8 @@ export const PODCAST_QUIZZES_R50: PodcastQuiz[] = [
       "Which request has a clear action, a clear person, and a clear deadline?",
       [
         "Let me know your thoughts",
-        "Could you tell me by Wednesday?",
-        "Please reply to this email as soon as possible",
+        "Could you tell me by Wednesday whether the new date works for you?",
+        "Reply when you can",
       ],
       1,
       'Could you tell me by Wednesday whether the new date works for you?" The second one has a clear action, a clear person, and a clear deadline.',

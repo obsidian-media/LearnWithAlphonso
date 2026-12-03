@@ -5,6 +5,7 @@ import { buildPodcastQuizSeedSql } from "../lib/podcast-quiz-seed";
 import { isGrounded, normText, support } from "./podcast-quiz-grounding";
 import {
   PODCAST_QUIZZES,
+  PODCAST_QUIZZES_R47,
   PODCAST_QUIZZES_R48,
   PODCAST_QUIZZES_R49,
   PODCAST_QUIZZES_R50,
@@ -32,9 +33,12 @@ describe("round 50 podcast quizzes (six published English episodes: A2, B1, B2)"
     );
     for (const quiz of PODCAST_QUIZZES_R50) expect(quiz.questions.length, quiz.slug).toBe(7);
     const taken = new Set(
-      [...PODCAST_QUIZZES, ...PODCAST_QUIZZES_R48, ...PODCAST_QUIZZES_R49].map(
-        (x) => `${x.course}/${x.slug}`,
-      ),
+      [
+        ...PODCAST_QUIZZES,
+        ...PODCAST_QUIZZES_R47,
+        ...PODCAST_QUIZZES_R48,
+        ...PODCAST_QUIZZES_R49,
+      ].map((x) => `${x.course}/${x.slug}`),
     );
     for (const quiz of PODCAST_QUIZZES_R50)
       expect(taken.has(`${quiz.course}/${quiz.slug}`), quiz.slug).toBe(false);

@@ -79,7 +79,7 @@ WHERE e.course = 'en' AND f.slug = 'a2' AND e.slug = 'checking-in-at-a-hotel'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q6', 'What does the guest ask for to use the phone in the room?', '["The room number","The wifi password","The name of the hotel"]'::jsonb, 1, 6
+SELECT e.id, 'q6', 'What does the guest ask for so they can use their phone in the room?', '["The room number","The wifi password","The name of the hotel"]'::jsonb, 1, 6
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'a2' AND e.slug = 'checking-in-at-a-hotel'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
@@ -173,7 +173,7 @@ WHERE e.course = 'en' AND f.slug = 'b1' AND e.slug = 'reporting-a-problem-in-you
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q7', 'At the end, what does the host say reporting a problem is?', '["Something you only do in a real emergency","Something the landlord should notice first","Not rude. It is part of living in a home"]'::jsonb, 2, 7
+SELECT e.id, 'q7', 'At the end, what does the host say reporting a problem is?', '["A step for real emergencies only","A job for the landlord to notice first","A normal part of living in a home"]'::jsonb, 2, 7
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'b1' AND e.slug = 'reporting-a-problem-in-your-flat'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
@@ -211,7 +211,7 @@ WHERE e.course = 'en' AND f.slug = 'b2' AND e.slug = 'answering-tell-me-about-yo
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q6', 'What does "to hit the ground running" mean?', '["To run to the interview on time","To start a job and work well at once","To learn the job quickly with a new team"]'::jsonb, 1, 6
+SELECT e.id, 'q6', 'What does "to hit the ground running" mean?', '["To run to the interview on time","To start a job and work well at once","To leave a job very quickly"]'::jsonb, 1, 6
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'b2' AND e.slug = 'answering-tell-me-about-yourself'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
@@ -243,7 +243,7 @@ WHERE e.course = 'en' AND f.slug = 'b2' AND e.slug = 'writing-clear-work-emails'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
   answer_index = EXCLUDED.answer_index, sort_order = EXCLUDED.sort_order;
 INSERT INTO public.podcast_quiz_questions (episode_id, id, prompt, choices, answer_index, sort_order)
-SELECT e.id, 'q4', 'Which request has a clear action, a clear person, and a clear deadline?', '["Let me know your thoughts","Could you tell me by Wednesday?","Please reply to this email as soon as possible"]'::jsonb, 1, 4
+SELECT e.id, 'q4', 'Which request has a clear action, a clear person, and a clear deadline?', '["Let me know your thoughts","Could you tell me by Wednesday whether the new date works for you?","Reply when you can"]'::jsonb, 1, 4
 FROM public.podcast_episodes e JOIN public.podcast_folders f ON f.id = e.folder_id
 WHERE e.course = 'en' AND f.slug = 'b2' AND e.slug = 'writing-clear-work-emails'
 ON CONFLICT (episode_id, id) DO UPDATE SET prompt = EXCLUDED.prompt, choices = EXCLUDED.choices,
