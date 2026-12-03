@@ -63,3 +63,35 @@ describe("the screens use those pairs", () => {
     expect(speak).not.toContain("recordingColor: ds.wrongInk");
   });
 });
+
+// The lesson in Royal night (owner, 2026-12-02: "lesson should follow the theme and go dark also", "Approve" on the
+// mock). Text needs 4.5:1, a control's outline 3:1. These are the pairs the mock's contrast table checks.
+describe("lesson in Royal night", () => {
+  const n = tokens.royal!.night!;
+  it.each([
+    ["answer text (brand) on the card", n.brand!, n.card!, 4.5],
+    ["selected answer (brand) on the choice tint", n.brand!, n.choiceTint!, 4.5],
+    ["number key / placeholder (inkSoft) on the card", n.inkSoft!, n.card!, 4.5],
+    ["inkFaint (used chip, disabled Check) on the sunk wells", n.inkFaint!, n.sunk!, 4.5],
+    ["overline (actionText) on the card", n.actionText!, n.card!, 4.5],
+    ["Check text (onAction) on action", n.onAction!, n.action!, 4.5],
+    ["right sheet text (rightInk) on the right tint", n.rightInk!, n.rightTint!, 4.5],
+    ["wrong sheet text (wrongInk) on the wrong tint", n.wrongInk!, n.wrongTint!, 4.5],
+    ["Continue (onRight) on right", n.onRight!, n.right!, 4.5],
+    ["Got it (onWrong) on wrong", n.onWrong!, n.wrong!, 4.5],
+    ["answer outline (edge) on the card", n.edge!, n.card!, 3],
+    ["answer outline (edge) on the surface", n.edge!, n.surface!, 3],
+    ["focused field outline (choice) on the surface", n.choice!, n.surface!, 3],
+  ])("%s", (_what, fg, bg, need) => {
+    expect(contrast(fg as string, bg as string)).toBeGreaterThanOrEqual(need as number);
+  });
+
+  it("the old line colour would NOT have given an outline (the reason edge exists)", () => {
+    expect(contrast(n.line!, n.card!)).toBeLessThan(3);
+  });
+
+  it("the light looks keep their outline: edge equals line there, so nothing changes", () => {
+    expect(tokens.royal!.light!.edge).toBe(tokens.royal!.light!.line);
+    expect(tokens.meadow!.light!.edge).toBe(tokens.meadow!.light!.line);
+  });
+});
