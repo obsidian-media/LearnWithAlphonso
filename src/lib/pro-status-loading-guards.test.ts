@@ -117,3 +117,20 @@ describe("an unread Pro is asked again, by login and never by a bare read", () =
     expect(loading).not.toContain("entitlements.refresh()");
   });
 });
+
+describe("no duplicate sign-in at launch", () => {
+  it("a login never runs beside another, and the generation is read before queuing", () => {
+    const store = code(`${AND}/billing/EntitlementStore.kt`);
+    expect(store).toContain(
+      "loginInternal(userId, startedGeneration = generation, onlyIfCurrent = false)",
+    );
+    expect(store).toContain("if (generation != started) return@withLock");
+    expect(store).toContain("_state.value.known)) return@withLock");
+    expect(code(`${IOS}/EntitlementStore.swift`)).toContain(
+      "guard online, !isLoggingIn else { return }",
+    );
+    expect(
+      code("ios/LearnWithAlphonsoKit/Sources/LearnWithAlphonsoKit/EntitlementController.swift"),
+    ).toContain("loginsInFlight == 0");
+  });
+});
