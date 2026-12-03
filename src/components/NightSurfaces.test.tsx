@@ -75,5 +75,9 @@ describe("native parity (Hector upsell, Practice call sheet)", () => {
       "utf8",
     );
     expect(and).toContain("ColorFilter.colorMatrix(NIGHT_ROOM_MATRIX)");
+    // Hector's rim light: the lesson stage's blurred halo, only in night.
+    expect(and).toMatch(
+      /if \(night\) \{\s*Image\([^}]*ColorFilter\.tint\(ds\.choice[^}]*\.blur\(10\.dp\)\.alpha\(0\.38f\)/s,
+    );
   });
 });

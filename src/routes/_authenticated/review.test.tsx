@@ -73,14 +73,39 @@ describe("Review page: loading is never the empty state", () => {
     expect(fetchDueReviews.mock.calls[0][0]).toEqual({ data: { course: "es" } });
   });
 
-  it("a course switch shows loading at once, not the last course's empty state", async () => {
-    fetchDueReviews.mockResolvedValueOnce({ due: [], total: 4, dueTotal: 0 });
-    fetchDueReviews.mockReturnValueOnce(new Promise(() => {}));
+  it("a course switch: the first course's late answer never renders, the second course's does", async () => {
+    let resolveA!: (v: unknown) => void;
+    fetchDueReviews.mockReturnValueOnce(new Promise((r) => (resolveA = r)));
+    fetchDueReviews.mockResolvedValueOnce({ due: [{ itemKey: "u1l1:q1" }], total: 1, dueTotal: 1 });
+    useProgress.setState({ course: "es" });
     renderPage();
-    expect(await screen.findByText(/none are due yet/)).toBeInTheDocument();
-    act(() => useProgress.setState({ course: "fr" }));
     expect(screen.getByText("Loading your review queue…")).toBeInTheDocument();
+    act(() => useProgress.setState({ course: "en" }));
+    expect(await screen.findByText("Which is a formal greeting?")).toBeInTheDocument();
+    // A's answer arrives late: its empty queue must not replace B's question.
+    await act(async () => resolveA({ due: [], total: 9, dueTotal: 0 }));
     expect(screen.queryByText("Nothing due today")).toBeNull();
+    expect(screen.queryByText(/none are due yet/)).toBeNull();
+    expect(screen.getByText("Which is a formal greeting?")).toBeInTheDocument();
+  });
+
+  it("gives up waiting for the account after 5 s and loads anyway", async () => {
+    vi.useFakeTimers();
+    try {
+      useProgress.setState({ userId: null });
+      fetchDueReviews.mockResolvedValue({ due: [], total: 0, dueTotal: 0 });
+      renderPage();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(4999);
+      });
+      expect(fetchDueReviews).not.toHaveBeenCalled();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+      expect(fetchDueReviews).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
