@@ -45,7 +45,7 @@ export function TopBar({ strip = false }: { strip?: boolean } = {}) {
         {strip ? null : (
           <Link
             to="/learn"
-            className="flex items-center gap-2"
+            className="flex min-h-11 min-w-11 items-center gap-2"
             aria-label="Learn with Alphonso, home"
           >
             <img

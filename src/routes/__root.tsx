@@ -134,7 +134,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 function RootShell({ children }: { children: ReactNode }) {
   const nonce = useRouter().options?.ssr?.nonce;
   return (
-    <html lang="en">
+    // suppressHydrationWarning: the theme script in <head> sets data-palette (and data-ds-mode on a dark device) on
+    // <html> BEFORE React hydrates, so the attributes the server wrote never match. React's own advice for this case. It
+    // covers <html>'s own attributes only, not its children, so a real mismatch below still warns.
+    <html lang="en" suppressHydrationWarning>
       <head>
         {/* The theme (src/lib/theme.ts), set before first paint so the page never flashes the wrong one. */}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />

@@ -567,12 +567,16 @@ final class VoiceRecorder: NSObject, AVAudioRecorderDelegate {
     }
 }
 
-/// The hold-to-talk control every voice screen uses. The gesture lives on a
+/// The talk control every voice screen uses: hold to talk, or tap to start and tap to stop. The gesture lives on a
 /// stable outer container, and the colour-changing circle inside is purely
 /// visual: a view that changes its own appearance in response to state its
 /// own gesture just set can reset the recognizer and fire a false release
 /// (found live 2026-09-29). Direct touch with activation lets VoiceOver users
 /// hold it (double-tap and hold) without exploratory swipes starting a recording.
+///
+/// Owner decision 2026-12-02 ("yes and also we should add hands free option too , no ?"): a press released sooner than
+/// `SayItRight.latchSeconds` is a TAP and latches the recording on; the next tap, or a long hold's release, sends it
+/// (the same rule as Say it right). A VoiceOver or Switch Control activation toggles, so nothing needs a held press.
 struct HoldToTalkButton: View {
     let isRecording: Bool
     let idleColor: Color
@@ -583,6 +587,8 @@ struct HoldToTalkButton: View {
     let accessibilityLabel: String
     let onPress: () -> Void
     let onRelease: () -> Void
+    @State private var pressStart: Date?
+    @State private var wasRecordingAtPress = false
 
     var body: some View {
         Color.clear
@@ -594,12 +600,37 @@ struct HoldToTalkButton: View {
                     .overlay(Image(systemName: "mic.fill").foregroundStyle(isRecording ? (recordingIconColor ?? iconColor) : iconColor).font(.title2))
                     .allowsHitTesting(false)
             )
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityLabel)
+            .accessibilityValue(isRecording ? TalkInput.stateRecording : TalkInput.stateReady)
+            .accessibilityHint(TalkInput.hint)
+            .accessibilityAddTraits(.isButton)
             .accessibilityDirectTouch(true, options: .requiresActivation)
             .gesture(
                 DragGesture(minimumDistance: 0)
-                    .onChanged { _ in onPress() }
-                    .onEnded { _ in onRelease() }
+                    .onChanged { _ in
+                        if pressStart == nil {
+                            pressStart = Date()
+                            wasRecordingAtPress = isRecording
+                        }
+                        onPress()
+                    }
+                    .onEnded { _ in
+                        let held = pressStart.map { Date().timeIntervalSince($0) } ?? 0
+                        pressStart = nil
+                        // A quick first tap latches the recording on; a second tap or a long hold sends it.
+                        if SayItRight.releaseStops(heldSeconds: held, wasRecording: wasRecordingAtPress) { onRelease() }
+                    }
             )
+            .accessibilityAction {
+                // VoiceOver and Switch Control: an activation toggles, so recording never needs hold-and-drag.
+                if isRecording { onRelease() } else { onPress() }
+            }
+            .task(id: isRecording) {
+                // A recording left running by a tap stops and sends itself, as the exercises' rings do.
+                guard isRecording else { return }
+                try? await Task.sleep(for: .seconds(TalkInput.maxRecordSeconds))
+                if !Task.isCancelled && isRecording { onRelease() }
+            }
     }
 }
