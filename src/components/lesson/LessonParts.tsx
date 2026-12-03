@@ -353,7 +353,7 @@ export function LessonAnswer({
       aria-pressed={isPicked}
       data-answer-state={state}
       // Room for the verdict sheet when the right answer is scrolled into view above it.
-      className={`mb-1 flex min-h-[62px] w-full items-start gap-3.5 rounded-[var(--ds-radius-control)] border-2 py-4 pl-4 pr-4 text-left ds-type-answer transition-[transform,box-shadow,background-color,border-color] duration-[var(--ds-duration-select)] ease-[var(--ds-ease-out)] motion-reduce:transition-none ${ANSWER_FACE[state]}`}
+      className={`mb-1 scroll-mb-[300px] flex min-h-[62px] w-full items-start gap-3.5 rounded-[var(--ds-radius-control)] border-2 py-4 pl-4 pr-4 text-left ds-type-answer transition-[transform,box-shadow,background-color,border-color] duration-[var(--ds-duration-select)] ease-[var(--ds-ease-out)] motion-reduce:transition-none ${ANSWER_FACE[state]}`}
     >
       <span
         aria-hidden="true"
