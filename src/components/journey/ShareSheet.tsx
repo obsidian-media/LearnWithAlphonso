@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import {
   createJourneyShare,
   revokeJourneyShare,
@@ -66,13 +66,13 @@ export function ShareSheet({
     existing?.include ?? { stages: true, phrases: true, dates: false },
   );
   const [made, setMade] = useState<{ url: string; expiresAt: string } | null>(null);
+  const [copyFailed, setCopyFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   // Links the server confirmed stopped, by their lapse moment: a refresh that still brings one back (a stale read) never
   // re-offers Stop, while a DIFFERENT link (made on another device later) has another lapse moment and shows.
   const [stoppedLapses, setStoppedLapses] = useState<readonly string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const field = useRef<HTMLInputElement | null>(null);
 
   const labelCheck = validShareLabel(label);
   const view = useMemo(
@@ -82,7 +82,6 @@ export function ShareSheet({
   const knownLink = existing && !stoppedLapses.includes(existing.expiresAt) ? existing : null;
   const lapse = made?.expiresAt ?? knownLink?.expiresAt ?? null;
   const hasLink = made !== null || knownLink !== null;
-  const canNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
   /** Re-reads the journey in the background. A slow, failed or thrown refresh never holds a button down. */
   function refresh() {
@@ -150,19 +149,11 @@ export function ShareSheet({
     try {
       await navigator.clipboard.writeText(made.url);
       setCopied(true);
+      setCopyFailed(false);
     } catch {
-      // No clipboard permission: select the address so the learner can copy it by hand.
-      field.current?.focus();
-      field.current?.select();
-    }
-  }
-
-  async function send() {
-    if (!made || !canNativeShare) return;
-    try {
-      await navigator.share({ url: made.url, title: journeyText("share_title") });
-    } catch {
-      // Dismissed, or not allowed: the copy button is still there.
+      // No clipboard permission. The address is not selectable (Copy is the one way out), so say so and let them retry.
+      setCopied(false);
+      setCopyFailed(true);
     }
   }
 
@@ -308,16 +299,18 @@ export function ShareSheet({
 
         {made ? (
           <div data-share-link="" className="mt-3">
-            <label className="block">
-              <span className="sr-only">{journeyText("share_copy")}</span>
-              <input
-                ref={field}
-                readOnly
-                value={made.url}
-                onFocus={(e) => e.currentTarget.select()}
-                className="min-h-12 w-full rounded-2xl border border-ds-line bg-ds-sunk px-3 ds-type-footnote text-ds-ink"
-              />
-            </label>
+            {/* Owner decision 2026-12-02 ("yes", copy-only like iPhone and Android): the address is shown once and
+                cannot be selected, dragged or copied by hand; the Copy button is the one way out. */}
+            <p
+              data-share-url=""
+              onCopy={(e) => e.preventDefault()}
+              onContextMenu={(e) => e.preventDefault()}
+              onDragStart={(e) => e.preventDefault()}
+              style={{ userSelect: "none", WebkitUserSelect: "none" }}
+              className="flex min-h-12 w-full select-none items-center break-all rounded-2xl border border-ds-line bg-ds-sunk px-3 ds-type-footnote text-ds-ink"
+            >
+              {made.url}
+            </p>
             <p className="mt-1 ds-type-footnote text-ds-ink-soft">{journeyText("share_once")}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               <button
@@ -327,18 +320,9 @@ export function ShareSheet({
               >
                 {journeyText("share_copy")}
               </button>
-              {canNativeShare ? (
-                <button
-                  type="button"
-                  onClick={() => void send()}
-                  className={dsButtonClass("secondary", { small: true })}
-                >
-                  {journeyText("share_send")}
-                </button>
-              ) : null}
             </div>
             <p role="status" className="mt-1 ds-type-footnote font-semibold text-ds-right-ink">
-              {copied ? journeyText("share_copied") : ""}
+              {copied ? journeyText("share_copied") : copyFailed ? journeyText("error_retry") : ""}
             </p>
           </div>
         ) : null}

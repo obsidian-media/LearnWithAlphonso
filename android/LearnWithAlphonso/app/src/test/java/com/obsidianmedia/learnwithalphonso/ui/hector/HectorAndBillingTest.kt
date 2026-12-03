@@ -239,6 +239,78 @@ class HectorAndBillingTest {
         assertEquals("the store is logged out, not identified as u1", null, port.loggedInAs)
     }
 
+    /** logIn blocks on the first call (until [gate] opens) and records every call; [answers] are the later results. */
+    private class GatedPort(val gate: kotlinx.coroutines.CompletableDeferred<Unit>, val entered: kotlinx.coroutines.CompletableDeferred<Unit>, val answers: List<Boolean?>) : BillingPort {
+        val calls = java.util.Collections.synchronizedList(mutableListOf<String>())
+        override suspend fun logIn(userId: String): Boolean {
+            calls.add(userId)
+            val n = calls.size
+            if (n == 1) { entered.complete(Unit); gate.await() }
+            return answers.getOrNull(n - 1) ?: throw java.io.IOException("offline")
+        }
+        override suspend fun isPro() = true
+        override suspend fun packages() = emptyList<BillingPackage>()
+        override suspend fun purchase(activity: Activity, pkg: BillingPackage) = true
+        override suspend fun restore() = true
+        override suspend fun logOut() {}
+        override fun isAnonymous() = true
+    }
+
+    @Test
+    fun `a retry bails before calling the store when a sign-out happened while it waited for the lock`() = runBlocking {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val entered = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val port = GatedPort(gate, entered, listOf(null, true))
+        val store = EntitlementStore(port)
+        val first = launch(kotlinx.coroutines.Dispatchers.Default) { store.login("u1") }
+        entered.await()
+        val retry = launch(kotlinx.coroutines.Dispatchers.Default) { store.retryIfUnknown() }
+        delay(150)
+        val reset = launch(kotlinx.coroutines.Dispatchers.Default) { store.reset() }
+        delay(150)
+        gate.complete(Unit)
+        first.join(); retry.join(); reset.join()
+        assertEquals("only the first login reached the store", listOf("u1"), port.calls.toList())
+        assertFalse(store.isPro)
+        assertFalse(store.state.value.known)
+    }
+
+    @Test
+    fun `a retry does not log in a second time after the first login succeeded`() = runBlocking {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val entered = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val port = GatedPort(gate, entered, listOf(true, true))
+        val store = EntitlementStore(port)
+        val first = launch(kotlinx.coroutines.Dispatchers.Default) { store.login("u1") }
+        entered.await()
+        val retry = launch(kotlinx.coroutines.Dispatchers.Default) { store.retryIfUnknown() }
+        delay(150)
+        gate.complete(Unit)
+        first.join(); retry.join()
+        assertEquals(listOf("u1"), port.calls.toList())
+        assertTrue(store.isPro)
+    }
+
+    @Test
+    fun `a login queued before a sign-out is dropped and never writes after it`() = runBlocking {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val entered = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val port = GatedPort(gate, entered, listOf(false, true))
+        val store = EntitlementStore(port)
+        val b = launch(kotlinx.coroutines.Dispatchers.Default) { store.login("b") }
+        entered.await()
+        val a = launch(kotlinx.coroutines.Dispatchers.Default) { store.login("a") }
+        delay(150)
+        val reset = launch(kotlinx.coroutines.Dispatchers.Default) { store.reset() }
+        delay(150)
+        gate.complete(Unit)
+        b.join(); a.join(); reset.join()
+        assertEquals("the queued login never reached the store", listOf("b"), port.calls.toList())
+        assertFalse("a login queued before the sign-out must not write after it", store.isPro)
+        assertFalse(store.state.value.known)
+        assertEquals(null, store.identity.value)
+    }
+
     @Test
     fun `a retry repeats the login and never sets the account`() = runBlocking {
         val port = FlakyPort(pro = true, offline = true)
@@ -259,6 +331,57 @@ class HectorAndBillingTest {
         store.retryIfUnknown()
         assertTrue(store.state.value.known)
         assertFalse(store.isPro)
+    }
+
+    @Test
+    fun `the store keeps where the Pro was bought, for Manage Subscription`() = runBlocking {
+        val port = object : BillingPort {
+            override suspend fun logIn(userId: String) = true
+            override suspend fun isPro() = true
+            override suspend fun packages() = emptyList<BillingPackage>()
+            override suspend fun purchase(activity: Activity, pkg: BillingPackage) = true
+            override suspend fun restore() = true
+            override suspend fun subscriptionInfo() = com.obsidianmedia.learnwithalphonso.billing.SubscriptionInfo("PLAY_STORE", "pro_monthly:base", null)
+        }
+        val store = EntitlementStore(port)
+        store.login("u1")
+        assertEquals("PLAY_STORE", store.state.value.subscription?.storeName)
+        assertEquals("pro_monthly:base", store.state.value.subscription?.productId)
+    }
+
+    @Test
+    fun `a restore or purchase refreshes where Pro was bought, so Manage routes at once`() = runBlocking {
+        val port = object : BillingPort {
+            var pro = true
+            var info: com.obsidianmedia.learnwithalphonso.billing.SubscriptionInfo? =
+                com.obsidianmedia.learnwithalphonso.billing.SubscriptionInfo("STRIPE", "web_yearly", "https://manage.example/x")
+            var gift = false
+            override suspend fun logIn(userId: String) = false
+            override suspend fun isPro() = pro
+            override suspend fun packages() = emptyList<BillingPackage>()
+            override suspend fun purchase(activity: Activity, pkg: BillingPackage) = pro
+            override suspend fun restore() = pro
+            override suspend fun isGift() = gift
+            override suspend fun subscriptionInfo() = info
+        }
+        val store = EntitlementStore(port)
+        store.restorePurchases()
+        assertEquals("STRIPE", store.state.value.subscription?.storeName)
+        val route = com.obsidianmedia.learnwithalphonso.core.logic.ManageSubscription.route(
+            store.state.value.isGift, store.state.value.subscription?.storeName, store.state.value.subscription?.managementUrl, "com.example", store.state.value.subscription?.productId,
+        )
+        assertEquals(com.obsidianmedia.learnwithalphonso.core.logic.ManageRoute.Web("https://manage.example/x"), route)
+        // A purchase of a gift-less Play subscription replaces it.
+        port.info = com.obsidianmedia.learnwithalphonso.billing.SubscriptionInfo("PLAY_STORE", "pro:base", null)
+        store.purchase(FakeActivity, BillingPackage("monthly", "x", null, 1))
+        assertEquals("PLAY_STORE", store.state.value.subscription?.storeName)
+        // An empty restore clears it; a gift is flagged.
+        port.pro = false
+        store.restorePurchases()
+        assertEquals(null, store.state.value.subscription)
+        port.pro = true; port.gift = true
+        store.restorePurchases()
+        assertTrue(store.state.value.isGift)
     }
 
     @Test

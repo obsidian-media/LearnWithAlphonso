@@ -66,7 +66,7 @@ describe("the share sheet", () => {
   it("closes with Close, not Not now", () => {
     const actions = between(sheet, "private var actions: some View", "\n    }\n}");
     expect(actions).toContain(
-      "Button(JourneyText.text(.commonClose)) { share.close(); onClose() }",
+      "Button(JourneyText.text(.commonClose)) { clearOurClip(); share.close(); onClose() }",
     );
     expect(actions).not.toContain("Button(JourneyText.text(.pickNotNow)) { share.close()");
   });

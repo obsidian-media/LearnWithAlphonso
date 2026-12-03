@@ -215,6 +215,14 @@
   --border: oklch(0.24 0.035 155 / 0.1);
 }
 
+/* The lesson in Royal night (owner, 2026-12-02: "lesson should follow the theme and go dark also", "Approve" on the Royal
+   light vs Royal night mock): the room paintings are bright lit scenes, so only the art is dimmed (no new art), and
+   Alphonso gets a faint rim light so he separates from the dimmed room. Light and Meadow leave both unset (none). */
+:root:not([data-palette="meadow"])[data-ds-mode="night"] {
+  --lesson-room-filter: brightness(0.6) saturate(0.85) contrast(1.05);
+  --lesson-rim: drop-shadow(0 0 10px color-mix(in srgb, var(--c-choice) 38%, transparent));
+}
+
 /* Meadow keeps its own display face; Royal's is Baloo 2 (the @theme default above). */
 :root[data-palette="meadow"] {
   --font-display: "Fraunces Variable", "Fraunces", ui-serif, Georgia, serif;

@@ -1,4 +1,5 @@
 import SwiftUI
+import StoreKit
 import UniformTypeIdentifiers
 import LearnWithAlphonsoKit
 
@@ -98,18 +99,11 @@ struct SettingsView: View {
                 DSOverline("Practice").dsListRow(bottom: AlphonsoDS.Space.s2)
                 practiceCard.dsListRow()
 
-                if let label = entitlementStore?.proLabel {
+                // Manage and Restore live here too, not only on the paywall that a subscriber never sees (App Store
+                // guideline 3.1.2). Shown for everyone with an entitlement store; Manage only for a known Pro.
+                if let entitlementStore {
                     DSOverline("Alphonso Pro").dsListRow(bottom: AlphonsoDS.Space.s2)
-                    DSCard {
-                        HStack(spacing: AlphonsoDS.Space.s3) {
-                            Icon3DView(emoji: "✨", size: AlphonsoDS.Space.s8)
-                            Text("Alphonso Pro").dsText(.headline).foregroundStyle(ds.ink)
-                            Spacer(minLength: AlphonsoDS.Space.s2)
-                            DSPill(text: label, tone: .good)
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
-                    .dsListRow()
+                    SubscriptionSettingsCard(entitlementStore: entitlementStore).dsListRow()
                 }
 
                 DSOverline("Explain in my language").dsListRow(bottom: AlphonsoDS.Space.s2)
@@ -572,5 +566,80 @@ private struct ThemeSwatch: View {
         }
         .frame(width: AlphonsoDS.Space.s6, height: AlphonsoDS.Space.s6)
         .overlay(Circle().strokeBorder(ds.line, lineWidth: 1))
+    }
+}
+
+/// The Pro status, "Manage Subscription" (a subscriber only) and "Restore Purchases" (everyone) in Settings.
+/// Manage follows the Kit's route: a website subscription opens its own page, anything else Apple's sheet.
+/// Restore reports honestly: "No purchases to restore" when RevenueCat finds nothing, never a success it did not have.
+private struct SubscriptionSettingsCard: View {
+    let entitlementStore: EntitlementStore
+    @State private var isPresentingManageSubscriptions = false
+    /// What the last restore from this screen reported, copied when it finished. Never the store's live notice, so a
+    /// later unrelated notice (a purchase on the paywall) does not show here.
+    @State private var restoreNote: EntitlementState.Notice?
+    @Environment(\.openURL) private var openURL
+    @Environment(\.alphonsoDS) private var ds
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let state = entitlementStore.state
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: AlphonsoDS.Space.s2))
+            : AnyLayout(HStackLayout(spacing: AlphonsoDS.Space.s3))
+        DSCard {
+            if let label = entitlementStore.proLabel {
+                HStack(spacing: AlphonsoDS.Space.s3) {
+                    Icon3DView(emoji: "✨", size: AlphonsoDS.Space.s8)
+                    Text("Alphonso Pro").dsText(.headline).foregroundStyle(ds.ink)
+                    Spacer(minLength: AlphonsoDS.Space.s2)
+                    DSPill(text: label, tone: .good)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            layout {
+                if state.isGift {
+                    // A gift has no store page: say so instead of opening an empty Apple sheet.
+                    Text(PaywallCopy.giftNothingToManage).dsText(.footnote).foregroundStyle(ds.inkSoft)
+                } else {
+                    // For everyone: Apple's sheet also serves a subscriber whose status has not loaded (offline, retry).
+                    Button(PaywallCopy.manage) {
+                        switch ManageSubscriptionRoute(webManagementURL: entitlementStore.webManagementURL) {
+                        case .web(let url): openURL(url)
+                        case .appleSheet: isPresentingManageSubscriptions = true
+                        }
+                    }
+                    .buttonStyle(.dsButton(.secondary, compact: true, fullWidth: false))
+                    .accessibilityIdentifier("settingsManageSubscription")
+                }
+                Button {
+                    restoreNote = nil
+                    Task { restoreNote = await entitlementStore.restorePurchases() }
+                } label: {
+                    if state.isRestoring { ProgressView().tint(ds.brand) } else { Text(PaywallCopy.restore) }
+                }
+                .buttonStyle(.dsButton(.secondary, compact: true, fullWidth: false))
+                .disabled(state.isRestoring)
+                .accessibilityLabel(state.isRestoring ? "Restoring purchases" : PaywallCopy.restore)
+                .accessibilityIdentifier("settingsRestorePurchases")
+            }
+            if let restoreNote {
+                // A failure reads as one (wrongInk); "No purchases to restore" is a plain answer.
+                let isError: Bool = { if case .error = restoreNote { return true } else { return false } }()
+                Text(restoreNote.text).dsText(.footnote)
+                    .foregroundStyle(isError ? ds.wrongInk : ds.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
+        }
+        .manageSubscriptionsSheet(isPresented: $isPresentingManageSubscriptions)
+    }
+}
+
+private extension EntitlementState.Notice {
+    var text: String {
+        switch self {
+        case .info(let text), .error(let text): return text
+        }
     }
 }
