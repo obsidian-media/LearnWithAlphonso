@@ -24,7 +24,7 @@ struct RehearsalPartnerSheet: View {
     @Environment(\.alphonsoDS) private var ds
 
     /// Pro on this device (a purchase just made in this sheet) wins over a stale `hectorAvailable == false`.
-    private var hectorAvailable: Bool? { entitlementStore?.isPro == true ? true : stateHectorAvailable }
+    private var hectorAvailable: Bool? { entitlementStore?.isProIfKnown == true ? true : stateHectorAvailable }
 
     var body: some View {
         if showingPaywall, let entitlementStore {

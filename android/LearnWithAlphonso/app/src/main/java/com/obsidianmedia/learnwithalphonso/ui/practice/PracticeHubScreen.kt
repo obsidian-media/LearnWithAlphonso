@@ -92,7 +92,7 @@ fun PracticeScreen(container: AppContainer, onOpenScenario: (String, String) -> 
         if (sayingPicture) { SayThePictureScreen(container, course) { sayingPicture = false }; return@CompositionLocalProvider }
         if (sayingItRight) { PronunciationScreen(container, course) { sayingItRight = false }; return@CompositionLocalProvider }
         PracticeHubContent(course, container.content.scenarios(course), container.content.campaigns(course), data, failed,
-            initialMode, !entitlement.isPro, { reload++ }, onOpenScenario, onOpenCampaign, onHector, onSayPicture = { sayingPicture = true }, onSayItRight = { sayingItRight = true })
+            initialMode, entitlement.known && !entitlement.isPro, { reload++ }, onOpenScenario, onOpenCampaign, onHector, onSayPicture = { sayingPicture = true }, onSayItRight = { sayingItRight = true })
     }
 }
 

@@ -100,7 +100,9 @@ describe("ForYouRail", () => {
     getMyTeam.mockResolvedValue({ teamId: "t1" });
     const user = userEvent.setup();
     renderRail();
-    const card = await screen.findByRole("button", { name: "Team mission: Couldn't load" });
+    const card = await screen.findByRole("button", {
+      name: "Team mission: Couldn't load. Tap to retry",
+    });
     await user.click(card);
     expect(await screen.findByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
@@ -139,7 +141,7 @@ describe("ForYouRail", () => {
       </QueryClientProvider>
     );
     const first = render(ui);
-    await screen.findByRole("button", { name: "Weekly challenges: Couldn't load" });
+    await screen.findByRole("button", { name: "Weekly challenges: Couldn't load. Tap to retry" });
     first.unmount();
     render(ui);
     expect(

@@ -93,7 +93,8 @@ struct PracticeHubView: View {
                         PracticeSayItRightArt()
                     }
                     // Hector keeps the same entitlement and paywall source rules as the previous Practice card; quiet and last.
-                    if !entitlementStore.isPro {
+                    // Only a known free learner sees the Hector upsell; while the entitlement is unread there is no card at all.
+                    if entitlementStore.isProIfKnown == false {
                         Button { paywall = true } label: {
                             HStack(alignment: .center, spacing: AlphonsoDS.Space.s3) {
                                 Image("Hector-waving").resizable().scaledToFit().frame(height: AlphonsoDS.Space.s12 + AlphonsoDS.Space.s3).accessibilityHidden(true)

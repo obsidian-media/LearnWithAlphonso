@@ -155,7 +155,7 @@ describe("The stage", () => {
 
   it("the HUD shows ∞ hearts for Pro and says the question number to VoiceOver", () => {
     expect(between(player, "private var hudHearts: Int?", "\n    }\n")).toContain(
-      "if hectorAccess?.entitlementStore.isPro ?? false { return nil }",
+      "if heartsUnlimited { return nil }",
     );
     expect(stage).toContain(
       '.accessibilityLabel(hearts.map { HeartsEconomy.countText($0) } ?? "Unlimited hearts")',
