@@ -202,12 +202,17 @@ public final class EntitlementController: EntitlementResetting {
     public func retryIfUnknown() async {
         guard !state.isProKnown else { return }
         if provider == nil { await refresh(); return }
-        guard let id = expectedUserID else { return }
+        guard let id = expectedUserID, loginsInFlight == 0 else { return }
         await performLogin(id, started: generation, onlyIfCurrent: true)
     }
 
+    /// How many logins are in flight. A retry never starts one beside another, so two logIns never run concurrently.
+    public private(set) var loginsInFlight = 0
+
     private func performLogin(_ userID: String, started: Int, onlyIfCurrent: Bool) async {
         guard let provider else { return }
+        loginsInFlight += 1
+        defer { loginsInFlight -= 1 }
         // A retry that began before a reset or account switch must not even call RevenueCat.
         if onlyIfCurrent, resetsInFlight > 0 || started != generation || expectedUserID != userID { return }
         do {

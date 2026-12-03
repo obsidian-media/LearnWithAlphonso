@@ -228,6 +228,47 @@ final class EntitlementControllerTests: XCTestCase {
     }
 
     @MainActor
+    func testARetryNeverStartsALoginBesideOneInFlight() async {
+        let mock = MockPurchases()
+        let gate = Gate()
+        mock.logInGate = gate
+        mock.logInResult = .success(pro)
+        let controller = EntitlementController(provider: mock)
+        let login = Task { await controller.login(userID: "user-a") }
+        await waitUntil { mock.calls.contains("logIn:user-a") }
+        XCTAssertEqual(controller.loginsInFlight, 1)
+
+        await controller.retryIfUnknown()
+        XCTAssertEqual(mock.calls.filter { $0 == "logIn:user-a" }.count, 1, "a second logIn must not run beside the first")
+
+        gate.open()
+        await login.value
+        XCTAssertTrue(controller.state.isPro)
+        XCTAssertEqual(controller.loginsInFlight, 0)
+    }
+
+    @MainActor
+    func testARetryBailsBeforeCallingRevenueCatWhenASignOutIsUnderway() async {
+        let mock = MockPurchases()
+        mock.logInResult = .failure(MockPurchasesError())
+        let controller = EntitlementController(provider: mock)
+        await controller.login(userID: "user-a")
+        XCTAssertFalse(controller.state.isProKnown)
+
+        let gate = Gate()
+        mock.logOutGate = gate
+        let reset = Task { await controller.reset() }
+        await waitUntil { mock.calls.contains("logOut") }
+        mock.logInResult = .success(pro)
+        await controller.retryIfUnknown()
+        gate.open()
+        await reset.value
+
+        XCTAssertEqual(mock.calls.filter { $0 == "logIn:user-a" }.count, 1, "the retry must not even call RevenueCat")
+        XCTAssertFalse(controller.state.isPro)
+    }
+
+    @MainActor
     func testARetryNeverSetsTheAccount() async {
         let mock = MockPurchases()
         let controller = EntitlementController(provider: mock)
