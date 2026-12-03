@@ -314,6 +314,10 @@ describe("Library: the Watch shelf", () => {
       />,
     );
     expect(screen.getByRole("alert")).toHaveTextContent("We couldn't load the videos.");
+    // The error has a heading of its own, not bare text.
+    expect(
+      screen.getByRole("heading", { name: "We couldn't load the videos." }),
+    ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(onRetryVideos).toHaveBeenCalled();
     expect(screen.queryByTestId("watch-shelf")).toBeNull();

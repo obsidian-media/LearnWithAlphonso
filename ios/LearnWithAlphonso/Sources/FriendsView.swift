@@ -71,7 +71,9 @@ struct FriendsView: View {
                         DSCard { ProgressView().tint(ds.choice).frame(maxWidth: .infinity) }
                             .dsListRow()
                     } else if let errorMessage {
-                        DSCard { Text(errorMessage).dsText(.body).foregroundStyle(ds.inkSoft) }
+                        DSEmptyState(
+                            art: "Alphonso-thinking", title: "Couldn't load your friends", message: errorMessage,
+                            actionTitle: "Try again", action: { Task { await loadAll() } })
                             .dsListRow()
                     } else if friends.isEmpty {
                         DSEmptyState(art: "Alphonso-waving", title: "No friends yet. Share your invite link to get started.")
@@ -112,6 +114,8 @@ struct FriendsView: View {
                     }
                 }
                 .dsSceneList(.practice)
+                // Pull down to read the list again, the same as Practice and Profile.
+                .refreshable { await loadAll(refreshing: true) }
 
                 if let nudgeBannerMessage {
                     ToastBanner(message: nudgeBannerMessage, iconName: "hand.wave.fill")
@@ -237,8 +241,9 @@ struct FriendsView: View {
         return friends.first { $0.userID == userID }?.displayName ?? "A friend"
     }
 
-    private func loadAll() async {
-        isLoading = true
+    /// `refreshing` is a pull-down: the list stays on screen while it reads, and a failed read leaves it there.
+    private func loadAll(refreshing: Bool = false) async {
+        if !refreshing { isLoading = true }
         errorMessage = nil
         guard let accessToken = session.accessToken else {
             errorMessage = "You've been signed out. Please sign in again."
@@ -249,7 +254,7 @@ struct FriendsView: View {
         do {
             friends = try await client.fetchFriendsProgress()
         } catch {
-            errorMessage = "Check your connection and try again."
+            if !refreshing || friends.isEmpty { errorMessage = "Check your connection and try again." }
         }
         activityEvents = (try? await client.fetchFriendActivity()) ?? []
         // 2026-09-30 audit (Codex/Fable): this used to build the invite
@@ -287,7 +292,7 @@ struct FriendsView: View {
         }
         givingID = nil
         if outcome.ok { friendsCard.recordFriendAction() }
-        showToast(FreezeGiftCopy.message(for: outcome, friendName: friend.displayName), into: $nudgeBannerMessage)
+        showToast(FreezeGiftCopy.message(for: outcome, friendName: friend.displayName), into: $nudgeBannerMessage, key: "friends")
         await loadGiftState()
     }
 
@@ -300,7 +305,7 @@ struct FriendsView: View {
         let fresh = unread.filter { !shownGiftIDs.contains($0.id) }
         guard !fresh.isEmpty else { return }
         shownGiftIDs.formUnion(fresh.map(\.id))
-        showToast(FreezeGiftCopy.receivedToast(senderNames: fresh.map { displayName(for: $0.senderID) }), into: $nudgeBannerMessage)
+        showToast(FreezeGiftCopy.receivedToast(senderNames: fresh.map { displayName(for: $0.senderID) }), into: $nudgeBannerMessage, key: "friends")
         try? await client.markFreezeGiftsRead(ids: fresh.map(\.id))
     }
 
@@ -335,12 +340,12 @@ struct FriendsView: View {
                 BlockedUserSignal.post(userID: friend.userID)
                 friends.removeAll { $0.userID == friend.userID }
                 activityEvents.removeAll { $0.userID == friend.userID }
-                showToast("\(friend.displayName) blocked.", into: $nudgeBannerMessage)
+                showToast("\(friend.displayName) blocked.", into: $nudgeBannerMessage, key: "friends")
             } else {
-                showToast("Couldn't block \(friend.displayName). Try again.", into: $nudgeBannerMessage)
+                showToast("Couldn't block \(friend.displayName). Try again.", into: $nudgeBannerMessage, key: "friends")
             }
         } catch {
-            showToast("Couldn't block \(friend.displayName). Try again.", into: $nudgeBannerMessage)
+            showToast("Couldn't block \(friend.displayName). Try again.", into: $nudgeBannerMessage, key: "friends")
         }
     }
 
@@ -372,7 +377,7 @@ struct FriendsView: View {
         let message = names.count == 1
             ? "\(names[0]) nudged you!"
             : "\(names.count) friends nudged you!"
-        showToast(message, into: $nudgeBannerMessage)
+        showToast(message, into: $nudgeBannerMessage, key: "friends")
 
         try? await client.markNudgesRead(ids: unread.map(\.id))
     }

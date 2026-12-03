@@ -33,7 +33,7 @@ export function ProfileAvatarEditor({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="min-h-6 ds-type-caption text-ds-choice underline underline-offset-4"
+        className="inline-flex min-h-11 items-center ds-type-caption text-ds-choice underline underline-offset-4"
       >
         Change profile picture
       </button>
@@ -72,7 +72,7 @@ export function AvatarDialog({
     <Modal
       labelledBy={titleId}
       onEscape={onClose}
-      className="ds-light relative grid max-h-[90dvh] w-full max-w-[430px] gap-4 overflow-y-auto rounded-t-[var(--ds-radius-sheet)] bg-ds-surface px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 font-[family-name:var(--ds-font-body)] text-ds-ink shadow-[var(--ds-shadow-sheet)] sm:rounded-[var(--ds-radius-sheet)]"
+      className="relative grid max-h-[90dvh] w-full max-w-[430px] gap-4 overflow-y-auto rounded-t-[var(--ds-radius-sheet)] bg-ds-surface px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 font-[family-name:var(--ds-font-body)] text-ds-ink shadow-[var(--ds-shadow-sheet)] sm:rounded-[var(--ds-radius-sheet)]"
     >
       <h2 id={titleId} className="ds-type-title text-ds-brand">
         Your profile picture

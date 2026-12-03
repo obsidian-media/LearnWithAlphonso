@@ -1,5 +1,6 @@
 package com.obsidianmedia.learnwithalphonso.ui.hector
 
+import com.obsidianmedia.learnwithalphonso.core.logic.TalkInput
 import androidx.compose.foundation.border
 import com.obsidianmedia.learnwithalphonso.ui.theme.LocalAlphonsoTokens
 import com.obsidianmedia.learnwithalphonso.ui.firstrun.HeadlineType
@@ -41,6 +42,7 @@ import androidx.compose.runtime.setValue
 import com.obsidianmedia.learnwithalphonso.core.avatar.AvatarPreference
 import com.obsidianmedia.learnwithalphonso.ui.paywall.ProPaywallScreen
 import com.obsidianmedia.learnwithalphonso.ui.paywall.ProWelcomeScreen
+import com.obsidianmedia.learnwithalphonso.ui.paywall.ProStatusLoading
 import com.obsidianmedia.learnwithalphonso.ui.practice.call.PracticeCallScreen
 import com.obsidianmedia.learnwithalphonso.ui.practice.call.CallConversation
 import com.obsidianmedia.learnwithalphonso.ui.practice.call.hectorKit
@@ -228,7 +230,7 @@ class HectorViewModel(
                 HandsFreeBinding.onTurnEvent(handsFree, event)
                 when (event) {
                     is TurnEvent.Transcribed -> sendTurn(event.text)
-                    TurnEvent.Empty, TurnEvent.TooShort -> _state.update { it.copy(error = HandsFreeBinding.errorFor(handsFree.isOn, event, "Didn't catch that. Try again."), phase = ConversationPhase.IDLE) }
+                    TurnEvent.Empty, TurnEvent.TooShort -> _state.update { it.copy(error = HandsFreeBinding.errorFor(handsFree.isOn, event, TalkInput.DIDNT_CATCH), phase = ConversationPhase.IDLE) }
                     TurnEvent.MicDenied -> {
                         micDenied = true
                         _state.update { it.copy(error = "Couldn't access the microphone. Check Settings > Apps > Learn with Alphonso > Permissions.", phase = ConversationPhase.IDLE) }
@@ -456,8 +458,11 @@ fun HectorTab(container: AppContainer, onOpenPlacement: (Course) -> Unit = {}) {
     val entitlement by container.entitlements.state.collectAsState()
     // A purchase or restore started from the paywall: when Pro lands, Hector's welcome shows before the conversation.
     var acted by rememberSaveable { mutableStateOf(false) }
+    // Pro not read yet is neither free nor Pro: no paywall flash and no false welcome for a paying learner.
+    val pro = com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState.of(entitlement.known, entitlement.isPro)
     when {
-        !entitlement.isPro -> ProPaywallScreen(container, onPurchaseStarted = { acted = true })
+        pro == com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState.UNKNOWN -> ProStatusLoading(container)
+        pro == com.obsidianmedia.learnwithalphonso.core.rehearsal.ProState.FREE -> ProPaywallScreen(container, onPurchaseStarted = { acted = true }, onPurchaseEnded = { pro -> if (!pro) acted = false })
         acted -> ProWelcomeScreen(container, onCall = { acted = false })
         else -> HectorConversation(container, onOpenPlacement)
     }

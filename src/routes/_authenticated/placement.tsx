@@ -2,6 +2,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LessonScreen as LessonFrame } from "../../components/lesson/LessonScreen";
+import { LeaveLessonDialog } from "../../components/lesson/LeaveLessonDialog";
+import { PLACEMENT_LEAVE_COPY } from "../../lib/lesson-leave-copy";
 import { LessonAnswer, edgeButtonClass } from "../../components/lesson/LessonParts";
 import { Icon } from "../../components/ds/Blocks";
 import { useServerFn } from "@tanstack/react-start";
@@ -117,6 +119,8 @@ function PlacementPage() {
   // advance button can say so rather than looking frozen.
   const [answers, setAnswers] = useState<boolean[]>([]);
   const [done, setDone] = useState(false);
+  // The X asks first once an answer is in, so one stray tap does not throw the test away.
+  const [confirmLeave, setConfirmLeave] = useState(false);
   const [skippedLevels, setSkippedLevels] = useState<Level[]>([]);
   // Whether the result reached the server. "failed" shows the retry line on the result screen.
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
@@ -399,7 +403,9 @@ function PlacementPage() {
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => navigate({ to: "/learn" })}
+            onClick={() =>
+              answers.length > 0 ? setConfirmLeave(true) : navigate({ to: "/learn" })
+            }
             aria-label="Exit placement test"
             className="ds-type-footnote font-medium text-ds-ink-soft"
           >
@@ -511,6 +517,13 @@ function PlacementPage() {
           </p>
         </div>
       </div>
+      {confirmLeave && (
+        <LeaveLessonDialog
+          copy={PLACEMENT_LEAVE_COPY}
+          onStay={() => setConfirmLeave(false)}
+          onLeave={() => navigate({ to: "/learn" })}
+        />
+      )}
     </LessonFrame>
   );
 }
