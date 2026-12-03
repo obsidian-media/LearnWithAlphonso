@@ -79,6 +79,7 @@
   --c-sunk: #F4ECDC;
   --c-card: #FFFFFF;
   --c-line: #E6DCC6;
+  --c-edge: #E6DCC6;
   --c-ink-soft: #5A5873;
   --c-ink-faint: #9A9384;
   --c-hero: #1D2B64;
@@ -130,6 +131,7 @@
   --c-sunk: #EDE4D8;
   --c-card: #FFFFFF;
   --c-line: #E2D8C8;
+  --c-edge: #E2D8C8;
   --c-ink-soft: #4A564D;
   --c-ink-faint: #9A9384;
   --c-hero: #153C25;
@@ -182,8 +184,9 @@
   --c-sunk: #0A0E26;
   --c-card: #161C40;
   --c-line: #2A3363;
+  --c-edge: #6672AC;
   --c-ink-soft: #A9AEC9;
-  --c-ink-faint: #6B7096;
+  --c-ink-faint: #8286AB;
   --c-hero: #1D2B64;
   --c-on-hero-soft: #D5DBF5;
   --c-on-hero-kick: #F6D88A;
@@ -243,6 +246,7 @@
   --c-sunk: #F4ECDC;
   --c-card: #FFFFFF;
   --c-line: #E6DCC6;
+  --c-edge: #E6DCC6;
   --c-ink-soft: #5A5873;
   --c-ink-faint: #9A9384;
   --c-hero: #1D2B64;
@@ -294,6 +298,7 @@
   --color-ds-sunk: var(--c-sunk);
   --color-ds-card: var(--c-card);
   --color-ds-line: var(--c-line);
+  --color-ds-edge: var(--c-edge);
   --color-ds-ink-soft: var(--c-ink-soft);
   --color-ds-ink-faint: var(--c-ink-faint);
   --color-ds-hero: var(--c-hero);

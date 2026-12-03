@@ -44,6 +44,7 @@ import { VOCAB_IMAGES } from "../../data/vocab-images";
 import { canSpeak, speak } from "../../lib/speech";
 import { useProgress } from "../../lib/progress";
 import { useProStatus } from "../../lib/use-pro-status";
+import { chargesHeart, hudHeartsFor } from "../../lib/lesson-hearts";
 import {
   buyHeartWithXpRemote,
   completeLessonRemote,
@@ -492,7 +493,7 @@ function LessonPage() {
     // The verdict's sound (a lost heart follows the wrong-answer sound rather than over it). The heart sound plays only
     // when the header really shows one fewer: never for Pro, a reinforcement round, or with no hearts left to lose.
     const losesHeart =
-      !isCorrect && !isReinforcing && proStatus.state === "free" && state.hearts > 0;
+      !isCorrect && !isReinforcing && chargesHeart(proStatus.state) && state.hearts > 0;
     if (isCorrect) playSfx("right");
     else
       playSfxCues(
@@ -520,7 +521,7 @@ function LessonPage() {
       setMissedQs((m) => [...m, { q, yours: submittedAnswer }]);
       // Alphonso Pro has unlimited hearts (the server agrees: lose_heart and the lesson settlement skip Pro).
       // Only a KNOWN free learner loses a heart: while Pro is still being read (or the read failed) nobody is charged.
-      if (proStatus.state === "free") {
+      if (chargesHeart(proStatus.state)) {
         loseHeartLocal();
         void loseHeartRemote();
       }
@@ -696,7 +697,7 @@ function LessonPage() {
       <LessonHud
         progress={progress}
         valueText={valueText}
-        hearts={proStatus.state === "free" ? state.hearts : null}
+        hearts={hudHeartsFor(proStatus.state, state.hearts)}
         onClose={close}
         onLight={onLight}
       />
@@ -911,7 +912,7 @@ function LessonPage() {
               <div>
                 <div
                   data-sentence-slot=""
-                  className="mb-3 flex min-h-[60px] flex-wrap content-start gap-2 rounded-[18px] border-2 border-dashed border-ds-line bg-ds-sunk p-3"
+                  className="mb-3 flex min-h-[60px] flex-wrap content-start gap-2 rounded-[18px] border-2 border-dashed border-ds-edge bg-ds-sunk p-3"
                 >
                   {orderPicks.length === 0 ? (
                     <span className="self-center ds-type-footnote text-ds-ink-faint">
@@ -977,7 +978,7 @@ function LessonPage() {
                   onChange={(e) => setPicked(e.target.value)}
                   placeholder="Type your answer"
                   aria-label="Your answer"
-                  className="w-full rounded-[var(--ds-radius-control)] border-2 border-ds-line bg-ds-card px-4 py-4 ds-type-answer text-ds-ink shadow-[0_4px_0_var(--c-line)] outline-none placeholder:text-ds-ink-faint focus:border-ds-choice"
+                  className="w-full rounded-[var(--ds-radius-control)] border-2 border-ds-edge bg-ds-card px-4 py-4 ds-type-answer text-ds-ink shadow-[0_4px_0_var(--c-line)] outline-none placeholder:text-ds-ink-soft focus:border-ds-choice"
                 />
                 <div className="mt-3 flex flex-wrap gap-2">
                   {q.bank.map((w) => (
@@ -1339,7 +1340,7 @@ function OverviewScreen({
           <div
             key={s.key}
             data-step={s.key}
-            className="flex items-center gap-3 rounded-[var(--ds-radius-control)] border-2 border-ds-line bg-ds-card px-3 py-2.5"
+            className="flex items-center gap-3 rounded-[var(--ds-radius-control)] border-2 border-ds-edge bg-ds-card px-3 py-2.5"
           >
             <span className="grid size-9 shrink-0 place-items-center rounded-[11px] bg-ds-choice-tint text-ds-action-text">
               {s.icon === "star" ? (

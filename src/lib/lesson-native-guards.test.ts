@@ -102,3 +102,20 @@ describe("Android lesson (audit A-06, A-07, A-13, A-14)", () => {
     expect(line).not.toContain("inkFaint");
   });
 });
+
+describe("the lesson follows the theme on Android (owner, 2026-12-02: 'lesson should follow the theme and go dark also', then 'Approve')", () => {
+  it("the lesson and Practice are no longer pinned to the light values", () => {
+    expect(read(`${ANDROID}lesson/LessonScreen.kt`)).not.toContain("LessonLightScope(");
+    expect(read(`${ANDROID}practice/PracticeHubScreen.kt`)).not.toContain(
+      "AlphonsoTokens.colors(palette, false)",
+    );
+  });
+
+  it("night dims only the painting, adds Alphonso's rim light, and outlines use the edge token", () => {
+    const stage = read(`${ANDROID}lesson/LessonStage.kt`);
+    expect(stage).toContain("ColorFilter.colorMatrix(NIGHT_ROOM_MATRIX)");
+    expect(stage).toContain("ColorFilter.tint(ds.choice, BlendMode.SrcIn)");
+    expect(stage).toContain("val night = ds.surface == AlphonsoTokens.royalNight.surface");
+    expect(stage).toContain(".border(2.dp, ds.edge,");
+  });
+});
