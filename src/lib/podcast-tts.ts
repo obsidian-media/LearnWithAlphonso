@@ -95,6 +95,132 @@ export function voiceMatchesCourse(voice: string, course: CourseId): boolean {
   return voiceLanguage(voice) === course;
 }
 
+/** One spoken turn of a two-host episode. `speaker` is the label, upper-cased. */
+export type DialogueTurn = { speaker: string; text: string };
+
+const SPEAKER_LINE = /^(\p{L}[\p{L} ]{0,23}?)\s*:\s*(.*)$/u;
+
+function speakerKey(label: string): string {
+  return label.trim().replace(/\s+/g, " ").toUpperCase();
+}
+
+/**
+ * Parses a dialogue script (`MAYA: ...` / `LEO: ...`, one turn per line or paragraph) into
+ * its ordered turns. Labels are matched case-insensitively, so `Maya:` and `MAYA:` are one
+ * speaker.
+ *
+ * `speakers` is the set of labels the operator gave voices to. Throws, naming the line,
+ * rather than guessing, on: a line with no label, a label not in `speakers`, a label with
+ * nothing after it, and a script with fewer than two speakers. A line that carries no label
+ * is rejected rather than appended to the previous turn, so a hard-wrapped script fails
+ * loudly instead of being read in the wrong voice.
+ */
+export function parseDialogueScript(text: string, speakers: readonly string[]): DialogueTurn[] {
+  const known = new Set(speakers.map(speakerKey));
+  const turns: DialogueTurn[] = [];
+  const lines = text.replace(/^\uFEFF/, "").split(/\r\n?|\n/);
+  for (const [index, raw] of lines.entries()) {
+    const line = raw.trim();
+    if (!line) continue;
+    const match = SPEAKER_LINE.exec(line);
+    if (!match) {
+      throw new Error(
+        `line ${index + 1} has no speaker label ("${line.slice(0, 40)}"): start it with e.g. ${[...known][0] ?? "MAYA"}:`,
+      );
+    }
+    const speaker = speakerKey(match[1]);
+    if (!known.has(speaker)) {
+      throw new Error(
+        `line ${index + 1} is spoken by "${match[1].trim()}", which has no voice in --voices (${[...known].join(", ")}).`,
+      );
+    }
+    const spoken = match[2].trim();
+    if (!spoken) throw new Error(`line ${index + 1} has a speaker label but no text.`);
+    turns.push({ speaker, text: spoken });
+  }
+  const used = new Set(turns.map((turn) => turn.speaker));
+  if (used.size < 2) {
+    throw new Error(
+      `a dialogue needs at least two speakers, but the script has ${used.size} (${[...used].join(", ") || "none"}).`,
+    );
+  }
+  return turns;
+}
+
+/**
+ * Parses `--voices MAYA=aura-2-thalia-en,LEO=aura-2-apollo-en` into label -> voice. Throws on
+ * a malformed pair, a repeated label, fewer than two voices, two speakers sharing one voice
+ * (the listener could not tell them apart), or a voice that does not speak `course`.
+ */
+export function parseDialogueVoices(value: string, course: CourseId): Record<string, string> {
+  const voices: Record<string, string> = {};
+  for (const pair of value.split(",")) {
+    const separator = pair.indexOf("=");
+    const label = separator < 0 ? "" : speakerKey(pair.slice(0, separator));
+    const voice = separator < 0 ? "" : pair.slice(separator + 1).trim();
+    if (!label || !voice) {
+      throw new Error(
+        `--voices entry "${pair.trim()}" is not LABEL=voice, e.g. MAYA=aura-2-thalia-en.`,
+      );
+    }
+    if (label in voices) throw new Error(`--voices names "${label}" twice.`);
+    if (!voiceMatchesCourse(voice, course)) {
+      throw new Error(`voice "${voice}" for ${label} does not speak course "${course}".`);
+    }
+    voices[label] = voice;
+  }
+  const names = Object.values(voices);
+  if (names.length < 2) {
+    throw new Error("--voices needs a voice for each of at least two speakers.");
+  }
+  if (new Set(names).size !== names.length) {
+    throw new Error("--voices gives two speakers the same voice; they must differ.");
+  }
+  return voices;
+}
+
+/**
+ * What to POST to Deepgram, in order: each turn chunked on its own (a request never spans two
+ * speakers) and tagged with its speaker's voice. `turnStart` marks the first request of a turn,
+ * which is where the caller puts the gap.
+ */
+export function planDialogueRequests(
+  turns: readonly DialogueTurn[],
+  voices: Readonly<Record<string, string>>,
+): { voice: string; text: string; turnStart: boolean }[] {
+  return turns.flatMap((turn) =>
+    chunkScript(turn.text).map((text, index) => ({
+      voice: voices[turn.speaker],
+      text,
+      turnStart: index === 0,
+    })),
+  );
+}
+
+/** The `voice_model` value for a dialogue episode: the voices in order of first appearance, joined by `+`. */
+export function dialogueVoiceModel(
+  turns: readonly DialogueTurn[],
+  voices: Readonly<Record<string, string>>,
+): string {
+  return [...new Set(turns.map((turn) => turn.speaker))]
+    .map((speaker) => voices[speaker])
+    .join("+");
+}
+
+/** Turns and characters per speaker, in order of first appearance, for the dry run. */
+export function dialogueSummary(
+  turns: readonly DialogueTurn[],
+): { speaker: string; turns: number; characters: number }[] {
+  const bySpeaker = new Map<string, { speaker: string; turns: number; characters: number }>();
+  for (const turn of turns) {
+    const entry = bySpeaker.get(turn.speaker) ?? { speaker: turn.speaker, turns: 0, characters: 0 };
+    entry.turns += 1;
+    entry.characters += turn.text.length;
+    bySpeaker.set(turn.speaker, entry);
+  }
+  return [...bySpeaker.values()];
+}
+
 /**
  * `add --file --provider deepgram` claims the MP3 is Deepgram audio, which makes it
  * publishable. That claim needs the same voice/course check `--script` gets, so a mislabelled
