@@ -3193,3 +3193,2602 @@ export const PODCAST_QUIZZES_R50: PodcastQuiz[] = [
     ),
   ]),
 ];
+
+/**
+ * Quizzes for 36 newly published English dialogue episodes (round 51): the re-voiced "Why We're Tired All the Time",
+ * "Why Friendships Fade", "Why We Talk Past Each Other" and "Why We're Bad With Money" series, all C1. Like the
+ * earlier extra rounds they are NOT in PODCAST_QUIZZES; they are seeded by their own migration, which is a no-op for
+ * any episode that does not exist in the database.
+ *
+ * `evidence` is verbatim from the published v2 transcripts in the Podcast workspace (kept outside this repo).
+ */
+export const PODCAST_QUIZZES_R51: PodcastQuiz[] = [
+  quiz("en", "c1", "why-sleep-debt-feels-invisible-v2", [
+    q(
+      "What did the famous experiment find about people limited to six hours in bed for two weeks?",
+      [
+        "Their attention and mental tasks got as bad as after two nights without sleep",
+        "Their attention improved a little once their bodies adapted to the schedule",
+        "Their mood dropped a lot, but their mental tasks stayed as sharp as they were before",
+      ],
+      0,
+      "the deficits in attention and other mental tasks were as large as what you'd see after going without sleep for as much as two full nights.",
+    ),
+    q(
+      "How did the participants' own feeling of sleepiness change during the experiment?",
+      [
+        "It kept rising in step with their falling performance every single day of the study",
+        "It dropped sharply after the first night and stayed low",
+        "It rose a little, then levelled off while their performance kept falling",
+      ],
+      2,
+      "the ratings rose a little at first and then barely moved. Their performance kept falling, but their own feeling of sleepiness levelled off after a few days.",
+    ),
+    q(
+      "Why do the hosts compare coffee to turning off a smoke alarm?",
+      [
+        "It warns you of danger just before you fall asleep",
+        "It cures the tiredness behind the alarm for good",
+        "It quiets the warning while the need for sleep keeps piling up",
+      ],
+      2,
+      "Caffeine works mainly by blocking the chemical that makes you feel sleepy. The need for sleep is still piling up in the background. It's like turning off a smoke alarm.",
+    ),
+    q(
+      "What is the problem with sleeping for ten hours on Saturday?",
+      [
+        "It makes you need even more sleep on Saturday night",
+        "It can push the body clock later and make Sunday night harder",
+        "It cancels the benefit of sleeping well on every night during the week",
+      ],
+      1,
+      "the habit can push your body clock later, so Sunday night gets even harder.",
+    ),
+    q(
+      "What is the first step the hosts suggest for someone with sleep debt?",
+      [
+        "Write down when you go to bed and when you wake up for a week",
+        "Go to bed an hour earlier every single night",
+        "Give up coffee completely for the first week",
+      ],
+      0,
+      "For one week, write down when you go to bed and when you wake up.",
+    ),
+    q(
+      "Why do the hosts suggest moving bedtime only fifteen minutes earlier?",
+      [
+        "Small changes survive, while big promises are dropped quickly",
+        "Fifteen minutes is exactly the amount of sleep that most adults are missing",
+        "Bigger changes confuse the body clock for several weeks",
+      ],
+      0,
+      "Small changes survive. Big promises die by Wednesday.",
+    ),
+    q(
+      "When do the hosts say someone should talk to a doctor?",
+      [
+        "When they feel tired after only six hours of sleep",
+        "When they sleep a lot but are still exhausted, or stop breathing at night",
+        "When they need coffee to feel awake in the morning",
+      ],
+      1,
+      "if you're sleeping a lot and still exhausted, or someone has noticed you snore heavily or stop breathing at night, that's worth talking to a doctor about.",
+    ),
+  ]),
+  quiz("en", "c1", "why-we-scroll-at-1am-v2", [
+    q(
+      "What does the term bedtime procrastination mean?",
+      [
+        "Going to bed later than planned for no outside reason",
+        "Delaying bedtime because of a deadline or a crying baby",
+        "Going to bed early to avoid dealing with the day",
+      ],
+      0,
+      "It means going to bed later than you planned, without any outside reason, even though you know you'll feel worse for it.",
+    ),
+    q(
+      "Why does going to bed feel like giving something away at the end of a busy day?",
+      [
+        "Going to bed means admitting you wasted the whole evening",
+        "Bedtime is the only time you get to see your family",
+        "The late hours are the first time all day nobody needs anything from you",
+      ],
+      2,
+      "for the first time all day, nobody needs anything from you.",
+    ),
+    q(
+      "Why does a feed keep people watching longer than a book or a television episode?",
+      [
+        "It gets more interesting the longer you watch it",
+        "It has no natural ending, so the stopping cue disappears",
+        "Each video is shorter than a chapter, so it is easy to finish",
+      ],
+      1,
+      "A feed has no ending at all. Psychologists call those natural endings stopping cues, and infinite scroll deletes them.",
+    ),
+    q(
+      "What makes an unpredictable feed hold our attention so strongly?",
+      [
+        "Every video is chosen to be equally exciting",
+        "Most videos are boring, but the next one might be great",
+        "Most videos are good, so stopping feels like losing something",
+      ],
+      1,
+      "Most videos are boring, and then one is great, and that kind of uncertain reward can hold attention strongly. The next one might be the good one.",
+    ),
+    q(
+      "What is the first change the hosts suggest to reduce late-night scrolling?",
+      [
+        "Delete every social media app on your phone for a whole month",
+        "Go to bed an hour earlier whatever happens",
+        "Give the free hour a real home earlier in the evening",
+      ],
+      2,
+      "give the free hour a real home earlier in the evening.",
+    ),
+    q(
+      "Why do the hosts suggest charging the phone across the room?",
+      [
+        "The light from the screen cannot reach your eyes",
+        "You will not hear any notifications that might wake you during the night",
+        "Walking over is a small effort that beats good intentions",
+      ],
+      2,
+      "Your tired brain will not walk across a cold floor for one more video. That small bit of friction wins more often than good intentions.",
+    ),
+    q(
+      "How can a grayscale screen help at night?",
+      [
+        "It makes the feed less exciting, so it is easier to leave",
+        "It rests the eyes so you fall asleep faster once the lights are off",
+        "It hides the videos so you can only read the captions",
+      ],
+      0,
+      "It can make the feed less exciting, and a boring feed is easier to leave.",
+    ),
+  ]),
+  quiz("en", "c1", "why-sunday-evenings-feel-heavy-v2", [
+    q(
+      "Why can the Sunday scaries appear even if you like your job?",
+      [
+        "Weekend activities are tiring and leave you too drained to relax on Sunday",
+        "Mondays are secretly harder than every other day",
+        "Your brain pictures the whole week arriving in one big wave",
+      ],
+      2,
+      "your brain looks ahead, sees a week full of tasks, messages, and meetings, and imagines all of it arriving in one big wave.",
+    ),
+    q(
+      "What is social jet lag?",
+      [
+        "Tiredness that comes from travelling away for the weekend",
+        "A body clock that drifts because of later weekend bedtimes and wake-ups",
+        "Feeling lonely after spending a weekend with friends",
+      ],
+      1,
+      "Many of us stay up late and sleep in on weekends, so by Sunday night our body clock has drifted. Researchers call this social jet lag.",
+    ),
+    q(
+      "What does the ten-minute Sunday closing ritual involve?",
+      [
+        "Writing the three things that matter on Monday and preparing your bag",
+        "Checking every work email to clear the inbox",
+        "Planning the whole week hour by hour",
+      ],
+      0,
+      "Write down the three things that matter on Monday, and put your clothes or bag in place.",
+    ),
+    q(
+      "Why does writing the plan down help with worry?",
+      [
+        "A written list forces you to start the work earlier",
+        "Once it exists outside your head, it often feels smaller",
+        "It proves that Monday is much quieter than you had feared",
+      ],
+      1,
+      "Once it exists outside your head, it often feels smaller.",
+    ),
+    q(
+      "What do the hosts advise about sleep on the weekend?",
+      [
+        "Never sleep later than seven in the morning",
+        "Sleep as late as you like on Saturday and nap on Sunday afternoon",
+        "Keep your wake-up time fairly close to your usual",
+      ],
+      2,
+      "try to keep your wake-up time fairly close to your usual. It helps keep the body clock from drifting",
+    ),
+    q(
+      "What does the host mean by giving the week a better first page?",
+      [
+        "Plan something nice for Monday so it is not only work",
+        "Do the hardest task first thing on Monday morning",
+        "Start a new diary and write one page about the week ahead",
+      ],
+      0,
+      "Give Monday a small positive anchor, so your brain has something nice waiting there, not just the work.",
+    ),
+    q(
+      "Why do the hosts suggest keeping the phone away for the last hour or two of Sunday?",
+      [
+        "Other people's weekends can make your own feel smaller",
+        "Work messages arrive and spoil the evening",
+        "The screen light delays your body clock until late on Monday morning",
+      ],
+      0,
+      "With other people's weekends. You open your phone, and everyone seems to have spent Saturday on a mountain, at a wedding, or in a perfect brunch. Meanwhile you did laundry and watched television. It makes your own weekend feel smaller, right at the moment you're already low.",
+    ),
+  ]),
+  quiz("en", "c1", "why-rest-doesnt-feel-restful-v2", [
+    q(
+      "How do the hosts separate rest from inactivity?",
+      [
+        "Rest gives a break to the part of you that is actually depleted",
+        "Rest needs a plan, while inactivity is always lazy",
+        "Rest is only physical, while inactivity is only mental, and the two never overlap",
+      ],
+      0,
+      "Rest means giving the part of you that is actually depleted a break.",
+    ),
+    q(
+      "What is psychological detachment?",
+      [
+        "Focusing hard on one calm hobby",
+        "Mentally switching off from the thing that tired you",
+        "Staying away from people to feel calmer",
+      ],
+      1,
+      "psychological detachment. It means actually mentally switching off from the thing that tired you.",
+    ),
+    q(
+      "What kind of rest suits someone with sensory tiredness?",
+      [
+        "A busy night out with friends",
+        "Quiet, dim light and less input",
+        "A film with the phone beside you",
+      ],
+      1,
+      "the best rest for that can be quiet, dim light, and less input, not more entertainment.",
+    ),
+    q(
+      'What does "your head is in a courtroom" describe?',
+      [
+        "Resting while feeling that you should be doing something productive",
+        "Arguing with someone who tells you to relax",
+        "Being too tired to move from the sofa",
+      ],
+      0,
+      "If you're resting but secretly feeling that you should be doing something productive, your body is on the sofa but your head is in a courtroom.",
+    ),
+    q(
+      "What does the host say suits someone who is tired from making decisions?",
+      [
+        "A long walk without headphones",
+        "An evening of company with a friend",
+        "Something with no choices, like a simple routine",
+      ],
+      2,
+      "if it's decisions, you want something with no choices, like a simple routine.",
+    ),
+    q(
+      "Why does rest work better with a clear start and a clear end?",
+      [
+        "Short rests are scientifically better than long ones",
+        "A timer stops you from falling asleep by accident and wasting the break",
+        "The brain can relax when it feels safe to switch off",
+      ],
+      2,
+      "If you say, from two to three, I'm resting, your brain can relax into it. If rest is just whatever time is left over, it never feels safe to switch off.",
+    ),
+    q(
+      "What is the purpose of a small ritual, like making tea?",
+      [
+        "It makes the rest last longer than planned",
+        "It tells your body that now you are stopping",
+        "It replaces the need for a full night's sleep",
+      ],
+      1,
+      "The ritual tells your body, now we're stopping.",
+    ),
+  ]),
+  quiz("en", "c1", "why-caffeine-stops-working-v2", [
+    q(
+      "How does caffeine stop you feeling sleepy?",
+      [
+        "It removes adenosine from the brain completely within a few minutes",
+        "It gives the brain extra energy to burn",
+        "It blocks the receptors where adenosine would attach",
+      ],
+      2,
+      "Caffeine has a similar shape, so it sits in the receptors where adenosine would normally attach, and it blocks them.",
+    ),
+    q(
+      "What happens in the brain when you drink caffeine every day?",
+      [
+        "It builds more receptors, giving adenosine more places to land",
+        "It makes more adenosine every morning",
+        "It breaks down caffeine faster than before",
+      ],
+      0,
+      "If you drink caffeine every day, your brain can respond by building more receptors. More places for adenosine to land.",
+    ),
+    q(
+      "What may a regular drinker's morning coffee mainly be doing?",
+      [
+        "Relieving mild withdrawal and bringing them back to normal",
+        "Lifting them well above their normal level",
+        "Giving them extra energy through the pleasure of the daily ritual itself",
+      ],
+      0,
+      "The coffee brings you back to normal. Not above normal. Just normal.",
+    ),
+    q(
+      "Why can a coffee at three in the afternoon be a problem?",
+      [
+        "It makes you eat more at dinner",
+        "It stops the next morning's coffee from working",
+        "Part of the caffeine may still be in your system at eight in the evening",
+      ],
+      2,
+      "a coffee at three in the afternoon may still be partly in your system at eight in the evening.",
+    ),
+    q(
+      "What caffeine cutoff do many sleep guidelines suggest?",
+      [
+        "Avoiding caffeine after lunch",
+        "Avoiding caffeine for at least six hours before bed",
+        "Avoiding caffeine for about three hours before going to bed",
+      ],
+      1,
+      "Many sleep guidelines suggest avoiding caffeine for at least six hours before bed",
+    ),
+    q(
+      "How do the hosts suggest resetting your tolerance?",
+      [
+        "Stop all caffeine suddenly for a month",
+        "Cut down gradually over a week or two",
+        "Switch from coffee to energy drinks",
+      ],
+      1,
+      "Cut down gradually, over a week or two, rather than suddenly.",
+    ),
+    q(
+      "According to the hosts, what is the best energy boost?",
+      [
+        "A strong coffee at the right moment",
+        "A regular night's sleep",
+        "A short walk in daylight",
+      ],
+      1,
+      "The best energy boost is still the boring one, a regular night's sleep.",
+    ),
+  ]),
+  quiz("en", "c1", "why-we-cant-start-good-habits-or-quit-bad-ones-v2", [
+    q(
+      "Why is a habit like checking the phone every morning so hard to break?",
+      [
+        "Its reward arrives within a second of the action",
+        "Its cost comes first, so the brain learns to avoid it",
+        "It takes more effort than going for a run",
+      ],
+      0,
+      "The reward comes immediately. Within a second of opening your phone, you get something.",
+    ),
+    q(
+      "How is the structure of running different from the phone habit?",
+      [
+        "The reward comes at once but the cost arrives months later",
+        "Running has no cue, so the brain never starts the routine",
+        "The cost comes first and the reward is much later and mostly invisible",
+      ],
+      2,
+      "The cost comes first: effort, tiredness, cold weather. The reward comes much later, and it's mostly invisible.",
+    ),
+    q(
+      "What did the study by Phillippa Lally and colleagues find about building a habit?",
+      [
+        "It took exactly twenty-one days for nearly everyone",
+        "It took about two weeks, whatever the habit",
+        "It took about sixty-six days on average to feel automatic, with huge variation",
+      ],
+      2,
+      "the average time to feel automatic was about sixty-six days. And it varied hugely",
+    ),
+    q(
+      "What did the same study find about missing a day?",
+      [
+        "Missing a single day made little difference",
+        "One missed day reset the habit back to zero",
+        "A missed day only mattered after the first month",
+      ],
+      0,
+      "missing a single day made little difference.",
+    ),
+    q(
+      "How do the hosts suggest starting a new habit like running?",
+      [
+        "Commit to a full hour a day to build momentum",
+        "Make it very small, like putting on running shoes and stepping outside",
+        "Wait until you feel motivated enough to begin",
+      ],
+      1,
+      "Make the habit very small. Not run for an hour, but put on your running shoes and step outside.",
+    ),
+    q(
+      "What is the better way to quit a bad habit?",
+      [
+        "Remove the cue and the reward completely",
+        "Fight it with more willpower every morning",
+        "Replace the routine while keeping the cue and the reward",
+      ],
+      2,
+      "You rarely win by removing a habit. You win by replacing the routine and keeping the cue and the reward.",
+    ),
+    q(
+      "Which is an example of an if-then plan?",
+      [
+        "If you miss a run, you run twice as long the next day",
+        "If you feel too tired to run, you put on your shoes and walk around the block",
+        "If you feel too tired, you pause the habit until next month",
+      ],
+      1,
+      "If you feel too tired to run, then you just put on your shoes and walk around the block.",
+    ),
+  ]),
+  quiz("en", "c1", "why-the-afternoon-slump-hits-v2", [
+    q(
+      "What is a big part of the afternoon slump, even for people who skip lunch?",
+      [
+        "A drop in blood sugar after a small breakfast",
+        "A natural dip in alertness in the early afternoon",
+        "The warm, stuffy air in crowded offices during the middle of the day",
+      ],
+      1,
+      "There's a peak in the late morning, and then there's a natural dip in the early afternoon",
+    ),
+    q(
+      "Which of these can make the dip deeper?",
+      [
+        "Sitting still for hours in dim indoor light",
+        "Drinking too much water at lunch",
+        "Walking outside before lunch",
+      ],
+      0,
+      "If you've been sitting still for hours, in dim indoor light, your body gets very little signal to stay alert.",
+    ),
+    q(
+      "How do the hosts suggest planning the day around the dip?",
+      [
+        "Do emails first and keep the hardest report for the dip",
+        "Do demanding thinking in the late morning and save easier tasks for the dip",
+        "Work in one long block without breaks to keep momentum",
+      ],
+      1,
+      "do your most demanding thinking in the late morning, when you're sharpest, and save easier tasks, like emails, admin, and routine work, for the dip.",
+    ),
+    q(
+      "Why does a ten-minute walk help during the slump?",
+      [
+        "Light and movement both tell your body to be alert",
+        "It burns off the sugar from lunch",
+        "It gives you some quiet time alone to think about your work",
+      ],
+      0,
+      "A ten-minute walk, ideally outside, does two things: light and movement both tell your body to be alert.",
+    ),
+    q(
+      "What do the hosts say about napping?",
+      [
+        "About an hour is best, so you wake up fully refreshed",
+        "Five minutes is enough, and longer naps never help",
+        "Ten to twenty minutes works well, because longer naps can leave you groggy",
+      ],
+      2,
+      "A short one can work well. Ten to twenty minutes is often suggested. Longer naps can leave some people groggy, which is called sleep inertia.",
+    ),
+    q(
+      "Why is the advice to do hard work in the morning not universal?",
+      [
+        "Morning people are less alert than evening people at nine",
+        "The afternoon dip disappears for people who sleep well",
+        "For an evening person, the best hours for demanding work may come later",
+      ],
+      2,
+      "For an evening person, the peak of alertness may come later in the day, so the best hours for demanding work may be mid-afternoon or even the evening.",
+    ),
+    q(
+      "What simple experiment do the hosts suggest to learn your own rhythm?",
+      [
+        "Skip lunch for a week and record your energy",
+        "Rate how alert you feel every two hours for a week",
+        "Time how long each of your naps lasts, every afternoon for a week",
+      ],
+      1,
+      "For a week, note down every two hours how alert you feel, from one to five.",
+    ),
+  ]),
+  quiz("en", "c1", "why-we-feel-guilty-when-we-rest-v2", [
+    q(
+      "What is the identity layer behind the guilt we feel when we rest?",
+      [
+        "We learn that our value is tied to our output",
+        "We were taught as children that resting is unhealthy",
+        "We compare our rest with our friends' rest",
+      ],
+      0,
+      "we learn that our value is tied to our output. So when we stop producing, even for a good reason, it feels like we've stopped being worth something.",
+    ),
+    q(
+      "What did the 2017 study by Silvia Bellezza find about people in the United States?",
+      [
+        "Someone who is always busy is seen as more important and in demand",
+        "Someone who is always busy is seen as disorganised",
+        "Someone with a lot of free time is seen as more successful and more relaxed",
+      ],
+      0,
+      "in the United States, people tend to see someone who's always busy as more important and in demand than someone with a lot of free time.",
+    ),
+    q(
+      "How has technology made rest harder, according to the hosts?",
+      [
+        "Screens keep us awake, so we rest for far fewer hours",
+        "Apps now track our rest, so we feel measured all the time",
+        "Work lives in your phone, so rest is never fully separated from work",
+      ],
+      2,
+      "technology has erased the borders. Work lives in your phone.",
+    ),
+    q(
+      "Why is guilty rest not good rest?",
+      [
+        "You fall asleep too late and feel worse for the whole next day",
+        "You pay the cost of resting without getting the benefit",
+        "You use up the time you needed for work",
+      ],
+      1,
+      "You get the cost of resting, the lost time, without the benefit.",
+    ),
+    q(
+      "How do the hosts suggest we reframe rest?",
+      [
+        "As a reward that we earn only after finishing everything on the list",
+        "As part of how work is possible, like recovery in training",
+        "As the opposite of work, with its own separate rules",
+      ],
+      1,
+      "It's not the opposite of work. It's part of how work is possible. Coaches generally treat recovery as part of training",
+    ),
+    q(
+      "Why does writing the email on a note for Monday help?",
+      [
+        "Writing it down makes the email shorter and quicker to send",
+        "The guilt is often a brain holding a reminder, and once written it can let go",
+        "The note proves you are still working while you rest",
+      ],
+      1,
+      "Often the guilt is just your brain holding a reminder. Once it's written, the brain can let go.",
+    ),
+    q(
+      "What is the hosts' final thought about rest?",
+      [
+        "You earn your rest once your most important work is done",
+        "You should rest only when your body demands it",
+        "You may rest because you are a person, not because you finished enough tasks",
+      ],
+      2,
+      "You're allowed to rest because you're a person, not because you've completed enough tasks.",
+    ),
+  ]),
+  quiz("en", "c1", "why-burnout-creeps-up-v2", [
+    q(
+      "Which two of the three parts of burnout, as described by Christina Maslach, come first?",
+      [
+        "Deep exhaustion that sleep does not fix, and cynicism or distance",
+        "Constant anger, and a loss of appetite",
+        "Poor sleep, and worry about money",
+      ],
+      0,
+      "The first is exhaustion, a deep, long-lasting tiredness that sleep doesn't fix. The second is cynicism or distance, where you start to feel negative about your work, or detached from the people you help.",
+    ),
+    q(
+      "What is the key word in the World Health Organization's description of burnout?",
+      [
+        "Chronic: a long period of stress without enough recovery",
+        "Sudden: one very bad week at work",
+        "Personal: a weakness in the way someone copes",
+      ],
+      0,
+      "The key word is chronic. It's not one bad week. It's a long period of stress without enough recovery.",
+    ),
+    q(
+      "Why do people who are very committed to their jobs risk burnout?",
+      [
+        "When you care about your work, you push through the warning signs",
+        "They work more hours than everyone else on the team",
+        "They are less likely to ask a doctor for help",
+      ],
+      0,
+      "when you care about your work, you push through the warning signs.",
+    ),
+    q(
+      "How do researchers often describe burnout, rather than as a personal weakness?",
+      [
+        "As a result of too many hours of sleep debt and stress",
+        "As a mismatch between the person and the job",
+        "As a mistake in choosing the wrong career",
+      ],
+      1,
+      "burnout as less about personal weakness and more about a mismatch between the person and the job.",
+    ),
+    q(
+      "Which is given as an example of a poor fit between person and job?",
+      [
+        "Long hours that come with a big pay rise",
+        "A close team that gives you honest feedback",
+        "A lot of effort with no recognition",
+      ],
+      2,
+      "A manageable workload but no control over how you do it. Or a lot of effort with no recognition. Or a team where you feel isolated.",
+    ),
+    q(
+      "Why can a bubble bath and a vacation fail to fix burnout?",
+      [
+        "Baths and holidays are too short to affect long-term stress",
+        "A vacation only fixes physical tiredness, not mental tiredness",
+        "If you think it is only your fault, you are disappointed when it comes back",
+      ],
+      2,
+      "if you think burnout is only your fault, you'll try to fix it with a bubble bath and a vacation, and then be disappointed when it comes back.",
+    ),
+    q(
+      "Why do the hosts suggest talking to someone about burnout?",
+      [
+        "A manager can quickly remove most of your work",
+        "It grows in silence, and saying it out loud often brings more relief than expected",
+        "Friends can diagnose burnout more accurately than doctors",
+      ],
+      1,
+      "Burnout grows in silence, and often the relief of saying it out loud is bigger than people expect.",
+    ),
+  ]),
+  quiz("en", "c1", "what-real-recovery-looks-like-v2", [
+    q(
+      "Which of these is one of the four kinds of recovery experience?",
+      [
+        "Competition: beating a friend at a game",
+        "Productivity: finishing a list of chores",
+        "Mastery: a challenge that has nothing to do with work",
+      ],
+      2,
+      "The third is mastery, doing something challenging that has nothing to do with work, like learning an instrument or a sport.",
+    ),
+    q(
+      "Why can a hobby feel more restoring than lying down?",
+      [
+        "A hobby tires the body so that you sleep better",
+        "A hobby keeps your mind on work in a gentle way",
+        "A little challenge gives your brain a sense of progress that refills the tank",
+      ],
+      2,
+      "a little challenge in a different area gives your brain a sense of progress, which can help refill the tank that work empties.",
+    ),
+    q(
+      "What does control mean as a kind of recovery experience?",
+      [
+        "Controlling your emotions in hard conversations",
+        "Having a say in how you spend your free time",
+        "Keeping a strict schedule for the whole week",
+      ],
+      1,
+      "And the fourth is control, having a say in how you spend your free time.",
+    ),
+    q(
+      "How do the hosts describe recovery in this final episode?",
+      [
+        "A pattern of small, boring choices repeated until your baseline changes",
+        "A perfect routine you follow strictly every day",
+        "A big project to complete over one long weekend",
+      ],
+      0,
+      "Recovery isn't a project. It's not a perfect routine. It's a pattern of small, boring choices repeated until your baseline changes.",
+    ),
+    q(
+      "What lesson does the recap give about caffeine?",
+      [
+        "Drink stronger coffee to cover short nights",
+        "Use an earlier cutoff and fewer cups, and don't cover sleep debt with it",
+        "Drink it only after a heavy lunch",
+      ],
+      1,
+      "The lesson: earlier cutoff, fewer cups, and don't use it to cover sleep debt.",
+    ),
+    q(
+      "What monthly item is added to the simple checklist?",
+      [
+        "An honest check of your energy, your mood and your interest in things",
+        "A full week off work with no screens",
+        "A review of every habit streak on the calendar",
+      ],
+      0,
+      "one monthly item, an honest check: how's my energy, my mood, my interest in things?",
+    ),
+    q(
+      "What should you do on a bad week when everything falls apart?",
+      [
+        "Wait until next month and restart every habit at once",
+        "Make up for it with a big weekend of rest",
+        "Start again without drama, with the smallest version of the habit",
+      ],
+      2,
+      "Then you start again, without drama. Remember the habit study: missing a day doesn't undo the process. You come back to the smallest version.",
+    ),
+  ]),
+  quiz("en", "c1", "why-adult-friendships-get-harder-v2", [
+    q(
+      "What made friendships so easy to make at school?",
+      [
+        "Teachers organised friendship activities every week",
+        "You spent hours with the same people without having to plan it",
+        "Children are less afraid of being rejected",
+      ],
+      1,
+      "Six hours a day, five days a week, with the same people, and nobody had to plan any of it. Friendship basically happened to you.",
+    ),
+    q(
+      "What three ingredients do school and university give you automatically?",
+      [
+        "Shared hobbies, similar ages, and regular text messages",
+        "Common goals, equal status, and teachers who guide you",
+        "Proximity, repeated unplanned contact, and a setting where people open up",
+      ],
+      2,
+      "three ingredients: proximity, repeated unplanned contact, and a setting where people feel comfortable opening up.",
+    ),
+    q(
+      "Why do friendships with coworkers often stay shallow?",
+      [
+        "The talk stays about tasks, and it is hard to open up to someone who affects your promotion",
+        "Coworkers never have enough hours together",
+        "People at work are not interested in friendship",
+      ],
+      0,
+      "You're there for tasks, so the conversations stay shallow, and there's often a little politics or competition in the background. It's hard to open up to someone whose opinion affects your promotion.",
+    ),
+    q(
+      "What does the research on the liking gap show?",
+      [
+        "People underestimate how much others enjoyed their company",
+        "People overestimate how funny they are in a conversation",
+        "People forget most of their conversations within a day or two",
+      ],
+      0,
+      "People consistently underestimate how much others enjoyed their company after a conversation.",
+    ),
+    q(
+      "How do the hosts suggest lowering the cost of meeting someone?",
+      [
+        "Invite everyone you know to a big party",
+        "Suggest a twenty minute walk instead of a long dinner",
+        "Wait until the whole group has a free weekend to meet up together",
+      ],
+      1,
+      "A twenty minute walk is easier to say yes to than a long dinner.",
+    ),
+    q(
+      "What is the first piece of advice for making an adult friendship?",
+      [
+        "Aim for a few deep conversations instead of many chats",
+        "Join a completely new club each year to meet people",
+        "Aim for a weekly or monthly thing, not a grand friendship",
+      ],
+      2,
+      "don't aim for a grand friendship, aim for a weekly or monthly thing. The same class, the same running route, the same Thursday lunch.",
+    ),
+    q(
+      "What does the third piece of advice involve?",
+      [
+        "Sharing a personal secret to speed up trust",
+        "Asking a friend to introduce you to more people",
+        "Moving one conversation a little deeper with a simple question",
+      ],
+      2,
+      "Third, move one conversation slightly deeper. Not a confession. Just, how are you really finding the new job?",
+    ),
+  ]),
+  quiz("en", "c1", "why-we-stop-replying-to-friends-v2", [
+    q(
+      "How does reading a message and deciding to answer later cause trouble?",
+      [
+        "It makes you forget the message completely",
+        "It teaches the friend to expect slower replies",
+        "It turns a simple message into a task that needs time, energy and a good reply",
+      ],
+      2,
+      "you've just turned a simple message into a task. A task that needs time, energy, and a good enough reply.",
+    ),
+    q(
+      "What is the intention-action gap?",
+      [
+        "You do something automatically without knowing why",
+        "You mean to do something, but meaning is not the same as doing",
+        "You plan too many things at once and cannot finish any of them in time",
+      ],
+      1,
+      "Psychologists call this the intention-action gap. You mean to do something, but meaning isn't the same as doing.",
+    ),
+    q(
+      "What does the term reply debt describe?",
+      [
+        "The longer the silence lasts, the higher the price of ending it",
+        "The more messages you send, the more replies you owe",
+        "The faster you reply, the more your friend expects",
+      ],
+      0,
+      "The longer the silence, the higher the price of ending it. You could call it reply debt.",
+    ),
+    q(
+      "What bias do the hosts describe about silence?",
+      [
+        "We assume friends reply faster than they really do",
+        "We blame the friend who writes last for ending the conversation",
+        "We judge our own silence by our intentions and other people's by the result",
+      ],
+      2,
+      "We judge our own silence by our intentions and other people's silence by the result.",
+    ),
+    q(
+      "What do the hosts say about the quality of the reply?",
+      [
+        "A short, imperfect message is better than a perfect one that never arrives",
+        "A long apology is better than a short note",
+        "A reply is only worth sending once you have good news",
+      ],
+      0,
+      "A short, honest, imperfect message is better than a perfect one that never arrives.",
+    ),
+    q(
+      "Why do the hosts suggest sending a voice note?",
+      [
+        "It lets you explain the long silence in detail",
+        "It takes thirty seconds, feels warmer than text, and needs no neatness",
+        "It proves you were busy rather than ignoring the message",
+      ],
+      1,
+      "It takes thirty seconds, it feels warmer than text, and there's no pressure to be neat.",
+    ),
+    q(
+      "What should you do if you cannot talk right now?",
+      [
+        "Tell them they matter and promise a time to talk, then keep it",
+        "Wait until you can write something long and careful",
+        "Send an emoji and say nothing else",
+      ],
+      0,
+      "can't talk now, but so glad you wrote, I'll call you Sunday. That tells the person they matter, and it buys you time honestly. And if you promise a time, keep it.",
+    ),
+  ]),
+  quiz("en", "c1", "why-we-should-catch-up-never-happens-v2", [
+    q(
+      "Why is the phrase we should catch up a plan with the important parts missing?",
+      [
+        "It has no clear reason to meet",
+        "It never says whether you want to call, text or meet in person",
+        "It has no day, no place and nobody responsible",
+      ],
+      2,
+      "There's no day in it, no place, no person responsible.",
+    ),
+    q(
+      "What does diffusion of responsibility mean?",
+      [
+        "When one person does all the work, the others relax",
+        "When people share a task, it gets done faster and with less effort",
+        "When a task belongs to everyone, it belongs to no one",
+      ],
+      2,
+      "When a task belongs to everyone, it belongs to no one.",
+    ),
+    q(
+      "Why is saying we should catch up often not a real promise?",
+      [
+        "It is said by people who dislike each other",
+        "It is a social ritual that closes the moment warmly",
+        "It is used to avoid a longer conversation about money",
+      ],
+      1,
+      "It's a social ritual, like how are you. We say it to close the moment warmly.",
+    ),
+    q(
+      "Why do people who really want to meet still not do it?",
+      [
+        "They believe the other person is too busy",
+        "The effort looks big and the benefit looks vague and far away",
+        "They think the friendship is already over",
+      ],
+      1,
+      "That effort looks big, and the benefit looks vague and far away.",
+    ),
+    q(
+      "What does research on implementation intentions show?",
+      [
+        "People are more likely to act if they decide when and where in advance",
+        "People are more likely to act if they tell their friends all of their plans",
+        "People are more likely to act if they keep plans flexible",
+      ],
+      0,
+      "people are much more likely to do something if they decide when and where in advance.",
+    ),
+    q(
+      "Why is a recurring plan a good idea?",
+      [
+        "It means you meet more often than before",
+        "It forces you to say yes to every invitation",
+        "It removes the need to decide each time, where most plans fail",
+      ],
+      2,
+      "a recurring plan is gold. It removes the need to decide each time, which is where most plans fail.",
+    ),
+    q(
+      "What should you do when a plan falls through?",
+      [
+        "Reschedule right away with another specific date",
+        "Wait for the friend to suggest a new date when they are free",
+        "Drop the plan and try again next year",
+      ],
+      0,
+      "Then reschedule right away, with another specific date.",
+    ),
+  ]),
+  quiz("en", "c1", "why-a-group-chat-can-feel-lonely-v2", [
+    q(
+      "What is ambient awareness?",
+      [
+        "Feeling safe because many friends are nearby",
+        "Knowing what is going on in someone's life without actually talking",
+        "Noticing when a friend is upset in person",
+      ],
+      1,
+      "ambient awareness, knowing what's going on in someone's life without actually talking.",
+    ),
+    q(
+      "What are group chats often terrible at, according to the hosts?",
+      [
+        "Sharing real feelings and problems",
+        "Sending quick jokes and photos to keep the chat lively",
+        "Keeping people in regular contact",
+      ],
+      0,
+      "self-disclosure, sharing real feelings and problems. Group chats are great at the first and often terrible at the second.",
+    ),
+    q(
+      "Why does a serious message in a group chat often get little response?",
+      [
+        "Friends are too polite to read it",
+        "The chat deletes old messages quickly, so nobody can see them",
+        "It is quickly buried under other messages",
+      ],
+      2,
+      "If you share something serious at eleven, by midnight it's buried under twelve other messages about a football match.",
+    ),
+    q(
+      "What did the study by Moira Burke and Robert Kraut find?",
+      [
+        "Group chats were linked to better well-being than direct messages",
+        "Passive scrolling was linked to better well-being than writing comments",
+        "Messages written to you were linked to better well-being, but passive scrolling was not",
+      ],
+      2,
+      "one-to-one communication, like direct messages or comments written specifically to you, was linked to better well-being, while passive consumption, scrolling and reading without interacting, was not.",
+    ),
+    q(
+      "What is the difference between contact and connection?",
+      [
+        "Contact is talking by text, connection is talking in person",
+        "Contact is a close friend you see often, connection is an acquaintance",
+        "Contact is being in the same chat, connection is feeling known",
+      ],
+      2,
+      "Contact is being in the same chat. Connection is feeling known.",
+    ),
+    q(
+      "What do the hosts suggest when you want to say something real?",
+      [
+        "Post it in the group and ask everyone to answer",
+        "Message one friend directly and say the group chat did not feel like the place",
+        "Wait until you can tell all your friends in person",
+      ],
+      1,
+      "message one friend directly. Something like, hey, I've had a rough month and the group chat didn't feel like the place.",
+    ),
+    q(
+      "What should you do about the quiet people in a group?",
+      [
+        "Send a private message to the friend who went silent",
+        "Post a question in the group asking who is busy",
+        "Leave the group so the others notice and ask what is wrong",
+      ],
+      0,
+      "In most groups, one or two friends go silent, and nobody asks why.",
+    ),
+  ]),
+  quiz("en", "c1", "why-we-feel-closer-to-people-online-v2", [
+    q(
+      "Why is it often easier to open up online at the start?",
+      [
+        "You have more time to build a complete profile",
+        "You can think before you write and fear judgment less",
+        "You know that the other person is listening carefully to every word",
+      ],
+      1,
+      "You don't have to look anyone in the eye, you can think before you write, and there's less fear of being judged by your appearance or your accent.",
+    ),
+    q(
+      "What does the hyperpersonal model describe?",
+      [
+        "People talking in text can feel closer, faster, than in person",
+        "People who meet online stay strangers longer than in person",
+        "People write longer and warmer messages when they feel close to someone",
+      ],
+      0,
+      "When people interact online, especially in text, they can end up feeling closer, faster, than they would in person.",
+    ),
+    q(
+      "Why is a stranger on a train easy to talk to?",
+      [
+        "Nothing is at stake, so it is safe to talk",
+        "They are more interested than your friends",
+        "A long journey leaves them with nothing else to do but talk",
+      ],
+      0,
+      "the stranger is safe to talk to, because nothing is at stake.",
+    ),
+    q(
+      "What is the illusion part of feeling close online?",
+      [
+        "You are sure the other person is lying",
+        "You only meet the best, curated parts of a person",
+        "You are too far away from each other to share real events in your lives",
+      ],
+      1,
+      "you meet only the best parts of a person: the thoughtful messages, the funny replies, the curated version.",
+    ),
+    q(
+      "What is a parasocial relationship?",
+      [
+        "Feeling friendship with someone who does not know you exist",
+        "A friendship that exists only in a group chat",
+        "A relationship with someone you met in a game",
+      ],
+      0,
+      "the feeling of friendship with someone who doesn't know you exist, like a streamer, a podcaster, or a celebrity.",
+    ),
+    q(
+      "When is a friendship with an online gaming partner real, according to the hosts?",
+      [
+        "When you have met her at least once in person",
+        "When you know her last name and where she lives",
+        "When you talk regularly, she responds, and you support each other",
+      ],
+      2,
+      "If you talk regularly, if she responds to you, if you support each other, that's a real friendship, even without a shared postcode.",
+    ),
+    q(
+      "What can people borrow from online friendship to help friendships in real life?",
+      [
+        "Texting each other more often during the day",
+        "Posting more photos of what they are doing every day to stay in touch",
+        "A walk side by side, which makes it easier to talk",
+      ],
+      2,
+      "a walk side by side, where you don't have to look at each other, can make it feel easier to talk.",
+    ),
+  ]),
+  quiz("en", "c1", "why-we-ghost-people-we-like-v2", [
+    q(
+      "Why do people who care about a friend still ghost them?",
+      [
+        "Moving away from anxiety brings relief at once, and the cost comes later",
+        "They want to hurt the friend without having an argument",
+        "They believe silence is the politest way to end things",
+      ],
+      0,
+      "When something creates anxiety, we tend to move away from it, because moving away brings relief immediately. The cost comes later, and it's less visible to us.",
+    ),
+    q(
+      "Why is ghosting so hard on the person who is ghosted?",
+      [
+        "Silence gives them time to forget the friendship",
+        "A clear no hurts but heals, while silence keeps the question open",
+        "They know exactly which mistake they made",
+      ],
+      1,
+      "A clear no hurts, but it heals. A silence keeps the question open indefinitely.",
+    ),
+    q(
+      "How do the hosts see a gradual drift between two friends?",
+      [
+        "As normal, and not a moral failure",
+        "As a quiet kind of ghosting",
+        "As a sign that one friend cares less",
+      ],
+      0,
+      "Two people grow apart, and nobody does anything dramatic. That's normal, and not a moral failure.",
+    ),
+    q(
+      "What does the suggested close-out message include?",
+      [
+        "An honest note about drifting, thanks for the time together, and good wishes",
+        "A list of what the friend did wrong",
+        "A promise to call every month",
+      ],
+      0,
+      "I've felt us drifting, and I don't have the energy to keep up the friendship the way it was. I'm grateful for the time we had, and I wish you well.",
+    ),
+    q(
+      "What principle do the hosts give for ending a friendship kindly?",
+      [
+        "Say as little as possible to avoid hurting them or causing a scene",
+        "Give the other person information, not a mystery",
+        "Wait a few months before explaining anything",
+      ],
+      1,
+      "give the other person information, not a mystery.",
+    ),
+    q(
+      "What should you do if you want to keep a friendship but have been avoiding someone?",
+      [
+        "Wait until the awkward moment has been forgotten",
+        "Act as if nothing happened the next time you meet",
+        "Send a simple message saying sorry for going quiet and asking to talk",
+      ],
+      2,
+      "A simple message, sorry for going quiet, I got overwhelmed, can we talk, can rescue it.",
+    ),
+    q(
+      "What do the hosts say to a person who has been ghosted?",
+      [
+        "It means you should have noticed the signs earlier",
+        "It proves the friendship was not close",
+        "It says more about the other person's discomfort than about your worth",
+      ],
+      2,
+      "it says more about the other person's discomfort than about your worth. Silence isn't a verdict on you.",
+    ),
+  ]),
+  quiz("en", "c1", "why-old-friends-feel-like-strangers-v2", [
+    q(
+      "What does shared context mean for a close friendship?",
+      [
+        "Having the same opinions about important things in life and in politics",
+        "Being part of each other's everyday life, in the loop",
+        "Having known each other since childhood",
+      ],
+      1,
+      "Much of closeness comes from simply being part of each other's everyday life, a feeling of being in the loop.",
+    ),
+    q(
+      "How is the update gap compared to reading a book?",
+      [
+        "Like reading from chapter one after missing ten chapters in the middle",
+        "Like reading a book that both friends have already read",
+        "Like reading the last chapter before the first",
+      ],
+      0,
+      "it's like trying to read a book from chapter one, after missing ten chapters in the middle.",
+    ),
+    q(
+      "Why does an evening of old memories often go quiet?",
+      [
+        "Friends forget the best stories after many years",
+        "The old stories are finite, and the present friendship adds nothing new",
+        "Both friends prefer to talk about the future",
+      ],
+      1,
+      "the old stories are finite, and the friendship in the present has nothing new to add.",
+    ),
+    q(
+      "What is the third reason that old friends feel like strangers?",
+      [
+        "You meet a new person while expecting the old one",
+        "You have fewer common friends than before",
+        "You have lost the habit of being polite to each other",
+      ],
+      0,
+      "you're meeting a new person while expecting the old one.",
+    ),
+    q(
+      "How should you treat the first meeting after years apart?",
+      [
+        "As a test of whether the friendship should continue",
+        "As a time for telling every story you remember",
+        "As a reintroduction, not a reunion",
+      ],
+      2,
+      "Treat the first meeting as a reintroduction, not a reunion.",
+    ),
+    q(
+      "Why do the hosts suggest doing something together?",
+      [
+        "Doing things keeps you from running out of questions",
+        "A busy day makes the friendship feel important",
+        "Shared activity creates new shared memories",
+      ],
+      2,
+      "Shared activity creates new shared memories, which is the raw material we were missing.",
+    ),
+    q(
+      "Why should you give an old friendship a few meetings?",
+      [
+        "One awkward evening is a poor test, and later meetings often feel easier",
+        "The first meeting always reveals whether the friendship is really over for good",
+        "Old friends need several meetings to forgive each other",
+      ],
+      0,
+      "One awkward evening is a poor test of a friendship. Many people find that the second or third meeting feels much easier",
+    ),
+  ]),
+  quiz("en", "c1", "why-asking-for-help-feels-risky-v2", [
+    q(
+      "What did Francis Flynn and Vanessa Lake find in their experiments?",
+      [
+        "People overestimated how many strangers would say yes",
+        "People guessed correctly how many strangers would say yes",
+        "People underestimated how many strangers would say yes",
+      ],
+      2,
+      "people underestimated how many would say yes.",
+    ),
+    q(
+      "Why are people more willing to help than we guess?",
+      [
+        "Saying no is awkward, and saying yes feels like being a good person",
+        "They are afraid that a refusal would damage the friendship between them for good",
+        "They hope the favour will be returned soon",
+      ],
+      0,
+      "for them, saying no is socially awkward, and saying yes feels like being a good person.",
+    ),
+    q(
+      "What does the Ben Franklin effect claim?",
+      [
+        "People tend to dislike those who ask for too much",
+        "People return a favour with an even bigger favour",
+        "People tend to like someone more after doing a favour for them",
+      ],
+      2,
+      "people tend to like someone more after doing a favour for them.",
+    ),
+    q(
+      "Why can never asking for help make friendships fade?",
+      [
+        "Friends feel unneeded and stop calling",
+        "Each person is afraid of imposing, so everything stays light",
+        "Both people expect the other to ask first",
+      ],
+      1,
+      "Many friendships quietly fade because each person is afraid of imposing, so they keep everything light.",
+    ),
+    q(
+      "Why is a specific request easier to say yes to?",
+      [
+        "The person can see you really need it",
+        "The person knows what they are agreeing to",
+        "The person has less time to think about it and refuse",
+      ],
+      1,
+      "A clear request is easier to say yes to, because the person knows what they're agreeing to.",
+    ),
+    q(
+      "Why does making it easy to refuse make people more likely to say yes?",
+      [
+        "It shows that you have other options",
+        "It reduces the pressure, so they feel free",
+        "It makes the favour sound smaller than it really is",
+      ],
+      1,
+      "That reduces the pressure, and paradoxically, makes people more likely to say yes, because they feel free.",
+    ),
+    q(
+      "What should you make clear when asking for emotional help?",
+      [
+        "Whether you want advice or just someone to listen",
+        "How long the problem has lasted",
+        "Why you did not tell them earlier",
+      ],
+      0,
+      "Do you want advice, or just someone to listen?",
+    ),
+  ]),
+  quiz("en", "c1", "why-a-good-friend-can-still-drift-away-v2", [
+    q(
+      "What did the Dutch study by Gerald Mollenhorst find after seven years?",
+      [
+        "Only about half of the people were still in the close network",
+        "Nearly everyone was still close, but they talked a lot less than before",
+        "Most close friends had been replaced by relatives",
+      ],
+      0,
+      "Only about half of the people were still in the network.",
+    ),
+    q(
+      "What did the researchers give as a key reason for the change?",
+      [
+        "Arguments that were never resolved",
+        "Changes in people's social settings, not conflict",
+        "People simply growing less kind",
+      ],
+      1,
+      "the researchers pointed to changes in people's social settings as a key reason, not conflict.",
+    ),
+    q(
+      "What happens to a friendship when the setting changes?",
+      [
+        "It becomes stronger because both people try harder",
+        "It loses its structure and weakens without deliberate effort",
+        "It ends immediately unless the friends move to the same city together",
+      ],
+      1,
+      "When the setting changes, the friendship loses its structure, and unless both people put in deliberate effort, it slowly weakens.",
+    ),
+    q(
+      "Why does an effort imbalance hurt a friendship?",
+      [
+        "The one who is invited feels pushed to accept every plan",
+        "The one who always initiates gets tired and thinks the other doesn't care",
+        "The one who organises stops enjoying the plans",
+      ],
+      1,
+      "After a while, the one who initiates gets tired and thinks, maybe they don't care.",
+    ),
+    q(
+      "Which friendships do we often neglect most?",
+      [
+        "The ones that are most demanding",
+        "The ones with the biggest arguments",
+        "The ones that feel the safest",
+      ],
+      2,
+      "The friendships that feel the safest are often the ones we neglect most.",
+    ),
+    q(
+      "What is the purpose of small, regular rituals like a monthly call?",
+      [
+        "To make sure every friend gets equal attention",
+        "To prove to friends that you still care",
+        "To create structure that does not depend on mood or free time",
+      ],
+      2,
+      "The point is to create structure that doesn't depend on mood or free time.",
+    ),
+    q(
+      "How should you treat a friendship that has drifted apart by mutual agreement?",
+      [
+        "Let it go gently, with gratitude",
+        "Try one more time to restart it",
+        "Treat it as a failure to learn from",
+      ],
+      0,
+      "it's okay to let it go gently, with gratitude. Not every ending needs to be a loss.",
+    ),
+  ]),
+  quiz("en", "c1", "the-small-effort-that-keeps-friendships-alive-v2", [
+    q(
+      "What common thread do the hosts find across the series?",
+      [
+        "Friendships end because of big arguments or betrayals",
+        "Friendships fade because of small omissions repeated over time",
+        "Friendships fade because adults become less friendly and less interested in others",
+      ],
+      1,
+      "friendships don't usually end because of big events. They fade because of small omissions repeated over time.",
+    ),
+    q(
+      "What are small bids for connection in the research on couples?",
+      [
+        "A comment, a look or a question",
+        "A romantic gift or a trip",
+        "A long honest talk about your feelings once a month",
+      ],
+      0,
+      "the people who stayed together were the ones who responded to small bids for connection, a comment, a look, a question.",
+    ),
+    q(
+      "What do studies on reaching out find?",
+      [
+        "People underestimate how much others appreciate a simple, unexpected message",
+        "People feel awkward when they get a message out of the blue",
+        "People prefer a phone call to a short message",
+      ],
+      0,
+      "people consistently underestimate how much others appreciate a simple, unexpected message.",
+    ),
+    q(
+      "What is the first item in the small maintenance plan?",
+      [
+        "Once a week, call your closest friend for an hour",
+        "Once a week, post a photo in the group chat",
+        "Once a week, send a short message to someone you have not spoken to in a while",
+      ],
+      2,
+      "Once a week, send one short message to someone you haven't spoken to in a while.",
+    ),
+    q(
+      "What is the second item in the plan?",
+      [
+        "Once a month, host a dinner for all your friends",
+        "Once a month, review which friendships to keep",
+        "Once a month, turn a vague plan into a specific time and place",
+      ],
+      2,
+      "Once a month, convert a vague, we should catch up into a specific time and place.",
+    ),
+    q(
+      "Why do rituals survive busy lives?",
+      [
+        "They are cheap and easy to organise",
+        "They do not need to be re-decided",
+        "They give everyone a role to play",
+      ],
+      1,
+      "Rituals survive busy lives because they don't need to be re-decided.",
+    ),
+    q(
+      "What does it mean to forgive the silence?",
+      [
+        "Not reading every gap as rejection, and not punishing yourself for every delay",
+        "Ignoring friends who stay quiet for months",
+        "Answering every old message at once",
+      ],
+      0,
+      "Don't read every gap as rejection, and don't punish yourself for every delay. A friendship that can survive a quiet month is a strong one.",
+    ),
+  ]),
+  quiz("en", "c1", "why-im-fine-never-means-fine-v2", [
+    q(
+      "What is an indirect speech act, as the hosts explain it?",
+      [
+        "You are hiding the truth to avoid a lie being discovered",
+        "You are managing the situation rather than stating your emotional state",
+        "You are asking a question you already know the answer to",
+      ],
+      1,
+      "you're not stating your emotional state, you're managing the situation.",
+    ),
+    q(
+      "Why does directness have a cost?",
+      [
+        "The other person might disagree with how you feel",
+        "The other person may repeat what you said to others",
+        "The other person has to respond, by comforting you, apologizing or asking more",
+      ],
+      2,
+      "If you say what you actually feel, the other person now has to respond to it: comfort you, apologize, ask a follow-up question you might not want.",
+    ),
+    q(
+      'What do researchers call the way "I\'m fine" protects the conversation?',
+      [
+        "Face-saving, where everyone keeps their social footing",
+        "Politeness training, where people learn standard answers",
+        "Emotional masking, where each person hides their feelings",
+      ],
+      0,
+      "face-saving: everyone in the conversation gets to keep their social footing.",
+    ),
+    q(
+      'What is someone usually signalling when they ask "are you okay"?',
+      [
+        "That they want a detailed medical description of how you feel",
+        "That they noticed something and are available to talk",
+        "That they are ready to give advice at once",
+      ],
+      1,
+      "You're signaling, I noticed something, I'm available if you want to talk.",
+    ),
+    q(
+      'What do the hosts suggest doing when someone says "I\'m fine" but does not seem fine?',
+      [
+        "Ask again until they give a real answer",
+        "Wait several days before mentioning it",
+        "Respond to the tone rather than arguing with the word",
+      ],
+      2,
+      "don't argue with the word, respond to the tone.",
+    ),
+    q(
+      "What do the hosts say about direct and indirect communication styles?",
+      [
+        "Neither is more honest, they are different rulebooks for the same goal",
+        "Direct styles are always more respectful than indirect ones",
+        "Indirect styles are more polite than direct styles",
+      ],
+      0,
+      "Neither one is more honest than the other, they're just different rulebooks for the same goal, which is not damaging the relationship.",
+    ),
+    q(
+      'Why might a friend ask "are you sure?" several times?',
+      [
+        "She does not believe the words you said",
+        "She wants to see whether your answer changes",
+        "In indirect styles, asking again is an invitation, not doubt",
+      ],
+      2,
+      "asking again isn't doubt, it's an invitation.",
+    ),
+  ]),
+  quiz("en", "c1", "why-texts-get-misread-v2", [
+    q(
+      "What did the experiments about email find regarding senders?",
+      [
+        "Senders were too careful and checked every message twice",
+        "Senders expected readers to misjudge the tone",
+        "Senders were overconfident that their tone would come across as they meant it",
+      ],
+      2,
+      "the senders were overconfident that the tone would come across the way they meant it.",
+    ),
+    q(
+      "Why does a neutral text often read as negative?",
+      [
+        "Short words always sound blunt to readers",
+        "There is no sound, so the brain fills in the tone with your own mood",
+        "Writers add anger without noticing it",
+      ],
+      1,
+      "In text, there's no sound at all, so your brain has to fill in the tone itself, and it can fill the gap with whatever emotional state you're already in.",
+    ),
+    q(
+      "What does egocentrism mean in this context?",
+      [
+        "Thinking your messages are more important than others'",
+        "Assuming other people can hear the tone in your head",
+        "Writing mostly about yourself in texts",
+      ],
+      1,
+      "you assume other people can hear the tone in your head the way you do",
+    ),
+    q(
+      "What did the study about periods in text messages find?",
+      [
+        "Messages ending in a period were rated as more polite",
+        "Messages without any punctuation at all were rated as rude by readers",
+        "Messages ending in a period were rated as less sincere",
+      ],
+      2,
+      "text messages ending in a period were rated as less sincere than ones without.",
+    ),
+    q(
+      "What is the emoji doing, according to the hosts?",
+      [
+        "Translating warmth from voice into text",
+        "Decorating a message to make it look friendlier",
+        "Replacing words the sender cannot find",
+      ],
+      0,
+      "You're translating warmth from voice into text",
+    ),
+    q(
+      "What habit do the hosts recommend when a text feels cold?",
+      [
+        "Don't finish the sentence in your head, ask the person instead",
+        "Reply in the same cold tone to show you noticed",
+        "Wait a day, then answer as if nothing happened",
+      ],
+      0,
+      "don't finish the sentence in your head for them.",
+    ),
+    q(
+      "Why can text be misread more with close family than with strangers?",
+      [
+        "Family members write more carelessly than strangers, because they feel safe",
+        "Family messages are usually about more difficult subjects",
+        "History and old sensitivities get loaded onto a short message",
+      ],
+      2,
+      "you've got history, with old arguments and old sensitivities, and that history gets loaded onto a short message the second it arrives.",
+    ),
+  ]),
+  quiz("en", "c1", "why-we-assume-were-understood-v2", [
+    q(
+      "What is the illusion of transparency?",
+      [
+        "The sense that our thoughts and meaning are more visible to others than they are",
+        "The belief that other people always tell us the truth",
+        "The habit of explaining everything in too much detail",
+      ],
+      0,
+      "the sense that our internal thoughts, intentions, and meaning are more visible to other people than they actually are.",
+    ),
+    q(
+      "What is the curse of knowledge?",
+      [
+        "The more you know, the less sure you are of anything",
+        "Experts always hide what they know from beginners",
+        "Once you know something, it is almost impossible to imagine not knowing it",
+      ],
+      2,
+      "once you know something, it becomes almost impossible to imagine what it's like not to know it.",
+    ),
+    q(
+      "What mistake does the doctor in the example make?",
+      [
+        "Using medical words on purpose to sound serious",
+        "Explaining the diagnosis too slowly to the patient",
+        "Forgetting which parts are confusing to someone hearing it for the first time",
+      ],
+      2,
+      "They forget which parts are actually confusing to someone hearing it for the first time.",
+    ),
+    q(
+      "What is the difference between hearing and absorbing?",
+      [
+        "Absorbing means they wrote down what was said",
+        "Absorbing means it connected to what they already know and they could restate it",
+        "Absorbing means they agreed with what they heard",
+      ],
+      1,
+      "Absorbing means it connected to something they already understand, and they could restate it back to you in their own words.",
+    ),
+    q(
+      'Why is "does that make sense" a weak question?',
+      [
+        "It sounds rude, so people avoid answering it",
+        "It takes too long for people to answer",
+        "It tests politeness, not understanding",
+      ],
+      2,
+      "it doesn't test understanding, it tests politeness.",
+    ),
+    q(
+      "Why is the illusion worse in writing than in person?",
+      [
+        "There is no real-time feedback like a confused face or a hesitant nod",
+        "Writing is easier to misread than speech",
+        "People skim long messages without reading",
+      ],
+      0,
+      "In person, you get feedback in real time: a confused face, a hesitant nod, someone starting to ask a question and stopping themselves. In writing, none of that exists.",
+    ),
+    q(
+      "What do the hosts say silence after a long email means?",
+      [
+        "The reader understood every instruction",
+        "Nothing more than silence, not understanding",
+        "The reader is annoyed by the length and has stopped reading",
+      ],
+      1,
+      "Silence usually means nothing more than silence. It's one of the most overinterpreted signals there is.",
+    ),
+  ]),
+  quiz("en", "c1", "why-interrupting-isnt-rude-v2", [
+    q(
+      "How does a high-involvement speaker see overlapping speech?",
+      [
+        "As an unavoidable habit of fast talkers",
+        "As enthusiasm and proof of listening",
+        "As a way to win the argument",
+      ],
+      1,
+      "much shorter pauses, frequent overlapping speech, and jumping in isn't seen as rude at all. It's read as enthusiasm.",
+    ),
+    q(
+      "How can a long pause read to a high-involvement speaker?",
+      [
+        "As politeness, because you are waiting your turn",
+        "As deep thinking about what was said",
+        "As disinterest, as if you were not engaged",
+      ],
+      2,
+      "A long pause before responding can actually read as disinterest, or like you weren't really engaged with what they said.",
+    ),
+    q(
+      "What is the real problem when two people clash over interrupting?",
+      [
+        "One person being much more polite and careful than the other person",
+        "Two different rulebooks colliding, each seen as normal",
+        "One person not listening carefully",
+      ],
+      1,
+      "two different rulebooks colliding",
+    ),
+    q(
+      "What is cooperative overlap?",
+      [
+        "Speaking together with another person at the same moment",
+        "Waiting politely until someone has finished",
+        "Jumping in to finish a thought, add enthusiasm or ask a quick question",
+      ],
+      2,
+      "Cooperative overlap is jumping in to finish someone's thought, add enthusiasm, or ask a quick clarifying question.",
+    ),
+    q(
+      "What is the test for whether an interruption is rude?",
+      [
+        "Whose point the conversation is still about afterward",
+        "How many seconds the interrupted person waited before speaking",
+        "Whether both speakers share the same style",
+      ],
+      0,
+      "whose point is the conversation still about afterward",
+    ),
+    q(
+      "Why might a quieter person in a fast group never speak?",
+      [
+        "They have nothing to say and simply prefer listening to the others",
+        "They may never find a gap polite enough to jump into",
+        "They are afraid of what the group thinks",
+      ],
+      1,
+      "that person may never find a gap they consider polite enough to jump into, and everyone else just assumes they had nothing to say.",
+    ),
+    q(
+      "What simple move do the hosts suggest for fast-moving conversations?",
+      [
+        "Directly invite the quieter person in",
+        "Ask everyone to speak in strict turns from now on",
+        "Speak less so others have space",
+      ],
+      0,
+      "If you notice someone quieter in a fast-moving conversation, directly invite them in.",
+    ),
+  ]),
+  quiz("en", "c1", "why-small-talk-feels-awkward-v2", [
+    q(
+      "What is phatic communication?",
+      [
+        "Speech that avoids saying what you really think",
+        "Speech whose real purpose is keeping the social connection, not giving information",
+        "Speech used only with strangers in public places",
+      ],
+      1,
+      "Speech whose real purpose isn't the information at all, it's maintaining the social connection itself.",
+    ),
+    q(
+      "Why do the hosts compare small talk to a handshake made out of words?",
+      [
+        "It is a formal greeting with strict rules",
+        "It ends a conversation politely",
+        "It shows that we acknowledge each other and are not a threat",
+      ],
+      2,
+      "I acknowledge you, you acknowledge me, neither of us is a threat",
+    ),
+    q(
+      "What happens if you skip small talk and go straight to a request?",
+      [
+        "It makes you seem confident and respected",
+        "It can feel abrupt and even cold, though it is efficient",
+        "It saves time and nobody really notices the difference in how you ask",
+      ],
+      1,
+      "can feel abrupt, even cold, even though it's more efficient.",
+    ),
+    q(
+      "Why does small talk feel awkward even when we understand it?",
+      [
+        "It is improvised on the spot, with low stakes and little content",
+        "We prefer to speak about serious subjects",
+        "We worry that the other person is bored",
+      ],
+      0,
+      "it's improvised on the spot with very low stakes and very little real content to work with.",
+    ),
+    q(
+      "What do people who are good at small talk do?",
+      [
+        "Move quickly from phatic talk into something slightly more specific",
+        "Avoid the weather and talk about big subjects",
+        "Ask many questions about the other person's work",
+      ],
+      0,
+      "they move from purely phatic talk into something slightly more specific, fast.",
+    ),
+    q(
+      "When does small talk go wrong?",
+      [
+        "When it goes on for longer than a few minutes",
+        "When it never leaves the phatic layer and starts to feel like a wall",
+        "When it covers subjects that are too personal",
+      ],
+      1,
+      "it stops feeling like an on-ramp and starts feeling like a wall.",
+    ),
+    q(
+      'Why has a sentence like "hot enough for you" survived for so long?',
+      [
+        "It carries useful information about the weather",
+        "It makes people laugh at the same joke",
+        "It is easy and safe enough that anyone can join without risk",
+      ],
+      2,
+      "It's supposed to be easy and safe enough that anyone can participate without risk.",
+    ),
+  ]),
+  quiz("en", "c1", "why-feedback-is-hard-to-get-right-v2", [
+    q(
+      "Why does the feedback sandwich often fail?",
+      [
+        "The final praise is forgotten after the criticism",
+        "Most people find praise embarrassing to hear, so they ignore it completely",
+        "The opening praise starts to feel like a warning sign",
+      ],
+      2,
+      "The opening praise starts to feel like a warning sign, like, uh oh, here comes the real comment.",
+    ),
+    q(
+      "How can the brain treat feedback, even gentle feedback?",
+      [
+        "As a kind of social threat, not neutral information",
+        "As a puzzle that needs to be solved at once before the meeting ends",
+        "As a reward that encourages more effort",
+      ],
+      0,
+      "feedback, even gentle feedback, can get processed by the brain as something like a social threat, not neutral information.",
+    ),
+    q(
+      "Which of these is an observation rather than a judgment?",
+      [
+        "You don't respect people's time",
+        "You were late three times this month",
+        "You never seem to plan ahead for anything at work",
+      ],
+      1,
+      'You were late three times this month" is an observation.',
+    ),
+    q(
+      "Why can vague feedback be almost worse than none?",
+      [
+        "The person knows something is wrong but not what, which causes anxiety without direction",
+        "The person ignores it because it does not apply to them",
+        "The person feels praised without knowing why",
+      ],
+      0,
+      "the person walks away knowing something's wrong but not what, which just produces anxiety without direction.",
+    ),
+    q(
+      "How does timing change how feedback is received?",
+      [
+        "In the heat of a mistake it lands as punishment, later it lands as information",
+        "Feedback given later is forgotten, so it should be given at once",
+        "Feedback in front of others is taken more seriously",
+      ],
+      0,
+      "Feedback given in the heat of a mistake tends to land as punishment. The same feedback, given a little later, once things are calm, tends to land as information.",
+    ),
+    q(
+      "What is the main advice for receiving feedback?",
+      [
+        "Defend your own view before the other person finishes",
+        "Ask the giver to repeat everything in writing",
+        "Separate the sting from the substance, on purpose",
+      ],
+      2,
+      "try to separate the sting from the substance, on purpose",
+    ),
+    q(
+      "What can you say while the threat response is still running?",
+      [
+        "That you agree, so the conversation can end quickly",
+        "That you will think about it, instead of responding immediately",
+        "That the feedback is unfair, to protect yourself",
+      ],
+      1,
+      "instead of responding immediately while the threat response is still running the show.",
+    ),
+  ]),
+  quiz("en", "c1", "why-we-talk-more-than-listen-v2", [
+    q(
+      "What does reloading mean in a conversation?",
+      [
+        "Drafting your response while the other person is still talking",
+        "Repeating what you already said to be clearer",
+        "Asking the other person to say it again",
+      ],
+      0,
+      "While the other person is still talking, part of your brain is already drafting your response",
+    ),
+    q(
+      "Why do people sometimes answer something you said two sentences ago?",
+      [
+        "They did not hear the end of what you said",
+        "They were still finishing the draft of an earlier point",
+        "They preferred the earlier subject",
+      ],
+      1,
+      "They were still finishing their draft of the earlier point when the conversation had already moved on.",
+    ),
+    q(
+      "What structural pressure pushes us towards reloading?",
+      [
+        "Long conversations make us tired of listening",
+        "Most conversations are about things we already know",
+        "Pressure to respond promptly, since a long silence feels awkward",
+      ],
+      2,
+      "there's real social pressure to respond promptly. A long silence after someone finishes speaking can feel awkward",
+    ),
+    q(
+      "What is the first basic of active listening?",
+      [
+        "Nod and make short sounds while they speak",
+        "Let a short pause exist after the other person finishes",
+        "Write down their main points as they talk",
+      ],
+      1,
+      "letting a short pause exist after someone finishes, instead of jumping in the instant they stop.",
+    ),
+    q(
+      "Why reflect back what you heard?",
+      [
+        "To give yourself time to prepare an answer",
+        "To show you remember details from earlier",
+        "To confirm you caught it before adding your own point",
+      ],
+      2,
+      "reflecting back what you heard before adding your own point.",
+    ),
+    q(
+      "When does this matter most?",
+      [
+        "In every short exchange that you have during the day",
+        "In conversations that carry weight, not casual banter",
+        "In conversations with people you do not know well",
+      ],
+      1,
+      "This matters most in conversations that actually carry weight. Casual banter doesn't need reflection and processing time.",
+    ),
+    q(
+      "Who tends to win the gap in a group conversation?",
+      [
+        "The person who reloads fastest, not the one with the most useful point",
+        "The person who speaks loudest and most often",
+        "The person who listened most carefully",
+      ],
+      0,
+      "The person who reloads fastest tends to win the gap, not necessarily the person with the most useful point.",
+    ),
+  ]),
+  quiz("en", "c1", "why-questions-beat-answers-v2", [
+    q(
+      "What are people often really asking for when they share a problem?",
+      ["To be given a quick fix", "To be told they are right", "To be understood"],
+      2,
+      "Often, just to be understood.",
+    ),
+    q(
+      "How can unsolicited advice land, even when you mean well?",
+      [
+        "As a subtle judgment that the person has not thought it through",
+        "As proof that you were not paying attention",
+        "As a sign that you want to talk about yourself",
+      ],
+      0,
+      "unsolicited advice sometimes lands as a subtle judgment",
+    ),
+    q(
+      "What does a good question do?",
+      [
+        "Collects the facts you need to give advice",
+        "Shows that you know the subject well enough to give advice",
+        "Hands the conversation back to the other person",
+      ],
+      2,
+      "it hands the conversation back to the other person instead of taking it for yourself.",
+    ),
+    q(
+      "Which of these is advice wearing a question mark?",
+      [
+        "What have you already tried",
+        "Have you thought about just doing this",
+        "What feels hardest about it",
+      ],
+      1,
+      "Have you thought about just doing this\" quietly does the opposite, even though it's phrased as a question.",
+    ),
+    q(
+      "What has this series mostly been about?",
+      [
+        "Noticing the actual shape of the exchange, not just the sentences",
+        "Learning the rules of polite conversation",
+        "Finding the right words for every situation",
+      ],
+      0,
+      "This one's been about noticing the actual shape of the exchange, not just the sentences.",
+    ),
+    q(
+      "What is a question, asked well, really about?",
+      [
+        "Making space for someone else to think out loud",
+        "Getting the exact answer you need",
+        "Showing that you are curious about facts and details",
+      ],
+      0,
+      "It's about making space for someone else to think out loud.",
+    ),
+    q(
+      "What is the one idea to keep from the whole series?",
+      [
+        "Careful phrasing can remove most conversation problems",
+        "A gap between what someone means and what someone hears is always there",
+        "Most misunderstandings come from people not listening",
+      ],
+      1,
+      "it's a gap between what someone means and what someone else hears, and that gap is always there",
+    ),
+  ]),
+  quiz("en", "c1", "why-we-feel-richer-after-payday-v2", [
+    q(
+      "What is mental accounting?",
+      [
+        "Counting every purchase in your head",
+        "Sorting money into separate mental buckets, each with its own rules",
+        "Treating all money as one interchangeable pool",
+      ],
+      1,
+      "we sort it into separate mental buckets, rent money, grocery money, fun money, savings, and each bucket has its own rules.",
+    ),
+    q(
+      "How is windfall money often spent, according to research?",
+      [
+        "More carefully and on more serious things than earned money",
+        "Exactly like earned money, in the same proportions",
+        "More freely and on more frivolous things than earned money",
+      ],
+      2,
+      "this kind of money is often spent more freely, and on more frivolous things, than the same amount of earned money",
+    ),
+    q(
+      "Why can a tax refund be spent like a windfall?",
+      [
+        "The government gives it as a gift for paying taxes",
+        "It is your own money, but the lump sum makes the brain file it as a bonus",
+        "It is paid out as a prize for filing the form early",
+      ],
+      1,
+      "it's your own money that was held back during the year. But because it arrives in one lump sum, separate from your normal paycheck rhythm, your brain files it under",
+    ),
+    q(
+      "What is the house money effect?",
+      [
+        "People who are ahead take bigger risks with their winnings",
+        "People who are behind spend their own savings more slowly",
+        "People gamble more when casinos offer free drinks and a comfortable room",
+      ],
+      0,
+      "People who are ahead, up on what they walked in with, sometimes take bigger risks with those winnings than with their original stake.",
+    ),
+    q(
+      "Why is mental accounting a reasonable shortcut most of the time?",
+      [
+        "It makes every purchase feel cheaper",
+        "It helps us budget by earmarking money for its purpose",
+        "It stops us from earning money too slowly",
+      ],
+      1,
+      "mental accounting helps us budget, by roughly earmarking money for its purpose so we don't accidentally spend the rent on takeout.",
+    ),
+    q(
+      "What is the trick of renaming the money?",
+      [
+        "Move a windfall into a serious bucket the moment it arrives",
+        "Spend a windfall at once before the feeling goes",
+        "Keep a windfall in cash to see it clearly",
+      ],
+      0,
+      "deliberately rename the money the moment it arrives. Before you even think about spending a windfall, mentally, or literally, move it into an existing serious bucket.",
+    ),
+    q(
+      "What partial version of the trick do some people use?",
+      [
+        "A tenth of any windfall goes to a savings account",
+        "All of any windfall goes to fun until the month ends",
+        "Half of any windfall goes to something responsible, half is guilt-free",
+      ],
+      2,
+      "half of any windfall goes to something responsible, half is genuinely guilt-free.",
+    ),
+  ]),
+  quiz("en", "c1", "why-a-discount-makes-us-spend-more-v2", [
+    q(
+      "What is anchoring?",
+      [
+        "Choosing the cheapest option you see first",
+        "The first number you see sets a reference point for everything after",
+        "Staying loyal to a shop because of its lowest price",
+      ],
+      1,
+      "The first number you see sets a reference point, and everything after gets judged relative to it, not on its own merits.",
+    ),
+    q(
+      "What happened in the study where people spun a wheel?",
+      [
+        "Their estimates ignored the wheel completely and followed the actual facts",
+        "Their estimates moved away from the random number",
+        "Their later estimates were pulled toward the random number",
+      ],
+      2,
+      "Their estimates were pulled toward the random number the wheel gave them.",
+    ),
+    q(
+      "What is the job of the decoy in decoy pricing?",
+      [
+        "To make the cheapest option look too basic",
+        "To get shoppers to compare prices in other shops",
+        "To make another option, the bundle, look like a free upgrade",
+      ],
+      2,
+      "the print-only option isn't there to be chosen. It's there to make the bundle look amazing by comparison, same price as print alone, but you get digital too, so it looks like a free upgrade.",
+    ),
+    q(
+      "What did the classic framing experiments find about saving five dollars?",
+      [
+        "People ignored the price of the item and chose the nearest shop",
+        "People traveled the same distance whatever the price of the item",
+        "People would travel further to save it on a cheap item than on an expensive one",
+      ],
+      2,
+      "people were more willing to travel across town to save five dollars on a fifteen-dollar item than on a hundred-twenty-five-dollar item",
+    ),
+    q(
+      "Why does fifty percent off feel more exciting than save forty dollars?",
+      [
+        "A percentage feels proportional and dramatic, while a dollar amount feels small",
+        "A percentage is easier to calculate in your head",
+        "Shops advertise percentages more clearly than dollar amounts",
+      ],
+      0,
+      "A percentage feels proportional and dramatic, half! Gone! While a dollar amount feels small and concrete.",
+    ),
+    q(
+      "What question protects you from a discount?",
+      [
+        "Would I want this at this exact price without seeing the original price",
+        "Is this the lowest price this item has ever had",
+        "Would my friends think this is a good deal",
+      ],
+      0,
+      "would I want this at this exact price",
+    ),
+    q(
+      "What backup trick do the hosts suggest before shopping?",
+      [
+        "Set a maximum budget for the whole trip",
+        "Write down what you actually came to buy",
+        "Check prices in at least two other shops before paying",
+      ],
+      1,
+      "write down, before you shop, what you actually came to buy.",
+    ),
+  ]),
+  quiz("en", "c1", "why-its-hard-to-cancel-a-subscription-v2", [
+    q(
+      "What does cancelling a subscription force you to admit?",
+      [
+        "That you made a mistake when you signed up",
+        "That the money you pay is not being justified",
+        "That you cannot afford the service any longer than this month",
+      ],
+      1,
+      "Cancelling forces you to admit, right now, in this specific moment, that the money you're paying isn't being justified.",
+    ),
+    q(
+      "How is a subscription different from a one-time bad purchase?",
+      [
+        "It is a decision you re-make every month, but doing nothing is the default",
+        "It is a decision made once, which you cannot reverse",
+        "It is a cost you can never get back once paid",
+      ],
+      0,
+      "A subscription is technically a decision you're re-making every month, but it doesn't feel like a decision because nothing happens if you do nothing.",
+    ),
+    q(
+      "What is status quo bias?",
+      [
+        "Preferring the current state of things simply because it is current",
+        "Choosing the most popular option out of habit",
+        "Avoiding decisions that involve spending money",
+      ],
+      0,
+      "our tendency to prefer the current state of things simply because it's current, not because we evaluated it and picked it.",
+    ),
+    q(
+      "Why does a nine-dollar monthly charge feel so small?",
+      [
+        "It is smaller than the price of most meals",
+        "It does not register as a real financial decision like a single payment",
+        "It is taken from your account before you see it",
+      ],
+      1,
+      "Nine dollars a month doesn't register as a real financial decision the way spending nine dollars in a single moment does.",
+    ),
+    q(
+      "What is the first fix the hosts suggest?",
+      [
+        "Once a month, cancel the subscription you use least",
+        "Once a year, ask the company for a discount",
+        "Once a quarter, list every subscription and multiply its cost by twelve",
+      ],
+      2,
+      "once a quarter, actually list every recurring subscription and its monthly cost, right next to each other, and multiply by twelve.",
+    ),
+    q(
+      "What is the second trick?",
+      [
+        "Pay for a full year in advance to get a lower price",
+        "Share the subscription with a friend to split the cost",
+        "Set a reminder for the day before a renewal so you must decide actively",
+      ],
+      2,
+      "Some people set a recurring calendar reminder for exactly the day before a renewal, so the decision has to happen actively instead of by default.",
+    ),
+    q(
+      "Why might a company make cancelling frustrating?",
+      [
+        "Regulators ask companies to confirm each cancellation carefully",
+        "Long forms help companies understand why customers leave",
+        "If you close the tab in frustration even once, you stay subscribed another month",
+      ],
+      2,
+      "if they can just get you to close the tab in frustration, even once, you stay subscribed for another month",
+    ),
+  ]),
+  quiz("en", "c1", "why-losing-hurts-more-than-gaining-feels-good-v2", [
+    q(
+      "What does loss aversion say about losses and gains?",
+      [
+        "Gains are felt much more strongly than losses of a similar size",
+        "Losses and gains are felt equally, but remembered differently",
+        "Losses are felt about twice as intensely as equivalent gains",
+      ],
+      2,
+      "in many studies losses are felt about twice as intensely as equivalent gains.",
+    ),
+    q(
+      "Why can paying by card feel less painful than paying with cash?",
+      [
+        "Cards give rewards that cancel the loss",
+        "Cash leaves your hand and feels like a small loss, while a tap abstracts it away",
+        "Cash is harder to count, so you spend carefully",
+      ],
+      1,
+      "You watch the money physically leave your hand, it's a small, real loss you feel in the moment. A card tap abstracts that away.",
+    ),
+    q(
+      "Why have payment systems become as invisible as possible?",
+      [
+        "Each one removes a moment where you would feel the pain of paying",
+        "They save time for shops and for customers",
+        "They make it easier to track spending afterward",
+      ],
+      0,
+      "Every one of those removes a moment where you'd feel the pain of paying.",
+    ),
+    q(
+      "Why do investors hold on to losing stocks too long?",
+      [
+        "They believe the stock must recover soon",
+        "Selling would make the loss official",
+        "They cannot afford the fees of selling",
+      ],
+      1,
+      "selling it would make the loss official",
+    ),
+    q(
+      "What does the framing research show about describing the same outcome as a loss or a gain?",
+      [
+        "People react the same because the final number is identical",
+        "People always prefer the version with the bigger number",
+        "People can react very differently even though the final number is identical",
+      ],
+      2,
+      "people can react very differently even though the final number is identical.",
+    ),
+    q(
+      "Why might negotiators frame things as avoiding a loss?",
+      [
+        "It can motivate people more strongly than an equivalent gain",
+        "It makes the final price look smaller",
+        "It stops the other side from asking questions",
+      ],
+      0,
+      'avoid losing" can motivate people more strongly than "gain something equivalent.',
+    ),
+    q(
+      "What question can strip away some of the emotional weight of a loss?",
+      [
+        "How much money would I lose if I stopped now",
+        "What would a friend choose in my situation",
+        "If I were starting completely fresh today, would I choose this",
+      ],
+      2,
+      "if I were starting completely fresh today, with no history here, would I choose this?",
+    ),
+  ]),
+  quiz("en", "c1", "why-we-splurge-right-after-we-save-v2", [
+    q(
+      "What is moral licensing?",
+      [
+        "Feeling guilty after every purchase you make",
+        "Following a strict rule to avoid spending",
+        "After doing something good, your brain grants a permission slip to do something less good",
+      ],
+      2,
+      "your brain quietly grants you a kind of permission slip to do something less good afterward",
+    ),
+    q(
+      "Why does the splurge feel safe after weeks of saving?",
+      [
+        "You have built up evidence that you are the kind of person who saves",
+        "You have saved enough money to cover the cost",
+        "You have proved that you can stop whenever you like",
+      ],
+      0,
+      "it feels safe, because you've built up enough evidence that you're",
+    ),
+    q(
+      "How can self-control itself trigger a splurge?",
+      [
+        "Resisting too long makes you forget your goal",
+        "The more effort you put into resisting, the more entitled you feel to a reward",
+        "Strong self-control makes people sure they will save anyway",
+      ],
+      1,
+      "the more effort someone puts into resisting temptation, the more entitled they feel to a reward afterward.",
+    ),
+    q(
+      "What can happen with very strict, willpower-based budgets?",
+      [
+        "The stricter the budget, the more money people save",
+        "People stop tracking their spending altogether and give up on budgeting",
+        "The tighter the restriction, the bigger the eventual splurge",
+      ],
+      2,
+      "the tighter the restriction, the bigger the eventual splurge.",
+    ),
+    q(
+      "What fix do people often suggest for a budget?",
+      [
+        "Track each purchase in a daily diary",
+        "Build a planned, guilt-free spending category into the budget",
+        "Cut every treat from the budget completely",
+      ],
+      1,
+      "build a planned, guilt-free spending category into the budget itself",
+    ),
+    q(
+      "Why does a guilt-free category remove the trigger?",
+      [
+        "Moral licensing needs the feeling of having broken from a strict baseline",
+        "People forget how much they spent on small treats",
+        "A planned category makes the other budget lines cheaper",
+      ],
+      0,
+      "moral licensing specifically needs the feeling of having broken from a strict baseline.",
+    ),
+    q(
+      "What gut-check question do the hosts suggest?",
+      [
+        "Am I buying this because I want it or because I feel I have earned it",
+        "Will I still want this in a month from now",
+        "Could I buy something cheaper that does the same job",
+      ],
+      0,
+      "am I buying this because I actually want it, or because I feel like I've earned the right to want it?",
+    ),
+  ]),
+  quiz("en", "c1", "why-debt-feels-different-on-paper-v2", [
+    q(
+      "What is present bias?",
+      [
+        "Preferring to spend money the moment it arrives",
+        "Overvaluing rewards available now and undervaluing costs pushed into the future",
+        "Remembering recent purchases better than old ones",
+      ],
+      1,
+      "we consistently overvalue rewards available right now, and undervalue costs or consequences that are pushed into the future",
+    ),
+    q(
+      "What happens when the fifty-or-sixty dollar choice is moved a year into the future?",
+      [
+        "Fewer people wait, since the future feels uncertain",
+        "People choose at random, since neither feels real",
+        "More people wait for the larger amount, since both options are equally distant",
+      ],
+      2,
+      "now far more people pick the sixty, waiting the extra month, because both options are equally distant and abstract.",
+    ),
+    q(
+      "Why does buy now, pay later exploit present bias?",
+      [
+        "The reward is immediate while the cost is split into small pieces in the future",
+        "The payments are hidden in the fine print",
+        "The shop lowers the price for the first payment",
+      ],
+      0,
+      "The reward, getting the item, is immediate and vivid. The cost, the payments, is split into small pieces and pushed into the future, where your brain tends to undervalue it.",
+    ),
+    q(
+      "What do some brain imaging studies suggest about the future self?",
+      [
+        "Thinking about it makes people more careful with their money",
+        "Thinking about it switches off the regions for planning",
+        "Thinking about it activates regions like those used for thinking about another person",
+      ],
+      2,
+      "when people think about their future selves, some of the same brain regions activate as when they think about a different person.",
+    ),
+    q(
+      "What did people who looked at an age-progressed photo of themselves do?",
+      [
+        "They spent more on gifts for others",
+        "They put more aside in lab tasks",
+        "They avoided thinking about retirement",
+      ],
+      1,
+      "people shown an age-progressed picture of themselves went on to put more aside in lab tasks",
+    ),
+    q(
+      "What do the hosts suggest doing before buy now, pay later debt?",
+      [
+        "Write the full cost as one number, as a single payment due tomorrow",
+        "Divide the cost by the number of months it will take",
+        "Check how much interest the plan charges each year",
+      ],
+      0,
+      "actually write down the full total cost as one single number, and imagine it as a single payment due tomorrow, not split into pieces.",
+    ),
+    q(
+      "Why do automatic retirement contributions often help people save more?",
+      [
+        "They make the future benefit feel more vivid",
+        "They remove the moment-by-moment decision, so present bias has less chance",
+        "They lower the amount people feel they are spending",
+      ],
+      1,
+      "They remove the moment-by-moment decision entirely, so present bias doesn't get as much of a chance to weigh in.",
+    ),
+  ]),
+  quiz("en", "c1", "why-money-feels-taboo-to-talk-about-v2", [
+    q(
+      "What are money scripts?",
+      [
+        "Written budgets passed down in families",
+        "Unconscious beliefs about money absorbed in childhood",
+        "Habits that people learn from financial advisers and from books",
+      ],
+      1,
+      "unconscious beliefs about money that we often absorb in childhood, mostly without ever consciously choosing them.",
+    ),
+    q(
+      "How do people usually absorb money scripts?",
+      [
+        "By watching how the adults around them handled money",
+        "By being taught directly in school",
+        "By reading advice in books and magazines",
+      ],
+      0,
+      "You absorb them from watching how the adults around you handled money",
+    ),
+    q(
+      "What is the money status script?",
+      [
+        "Believing that money is bad or corrupting",
+        "Tying self-worth directly to net worth",
+        "Believing that more money will fix everything",
+      ],
+      1,
+      "Money status, tying self-worth directly to net worth.",
+    ),
+    q(
+      "Why can avoiding money conversations be worse than arguing?",
+      [
+        "The avoidance can cause more damage than a disagreement about numbers",
+        "Arguments about money usually end quickly",
+        "Couples who avoid money always have less of it",
+      ],
+      0,
+      "the avoidance itself can cause more damage than a disagreement about numbers would.",
+    ),
+    q(
+      "Why does silence about money seem harmless?",
+      [
+        "Talking about money rarely changes what people do",
+        "Silence keeps arguments from starting in the first place",
+        "Not talking feels like doing nothing, but doing nothing has real consequences",
+      ],
+      2,
+      "Not talking about money doesn't feel like doing anything. It feels like doing nothing. But doing nothing has real consequences",
+    ),
+    q(
+      "How do some counselors suggest starting a money conversation?",
+      [
+        "Ask how much the other person earns and saves",
+        "Ask what they would do with a large windfall next year",
+        "Ask what money meant in your family growing up",
+      ],
+      2,
+      "what did money mean in your family growing up?",
+    ),
+    q(
+      "Why does the money taboo persist from generation to generation?",
+      [
+        "Parents are told by experts not to discuss it",
+        "Nobody breaks the pattern, so it gets passed down quietly",
+        "Children are not interested in money until they are much older",
+      ],
+      1,
+      "Nobody breaks the pattern, so it just gets passed down again, quietly",
+    ),
+  ]),
+  quiz("en", "c1", "why-more-money-doesnt-always-feel-like-more-v2", [
+    q(
+      "What is hedonic adaptation?",
+      [
+        "People drift back toward a baseline level of happiness after changes",
+        "People feel happier as their income rises each year",
+        "People feel guilty about spending a raise",
+      ],
+      0,
+      "people often drift back toward a baseline level of happiness after many changes, positive or negative",
+    ),
+    q(
+      "What is lifestyle creep?",
+      [
+        "Saving less money after losing a job",
+        "Spending rises along with income, often without a deliberate decision",
+        "Buying more expensive things only on special occasions",
+      ],
+      1,
+      "As income rises, spending tends to rise along with it, often without a single deliberate decision behind it.",
+    ),
+    q(
+      "Why does lifestyle creep rarely reverse?",
+      [
+        "Better things stay cheaper than expected",
+        "Every step down can register as a loss",
+        "People forget what their old life felt like",
+      ],
+      1,
+      "It ratchets up and rarely ratchets back down, because every step down can register as a loss",
+    ),
+    q(
+      "What do people often report about spending on experiences?",
+      [
+        "Longer-lasting happiness than from spending on possessions",
+        "Greater regret than from spending on possessions",
+        "About the same happiness as people get from spending on possessions",
+      ],
+      0,
+      "people often report longer-lasting happiness from spending on experiences than on possessions.",
+    ),
+    q(
+      "What is the surprising finding about spending money on other people?",
+      [
+        "It is linked with feeling poorer than spending on yourself",
+        "It is linked with more happiness only in rich countries",
+        "It is linked with more happiness than spending the same amount on yourself",
+      ],
+      2,
+      "Spending money on other people, even small amounts, tends to be linked with more happiness than spending the same amount on yourself.",
+    ),
+    q(
+      "How do the hosts describe hedonic adaptation in relation to the other biases?",
+      [
+        "As a separate bias that has little to do with any of the others we covered",
+        "As the first bias that causes all the others",
+        "As the long-term outcome that all the smaller biases add up to",
+      ],
+      2,
+      "hedonic adaptation isn't a separate bias from everything else we've covered, it's more like the long-term outcome all of those smaller biases add up to",
+    ),
+    q(
+      "What practical habit is suggested for any future raise?",
+      [
+        "Decide in advance what share of any increase goes to savings versus spending",
+        "Wait six months before spending any of a raise",
+        "Give a fixed amount of every raise to other people",
+      ],
+      0,
+      "decide in advance what share of any future increase goes to savings versus spending, and stick to that split each time your income goes up.",
+    ),
+  ]),
+];
