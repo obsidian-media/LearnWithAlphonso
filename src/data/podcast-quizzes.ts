@@ -2807,3 +2807,389 @@ export const PODCAST_QUIZZES_R49: PodcastQuiz[] = [
     ),
   ]),
 ];
+
+/**
+ * Quizzes for six newly published English episodes (round 50): A2 (two), B1 (two) and B2 (two). Like the earlier
+ * extra rounds they are NOT in PODCAST_QUIZZES; they are seeded by their own migration, which is a no-op for any
+ * episode that does not exist in the database.
+ *
+ * `evidence` is verbatim from the published transcripts in the Podcast workspace (kept outside this repo).
+ */
+export const PODCAST_QUIZZES_R50: PodcastQuiz[] = [
+  quiz("en", "a2", "buying-clothes-in-a-shop", [
+    q(
+      "What does the customer want to know first about the blue jacket?",
+      ["The size", "The price", "The colour"],
+      1,
+      "You see a nice blue jacket. First, you want to know the price.",
+    ),
+    q(
+      'What does "to try on" mean in this episode?',
+      [
+        "To put on clothes and see how they look",
+        "To carry the clothes to the front desk",
+        "To ask the assistant for a different size",
+      ],
+      0,
+      "To try on means to put on the clothes and see how they look.",
+    ),
+    q(
+      "Why does the customer say the first jacket is too big?",
+      [
+        "The price is higher than you want",
+        "The colour is not the one you want",
+        "The arms are long and it is wide",
+      ],
+      2,
+      "You put on the jacket, and it is too big. The arms are long, and the jacket is wide.",
+    ),
+    q(
+      "What does the shop assistant bring next?",
+      ["A medium in another colour", "The same jacket in black", "A small one"],
+      2,
+      "The assistant brings a small one.",
+    ),
+    q(
+      "How much does the shop assistant say the blue jacket is?",
+      ["Forty dollars", "Fifty dollars", "Thirty dollars"],
+      0,
+      "It's forty dollars.\" That is a good price.",
+    ),
+    q(
+      'What does "I\'ll take it" mean?',
+      ["I want to try it on", "I want to buy it", "I want to ask the price"],
+      1,
+      'So you say, "I\'ll take it." This means, "I want to buy it."',
+    ),
+    q(
+      "At the end, what does the host say you can now do?",
+      [
+        "Talk to a doctor about your health",
+        "Work in a clothes shop",
+        "Shop for clothes in English",
+      ],
+      2,
+      "Five phrases, one jacket, and you can now shop for clothes in English.",
+    ),
+  ]),
+  quiz("en", "a2", "checking-in-at-a-hotel", [
+    q(
+      'What does "a reservation" mean?',
+      [
+        "You pay for the room at the front desk",
+        "You ask for a key late at night",
+        "You booked a room before",
+      ],
+      2,
+      "A reservation means you booked a room before.",
+    ),
+    q(
+      "After she finds the booking, what does the receptionist ask?",
+      [
+        "How many nights are you staying?",
+        "What time will you leave the room?",
+        "How do you want to pay for the room?",
+      ],
+      0,
+      'Then she asks, "How many nights are you staying?"',
+    ),
+    q(
+      'What does the host say about "Could I"?',
+      [
+        "It is only for asking about the price",
+        "It sounds more polite than can I",
+        "It is a short way to say thank you",
+      ],
+      1,
+      "Could I means, can I, but it sounds more polite.",
+    ),
+    q(
+      "What does the receptionist say about breakfast?",
+      ["From seven to ten", "From eight to eleven", "From six to nine"],
+      0,
+      "Breakfast is from seven to ten, in the restaurant.",
+    ),
+    q(
+      "Why does the guest ask for a quiet room before going upstairs?",
+      ["Quiet rooms are cheaper at night", "The other rooms are too small", "Some rooms are noisy"],
+      2,
+      "Some rooms are noisy, and it is easier to ask before you go upstairs.",
+    ),
+    q(
+      "What does the guest ask for to use the phone in the room?",
+      ["The room number", "The wifi password", "The name of the hotel"],
+      1,
+      'Next, you want to use your phone in the room. You ask, "What is the wifi password?"',
+    ),
+    q(
+      "At the end, what does the host say you can now do?",
+      [
+        "Check in with confidence",
+        "Book a cheap room online in English",
+        "Find the best hotel in the city",
+      ],
+      0,
+      "Five phrases, one hotel, and you can now check in with confidence.",
+    ),
+  ]),
+  quiz("en", "b1", "returning-something-to-a-shop", [
+    q(
+      "How does the host say you should start when you talk to the assistant?",
+      [
+        "With one clear sentence",
+        "With the full story of what happened",
+        "With a question about the shop rules",
+      ],
+      0,
+      "Start with what you want, in one clear sentence. Don't begin with a long story.",
+    ),
+    q(
+      'When does the host say "Would it be possible to exchange them?" works well?',
+      [
+        "When you are angry with the person",
+        "When you have lost the receipt",
+        "When the assistant looks unsure",
+      ],
+      2,
+      "The second one is softer, and it works well if the assistant looks unsure.",
+    ),
+    q(
+      'What does "a refund" mean?',
+      [
+        "You take a different item instead",
+        "You get your money back",
+        "You get a voucher for the same shop",
+      ],
+      1,
+      "A refund means you get your money back.",
+    ),
+    q(
+      "What does the host suggest you say if the shop says no?",
+      [
+        "That is not fair. I want the manager.",
+        "I understand. What are my options?",
+        "Could you look it up with my card?",
+      ],
+      1,
+      'If the answer is no, stay calm. Try, "I understand. What are my options?"',
+    ),
+    q(
+      'Why does the host say "What are my options?" is a useful question?',
+      [
+        "It shows you are not angry",
+        "It makes the shop give you a refund",
+        "It lets you leave the shop quickly",
+      ],
+      0,
+      "It shows that you are not angry, and it asks the person to find a solution with you.",
+    ),
+    q(
+      "What does the host advise about when to go back to the shop?",
+      ["Wait until the shop is quiet", "Wait a few days and think first", "Go back soon"],
+      2,
+      "Go back soon, because many shops have a time limit.",
+    ),
+    q(
+      "What does the host say to do with the phrases, even if you never need them?",
+      ["Write them down every day", "Practise them out loud", "Teach them to someone else"],
+      1,
+      "Practise them out loud, even if you never need them.",
+    ),
+  ]),
+  quiz("en", "b1", "reporting-a-problem-in-your-flat", [
+    q(
+      "What is a good first step if you don't know who to contact?",
+      [
+        "Ask a neighbour in the building",
+        "Look at your rental papers",
+        "Search for the agency online",
+      ],
+      1,
+      "Not everyone knows who to call, so a good first step is to look at your rental papers, or at the message you got when you moved in.",
+    ),
+    q(
+      "Why does the host say you should add the time?",
+      [
+        "The message becomes much shorter",
+        "The landlord learns your phone number",
+        "The person knows how serious it is",
+      ],
+      2,
+      "It helps the other person understand how serious the problem is.",
+    ),
+    q(
+      'What kind of sentence does the host prefer to "It doesn\'t work"?',
+      ["One that gives a picture", "One that is very short", "One that says who is to blame"],
+      0,
+      'Next, be specific. "It doesn\'t work" is not very helpful. Compare this with, "The radiator in the bedroom stays cold, even when I turn it up." The second sentence gives the listener a picture, and it saves time.',
+    ),
+    q(
+      "Why does the host say you should send a message after a call?",
+      [
+        "It makes the landlord feel sorry",
+        "It is a polite way to say thank you",
+        "It is a record of what was agreed",
+      ],
+      2,
+      "Writing it down protects everybody, because there is a record of what was agreed.",
+    ),
+    q(
+      'What does the host say about the answer "We\'ll send someone soon"?',
+      [
+        "It is good news and you can relax",
+        "It is hard to plan around",
+        "It means someone will come today",
+      ],
+      1,
+      'Sometimes the answer is vague. "We\'ll send someone soon." That is hard to plan around.',
+    ),
+    q(
+      "What does the host say to do if nothing happens?",
+      ["Write again, and be calm", "Call the agency every day", "Find a different landlord"],
+      0,
+      "What if nothing happens? Wait a reasonable time, and then write again. Be firm, but calm.",
+    ),
+    q(
+      "At the end, what does the host say reporting a problem is?",
+      [
+        "Something you only do in a real emergency",
+        "A thing that makes landlords angry",
+        "Not rude. It is part of living in a home",
+      ],
+      2,
+      "Reporting a problem is not rude. It is part of living in a home.",
+    ),
+  ]),
+  quiz("en", "b2", "answering-tell-me-about-yourself", [
+    q(
+      'What does the host say "Tell me about yourself" is really asking?',
+      [
+        "Why you are the right person for the job",
+        "What you did when you were a child",
+        "How you spend your free time",
+      ],
+      0,
+      'It\'s a way of asking, "Why are you the right person for this job?"',
+    ),
+    q(
+      "What are the three parts of the structure the host explains?",
+      ["Past, present, and future", "Present, proof, and purpose", "Skills, goals, and hobbies"],
+      1,
+      "It has three parts: present, proof, and purpose.",
+    ),
+    q(
+      "What should you talk about first in your answer?",
+      ["Your name and where you are from", "A story about your childhood", "What you do now"],
+      2,
+      "Open with what you do now, in one or two sentences.",
+    ),
+    q(
+      "Which of these does the host say is evidence?",
+      [
+        "Last year, I helped redesign our newsletter",
+        "I have a lot of experience",
+        "I am a very hard worker",
+      ],
+      0,
+      'Last year, I helped redesign our newsletter, and more people started opening it." The first is a claim. The second is evidence, and evidence is more convincing than any adjective.',
+    ),
+    q(
+      "How long do most people aim for their answer to be?",
+      ["About five minutes", "About thirty seconds", "About one minute"],
+      2,
+      "Most people aim for about one minute, maybe a little more.",
+    ),
+    q(
+      'What does "to hit the ground running" mean?',
+      [
+        "To run to the interview on time",
+        "To start a job and work well at once",
+        "To learn the job quickly with a new team",
+      ],
+      1,
+      "It means to start a new job and work well straight away, without needing a long period of learning.",
+    ),
+    q(
+      "How does the host say you should prepare your answer?",
+      [
+        "Say it aloud a few times",
+        "Memorise every word by heart",
+        "Read it from a paper in the room",
+      ],
+      0,
+      "Write your answer down, say it aloud a few times, and then put the paper away.",
+    ),
+  ]),
+  quiz("en", "b2", "writing-clear-work-emails", [
+    q(
+      "What is the real test of a clear email, according to the host?",
+      [
+        "The reader enjoys the style of the email",
+        "The email is short enough to read on a phone",
+        "The reader can act on it at once",
+      ],
+      2,
+      "A clear email lets the reader understand what you want within a few seconds, and act on it without writing back to ask questions.",
+    ),
+    q(
+      "Where should you put what you need in an email, according to the host?",
+      [
+        "At the bottom, after the background",
+        "At the top, before the background",
+        "In the middle, with the details",
+      ],
+      1,
+      "Say what you need at the top, and add the background afterwards.",
+    ),
+    q(
+      "The host talks about a Thursday meeting. Which subject line does the host say is better?",
+      [
+        "Can we move Thursday's meeting to Friday?",
+        "Meeting on Thursday",
+        "Please read this before Thursday",
+      ],
+      0,
+      '"Meeting on Thursday" is vague. "Can we move Thursday\'s meeting to Friday?" is much better, because the reader can answer before they even open it.',
+    ),
+    q(
+      "Which request has a clear action, a clear person, and a clear deadline?",
+      [
+        "Let me know your thoughts",
+        "Could you tell me by Wednesday?",
+        "Please reply to this email as soon as possible",
+      ],
+      1,
+      'Could you tell me by Wednesday whether the new date works for you?" The second one has a clear action, a clear person, and a clear deadline.',
+    ),
+    q(
+      'What is wrong with "Send me the report", according to the host?',
+      [
+        "It sounds like a boss shouting",
+        "It sounds too soft and the request disappears",
+        "It leaves out the date",
+      ],
+      0,
+      'Compare "Send me the report" with "Could you send me the report when you have a moment?" The meaning is the same, but the second sounds like a colleague, not a boss shouting across the room.',
+    ),
+    q(
+      'What does "Please find attached" tell the reader?',
+      [
+        "That you want an answer today",
+        "That the writer is sorry for the delay",
+        "That a file is included",
+      ],
+      2,
+      'Third: "Please find attached." It\'s a standard phrase that tells the reader a file is included.',
+    ),
+    q(
+      "What does the host say you can do if you get no answer?",
+      [
+        "Call the person at once and ask why",
+        "Send a friendly reminder after a few days",
+        "Write the whole email again on the next day",
+      ],
+      1,
+      "And if you don't get an answer, a short, friendly reminder after a few days is perfectly normal.",
+    ),
+  ]),
+];
