@@ -1210,7 +1210,7 @@ struct RehearsalRunView: View {
         switch capture {
         case .tooShort:
             replyLatency.attemptFailed()   // nothing was sent: the retry measures its own start
-            notice = voice.isHandsFreeOn ? nil : "Didn't catch that. Hold the button while you speak."
+            notice = voice.isHandsFreeOn ? nil : TalkInput.didntCatch
         case let .audio(audio, generation, debugTiming):
             await runTurn(audio: audio, generation: generation, debugTiming: debugTiming)
         }

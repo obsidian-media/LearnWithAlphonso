@@ -1,0 +1,148 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { buildPodcastQuizSeedSql } from "../lib/podcast-quiz-seed";
+import { isGrounded, normText, support } from "./podcast-quiz-grounding";
+import { PODCAST_QUIZZES, PODCAST_QUIZZES_R48 } from "./podcast-quizzes";
+
+const FOURTEEN = [
+  "why-we-cant-take-our-own-advice",
+  "why-first-impressions-stick",
+  "why-we-lie-to-ourselves",
+  "why-groups-decide-worse",
+  "why-criticism-stings-more",
+  "why-its-hard-to-say-no",
+  "why-we-fear-being-forgotten",
+  "what-a-red-flag-predicts",
+  "why-silent-treatment-hurts",
+  "why-small-arguments-escalate",
+  "why-small-moments-matter-more",
+  "why-sorry-doesnt-always-fix-it",
+  "why-we-love-potential",
+  "why-we-push-away-good-people",
+].map((x) => `${x}-v2`);
+
+describe("round 48 podcast quizzes (14 re-voiced C1 episodes, not yet published)", () => {
+  it("covers exactly the 14 re-voiced episodes, seven questions each, and none of the live ones", () => {
+    expect(PODCAST_QUIZZES_R48.map((x) => x.slug).sort()).toEqual([...FOURTEEN].sort());
+    for (const quiz of PODCAST_QUIZZES_R48) {
+      expect(quiz.course).toBe("en");
+      expect(quiz.questions.length, quiz.slug).toBe(7);
+    }
+    const live = new Set(PODCAST_QUIZZES.map((x) => x.slug));
+    for (const quiz of PODCAST_QUIZZES_R48) expect(live.has(quiz.slug), quiz.slug).toBe(false);
+  });
+
+  it.each(PODCAST_QUIZZES_R48.map((x) => [x.slug, x] as const))(
+    "%s has a sound shape",
+    (_n, quiz) => {
+      expect(quiz.questions.length).toBeGreaterThanOrEqual(6);
+      expect(quiz.questions.length).toBeLessThanOrEqual(7);
+      expect(new Set(quiz.questions.map((x) => x.id)).size).toBe(quiz.questions.length);
+      expect(new Set(quiz.questions.map((x) => x.answerIndex)).size).toBeGreaterThanOrEqual(2);
+      for (const question of quiz.questions) {
+        expect(question.id).toMatch(/^q[1-9]$/);
+        expect(question.choices.length).toBeGreaterThanOrEqual(3);
+        expect(question.choices.length).toBeLessThanOrEqual(4);
+        expect(new Set(question.choices.map(normText)).size).toBe(question.choices.length);
+        expect(question.choices[question.answerIndex]).toBeDefined();
+        expect(question.evidence.trim().length).toBeGreaterThanOrEqual(15);
+        expect(question.prompt).not.toMatch(
+          /\b(title|caption|on the screen|shown|image|picture|transcript)\b/i,
+        );
+      }
+    },
+  );
+
+  it("writes each prompt in the episode's own language", () => {
+    for (const quiz of PODCAST_QUIZZES_R48) {
+      for (const question of quiz.questions) {
+        const id = `${quiz.slug}/${question.id}`;
+        if (quiz.course === "fr")
+          expect(question.prompt, id).toMatch(
+            /\b(le|la|les|il|elle|quel|quelle|que|qu'|combien|comment|pourquoi)\b/i,
+          );
+        if (quiz.course === "es") expect(question.prompt, id).toMatch(/¿/);
+        if (quiz.course === "en") expect(question.prompt, id).not.toMatch(/¿|\b(quel|quelle)\b/i);
+      }
+    }
+  });
+
+  it("the excerpt supports the right answer strictly better than any wrong one", () => {
+    for (const quiz of PODCAST_QUIZZES_R48) {
+      for (const question of quiz.questions) {
+        const scores = question.choices.map((_, i) => support(question, i).toFixed(2)).join(" / ");
+        expect(isGrounded(question), `${quiz.slug}/${question.id}: ${scores}`).toBe(true);
+      }
+    }
+  });
+
+  it("an answer-key swap to ANY wrong choice is caught (0 survivors)", () => {
+    const survivors: string[] = [];
+    let swaps = 0;
+    for (const quiz of PODCAST_QUIZZES_R48) {
+      for (const question of quiz.questions) {
+        question.choices.forEach((_, i) => {
+          if (i === question.answerIndex) return;
+          swaps++;
+          if (isGrounded({ ...question, answerIndex: i }))
+            survivors.push(`${quiz.slug}/${question.id}->#${i}`);
+        });
+      }
+    }
+    expect(swaps).toBeGreaterThan(150);
+    expect(survivors).toEqual([]);
+  });
+
+  it("its seed migration is exactly what the generator builds, version-ordered after the live seed", () => {
+    const dir = path.join(process.cwd(), "supabase/migrations");
+    const file = "20261207100000_podcast_quiz_seed_r48.sql";
+    expect(readFileSync(path.join(dir, file), "utf8")).toBe(
+      buildPodcastQuizSeedSql(PODCAST_QUIZZES_R48),
+    );
+    expect(file > "20261112140000_podcast_quiz_review.sql").toBe(true);
+    // The seed must sort after EVERY other migration, so a later landing forces a bump rather than a silent reorder.
+    const others = readdirSync(dir).filter((f) => f.endsWith(".sql") && f !== file);
+    expect(others.filter((f) => f >= file)).toEqual([]);
+  });
+
+  it("does not give any quiz a repeating answer key, or park most answers in one position", () => {
+    for (const quiz of PODCAST_QUIZZES_R48) {
+      const key = quiz.questions.map((x) => x.answerIndex);
+      const id = `${quiz.slug}: ${key.join("")}`;
+      for (const period of [2, 3])
+        expect(
+          key.every((v, i) => v === key[i % period]),
+          `${id} repeats with period ${period}`,
+        ).toBe(false);
+      for (const pos of [0, 1, 2])
+        expect(
+          key.filter((v) => v === pos).length,
+          `${id} overuses position ${pos}`,
+        ).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it("does not let the longest option be the right one in more than 60% of questions", () => {
+    let total = 0;
+    let longest = 0;
+    for (const quiz of PODCAST_QUIZZES_R48)
+      for (const question of quiz.questions) {
+        total++;
+        const right = question.choices[question.answerIndex]!.length;
+        const others = question.choices.filter((_, i) => i !== question.answerIndex);
+        if (others.every((x) => x.length <= right)) longest++;
+      }
+    expect(total).toBe(98);
+    expect(
+      longest / total,
+      `${longest} of ${total} right answers are the longest option`,
+    ).toBeLessThanOrEqual(0.6);
+  });
+
+  it("never ships a transcript excerpt in the seed", () => {
+    const sql = buildPodcastQuizSeedSql(PODCAST_QUIZZES_R48);
+    for (const quiz of PODCAST_QUIZZES_R48)
+      for (const question of quiz.questions) expect(sql).not.toContain(question.evidence);
+  });
+});

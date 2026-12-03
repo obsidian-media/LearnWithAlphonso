@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// A lightweight, self-dismissing in-app banner -- shared by
 /// LeaderboardView's overtake toast and FriendsView's nudge banner, both
@@ -30,6 +31,9 @@ struct ToastBanner: View {
         .overlay(Capsule().strokeBorder(ds.line, lineWidth: 1))
         .dsElevation(AlphonsoDS.Elevation.floating, line: ds.line)
         .accessibilityElement(children: .combine)
+        // A banner that appears silently is invisible to VoiceOver, so it is announced as it arrives.
+        .onAppear { UIAccessibility.post(notification: .announcement, argument: message) }
+        .onChange(of: message) { _, new in UIAccessibility.post(notification: .announcement, argument: new) }
     }
 
     /// The `.transition(...)` each call site applies to a conditionally-
@@ -43,14 +47,27 @@ struct ToastBanner: View {
     }
 }
 
+/// The running dismiss timer for each toast slot (one per screen's banner), so a newer toast, even with the same words,
+/// takes over the clock instead of the older timer clearing it early.
+@MainActor
+private enum ToastTimers {
+    static var running: [String: Task<Void, Never>] = [:]
+}
+
 /// Shows `message` via `binding` for a few seconds, then clears it --
 /// factors out the identical show/auto-dismiss dance every toast call
-/// site needs.
+/// site needs. A timer only clears the message it was started for: an older toast's timer must not
+/// take down a newer one (UI/UX audit 2026-12-02, iOS P2-3).
 @MainActor
-func showToast(_ message: String, into binding: Binding<String?>, for seconds: Double = 4) {
+func showToast(_ message: String, into binding: Binding<String?>, key: String, for seconds: Double = 4) {
+    ToastTimers.running[key]?.cancel()
     withAnimation { binding.wrappedValue = message }
-    Task {
+    ToastTimers.running[key] = Task {
         try? await Task.sleep(for: .seconds(seconds))
-        withAnimation { binding.wrappedValue = nil }
+        guard !Task.isCancelled else { return }
+        ToastTimers.running[key] = nil
+        if binding.wrappedValue == message {
+            withAnimation { binding.wrappedValue = nil }
+        }
     }
 }

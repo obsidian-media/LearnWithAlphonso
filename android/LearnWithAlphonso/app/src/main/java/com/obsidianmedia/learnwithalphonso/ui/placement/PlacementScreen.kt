@@ -39,6 +39,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.obsidianmedia.learnwithalphonso.core.logic.LessonLeaveCopy
+import com.obsidianmedia.learnwithalphonso.ui.components.DsConfirmDialog
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -72,11 +77,22 @@ fun PlacementScreen(container: AppContainer, course: Course, onFinished: () -> U
         PlacementViewModel(container.content, container.progressClient, container.translationGrading, course, isConnected = { container.connectivity.isConnected.value }, hasAiConsent = { container.aiConsent.isGranted })
     }
     val state by vm.state.collectAsState()
+    // The X and system Back ask first once an answer is in (nothing is saved until the end); same words as the web and iPhone.
+    var showLeaveConfirm by rememberSaveable { mutableStateOf(false) }
+    val requestExit: () -> Unit = { if (LessonLeaveCopy.needsConfirmation(state.answers.size)) showLeaveConfirm = true else onFinished() }
+    androidx.activity.compose.BackHandler(enabled = !state.done, onBack = requestExit)
+    if (showLeaveConfirm) {
+        DsConfirmDialog(
+            title = LessonLeaveCopy.PLACEMENT.title, message = LessonLeaveCopy.PLACEMENT.body,
+            confirmLabel = LessonLeaveCopy.PLACEMENT.leave, cancelLabel = LessonLeaveCopy.PLACEMENT.stay, destructive = true,
+            onConfirm = { showLeaveConfirm = false; onFinished() }, onDismiss = { showLeaveConfirm = false },
+        )
+    }
 
     Column(Modifier.fillMaxSize().background(ds.surface)) {
         if (!state.done) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onFinished) { Icon(Icons.Filled.Close, contentDescription = "Exit placement test", tint = ds.choice) }
+                IconButton(onClick = requestExit) { Icon(Icons.Filled.Close, contentDescription = "Exit placement test", tint = ds.choice) }
             }
         }
         val q = state.currentQuestion
