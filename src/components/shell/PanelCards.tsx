@@ -84,7 +84,7 @@ export function DailyGoalCard() {
         </Link>
       </div>
       {overview.isPending ? (
-        <p className="ds-type-footnote text-ds-ink-soft">Loading your day...</p>
+        <p className="ds-type-footnote text-ds-ink-soft">Loading your day…</p>
       ) : progress ? (
         <>
           <DsBar
@@ -137,7 +137,7 @@ export function LeagueSnippet() {
         </Link>
       </div>
       {board.isPending ? (
-        <p className="ds-type-footnote text-ds-ink-soft">Loading the board...</p>
+        <p className="ds-type-footnote text-ds-ink-soft">Loading the board…</p>
       ) : shown.length === 0 ? (
         <p className="ds-type-footnote text-ds-ink-soft">
           {board.isError
