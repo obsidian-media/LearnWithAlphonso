@@ -1,8 +1,8 @@
 package com.obsidianmedia.learnwithalphonso.core.logic
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 
 class ManageSubscriptionTest {
     private val pkg = "com.obsidianmedia.learnwithalphonso"
