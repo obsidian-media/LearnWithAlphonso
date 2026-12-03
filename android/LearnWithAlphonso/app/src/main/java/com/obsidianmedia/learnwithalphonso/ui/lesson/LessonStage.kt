@@ -66,10 +66,15 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -128,7 +133,7 @@ import kotlin.math.sin
 // Alphonso and the HUD, his speech bubble, the numbered answer buttons, the pressable buttons, the verdict sheet,
 // lesson start and lesson complete. The same parts as the web's LessonParts.tsx / LessonCelebration.tsx and the iOS
 // LessonStageViews.swift. Every colour and type size is a token (LocalAlphonsoTokens, AlphonsoTokens.Type), so Meadow
-// is a palette switch, and lessons stay light in night mode (LessonLightScope).
+// is a palette switch, and the lesson follows the theme, Royal night included (owner, 2026-12-02: "lesson should follow the theme and go dark also"); first run and profile screens still use LessonLightScope.
 
 private val QuestionType by lazy { AlphonsoTokens.Type.question.toTextStyle() }
 private val QuestionSmallType by lazy { AlphonsoTokens.Type.questionSmall.toTextStyle() }
@@ -150,7 +155,7 @@ private fun Overline(text: String, color: Color, modifier: Modifier = Modifier) 
 }
 
 /**
- * Lessons stay light in night mode: the chosen palette's light values, for the design system and for the older parts
+ * The light scope: the chosen palette's light values (first run, profile and settings use it; the lesson no longer does), for the design system and for the older parts
  * still inside the lesson (the vocabulary list, generated practice) alike. Meadow comes through the palette setting.
  */
 @Composable
@@ -158,6 +163,12 @@ fun LessonLightScope(themeId: AlphonsoThemeId, paletteId: AlphonsoPaletteId, con
     AlphonsoTheme(themeId, systemDark = false, paletteId = paletteId) {
         CompositionLocalProvider(LocalAlphonsoTokens provides AlphonsoTokens.colors(paletteId, false), content = content)
     }
+}
+
+/** Night room: the mock's brightness .6 and saturate .85 on the painting only. */
+private val NIGHT_ROOM_MATRIX = ColorMatrix().apply {
+    setToSaturation(0.85f)
+    timesAssign(ColorMatrix(floatArrayOf(0.6f, 0f, 0f, 0f, 0f, 0f, 0.6f, 0f, 0f, 0f, 0f, 0f, 0.6f, 0f, 0f, 0f, 0f, 0f, 1f, 0f)))
 }
 
 /** The lesson's screen colour. */
@@ -212,7 +223,7 @@ fun LessonEdgeButton(text: String, variant: EdgeVariant, onClick: () -> Unit, mo
         Box(
             Modifier.fillMaxWidth().heightIn(min = 56.dp).offset(y = sink).clip(shape)
                 .background(if (off) SolidColor(ds.sunk) else face)
-                .then(if (variant == EdgeVariant.SECONDARY) Modifier.border(2.dp, ds.line, shape) else Modifier)
+                .then(if (variant == EdgeVariant.SECONDARY) Modifier.border(2.dp, ds.edge, shape) else Modifier)
                 .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
                 .padding(horizontal = AlphonsoTokens.Space.s6, vertical = AlphonsoTokens.Space.s3),
             contentAlignment = Alignment.Center,
@@ -253,7 +264,7 @@ fun LessonAnswerButton(index: Int, label: String, state: LessonAnswerState, onCl
         LessonAnswerState.INCORRECT -> ds.wrongTint
     }
     val accent = when (state) {
-        LessonAnswerState.IDLE, LessonAnswerState.DIMMED -> ds.line
+        LessonAnswerState.IDLE, LessonAnswerState.DIMMED -> ds.edge
         LessonAnswerState.SELECTED -> ds.choice
         LessonAnswerState.CORRECT -> ds.right
         LessonAnswerState.INCORRECT -> ds.wrong
@@ -297,7 +308,7 @@ fun LessonAnswerButton(index: Int, label: String, state: LessonAnswerState, onCl
         ) {
             Box(
                 Modifier.size(30.dp).clip(RoundedCornerShape(AlphonsoTokens.Radius.key)).background(keyFace)
-                    .border(2.dp, if (keyFace == ds.card) ds.line else keyFace, RoundedCornerShape(AlphonsoTokens.Radius.key))
+                    .border(2.dp, if (keyFace == ds.card) ds.edge else keyFace, RoundedCornerShape(AlphonsoTokens.Radius.key))
                     .clearAndSetSemantics {},
                 contentAlignment = Alignment.Center,
             ) {
@@ -390,11 +401,17 @@ fun LessonRoom(
 ) {
     val ds = LocalAlphonsoTokens.current
     val reduce = rememberReduceMotion()
+    // Royal night only (Meadow has no night). Owner, 2026-12-02: "lesson should follow the theme and go dark also", then
+    // "Approve" on the Royal light vs night mock: only the painting is dimmed (no new art), Alphonso gets a faint rim light.
+    val night = ds.surface == AlphonsoTokens.royalNight.surface
     val room = rememberAsset("scenes/$roomId.webp") ?: rememberAsset("scenes/${LessonStage.FALLBACK_ROOM}.webp")
     BoxWithConstraints(Modifier.fillMaxWidth().height(height).clipToBounds().background(ds.sunk)) {
         room?.let {
             // "center 38%": the room's focus sits a little above the middle.
-            Image(it, contentDescription = null, contentScale = ContentScale.Crop, alignment = BiasAlignment(0f, -0.24f), modifier = Modifier.fillMaxSize())
+            Image(
+                it, contentDescription = null, contentScale = ContentScale.Crop, alignment = BiasAlignment(0f, -0.24f), modifier = Modifier.fillMaxSize(),
+                colorFilter = if (night) ColorFilter.colorMatrix(NIGHT_ROOM_MATRIX) else null,
+            )
         }
         val scrim = if (titleScrim) {
             Brush.verticalGradient(0f to ds.heroB.copy(alpha = 0.46f), 0.3f to Color.Transparent, 0.48f to Color.Transparent, 1f to ds.heroB.copy(alpha = 0.72f))
@@ -412,7 +429,11 @@ fun LessonRoom(
             modifier = Modifier.align(Alignment.BottomCenter).offset(y = LessonStage.ALPHONSO_SINK.dp)
                 .requiredSize(alphonsoWidth).semantics { contentDescription = expression.description },
         ) { e ->
-            rememberAsset("lesson/${e.file}.webp")?.let { Image(it, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize()) }
+            rememberAsset("lesson/${e.file}.webp")?.let {
+                // Night: a faint blurred halo behind him (the rim light; Modifier.blur does nothing below Android 12, so there it is just absent).
+                if (night) Image(it, null, contentScale = ContentScale.Fit, colorFilter = ColorFilter.tint(ds.choice, BlendMode.SrcIn), modifier = Modifier.fillMaxSize().blur(10.dp).alpha(0.38f))
+                Image(it, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+            }
         }
         overlay()
     }
@@ -458,7 +479,7 @@ fun LessonTextField(value: String, onChange: (String) -> Unit, placeholder: Stri
         BasicTextField(
             value = value, onValueChange = onChange, enabled = enabled, singleLine = !multiline, minLines = if (multiline) 2 else 1,
             textStyle = AnswerType.copy(color = ds.ink), cursorBrush = SolidColor(ds.choice),
-            modifier = Modifier.fillMaxWidth().clip(shape).background(ds.card).border(2.dp, if (focused) ds.choice else ds.line, shape)
+            modifier = Modifier.fillMaxWidth().clip(shape).background(ds.card).border(2.dp, if (focused) ds.choice else ds.edge, shape)
                 .onFocusChanged { focused = it.isFocused }.semantics { contentDescription = com.obsidianmedia.learnwithalphonso.core.logic.FieldDescription.describe("Your answer", value) },
             decorationBox = { inner ->
                 Box(Modifier.padding(AlphonsoTokens.Space.s4)) {
@@ -511,7 +532,7 @@ fun LessonSentenceSlot(isEmpty: Boolean, content: @Composable () -> Unit) {
     val ds = LocalAlphonsoTokens.current
     Box(
         Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(RoundedCornerShape(18.dp)).background(ds.sunk)
-            .drawDashedBorder(ds.line).padding(AlphonsoTokens.Space.s3)
+            .drawDashedBorder(ds.edge).padding(AlphonsoTokens.Space.s3)
             .semantics { contentDescription = "Your sentence" },
     ) {
         if (isEmpty) Text("Tap the words below in order", style = FootnoteType, color = ds.inkSoft, modifier = Modifier.align(Alignment.CenterStart))
@@ -640,7 +661,7 @@ fun LessonStart(roomId: String, unitLine: String, title: String, meta: String, s
                 steps.forEach { step ->
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(AlphonsoTokens.Radius.control)).background(ds.card)
-                            .border(2.dp, ds.line, RoundedCornerShape(AlphonsoTokens.Radius.control))
+                            .border(2.dp, ds.edge, RoundedCornerShape(AlphonsoTokens.Radius.control))
                             .padding(horizontal = AlphonsoTokens.Space.s3, vertical = 10.dp).semantics(mergeDescendants = true) {},
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3),
                     ) {

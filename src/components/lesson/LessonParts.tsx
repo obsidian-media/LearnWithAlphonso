@@ -37,7 +37,7 @@ const EDGE_VARIANT: Record<EdgeVariant, string> = {
   primary:
     "bg-[linear-gradient(180deg,var(--c-action-hi)_0%,var(--c-action)_55%)] text-ds-on-action shadow-[inset_0_1px_0_color-mix(in_srgb,var(--c-card)_45%,transparent),0_5px_0_var(--c-action-edge)] active:translate-y-1 active:shadow-[0_1px_0_var(--c-action-edge)] disabled:translate-y-[5px] disabled:bg-none disabled:bg-ds-sunk disabled:text-ds-ink-faint disabled:shadow-none",
   secondary:
-    "bg-ds-card text-ds-brand shadow-[inset_0_0_0_2px_var(--c-line),0_4px_0_var(--c-line)] active:translate-y-[3px] active:shadow-[inset_0_0_0_2px_var(--c-line),0_1px_0_var(--c-line)] disabled:opacity-60",
+    "bg-ds-card text-ds-brand shadow-[inset_0_0_0_2px_var(--c-edge),0_4px_0_var(--c-line)] active:translate-y-[3px] active:shadow-[inset_0_0_0_2px_var(--c-edge),0_1px_0_var(--c-line)] disabled:opacity-60",
   tertiary: "min-h-11 bg-transparent text-ds-choice active:opacity-60 disabled:opacity-50",
   right:
     "bg-ds-right text-ds-on-right shadow-[0_5px_0_var(--c-right-edge)] active:translate-y-1 active:shadow-[0_1px_0_var(--c-right-edge)]",
@@ -174,9 +174,20 @@ export function LessonRoom({
   return (
     <div
       data-room={roomSrc}
-      className="relative shrink-0 overflow-hidden bg-ds-sunk bg-cover"
-      style={{ height, backgroundImage: `url(${roomSrc})`, backgroundPosition: "center 38%" }}
+      className="relative shrink-0 overflow-hidden bg-ds-sunk"
+      style={{ height }}
     >
+      {/* The painting alone takes the night dimming; the scrims and Alphonso above it do not. */}
+      <div
+        aria-hidden="true"
+        data-room-art=""
+        className="absolute inset-0 bg-cover"
+        style={{
+          backgroundImage: `url(${roomSrc})`,
+          backgroundPosition: "center 38%",
+          filter: "var(--lesson-room-filter, none)",
+        }}
+      />
       <div
         aria-hidden="true"
         className="absolute inset-0 z-[1]"
@@ -201,7 +212,7 @@ export function LessonRoom({
           exit={{ opacity: 0 }}
           transition={{ duration: reduce ? 0 : 0.2 }}
           className="absolute -bottom-3.5 left-1/2 z-[2] max-w-none -translate-x-1/2 select-none"
-          style={{ width: alphonsoWidth }}
+          style={{ width: alphonsoWidth, filter: "var(--lesson-rim, none)" }}
           draggable={false}
         />
       </AnimatePresence>
@@ -291,21 +302,21 @@ export function answerState({
 }
 
 const ANSWER_FACE: Record<AnswerState, string> = {
-  idle: "border-ds-line bg-ds-card text-ds-brand shadow-[0_4px_0_var(--c-line)] active:translate-y-[3px] active:shadow-[0_1px_0_var(--c-line)]",
+  idle: "border-ds-edge bg-ds-card text-ds-brand shadow-[0_4px_0_var(--c-line)] active:translate-y-[3px] active:shadow-[0_1px_0_var(--c-line)]",
   selected:
     "border-ds-choice bg-ds-choice-tint text-ds-brand shadow-[0_4px_0_var(--c-choice-edge)]",
   correct:
     "border-ds-right bg-ds-right-tint text-ds-right-ink shadow-[0_4px_0_var(--c-right-edge)]",
   incorrect:
     "border-ds-wrong bg-ds-wrong-tint text-ds-wrong-ink shadow-[0_4px_0_var(--c-wrong-edge)]",
-  dimmed: "border-ds-line bg-ds-card text-ds-brand opacity-[0.48] shadow-[0_4px_0_var(--c-line)]",
+  dimmed: "border-ds-edge bg-ds-card text-ds-brand opacity-[0.48] shadow-[0_4px_0_var(--c-line)]",
 };
 const ANSWER_KEY: Record<AnswerState, string> = {
-  idle: "border-ds-line bg-ds-card text-ds-ink-soft",
+  idle: "border-ds-edge bg-ds-card text-ds-ink-soft",
   selected: "border-ds-choice bg-ds-choice text-ds-card",
   correct: "border-ds-right bg-ds-right text-ds-on-right",
   incorrect: "border-ds-wrong bg-ds-wrong text-ds-on-wrong",
-  dimmed: "border-ds-line bg-ds-card text-ds-ink-soft",
+  dimmed: "border-ds-edge bg-ds-card text-ds-ink-soft",
 };
 
 /**
@@ -376,7 +387,7 @@ export function WordTile({
     ? "border-ds-choice bg-ds-choice text-ds-card shadow-[0_3px_0_var(--c-choice-edge)]"
     : picked
       ? "border-ds-choice bg-ds-choice-tint text-ds-brand shadow-[0_4px_0_var(--c-choice-edge)]"
-      : "border-ds-line bg-ds-card text-ds-brand shadow-[0_4px_0_var(--c-line)] active:translate-y-[3px] active:shadow-[0_1px_0_var(--c-line)]";
+      : "border-ds-edge bg-ds-card text-ds-brand shadow-[0_4px_0_var(--c-line)] active:translate-y-[3px] active:shadow-[0_1px_0_var(--c-line)]";
   return (
     <button
       type="button"

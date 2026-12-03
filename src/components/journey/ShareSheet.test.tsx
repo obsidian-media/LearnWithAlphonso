@@ -168,8 +168,8 @@ describe("creating, replacing and stopping", () => {
       { stages: true, phrases: true, dates: true },
       expect.any(AbortSignal),
     );
-    const link = await within(sheet).findByDisplayValue(URL_ONCE);
-    expect(link).toHaveAttribute("readonly");
+    const link = await within(sheet).findByText(URL_ONCE);
+    expect(link).toHaveAttribute("data-share-url");
     expect(within(sheet).getByText(copy.share_once)).toBeInTheDocument();
     expect(refetch).toHaveBeenCalled();
     await userEvent.click(within(sheet).getByRole("button", { name: copy.share_copy }));
@@ -183,11 +183,11 @@ describe("creating, replacing and stopping", () => {
     show("active_dated");
     let sheet = await openSheet();
     await userEvent.click(within(sheet).getByRole("button", { name: copy.share_create }));
-    await within(sheet).findByDisplayValue(URL_ONCE);
+    await within(sheet).findByText(URL_ONCE);
     await userEvent.click(within(sheet).getByRole("button", { name: copy.pick_not_now }));
     expect(screen.queryByRole("dialog")).toBeNull();
     sheet = await openSheet();
-    expect(within(sheet).queryByDisplayValue(URL_ONCE)).toBeNull();
+    expect(within(sheet).queryByText(URL_ONCE)).toBeNull();
     for (const store of [window.localStorage, window.sessionStorage]) {
       expect(JSON.stringify({ ...store })).not.toContain(TOKEN);
     }
@@ -221,17 +221,17 @@ describe("creating, replacing and stopping", () => {
       { stages: false, phrases: true, dates: false },
       expect.any(AbortSignal),
     );
-    expect(await within(sheet).findByDisplayValue(URL_ONCE)).toBeInTheDocument();
+    expect(await within(sheet).findByText(URL_ONCE)).toBeInTheDocument();
   });
 
   it("Stop sharing revokes, forgets the address and re-reads the journey", async () => {
     show("active_dated");
     const sheet = await openSheet();
     await userEvent.click(within(sheet).getByRole("button", { name: copy.share_create }));
-    await within(sheet).findByDisplayValue(URL_ONCE);
+    await within(sheet).findByText(URL_ONCE);
     await userEvent.click(within(sheet).getByRole("button", { name: copy.share_stop }));
     expect(api.revokeJourneyShare).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(within(sheet).queryByDisplayValue(URL_ONCE)).toBeNull());
+    await waitFor(() => expect(within(sheet).queryByText(URL_ONCE)).toBeNull());
     expect(refetch.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
 
@@ -257,26 +257,42 @@ describe("creating, replacing and stopping", () => {
   });
 });
 
-describe("sending the link", () => {
-  it("without the Web Share API there is a copy button and no send button", async () => {
-    delete (navigator as unknown as Record<string, unknown>).share;
-    show("active_dated");
-    const sheet = await openSheet();
-    await userEvent.click(within(sheet).getByRole("button", { name: copy.share_create }));
-    await within(sheet).findByDisplayValue(URL_ONCE);
-    expect(within(sheet).getByRole("button", { name: copy.share_copy })).toBeInTheDocument();
-    expect(within(sheet).queryByRole("button", { name: copy.share_send })).toBeNull();
-  });
-
-  it("with the Web Share API the send button shares the address", async () => {
+describe("the link is copy-only", () => {
+  it("has a copy button and no send button, even where the browser can share", async () => {
     const share = vi.fn(async () => {});
     Object.defineProperty(navigator, "share", { configurable: true, value: share });
     show("active_dated");
     const sheet = await openSheet();
     await userEvent.click(within(sheet).getByRole("button", { name: copy.share_create }));
-    await within(sheet).findByDisplayValue(URL_ONCE);
-    await userEvent.click(within(sheet).getByRole("button", { name: copy.share_send }));
-    expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: URL_ONCE }));
+    await within(sheet).findByText(URL_ONCE);
+    expect(within(sheet).getByRole("button", { name: copy.share_copy })).toBeInTheDocument();
+    expect(within(sheet).queryByRole("button", { name: /send link/i })).toBeNull();
+    expect(share).not.toHaveBeenCalled();
+  });
+
+  it("shows the address where it cannot be selected or copied by hand", async () => {
+    show("active_dated");
+    const sheet = await openSheet();
+    await userEvent.click(within(sheet).getByRole("button", { name: copy.share_create }));
+    const address = await within(sheet).findByText(URL_ONCE);
+    expect(address.tagName).not.toBe("INPUT");
+    expect(address.getAttribute("style")).toContain("user-select: none");
+    const copyEvent = new Event("copy", { bubbles: true, cancelable: true });
+    address.dispatchEvent(copyEvent);
+    expect(copyEvent.defaultPrevented).toBe(true);
+  });
+
+  it("says so when the browser refuses the clipboard, and never falls back to selecting the address", async () => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: vi.fn(async () => Promise.reject(new Error("denied"))) },
+    });
+    show("active_dated");
+    const sheet = await openSheet();
+    await userEvent.click(within(sheet).getByRole("button", { name: copy.share_create }));
+    await within(sheet).findByText(URL_ONCE);
+    await userEvent.click(within(sheet).getByRole("button", { name: copy.share_copy }));
+    expect(await within(sheet).findByText(copy.error_retry)).toBeInTheDocument();
   });
 });
 
@@ -284,7 +300,7 @@ describe("a slow or failing refresh never holds the buttons down", () => {
   const makeLink = async () => {
     const sheet = await openSheet();
     await userEvent.click(within(sheet).getByRole("button", { name: copy.share_create }));
-    await within(sheet).findByDisplayValue(URL_ONCE);
+    await within(sheet).findByText(URL_ONCE);
     return sheet;
   };
 
@@ -296,7 +312,7 @@ describe("a slow or failing refresh never holds the buttons down", () => {
     expect(stop).toBeEnabled();
     await userEvent.click(stop);
     expect(api.revokeJourneyShare).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(within(sheet).queryByDisplayValue(URL_ONCE)).toBeNull());
+    await waitFor(() => expect(within(sheet).queryByText(URL_ONCE)).toBeNull());
   });
 
   it("Stop sharing sends its request when the refresh after Create throws", async () => {
@@ -370,7 +386,7 @@ describe("a slow or failing refresh never holds the buttons down", () => {
       // The server did make it after all, and the answer arrives late: the address is not shown.
       late({ ok: true, value: { url: URL_ONCE, expiresAt: "2026-12-31T12:00:00.000Z" } });
       await vi.advanceTimersByTimeAsync(100);
-      expect(within(sheet).queryByDisplayValue(URL_ONCE)).toBeNull();
+      expect(within(sheet).queryByText(URL_ONCE)).toBeNull();
       // The re-read brings the journey with its link: Stop is offered.
       rerenderWith(view, stateOf("share_active"));
       expect(within(sheet).getByRole("button", { name: copy.share_stop })).toBeEnabled();

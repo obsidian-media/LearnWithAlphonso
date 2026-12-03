@@ -43,6 +43,8 @@ object AlphonsoTokens {
         val card: Color,
         /** Borders and the idle pressable edge. */
         val line: Color,
+        /** The 2px outline of a lesson answer, word tile, sentence slot and step card. Equal to line in the light looks; in Royal night it is the lighter #6672AC so the outline reaches 3:1 on the card (owner-approved lesson-night mock, 2026-12-02). */
+        val edge: Color,
         /** Secondary text, meta lines. */
         val inkSoft: Color,
         /** Disabled text only (exempt from 4.5:1). */
@@ -126,6 +128,7 @@ object AlphonsoTokens {
             "sunk" to sunk,
             "card" to card,
             "line" to line,
+            "edge" to edge,
             "inkSoft" to inkSoft,
             "inkFaint" to inkFaint,
             "hero" to hero,
@@ -178,6 +181,7 @@ object AlphonsoTokens {
         sunk = Color(0xFFF4ECDC),
         card = Color(0xFFFFFFFF),
         line = Color(0xFFE6DCC6),
+        edge = Color(0xFFE6DCC6),
         inkSoft = Color(0xFF5A5873),
         inkFaint = Color(0xFF9A9384),
         hero = Color(0xFF1D2B64),
@@ -229,8 +233,9 @@ object AlphonsoTokens {
         sunk = Color(0xFF0A0E26),
         card = Color(0xFF161C40),
         line = Color(0xFF2A3363),
+        edge = Color(0xFF6672AC),
         inkSoft = Color(0xFFA9AEC9),
-        inkFaint = Color(0xFF6B7096),
+        inkFaint = Color(0xFF8286AB),
         hero = Color(0xFF1D2B64),
         onHeroSoft = Color(0xFFD5DBF5),
         onHeroKick = Color(0xFFF6D88A),
@@ -280,6 +285,7 @@ object AlphonsoTokens {
         sunk = Color(0xFFEDE4D8),
         card = Color(0xFFFFFFFF),
         line = Color(0xFFE2D8C8),
+        edge = Color(0xFFE2D8C8),
         inkSoft = Color(0xFF4A564D),
         inkFaint = Color(0xFF9A9384),
         hero = Color(0xFF153C25),
