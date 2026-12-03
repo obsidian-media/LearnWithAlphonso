@@ -36,7 +36,7 @@ function Frame({
 }) {
   return (
     <MobileFrame>
-      <div className="ds-light relative z-10 min-h-dvh bg-ds-surface px-4 pb-24 pt-2">
+      <div className="relative z-10 min-h-dvh bg-ds-surface px-4 pb-24 pt-2">
         <div className="mb-3 flex items-center gap-1">
           <BackLink to={back} label={back === "/learn" ? "Back to Learn" : "Back to my path"} />
           <div>

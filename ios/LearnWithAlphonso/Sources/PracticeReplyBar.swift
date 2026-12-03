@@ -26,7 +26,7 @@ struct PracticeReplyBar: View {
                 .padding(.vertical, AlphonsoDS.Space.s3)
                 .frame(minHeight: AlphonsoDS.Space.minTouch)
                 .background(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.bubble + 1, style: .continuous).fill(ds.card))
-                .overlay(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.bubble + 1, style: .continuous).strokeBorder(focused ? ds.choice : ds.line, lineWidth: 2))
+                .overlay(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.bubble + 1, style: .continuous).strokeBorder(focused ? ds.choice : ds.edge, lineWidth: 2))
                 .accessibilityLabel("Your reply")
             Button(action: send) {
                 Image(systemName: "arrow.up")

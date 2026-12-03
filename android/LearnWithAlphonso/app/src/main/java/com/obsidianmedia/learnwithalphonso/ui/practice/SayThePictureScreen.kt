@@ -527,7 +527,7 @@ private fun StpTutor(pose: SayPicturePose, phase: SayPicturePhase, listening: Bo
         Text(
             bubble, style = Type.footnote.toTextStyle(), color = ds.ink,
             modifier = Modifier.padding(bottom = 130.dp).widthIn(max = 204.dp).clearAndSetSemantics { }
-                .background(Color.White, SpeechBubbleShape(16.dp)).border(1.5.dp, ds.line, SpeechBubbleShape(16.dp))
+                .background(ds.card, SpeechBubbleShape(16.dp)).border(1.5.dp, ds.edge, SpeechBubbleShape(16.dp))
                 // Start padding includes the tail's width: the tail points at Alphonso on the bubble's leading side.
                 .padding(start = 12.dp + SpeechBubbleShape(16.dp).tailWidth, top = 9.dp, end = 12.dp, bottom = 9.dp),
         )
@@ -680,7 +680,7 @@ private fun StpSummary(
                                 .clearAndSetSemantics { contentDescription = "${w.term}, ${if (first) "said first time" else "missed"}" },
                             verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s1), horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(ds.sunk).border(if (first) 3.dp else 1.5.dp, if (first) ds.action else ds.line, RoundedCornerShape(14.dp))) {
+                            Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(ds.sunk).border(if (first) 3.dp else 1.5.dp, if (first) ds.action else ds.edge, RoundedCornerShape(14.dp))) {
                                 AsyncRemoteImage(url = w.image.url, contentDescription = null, modifier = Modifier.fillMaxSize())
                                 if (!first) Text("↺", style = Type.caption.toTextStyle(), color = ds.brand, modifier = Modifier.align(Alignment.TopEnd).padding(3.dp).clip(CircleShape).background(ds.card).padding(horizontal = 5.dp))
                             }

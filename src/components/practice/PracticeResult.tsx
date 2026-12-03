@@ -121,7 +121,7 @@ export function PracticeResult({
         {meter ? (
           <div
             data-replies-meter={`${meter.given}/${meter.needed}`}
-            className="grid gap-2 rounded-[18px] border-2 border-ds-line bg-ds-action-tint px-3.5 py-3 text-left"
+            className="grid gap-2 rounded-[18px] border-2 border-ds-edge bg-ds-action-tint px-3.5 py-3 text-left"
           >
             <p className="ds-type-footnote font-bold text-ds-ink">{nextStarHint(result)}</p>
             <div
@@ -153,7 +153,7 @@ export function PracticeResult({
           ).map(([value, label]) => (
             <div
               key={label}
-              className="flex flex-col-reverse rounded-[12px] border-2 border-ds-line bg-ds-card px-1 py-1.5"
+              className="flex flex-col-reverse rounded-[12px] border-2 border-ds-edge bg-ds-card px-1 py-1.5"
             >
               <dt className="ds-type-caption text-ds-ink-soft">{label}</dt>
               <dd className="ds-type-headline font-extrabold tabular-nums text-ds-ink">{value}</dd>
@@ -166,7 +166,7 @@ export function PracticeResult({
         {slip && ((recap?.status ?? "off") === "off" || recap?.status === "failed") && (
           <div
             data-slip=""
-            className="rounded-[14px] border-2 border-ds-line bg-ds-card px-3 py-2 text-left"
+            className="rounded-[14px] border-2 border-ds-edge bg-ds-card px-3 py-2 text-left"
           >
             <p className="ds-type-caption text-ds-ink-soft">Your slip</p>
             <p lang={course} className="ds-type-footnote">

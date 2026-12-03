@@ -601,7 +601,7 @@ export function SayThePicture({
         />
         <p
           aria-hidden="true"
-          className="relative mb-[22dvh] max-w-[190px] max-[420px]:[@media(max-height:640px)]:mb-[12dvh] rounded-2xl border-[1.5px] border-ds-line bg-white px-3 py-2 ds-type-footnote font-bold leading-snug text-ds-ink shadow-[var(--ds-shadow-floating)] before:absolute before:-left-[7px] before:bottom-3 before:size-[13px] before:rotate-45 before:border-b-[1.5px] before:border-l-[1.5px] before:border-ds-line before:bg-white before:content-['']"
+          className="relative mb-[22dvh] max-w-[190px] max-[420px]:[@media(max-height:640px)]:mb-[12dvh] rounded-2xl border-[1.5px] border-ds-edge bg-ds-card px-3 py-2 ds-type-footnote font-bold leading-snug text-ds-ink shadow-[var(--ds-shadow-floating)] before:absolute before:-left-[7px] before:bottom-3 before:size-[13px] before:rotate-45 before:border-b-[1.5px] before:border-l-[1.5px] before:border-ds-edge before:bg-ds-card before:content-['']"
         >
           {bubble}
         </p>

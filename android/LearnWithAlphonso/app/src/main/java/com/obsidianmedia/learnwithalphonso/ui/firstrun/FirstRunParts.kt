@@ -127,7 +127,7 @@ import kotlinx.coroutines.withContext
 // The first run's parts in the round-6 design system, the same as the web's FirstRunParts.tsx and the iOS
 // FirstRunParts.swift: the room with Alphonso (or Hector) and the HUD, his bubble with a speaker, the choice rows and
 // tiles, the age cards, the interest chips, the picker rows, the flag switch and the footer. Every colour and type size
-// is a token (LocalAlphonsoTokens, AlphonsoTokens.Type); the screens stay light like the lesson (LessonLightScope).
+// is a token (LocalAlphonsoTokens, AlphonsoTokens.Type); the screens follow the theme, Royal night included, like the lesson.
 
 internal val TitleType by lazy { AlphonsoTokens.Type.title.toTextStyle() }
 internal val DisplayType by lazy { AlphonsoTokens.Type.display.toTextStyle() }
