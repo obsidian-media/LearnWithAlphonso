@@ -14,3 +14,11 @@ public enum ProWelcomePolicy {
 public enum ProStatusCopy {
     public static let checking = "Checking your Pro status"
 }
+
+/// The pause between asks while Pro is unread: 2 s, 4 s, 8 s ... capped at 30 s. Identical on Android (`ProStatusRetry`).
+public enum ProStatusRetry {
+    public static func delayMilliseconds(attempt: Int) -> UInt64 {
+        let capped = min(max(attempt, 0), 10)
+        return min(2_000 << UInt64(capped), 30_000)
+    }
+}

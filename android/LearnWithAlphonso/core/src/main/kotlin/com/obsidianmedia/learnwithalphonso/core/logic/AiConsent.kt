@@ -30,7 +30,7 @@ object AiConsentCopy {
 
     /** Shown in place of the check-failed pair when the device has no connection (iOS and Android only; the web has no offline mode). */
     /** Android only: shown on a speak question while the account's setting is still being read. */
-    const val checkingSetting = "Checking your AI setting..."
+    const val checkingSetting = "Checking your AI setting…"
 
     const val offlineTitle = "You're offline"
     const val offlineBody = "This needs a connection. Reconnect and try again."

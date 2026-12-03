@@ -136,7 +136,7 @@ fun ReviewScreen(container: AppContainer, course: Course, onExit: () -> Unit, se
                         }
                         when {
                             state.isSubmitting -> Box(Modifier.fillMaxWidth().padding(AlphonsoTokens.Space.s4), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = ds.choice) }
-                            state.isChecking -> Box(Modifier.fillMaxWidth().padding(AlphonsoTokens.Space.s4), contentAlignment = Alignment.Center) { Text("Checking...", style = CaptionType, color = ds.inkSoft) }
+                            state.isChecking -> Box(Modifier.fillMaxWidth().padding(AlphonsoTokens.Space.s4), contentAlignment = Alignment.Center) { Text("Checking…", style = CaptionType, color = ds.inkSoft) }
                             !answered -> Box(Modifier.padding(horizontal = AlphonsoTokens.Space.gutter, vertical = AlphonsoTokens.Space.s3)) {
                                 LessonEdgeButton("Check", EdgeVariant.PRIMARY, vm::check, enabled = !state.picked.isNullOrBlank())
                             }

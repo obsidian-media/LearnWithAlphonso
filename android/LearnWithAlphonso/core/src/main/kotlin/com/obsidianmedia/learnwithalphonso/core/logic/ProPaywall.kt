@@ -190,6 +190,11 @@ object ProPaywall {
 data class ProExampleCall(val before: String, val recalled: String, val after: String, val reply: String, val praise: String)
 
 /** Copy for the neutral state shown while Pro has not been read. Identical on iOS, Android and web. */
+object ProStatusRetry {
+    /** The pause between asks while Pro is unread: 2 s, 4 s, 8 s ... capped at 30 s. Identical on iOS. */
+    fun delayMs(attempt: Int): Long = minOf(2_000L shl attempt.coerceIn(0, 10), 30_000L)
+}
+
 object ProStatusCopy {
     const val CHECKING = "Checking your Pro status"
 }

@@ -570,7 +570,7 @@ describe("Auth page", () => {
     renderPage();
     for (const name of ["Forgot your password?", "New here? Create an account"]) {
       const link = screen.getByRole("button", { name });
-      expect(link).toHaveClass("min-h-11", "w-full", "text-ds-ink");
+      expect(link).toHaveClass("min-h-11", "w-full", "text-ds-ink", "underline");
       expect(link).not.toHaveClass("text-ds-ink-soft", "text-xs");
     }
   });

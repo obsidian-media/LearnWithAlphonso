@@ -547,7 +547,7 @@ struct LessonPlayerView: View {
         if isSubmitting {
             ProgressView().frame(maxWidth: .infinity, minHeight: 64).lessonSurface()
         } else if isCheckingTranslation {
-            ProgressView("Checking...").frame(maxWidth: .infinity, minHeight: 64).lessonSurface()
+            ProgressView("Checking…").frame(maxWidth: .infinity, minHeight: 64).lessonSurface()
         } else if !checked {
             Button("Check") {
                 // Every other type grades synchronously. A translation has
@@ -1564,7 +1564,7 @@ private struct LeaguePromotionOverlay: View {
                     .padding(.horizontal)
                 Spacer()
                 Button("Continue", action: onContinue)
-                    .buttonStyle(.alphonsoPrimary)
+                    .buttonStyle(.dsButton())
                     .padding(.horizontal, 40)
                     .padding(.bottom, 40)
             }

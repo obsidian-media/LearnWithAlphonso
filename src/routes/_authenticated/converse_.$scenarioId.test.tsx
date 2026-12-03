@@ -1035,7 +1035,7 @@ describe("Hands-free on a Practice call", () => {
     await waitFor(() => expect(room.reads).toBeGreaterThanOrEqual(calibrated), { timeout: 10_000 });
     room.rms = SPEECH;
     await waitFor(
-      () => expect(screen.getByTestId("hands-free-status")).toHaveTextContent("Hearing you..."),
+      () => expect(screen.getByTestId("hands-free-status")).toHaveTextContent("Hearing you…"),
       { timeout: 10_000 },
     );
     room.rms = QUIET;

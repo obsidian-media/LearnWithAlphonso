@@ -78,7 +78,7 @@ object SavedWordHint {
 /** Wording shared with the iOS app. */
 object SavedWordCopy {
     const val SAVE_BUTTON = "Save word"
-    const val LOOKING_UP = "Looking it up..."
+    const val LOOKING_UP = "Looking it up…"
     const val SAVED = "Saved for review"
     const val ALREADY_SAVED = "Already saved"
     const val AI_CAVEAT = "AI-generated meaning. It can occasionally be wrong."

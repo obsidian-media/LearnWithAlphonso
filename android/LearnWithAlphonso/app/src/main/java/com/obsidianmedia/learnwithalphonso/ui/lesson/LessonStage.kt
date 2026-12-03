@@ -658,7 +658,7 @@ fun LessonStart(roomId: String, unitLine: String, title: String, meta: String, s
             }
         }
         Box(Modifier.background(ds.surface).padding(horizontal = AlphonsoTokens.Space.s4, vertical = AlphonsoTokens.Space.s3)) {
-            LessonEdgeButton(if (waiting) "Opening lesson..." else "Start lesson", EdgeVariant.PRIMARY, onStart, enabled = !waiting)
+            LessonEdgeButton(if (waiting) "Opening lesson…" else "Start lesson", EdgeVariant.PRIMARY, onStart, enabled = !waiting)
         }
     }
 }

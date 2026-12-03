@@ -162,7 +162,7 @@ describe("The stage", () => {
       "if heartsUnlimited { return nil }",
     );
     expect(stage).toContain(
-      '.accessibilityLabel(hearts.map { "\\($0) hearts" } ?? "Unlimited hearts")',
+      '.accessibilityLabel(hearts.map { HeartsEconomy.countText($0) } ?? "Unlimited hearts")',
     );
     expect(player).toContain('valueText: "Question \\(idx + 1) of \\(total)"');
   });

@@ -416,7 +416,7 @@ struct LessonHUD: View {
             .background(Capsule().fill(pill))
             .dsElevation(AlphonsoDS.Elevation.resting, line: ds.line)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(hearts.map { "\($0) hearts" } ?? "Unlimited hearts")
+            .accessibilityLabel(hearts.map { HeartsEconomy.countText($0) } ?? "Unlimited hearts")
         }
     }
 }
@@ -856,7 +856,7 @@ struct LessonStartView: View {
         .scrollBounceBehavior(.basedOnSize)
         .background(ds.surface)
         .safeAreaInset(edge: .bottom) {
-            Button(waiting ? "Opening lesson..." : "Start lesson", action: onStart)
+            Button(waiting ? "Opening lesson…" : "Start lesson", action: onStart)
                 .buttonStyle(LessonEdgeButtonStyle(variant: .primary))
                 .disabled(waiting)
                 .padding(.horizontal, AlphonsoDS.Space.s4)

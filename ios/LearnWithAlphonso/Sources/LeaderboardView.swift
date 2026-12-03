@@ -8,6 +8,11 @@ import LearnWithAlphonsoKit
 /// per-course, so this view is Course-independent, matching the RPC's own
 /// join. The RPC has no `isYou` flag; this view computes it the same way
 /// the web app does, by comparing each row's userID to Session.userID.
+/// The two screens the League menu opens.
+private enum LeagueDestination: Hashable {
+    case teams, season
+}
+
 struct LeaderboardView: View {
     let session: Session
 
@@ -21,6 +26,8 @@ struct LeaderboardView: View {
     @State private var errorMessage: String?
     @State private var overtakeToastMessage: String?
     @State private var showingWeeklyRecap = false
+    /// Where the League menu's Teams and Season lead.
+    @State private var destination: LeagueDestination?
     @State private var blockTarget: SocialTarget?
     @State private var reportTarget: SocialTarget?
     /// The hero's tier and this week's XP, loaded with the screen (see `loadHero`).
@@ -94,22 +101,29 @@ struct LeaderboardView: View {
             .navigationTitle("League")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // One menu for the two places this screen leads to, and the recap as an icon, instead of three words
+                // side by side in the bar.
                 ToolbarItem(placement: .topBarLeading) {
-                    NavigationLink("Teams") {
-                        TeamsView(session: session)
+                    Menu {
+                        Button { destination = .teams } label: { Label("Teams", systemImage: "person.3.fill") }
+                            .accessibilityHint("Opens your team and the team leaderboard")
+                        Button { destination = .season } label: { Label("Season", systemImage: "flag.checkered") }
+                            .accessibilityHint("Opens this season's division")
+                    } label: {
+                        Label("More", systemImage: "ellipsis.circle")
                     }
-                    .accessibilityLabel("Teams")
-                    .accessibilityHint("Opens your team and the team leaderboard")
-                }
-                ToolbarItem(placement: .topBarLeading) {
-                    NavigationLink("Season") {
-                        SeasonView(session: session)
-                    }
-                    .accessibilityLabel("Season")
-                    .accessibilityHint("Opens this season's division")
+                    .accessibilityIdentifier("leagueMoreMenu")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Recap", systemImage: "calendar") { showingWeeklyRecap = true }
+                    Button { showingWeeklyRecap = true } label: { Label("Recap", systemImage: "calendar") }
+                        .labelStyle(.iconOnly)
+                        .accessibilityLabel("Weekly recap")
+                }
+            }
+            .navigationDestination(item: $destination) { destination in
+                switch destination {
+                case .teams: TeamsView(session: session)
+                case .season: SeasonView(session: session)
                 }
             }
             .sheet(isPresented: $showingWeeklyRecap) {
