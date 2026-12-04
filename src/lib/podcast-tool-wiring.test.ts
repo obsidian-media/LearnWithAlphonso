@@ -113,6 +113,13 @@ describe("podcast-tool.ts wiring", () => {
     expect(check).toMatch(/scope: "episode"/);
     expect(check).toMatch(/fetch\(deepgramListenUrl\(course\)/);
     expect(check).toMatch(/if \(speechProblem\) fail\(/);
+    expect(check).toMatch(/if \(rateProblem\) fail\(/);
+    expect(check).toMatch(
+      /unheardRunProblem\(\s*longestUnheardRun\(spokenWords\(spokenText\), spokenWords\(heard\)\),?\s*\)/,
+    );
+    expect(check).toMatch(/if \(runProblem\) fail\(/);
+    // A failed speech-to-text call must stop the run, not count as "heard nothing" or pass silently.
+    expect(check).toMatch(/if \(!response\.ok\) \{\s*fail\(/);
     const add = tool.slice(tool.indexOf("async function cmdAdd("));
     const synthesis = add.indexOf("await synthesise(text, voice)");
     const check2 = add.indexOf("await checkSpokenAudio(audio, spoken, course!)");

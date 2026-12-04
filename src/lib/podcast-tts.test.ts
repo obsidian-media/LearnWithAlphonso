@@ -16,6 +16,10 @@ import {
   deepgramListenUrl,
   countSpokenWords,
   missingSpeechProblem,
+  longestUnheardRun,
+  spokenWords,
+  unheardRunProblem,
+  MAX_UNHEARD_RUN,
 } from "./podcast-tts";
 
 describe("chunkScript", () => {
@@ -302,11 +306,17 @@ describe("truncationProblem", () => {
 
   it("passes a whole request at a fast but real rate, which an episode-level limit would reject", () => {
     expect(
-      truncationProblem({ characters: 2000, seconds: 2000 / 18.5, scope: "request", where: "x" }),
+      truncationProblem({ characters: 2000, seconds: 2000 / 19, scope: "request", where: "x" }),
     ).toBeNull();
     expect(
-      truncationProblem({ characters: 2000, seconds: 2000 / 18.5, scope: "episode", where: "x" }),
+      truncationProblem({ characters: 2000, seconds: 2000 / 19, scope: "episode", where: "x" }),
     ).not.toBeNull();
+  });
+
+  it("passes the fastest real episode measured (English C1 prose, 17.3 characters per second)", () => {
+    expect(
+      truncationProblem({ characters: 4030, seconds: 232.3, scope: "episode", where: "x" }),
+    ).toBeNull();
   });
 
   it("skips short requests, whose rate means nothing", () => {
@@ -379,5 +389,49 @@ describe("missingSpeechProblem", () => {
   it("flags at the boundary, not just far below it", () => {
     expect(missingSpeechProblem({ scriptWords: 1000, heardWords: 920 })).toBeNull();
     expect(missingSpeechProblem({ scriptWords: 1000, heardWords: 919 })).not.toBeNull();
+  });
+});
+
+describe("longestUnheardRun", () => {
+  const words = (text: string) => spokenWords(text);
+  const script = words(
+    "Deuxième expression : « le bruit court que ». Elle est courante. Troisième expression : « un secret de Polichinelle ». Elle désigne un secret que tout le monde connaît déjà. Quatrième expression : « être au courant ».",
+  );
+
+  it("is zero when everything was heard", () => {
+    expect(longestUnheardRun(script, script)).toBe(0);
+  });
+
+  it("measures a dropped passage", () => {
+    const heard = words(
+      "Deuxième expression : le bruit court que. Elle est courante. Quatrième expression : être au courant.",
+    );
+    // "troisième expression un secret de polichinelle elle désigne un secret que tout le monde connaît déjà"
+    expect(longestUnheardRun(script, heard)).toBe(16);
+  });
+
+  it("measures a passage replaced by other words, which a word count would miss", () => {
+    // The 2026-12-04 ragots draft: the third expression was spoken as the second one's example.
+    const heard = words(
+      "Deuxième expression : le bruit court que. Elle est courante. Troisième expression : le bruit court que le service va déménager l'an prochain, et tout le monde. Quatrième expression : être au courant.",
+    );
+    expect(heard.length).toBeGreaterThanOrEqual(script.length - 2);
+    expect(longestUnheardRun(script, heard)).toBeGreaterThanOrEqual(8);
+  });
+
+  it("tolerates scattered mishearings", () => {
+    const heard = words(
+      "Deuxième expression : le bruit cours que. Elle est courante. Troisième expression : un secret de polichinel. Elle désigne un secret que tout le monde connaît déjà. Quatrième expression : être au courant.",
+    );
+    expect(longestUnheardRun(script, heard)).toBe(1);
+  });
+});
+
+describe("unheardRunProblem", () => {
+  it("passes the longest clean run measured (13, merged A1 drill lines) and flags the shortest broken one (19)", () => {
+    expect(unheardRunProblem(13)).toBeNull();
+    expect(unheardRunProblem(MAX_UNHEARD_RUN)).toBeNull();
+    expect(unheardRunProblem(MAX_UNHEARD_RUN + 1)).toMatch(/skipped or replaced/);
+    expect(unheardRunProblem(19)).toMatch(/could not find 19 script words in a row/);
   });
 });

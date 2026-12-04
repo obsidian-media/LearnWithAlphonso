@@ -247,8 +247,9 @@ export function fileProviderProblem(input: {
 /**
  * Deepgram can return a 200 with audio that stops partway through the text (seen 2026-12-03:
  * two of 22 drafts lost about half of one 2000-character chunk, and `add` reported success).
- * The tell is the speaking rate. Real speech runs 12 to 16 characters per second across a whole
- * episode, so audio that "says" more characters per second than any voice can is audio that is
+ * The tell is the speaking rate. Real speech runs 12 to 17.3 characters per second across a whole
+ * episode (17.3 is dense English C1 prose, measured twice on 2026-12-04), while the two cut-short
+ * drafts ran 19.6 and 21.0, so audio that "says" more characters per second than any voice can is audio that is
  * missing. A request is checked on its own, where half a chunk missing roughly doubles the rate,
  * and the joined episode is checked again as a backstop. The request limit sits higher because
  * it measures speech alone, with no gaps between turns. Short requests are skipped: a few words
@@ -256,7 +257,7 @@ export function fileProviderProblem(input: {
  */
 export const TRUNCATION_LIMITS = {
   requestCharactersPerSecond: 20,
-  episodeCharactersPerSecond: 17,
+  episodeCharactersPerSecond: 18.5,
   minCharactersToCheck: 400,
 } as const;
 
@@ -324,5 +325,75 @@ export function missingSpeechProblem(input: {
   return (
     `listening back heard ${heardWords} of ${scriptWords} script words (${(share * 100).toFixed(1)}%, ` +
     `minimum ${MIN_HEARD_WORD_SHARE * 100}%). Part of the script is most likely missing from the audio.`
+  );
+}
+
+/** Words as countSpokenWords sees them, in order, for aligning a script with what was heard. */
+export function spokenWords(text: string): string[] {
+  return text
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/[-\u2019]/g, (c) => (c === "-" ? " " : "'"))
+    .replace(/[^\p{L}\p{N}' ]+/gu, " ")
+    .split(" ")
+    .filter((word) => word && word !== "'");
+}
+
+/**
+ * The longest run of consecutive script words that a word-level alignment (longest common
+ * subsequence) could not find in what speech-to-text heard. A word count alone misses audio where
+ * Deepgram spoke the wrong words: on 2026-12-04 one French draft replaced a 68-word paragraph with
+ * babble and another repeated an earlier example instead of a 19-word definition, and both still
+ * heard about as many words as the script has.
+ */
+export function longestUnheardRun(script: string[], heard: string[]): number {
+  const n = script.length;
+  const m = heard.length;
+  // lcs[i][j] = LCS length of script[i..] and heard[j..], rolled into a flat array.
+  const width = m + 1;
+  const lcs = new Uint16Array((n + 1) * width);
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      lcs[i * width + j] =
+        script[i] === heard[j]
+          ? lcs[(i + 1) * width + j + 1] + 1
+          : Math.max(lcs[(i + 1) * width + j], lcs[i * width + j + 1]);
+    }
+  }
+  let i = 0;
+  let j = 0;
+  let run = 0;
+  let longest = 0;
+  while (i < n) {
+    if (
+      j < m &&
+      script[i] === heard[j] &&
+      lcs[i * width + j] === lcs[(i + 1) * width + j + 1] + 1
+    ) {
+      run = 0;
+      i++;
+      j++;
+    } else if (j < m && lcs[i * width + j + 1] >= lcs[(i + 1) * width + j]) {
+      j++;
+    } else {
+      run++;
+      longest = Math.max(longest, run);
+      i++;
+    }
+  }
+  return longest;
+}
+
+/**
+ * Calibrated with this function on 33 clean drafts of 2026-12-03/04: the highest was 13 (A1 drill
+ * lines, which speech-to-text merges when they repeat). The three broken drafts ran 19, 24 and 50.
+ */
+export const MAX_UNHEARD_RUN = 16;
+
+export function unheardRunProblem(run: number): string | null {
+  if (run <= MAX_UNHEARD_RUN) return null;
+  return (
+    `listening back could not find ${run} script words in a row (maximum ${MAX_UNHEARD_RUN}). ` +
+    "Deepgram most likely skipped or replaced part of the script."
   );
 }

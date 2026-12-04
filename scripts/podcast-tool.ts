@@ -67,11 +67,14 @@ import {
   dialogueSummary,
   dialogueVoiceModel,
   fileProviderProblem,
+  longestUnheardRun,
   missingSpeechProblem,
   parseDialogueScript,
   parseDialogueVoices,
   planDialogueRequests,
+  spokenWords,
   truncationProblem,
+  unheardRunProblem,
   voiceMatchesCourse,
   type DialogueTurn,
 } from "../src/lib/podcast-tts";
@@ -282,6 +285,10 @@ async function checkSpokenAudio(
   const heardWords = countSpokenWords(heard);
   const speechProblem = missingSpeechProblem({ scriptWords, heardWords });
   if (speechProblem) fail(`${speechProblem} Nothing was uploaded; run add again.`);
+  const runProblem = unheardRunProblem(
+    longestUnheardRun(spokenWords(spokenText), spokenWords(heard)),
+  );
+  if (runProblem) fail(`${runProblem} Nothing was uploaded; run add again.`);
   console.log(
     `  heard ${heardWords} of ${scriptWords} script words; ${(characters / seconds).toFixed(1)} characters per second.`,
   );
