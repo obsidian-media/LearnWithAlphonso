@@ -62,7 +62,8 @@ describe("journey usage emitters", () => {
           `no emitter for ${event} ${spec.key}=${label}`,
         ).toBe(true);
     }
-  });
+    // Scans every source file with regexes per label; it has taken over 5 s (vitest's default) on a busy CI runner.
+  }, 30_000);
 
   describe("the matcher itself", () => {
     const call = `await recordJourneyUsage("journey_share", { action: "viewed" });`;
