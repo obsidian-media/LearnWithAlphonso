@@ -1,6 +1,6 @@
 # Support help chat (Miya)
 
-Living reference for the in-app Help chat, the staff scopes behind it and the notices it sends. Verified 2026-11-22 against d8350542 (code) and the production database (read-only SELECT: `support_purge_old`, `support_queue_staff_reply` (the 30-minute window), `support_messages_notify`, `support_notify_queue`, `support_digest_seen`, `support_conversations.urgent` all exist; the two function bodies contain `12 months` and `30 minutes`). The build history is in `docs/archive/2026-11/2026-11-14-support-help-chat.md`; this file is what is true now.
+Living reference for the in-app Help chat, the staff scopes behind it and the notices it sends. Re-checked 2026-12-04 against main 090e954d (persona, limits and sender default re-read in code; the rest unchanged by #709 to #902) and verified 2026-11-22 against d8350542 (code) and the production database (read-only SELECT: `support_purge_old`, `support_queue_staff_reply` (the 30-minute window), `support_messages_notify`, `support_notify_queue`, `support_digest_seen`, `support_conversations.urgent` all exist; the two function bodies contain `12 months` and `30 minutes`). The build history is in `docs/archive/2026-11/2026-11-14-support-help-chat.md`; this file is what is true now.
 
 ## The persona
 
@@ -12,7 +12,7 @@ Wording (`src/lib/support-notify.ts:98-111`; no message text, ever, because a lo
 
 - Email subject: `You have a reply from <label>`. Body: "Open Learn With Alphonso and go to Help to read it." and "Replying to this email will not reach us."
 - Push: title `<label>`, body `You have a reply in Help`, data `{type:"support"}`.
-- Sender: `SUPPORT_NOTIFY_FROM`, default in `DEFAULT_SUPPORT_FROM` (`src/lib/support-notify.server.ts:85`, read at `:435`).
+- Sender: `SUPPORT_NOTIFY_FROM`, default in `DEFAULT_SUPPORT_FROM` (`src/lib/support-notify.server.ts:85`, read at `:441`).
 - Owner digest: subject `[Alphonso] 1 new support ticket` / `N new support tickets`, body points to the admin Support page, a count only (`support-notify.ts:114-125`). Goes to `REPORT_NOTIFY_TO`; empty means no digest (`support-notify.server.ts:239,434`).
 
 Queueing (SQL `supabase/migrations/20261117100300_support_notifications.sql`, mirrored by constants in `support-notify.ts:13-24`, pinned together by `src/lib/support-notify-migration.test.ts`):
@@ -60,4 +60,4 @@ Per-host chip rules:
 
 ## Open or unverified
 
-- (unverified: needs a device) neither platform's push tap, nor email and push delivery end to end, was run on a device; the plan lists the owner steps (`SUPPORT_NOTIFY_FROM` sender confirmed in Resend, "Customer Support" in the App Store and Play privacy forms).
+- (unverified: needs a device) the support push tap and email delivery were not run on a device by an agent. The owner confirmed that push notifications arrive on a real iPhone on 2026-12-03 (not specifically a support reply). `SUPPORT_NOTIFY_FROM` is set on the web production environment since 2026-11-22 (names only, `docs/operations.md`); the sender's confirmation in Resend and the "Customer Support" answers in the App Store and Play privacy forms are owner steps ((unverified 2026-12-04): the forms).

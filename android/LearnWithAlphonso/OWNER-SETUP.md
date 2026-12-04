@@ -21,7 +21,7 @@ owed.
 | 10 | Play service account with Release manager | Google Cloud + Play Console, Users and permissions | GitHub secret `PLAY_SERVICE_ACCOUNT_JSON` | Unattended uploads from `android-release.yml` |
 | 11 | Listing material: feature graphic 1024x500, 512 px icon, screenshots, content rating | Play Console | uploads | Production review |
 
-Status (verified 2026-11-22 against d8350542, secrets by name with `gh secret list`):
+Status (verified 2026-11-22 against d8350542; re-checked 2026-12-04 against main 090e954d with `gh secret list`, names only: the `ANDROID_UPLOAD_*`, `FIREBASE_GOOGLE_SERVICES_JSON`, `FCM_*` secrets exist; `REVENUECAT_ANDROID_PUBLIC_KEY` and `PLAY_SERVICE_ACCOUNT_JSON` still do not):
 
 - Done: items 1 to 4 (reported by the owner 2026-09-30, dashboard settings not re-checkable from the repo; the secrets `FIREBASE_GOOGLE_SERVICES_JSON`, `FCM_SERVICE_ACCOUNT_JSON`, `FCM_PROJECT_ID` exist; item 2 is on a provisional Google account, to move to the owner's account, `docs/OPEN-ITEMS.md` item 10).
 - Done: items 8 and 9. The four `ANDROID_UPLOAD_*` secrets exist, and `public/.well-known/assetlinks.json` is live on `https://learnwithalphonso.com/.well-known/assetlinks.json` with the upload key's fingerprint. The keystore and its passwords stay on the owner's machine, never in this repository.

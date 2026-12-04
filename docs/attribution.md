@@ -2,6 +2,8 @@
 
 Which link or community brought a new account. Added 2026-10-18 (migration `20261018110000_signup_attribution.sql`).
 
+> Re-checked 2026-12-04 against main 090e954d: `signup_attribution` is still in the account export (`src/lib/account.functions.ts`); the example link uses the current web host `learnwithalphonso.com`; the queries were not re-run.
+
 ## What is stored
 
 One row per account in `public.signup_attribution`: `utm_source`, `utm_medium`, `utm_campaign` (short plain tags only), `landed_at` (when the visitor first arrived) and `created_at`. Nothing else: no IP address, user agent, device id or referrer URL. The row is deleted with the account and is included in the data export.

@@ -1,4 +1,4 @@
-> Status (verified 2026-11-22 against d8350542): re-read against `android-release.yml` (`screenshots` job, `android-screenshots` artifact) and `RootScreen.kt` tab names; no change needed.
+> Status (re-checked 2026-12-04 against main 090e954d, where #718, #722, #724 to #726 changed the screenshot job to skip first-run questions and check each screen; the shot list below is unchanged; first verified 2026-11-22 against d8350542): re-read against `android-release.yml` (`screenshots` job, `android-screenshots` artifact) and `RootScreen.kt` tab names; no change needed.
 
 # Play screenshot shot list
 

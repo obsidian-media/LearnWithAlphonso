@@ -6,8 +6,8 @@ dashboards (Vercel / Supabase / GitHub) and are never committed here.
 Production addresses: web `https://learnwithalphonso.com`, admin `https://admin.learnwithalphonso.com`, Supabase
 custom domain `https://api.learnwithalphonso.com` (so production `SUPABASE_URL` / `VITE_SUPABASE_URL` are that URL;
 `.env.example` says the same, and the browser session key is pinned so the URL change signed nobody out). The old
-`learn.` / `admin.alphonsoecosystem.app` hosts still answer 200. The marketing site stays on
-`discover.alphonsoecosystem.app`. (unverified: the actual Vercel env values were not read here, only the code and
+`learn.` / `admin.alphonsoecosystem.app` hosts still answer 200. The marketing site is `https://get.learnwithalphonso.com` (separate repo
+`LearnWithAlphonsoMarketing`; it was `discover.alphonsoecosystem.app`). (unverified: the actual Vercel env values were not read here, only the code and
 `.env.example`.)
 
 Surfaces:
@@ -111,14 +111,14 @@ Numbers-dashboard tiles (`numbers-sources.server.ts`) — each tile shows "Not c
 |---|---|
 | `report_notify_secret` | **must equal Vercel `REPORT_NOTIFY_SECRET`** — a mismatch gives a silent 401 on `/api/internal/*` |
 | `push_trigger_service_key` | DB push triggers |
-| `send_push_secret` | optional: the push trigger sends it as `X-Send-Push-Secret` only when Vault holds one (migration `20261105100600`). Production Vault holds only `push_trigger_service_key` and `report_notify_secret` (checked by SELECT on `vault.secrets`, names only) |
+| `send_push_secret` | optional: the push trigger sends it as `X-Send-Push-Secret` only when Vault holds one (migration `20261105100600`). Production Vault holds `push_trigger_service_key`, `report_notify_secret` and `send_push_secret` (checked by SELECT on `vault.secrets`, names only, 2026-12-04; the GitHub secret `SEND_PUSH_SECRET` exists too, so the deploy syncs it to the function secret, `ci.yml:719`; the function secret itself was not read) |
 
 DB triggers (the `maintenance-sweep` pg_cron job, the report and support triggers) still call the old host
 `learn.alphonsoecosystem.app/api/internal/{report-notify,support-notify,maintenance}` (hard-coded in migrations such as
 `20261117100300_support_notifications.sql` and `20261127170000_admin_health_screen.sql`) and `functions/v1/send-push`.
 The old host still answers; it must keep serving until a migration repoints these URLs.
 
-**Notification gate (no env var).** The switch for the server push gate is a database row, `notification_gate_settings.enabled` (migration `20261204120000`, default `false`, so nothing changes until it is turned on). Turn it on or off with `SELECT public.set_notification_gate_enabled(true);` (service role; `false` turns it off). Two `pg_cron` jobs came with the notification work: `notification-log-prune` (daily 03:41, deletes `notification_log` and `notification_local_plan` rows older than 14 days) and `notification-outbox-drain` (every 5 minutes; calls `functions/v1/send-push` with `send_push_secret` from Vault, or `push_trigger_service_key` when Vault holds no `send_push_secret`; it does nothing while the gate is off, apart from expiring and deleting old outbox rows). Neither needs a new secret.
+**Notification gate (no env var).** The switch for the server push gate is a database row, `notification_gate_settings.enabled` (migration `20261204120000`, default `false`, so nothing changes until it is turned on). Turn it on or off with `SELECT public.set_notification_gate_enabled(true);` (service role; `false` turns it off). Two `pg_cron` jobs came with the notification work (a third, `journey-shares-prune`, daily 03:47, deletes expired journey share links; migration `20261205110000`, needs no secret): `notification-log-prune` (daily 03:41, deletes `notification_log` and `notification_local_plan` rows older than 14 days) and `notification-outbox-drain` (every 5 minutes; calls `functions/v1/send-push` with `send_push_secret` from Vault, or `push_trigger_service_key` when Vault holds no `send_push_secret`; it does nothing while the gate is off, apart from expiring and deleting old outbox rows). Neither needs a new secret.
 
 ---
 
