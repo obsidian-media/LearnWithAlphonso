@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
 import { PreCallSheet } from "./practice/PreCallSheet";
@@ -79,5 +80,98 @@ describe("native parity (Hector upsell, Practice call sheet)", () => {
     expect(and).toMatch(
       /if \(night\) \{\s*Image\([^}]*ColorFilter\.tint\(ds\.choice[^}]*\.blur\(10\.dp\)\.alpha\(0\.38f\)/s,
     );
+  });
+});
+
+// Owner, 2026-12-02: every screen follows the theme (Royal light, Royal night, Meadow). Path and Practice screens
+// were the last ones pinned light or outlined with the light-only line colour.
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) return sourceFiles(p);
+    return /\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name) ? [p] : [];
+  });
+}
+const stripComments = (s: string) =>
+  s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+
+/** Files allowed to pin the light values with `ds-light`. Empty: the desktop paywall room (owner-approved light, option A) is a light picture, not a pinned class. */
+const DS_LIGHT_ALLOWLIST: string[] = [];
+
+describe("no screen is pinned light", () => {
+  it("no web component or route uses ds-light outside the allowlist", () => {
+    const offenders = [...sourceFiles("src/components"), ...sourceFiles("src/routes")]
+      .map((f) => f.replace(/\\/g, "/"))
+      .filter((f) => !DS_LIGHT_ALLOWLIST.includes(f))
+      .filter((f) => /\bds-light\b/.test(stripComments(readFileSync(f, "utf8"))));
+    expect(offenders).toEqual([]);
+  });
+});
+
+describe("path and practice screens follow the theme", () => {
+  it("the path frame is not pinned light", () => {
+    const src = readFileSync("src/components/path/PathScreens.tsx", "utf8");
+    expect(src).not.toMatch(/ds-light/);
+    expect(src).toContain("bg-ds-surface");
+  });
+
+  it("path, practice call, hub, result and say-the-picture outline with the edge token", () => {
+    for (const f of [
+      "path/PathScreens",
+      "practice/ConverseCall",
+      "practice/PracticeHub",
+      "practice/PracticeResult",
+      "practice/SayThePicture",
+    ]) {
+      const src = readFileSync(`src/components/${f}.tsx`, "utf8");
+      expect(src.match(/(?:border|ring)-ds-line/g) ?? [], f).toEqual([]);
+      expect(src, f).toContain("-ds-edge");
+    }
+  });
+
+  it("empty stars are visible in night (edge token, not line)", () => {
+    for (const f of ["PracticeResult", "PracticeStars"]) {
+      expect(readFileSync(`src/components/practice/${f}.tsx`, "utf8"), f).not.toMatch(
+        /text-ds-line/,
+      );
+    }
+  });
+
+  it("the say-the-picture bubble is a themed card, not white under light ink", () => {
+    const src = readFileSync("src/components/practice/SayThePicture.tsx", "utf8");
+    expect(src).not.toMatch(/bg-white px-3 py-2/);
+    expect(src).not.toContain("before:bg-white");
+  });
+});
+
+describe("native parity (path and practice)", () => {
+  const and = "android/LearnWithAlphonso/app/src/main/java/com/obsidianmedia/learnwithalphonso/ui";
+  it("Android: practice and path outlines use ds.edge, the picture bubble ds.card", () => {
+    for (const f of [
+      "practice/CallRecapUi.kt",
+      "practice/PracticeHubScreen.kt",
+      "practice/PronunciationScreen.kt",
+      "practice/SayThePictureScreen.kt",
+      "path/PathUi.kt",
+    ]) {
+      const src = readFileSync(`${and}/${f}`, "utf8");
+      expect(src, f).not.toMatch(/(\.border\(|BorderStroke\()[^\n]*ds\.line/);
+      expect(src, f).toContain("ds.edge");
+    }
+    const stp = readFileSync(`${and}/practice/SayThePictureScreen.kt`, "utf8");
+    expect(stp).not.toContain(".background(Color.White, SpeechBubbleShape");
+  });
+  it("iPhone: practice and path outlines use ds.edge, the picture bubble ds.card", () => {
+    for (const f of ["PracticeHubView", "PathViews", "LearnPathCards", "PracticeReplyBar"]) {
+      const src = readFileSync(`ios/LearnWithAlphonso/Sources/${f}.swift`, "utf8");
+      expect(src, f).not.toMatch(/(strokeBorder|\.stroke)\([^\n]*ds\.line/);
+    }
+    const stp = readFileSync("ios/LearnWithAlphonso/Sources/SayThePictureView.swift", "utf8");
+    expect(stp).not.toContain(".fill(Color.white)");
+    expect(stp).toContain(".fill(ds.card)");
+  });
+  it("Android: no comment still says the first-run screens stay light", () => {
+    const fr = readFileSync(`${and}/firstrun/FirstRunParts.kt`, "utf8");
+    expect(fr).not.toContain("stay light");
   });
 });

@@ -138,7 +138,7 @@ describe("the chat-mode reply bar is one docked row with a round send button", (
     expect(bar).toContain("PracticeHub.canSendReply(text, pending: pending)");
     expect(bar).toContain('Image(systemName: "arrow.up")');
     expect(bar).toContain(".disabled(!canSend)");
-    expect(bar).toContain("focused ? ds.choice : ds.line");
+    expect(bar).toContain("focused ? ds.choice : ds.edge");
   });
 
   it("Android: PracticeTextComposer is a pill field plus a round send button, multiline up to 4 lines, no full-width Send", () => {
@@ -152,7 +152,7 @@ describe("the chat-mode reply bar is one docked row with a round send button", (
     expect(bar).toContain(
       "PracticeHub.canSendReply(input, pending = state.phase != ConversationPhase.IDLE)",
     );
-    expect(bar).toContain("if (focused) ds.choice else ds.line");
+    expect(bar).toContain("if (focused) ds.choice else ds.edge");
     expect(bar).not.toContain('HubButton("Send")');
   });
 });

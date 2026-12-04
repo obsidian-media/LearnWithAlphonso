@@ -23,9 +23,9 @@ class FinalQaP2SourceGuardsTest {
         val out = mutableListOf<String>()
         if (!shape.contains("moveTo(tailW + 1f, midY - tailH / 2)") || !shape.contains("lineTo(0f, midY)")) out += "the shape's tail does not point out the leading edge"
         if (!shape.contains("Path.combine(PathOperation.Union, body, tail)")) out += "the tail is not unioned into one outline"
-        if (!pronunciation.contains(".background(ds.card, bubbleShape)") || !pronunciation.contains(".border(1.5.dp, ds.line, bubbleShape)")) out += "Say it right's bubble is not drawn with the tail shape"
+        if (!pronunciation.contains(".background(ds.card, bubbleShape)") || !pronunciation.contains(".border(1.5.dp, ds.edge, bubbleShape)")) out += "Say it right's bubble is not drawn with the tail shape"
         if (!pronunciation.contains("bubbleShape.tailWidth")) out += "Say it right's bubble reserves no room for the tail"
-        if (!picture.contains(".background(Color.White, SpeechBubbleShape(16.dp))") || !picture.contains("tailWidth")) out += "Say the picture's bubble is not drawn with the tail shape"
+        if (!picture.contains(".background(ds.card, SpeechBubbleShape(16.dp))") || !picture.contains("tailWidth")) out += "Say the picture's bubble is not drawn with the tail shape"
         return out
     }
 
@@ -71,7 +71,7 @@ class FinalQaP2SourceGuardsTest {
     @Test fun `the checks go red when each fix is taken out`() {
         assertTrue(tailProblems(mutate(shape, "lineTo(0f, midY)", "lineTo(size.width, midY)"), pronunciation, picture).isNotEmpty())
         assertTrue(tailProblems(shape, mutate(pronunciation, ".background(ds.card, bubbleShape)", ".background(ds.card, RoundedCornerShape(AlphonsoTokens.Radius.bubble))"), picture).isNotEmpty())
-        assertTrue(tailProblems(shape, pronunciation, mutate(picture, ".background(Color.White, SpeechBubbleShape(16.dp))", ".background(Color.White, RoundedCornerShape(16.dp))")).isNotEmpty())
+        assertTrue(tailProblems(shape, pronunciation, mutate(picture, ".background(ds.card, SpeechBubbleShape(16.dp))", ".background(ds.card, RoundedCornerShape(16.dp))")).isNotEmpty())
         assertTrue(readerProblems(mutate(story, "0.44f to dark.copy(alpha = 0.78f)", "0.44f to dark.copy(alpha = 0.30f)")).isNotEmpty())
         assertTrue(readerProblems(mutate(story, "OverlineType.copy(shadow = readerShadow(ds.heroB))", "OverlineType")).isNotEmpty())
         assertTrue(skipProblems(mutate(parts, "Text(\"Skip\", style = HeadlineType, color = ds.brand)", "Text(\"Skip\", style = HeadlineType, color = ds.card)")).isNotEmpty())

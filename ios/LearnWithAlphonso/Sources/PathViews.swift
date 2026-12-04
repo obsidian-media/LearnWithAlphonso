@@ -274,7 +274,7 @@ struct PathCardSection: View {
             .padding(AlphonsoDS.Space.s3)
             .frame(maxWidth: .infinity, minHeight: AlphonsoDS.Space.minTouch, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.bubble, style: .continuous).fill(ds.card))
-            .overlay(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.bubble, style: .continuous).strokeBorder(ds.line, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.bubble, style: .continuous).strokeBorder(ds.edge, lineWidth: 1))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(card.kicker): \(card.headline). \(card.detail). \(card.hasGoal ? "Change your goal" : "Open the planner")")

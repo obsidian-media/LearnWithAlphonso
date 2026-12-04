@@ -250,7 +250,7 @@ internal fun PracticeHubContent(
 @Composable internal fun HubSecondaryButton(text: String, onClick: () -> Unit) { HubAction(text, true, onClick) }
 @Composable private fun HubAction(text: String, secondary: Boolean, onClick: () -> Unit) {
     val ds = LocalAlphonsoTokens.current
-    Button(onClick, border = if (secondary) BorderStroke(AlphonsoTokens.Edge.pressedSliver, ds.line) else null, modifier = Modifier.fillMaxWidth().heightIn(min = Space.minTouch), shape = RoundedCornerShape(AlphonsoTokens.Radius.control), colors = ButtonDefaults.buttonColors(containerColor = if (secondary) ds.card else ds.action, contentColor = if (secondary) ds.brand else ds.onAction), contentPadding = PaddingValues(Space.s3)) {
+    Button(onClick, border = if (secondary) BorderStroke(AlphonsoTokens.Edge.pressedSliver, ds.edge) else null, modifier = Modifier.fillMaxWidth().heightIn(min = Space.minTouch), shape = RoundedCornerShape(AlphonsoTokens.Radius.control), colors = ButtonDefaults.buttonColors(containerColor = if (secondary) ds.card else ds.action, contentColor = if (secondary) ds.brand else ds.onAction), contentPadding = PaddingValues(Space.s3)) {
         Text(text, style = Type.answer.toTextStyle())
     }
 }
@@ -432,7 +432,7 @@ private fun SayItRightArt() {
 @Composable
 private fun DrillCard(title: String, detail: String, tag: String, onClick: () -> Unit, thumb: @Composable () -> Unit) {
     val ds = LocalAlphonsoTokens.current
-    Row(Modifier.testTag(tag).fillMaxWidth().height(IntrinsicSize.Min).clip(RoundedCornerShape(AlphonsoTokens.Radius.control)).background(ds.card).border(2.dp, ds.line, RoundedCornerShape(AlphonsoTokens.Radius.control)).clickable(role = Role.Button, onClick = onClick)) {
+    Row(Modifier.testTag(tag).fillMaxWidth().height(IntrinsicSize.Min).clip(RoundedCornerShape(AlphonsoTokens.Radius.control)).background(ds.card).border(2.dp, ds.edge, RoundedCornerShape(AlphonsoTokens.Radius.control)).clickable(role = Role.Button, onClick = onClick)) {
         Box(Modifier.width(DRILL_ART_WIDTH).fillMaxHeight().clearAndSetSemantics {}) { thumb() }
         Column(Modifier.weight(1f).padding(Space.s3), verticalArrangement = Arrangement.spacedBy(Space.s1)) {
             Text(title, style = Type.headline.toTextStyle(), color = ds.ink)
@@ -466,7 +466,7 @@ private fun DrillCard(title: String, detail: String, tag: String, onClick: () ->
         BasicTextField(
             value = input, onValueChange = onInput, maxLines = 4, textStyle = body.copy(color = ds.ink), cursorBrush = SolidColor(ds.choice),
             modifier = Modifier.weight(1f).heightIn(min = Space.minTouch).onFocusChanged { focused = it.isFocused }
-                .clip(shape).background(ds.card).border(2.dp, if (focused) ds.choice else ds.line, shape)
+                .clip(shape).background(ds.card).border(2.dp, if (focused) ds.choice else ds.edge, shape)
                 .padding(horizontal = Space.s4, vertical = Space.s3)
                 .semantics { contentDescription = if (input.isEmpty()) "Your reply" else "Your reply, $input" },
             decorationBox = { inner ->
@@ -514,13 +514,13 @@ private fun DrillCard(title: String, detail: String, tag: String, onClick: () ->
 @Composable private fun ZeroStarHint(result: PracticeResult) {
     val ds = LocalAlphonsoTokens.current
     val shape = RoundedCornerShape(AlphonsoTokens.Radius.control)
-    Column(Modifier.fillMaxWidth().clip(shape).background(ds.actionTint).border(2.dp, ds.line, shape).padding(Space.s3), verticalArrangement = Arrangement.spacedBy(Space.s2)) {
+    Column(Modifier.fillMaxWidth().clip(shape).background(ds.actionTint).border(2.dp, ds.edge, shape).padding(Space.s3), verticalArrangement = Arrangement.spacedBy(Space.s2)) {
         Text(result.hint, style = Type.footnote.toTextStyle(), color = ds.ink, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
         result.repliesMeter?.let { meter ->
             Row(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = "${meter.given} of ${meter.needed} replies" }, horizontalArrangement = Arrangement.spacedBy(Space.s1 + Space.s1 / 2)) {
                 repeat(meter.needed) { i ->
                     val seg = RoundedCornerShape(AlphonsoTokens.Radius.pill)
-                    Box(Modifier.weight(1f).height(Space.s2).clip(seg).background(if (i < meter.given) ds.action else ds.sunk).then(if (i < meter.given) Modifier else Modifier.border(1.5.dp, ds.line, seg)))
+                    Box(Modifier.weight(1f).height(Space.s2).clip(seg).background(if (i < meter.given) ds.action else ds.sunk).then(if (i < meter.given) Modifier else Modifier.border(1.5.dp, ds.edge, seg)))
                 }
             }
         }
@@ -566,7 +566,7 @@ private fun DrillCard(title: String, detail: String, tag: String, onClick: () ->
         val shownSlip = if (recapShowing) null else result.slipToShow(slip)
         if (shownSlip != null) item {
             val slipShape = RoundedCornerShape(AlphonsoTokens.Radius.control)
-            Column(Modifier.fillMaxWidth().clip(slipShape).background(ds.card).border(2.dp, ds.line, slipShape).padding(Space.s3), verticalArrangement = Arrangement.spacedBy(Space.s2)) {
+            Column(Modifier.fillMaxWidth().clip(slipShape).background(ds.card).border(2.dp, ds.edge, slipShape).padding(Space.s3), verticalArrangement = Arrangement.spacedBy(Space.s2)) {
                 Text("Your slip", style = Type.caption.toTextStyle(), color = ds.inkSoft)
                 Text(shownSlip.first, textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough, style = Type.footnote.toTextStyle(), color = ds.wrongInk)
                 Text("Alphonso: ${shownSlip.second}", style = Type.footnote.toTextStyle(), color = ds.rightInk)
@@ -597,7 +597,7 @@ private fun DrillCard(title: String, detail: String, tag: String, onClick: () ->
 @Composable private fun ResultStat(value: String, label: String) {
     val ds = LocalAlphonsoTokens.current
     val shape = RoundedCornerShape(AlphonsoTokens.Radius.control)
-    Column(Modifier.fillMaxWidth().clip(shape).background(ds.card).border(2.dp, ds.line, shape).padding(Space.s2), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().clip(shape).background(ds.card).border(2.dp, ds.edge, shape).padding(Space.s2), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value, style = Type.numeral.toTextStyle(), color = ds.ink)
         Text(label, style = Type.caption.toTextStyle(), color = ds.inkSoft)
     }
@@ -606,6 +606,6 @@ private fun DrillCard(title: String, detail: String, tag: String, onClick: () ->
 @Composable private fun HubChoiceChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val ds = LocalAlphonsoTokens.current
     FilterChip(selected, onClick, modifier = modifier, label = { Text(label, style = Type.footnote.toTextStyle()) },
-        border = BorderStroke(AlphonsoTokens.Edge.pressedSliver, if (selected) ds.brand else ds.line),
+        border = BorderStroke(AlphonsoTokens.Edge.pressedSliver, if (selected) ds.brand else ds.edge),
         colors = FilterChipDefaults.filterChipColors(containerColor = ds.card, labelColor = ds.inkSoft, selectedContainerColor = ds.choiceTint, selectedLabelColor = ds.brand))
 }

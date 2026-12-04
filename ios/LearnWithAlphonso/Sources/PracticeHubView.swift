@@ -475,7 +475,7 @@ struct PracticeDrillCard<Thumb: View>: View {
                         .padding(.top, AlphonsoDS.Space.s1)
                 }.padding(AlphonsoDS.Space.s3).frame(maxWidth: .infinity, alignment: .leading)
             }.background(ds.card).clipShape(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control))
-                .overlay(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control).strokeBorder(ds.line, lineWidth: AlphonsoDS.Space.s1 / 2))
+                .overlay(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control).strokeBorder(ds.edge, lineWidth: AlphonsoDS.Space.s1 / 2))
         }.buttonStyle(.plain).accessibilityIdentifier(identifier)
     }
 }
@@ -582,7 +582,7 @@ struct PracticeResultView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(AlphonsoDS.Space.s3)
                     .background(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous).fill(ds.card))
-                    .overlay(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous).strokeBorder(ds.line, lineWidth: 2))
+                    .overlay(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous).strokeBorder(ds.edge, lineWidth: 2))
                 }
                 if dynamicTypeSize.isAccessibilitySize {
                     VStack(spacing: AlphonsoDS.Space.s2) { resultActions }
@@ -631,7 +631,7 @@ struct PracticeResultView: View {
                     HStack(spacing: AlphonsoDS.Space.s1 + AlphonsoDS.Space.s1 / 2) {
                         ForEach(0..<meter.needed, id: \.self) { i in
                             Capsule().fill(i < meter.given ? ds.action : ds.sunk)
-                                .overlay(Capsule().strokeBorder(ds.line, lineWidth: i < meter.given ? 0 : 1.5))
+                                .overlay(Capsule().strokeBorder(ds.edge, lineWidth: i < meter.given ? 0 : 1.5))
                                 .frame(height: AlphonsoDS.Space.s2)
                         }
                     }
@@ -642,7 +642,7 @@ struct PracticeResultView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(AlphonsoDS.Space.s3)
             .background(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous).fill(ds.actionTint))
-            .overlay(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous).strokeBorder(ds.line, lineWidth: 2))
+            .overlay(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous).strokeBorder(ds.edge, lineWidth: 2))
         } else {
             Text(text).dsText(.footnote).foregroundStyle(ds.inkSoft).multilineTextAlignment(.center)
         }
@@ -663,7 +663,7 @@ struct PracticeResultView: View {
             .padding(AlphonsoDS.Space.s2)
             .frame(maxWidth: .infinity)
             .background(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous).fill(ds.card))
-            .overlay(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous).strokeBorder(ds.line, lineWidth: 2))
+            .overlay(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous).strokeBorder(ds.edge, lineWidth: 2))
     }
 }
 
