@@ -275,7 +275,7 @@ lesson gains up to three questions; `lesson-timing.json` is per type, so "About 
 
 ## 12. Goal-flavoured variants (#754, #757 to #761)
 
-A question may carry `goalVariants`: the same question (same id, type and answer shape) written for the learner's goal (travel, work, school), from the side files `src/data/goal-variants/{en,fr,es}.json` (keyed by question id; on 2026-12-04 the files hold 57, 79 and 88 entries, counted from the files; A1 and A2). Ids, counts and order never change, and a build that does not know the field shows the base question. Rules for writing one:
+A question may carry `goalVariants`: the same question (same id, type and answer shape) written for the learner's goal (travel, work, school), from the side files `src/data/goal-variants/{en,fr,es}.json` (keyed by question id; on 2026-12-04 the files hold 57 (en), 88 (fr) and 79 (es) entries, counted from the files; A1 and A2). Ids, counts and order never change, and a build that does not know the field shows the base question. Rules for writing one:
 
 - It is a question a learner meets, so it passes the same gates as an appended question (`src/data/goal-variants-content.test.ts` runs the lesson-mix listening, speak, translate, explanation, British-English and meta-text gates over every variant).
 - Grading accepts the base question and the one version the client showed (`variantGoal` on the answer), never another goal's sentence. For `mc` and `fill`, `variantProblems` (`src/lib/goal-variants.ts`) refuses any text that is right in one version and wrong in another; data that fails it throws at load.

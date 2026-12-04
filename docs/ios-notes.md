@@ -30,7 +30,7 @@ Sign-out and account deletion call `NotificationScheduler.cancelAll()` (`:62-66`
 
 A rehearsal reminder (#811) is a local notification planned by the same `NotificationPolicy.plan` (one a day about the nearest event, in the study slot; rules in ARCHITECTURE.md). Its tap carries `type: rehearsal` and the rehearsal id and routes to `.rehearsal(id:)` (that rehearsal's plan, pinned by id, falling back to the Rehearse list when it is no longer active) or `.rehearsals`, through the Learn tab. While the feature check or the rehearsals are unknown, `RehearsalReminderHold` keeps the pending reminders for up to 24 hours instead of cancelling them; switching Rehearsals off cancels them.
 
-Tests (Kit): `NotificationTapTests`, `ReminderPromptPolicyTests`, `NotificationCardPolicyTests`, and the policy tests over the shared fixtures; run `ls ios/LearnWithAlphonsoKit/Tests` for the current list ((unverified 2026-12-04: the exact file names of the policy and logic tests)). The scheduler itself and the permission flow are untested (app target).
+Tests (Kit): `NotificationPolicyTests` (the policy over the shared fixtures), `NotificationLogicTests`, `NotificationPrefsTests`, `NotificationCardPolicyTests`, `NotificationTapTests`, `ReminderPromptPolicyTests` and `FirstLaunchNotificationAskTests` (checked 2026-12-04). The scheduler itself and the permission flow are untested (app target).
 
 ## 2. Listen (podcast) player
 
