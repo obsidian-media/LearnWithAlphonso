@@ -302,11 +302,17 @@ describe("truncationProblem", () => {
 
   it("passes a whole request at a fast but real rate, which an episode-level limit would reject", () => {
     expect(
-      truncationProblem({ characters: 2000, seconds: 2000 / 18.5, scope: "request", where: "x" }),
+      truncationProblem({ characters: 2000, seconds: 2000 / 19, scope: "request", where: "x" }),
     ).toBeNull();
     expect(
-      truncationProblem({ characters: 2000, seconds: 2000 / 18.5, scope: "episode", where: "x" }),
+      truncationProblem({ characters: 2000, seconds: 2000 / 19, scope: "episode", where: "x" }),
     ).not.toBeNull();
+  });
+
+  it("passes the fastest real episode measured (English C1 prose, 17.3 characters per second)", () => {
+    expect(
+      truncationProblem({ characters: 4030, seconds: 232.3, scope: "episode", where: "x" }),
+    ).toBeNull();
   });
 
   it("skips short requests, whose rate means nothing", () => {

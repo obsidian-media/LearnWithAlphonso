@@ -247,8 +247,9 @@ export function fileProviderProblem(input: {
 /**
  * Deepgram can return a 200 with audio that stops partway through the text (seen 2026-12-03:
  * two of 22 drafts lost about half of one 2000-character chunk, and `add` reported success).
- * The tell is the speaking rate. Real speech runs 12 to 16 characters per second across a whole
- * episode, so audio that "says" more characters per second than any voice can is audio that is
+ * The tell is the speaking rate. Real speech runs 12 to 17.3 characters per second across a whole
+ * episode (17.3 is dense English C1 prose, measured twice on 2026-12-04), while the two cut-short
+ * drafts ran 19.6 and 21.0, so audio that "says" more characters per second than any voice can is audio that is
  * missing. A request is checked on its own, where half a chunk missing roughly doubles the rate,
  * and the joined episode is checked again as a backstop. The request limit sits higher because
  * it measures speech alone, with no gaps between turns. Short requests are skipped: a few words
@@ -256,7 +257,7 @@ export function fileProviderProblem(input: {
  */
 export const TRUNCATION_LIMITS = {
   requestCharactersPerSecond: 20,
-  episodeCharactersPerSecond: 17,
+  episodeCharactersPerSecond: 18.5,
   minCharactersToCheck: 400,
 } as const;
 
