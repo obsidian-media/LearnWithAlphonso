@@ -1,0 +1,17 @@
+# Doc pass 2026-12-04, workstream A (core living docs): ledger
+
+Verified against origin/main 090e954d (#902, build 79). Method: DOC-PASS-METHOD (claims checked against code at that SHA; unverifiable claims marked). Production checks were read-only SELECTs (project qhcjpfbxfcltjbiuknyt): 108 published podcast episodes (en 83, fr 12, es 13), 754 podcast quiz questions, 1,830 lessons, 13,429 questions, 47 published stories (unchanged since 2026-11-22). Test counts: web from the coordinator's full run on 1b5711c8 (1,015 files, 16,740 passed + 8 skipped); Swift and Android counted from declarations on 2026-12-04, not run.
+
+| File | State | What changed | Evidence |
+| --- | --- | --- | --- |
+| README.md | UPDATED | Library counts (21 to 108 episodes, 145 to 754 quiz questions, dialogue episodes); campaigns "nine" corrected to 13; build 73 to 79 and the App Store build 50 note; Android release blockers; new bullets for learning path v2 and goal variants, Rehearsals and Journeys (OFF), notifications, voice input, night mode, Pro status checks; OPEN-ITEMS date removed | SQL above; `bun -e` count of `CAMPAIGNS` (13); `project.yml:343,482`; `docs/ENV-SETUP.md:59-61` |
+| AGENTS.md | UPDATED | Test counts (Vitest, Swift, Android) and the `bun run test` comment; marketing site domain; build 79 line; 9 new Key Files rows (Rehearsals, Journeys, Notifications, goal variants, voice input, Pro tri-state, streak freeze saved, tokens and night mode) | file existence checked for every path listed; counts as above |
+| ARCHITECTURE.md | UPDATED | New section "UI/UX batch, night mode and the first-launch ask (#857 to #902)" (night mode and `edge` vs `line`, Pro tri-state, Manage subscription, tap to talk and hands-free, first-launch ask, streak freeze saved, journey follow-ups, lessons and placement, web accessibility, native polish, podcast dialogues, releases); Themes pointer; the in-context notification ask marked fallback; build 79; test counts; header date | PR bodies #857 to #902; code paths listed in the section |
+| CHANGELOG.md | UPDATED | New newest section grouped by build (73 to 79 already present; 76 header fixed to #766; 77, 78, 79 added) and by theme for #719 to #902; coverage paragraph | `git log 7fecee42..origin/main`, PR bodies |
+| LESSON_ASSETS.md | VERIFIED | Counts re-checked (49 voice samples, 30 icons, 9 sfx, 1,421 photos, 1,830 lessons); date line | `ls public/*`, SQL |
+| THIRD_PARTY_NOTICES.md | UPDATED | Android `core-splashscreen` (added in #711, AndroidX Apache-2.0) mentioned; no new web runtime dependency (only a `cross-spawn` override, #855); no new fonts, icons or sounds | `git diff 7fecee42..HEAD` on package.json, libs.versions.toml, project.yml, Package.swift |
+| .github/pull_request_template.md | VERIFIED | Names the `deploy-supabase` Edge Functions step and docs list; both still exist | `.github/workflows/ci.yml:728` |
+| src/routes/README.md | UPDATED | API list gains hector-greeting, hector-call-end, rehearsal, rehearsal-presets, journey, app-config, learning-path, subscription-login; `/j/<token>` and `/r/<code>` routes described | `ls src/routes src/routes/api` |
+| src/data/grader-words/README.md | VERIFIED | Word counts (en 24,211, fr 18,553, es 28,123), `MIN_COUNT` 400, `spellingVariantKey` all match | file headers, `scripts/build-grader-wordlists.ts:22` |
+| scripts/video/README.md | VERIFIED | File table matches the directory; 12 Python tests | `ls scripts/video` |
+| DEFERRED-WORDS.md, AUDIT.md | N/A | Not in the repository (gitignored, local only, as the README says) | `git ls-files` |

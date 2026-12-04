@@ -157,6 +157,14 @@ not optional: it holds the rules, the gates, and the mandatory panel check on ch
 | `src/lib/podcast-timings.ts`, `src/data/podcast-timings.json` (+ the iOS bundle and Android asset copies), `src/lib/sleep-timer.ts`, `swipe-dismiss.ts`, `src/components/TimedTranscript.tsx` | Listen follow-along (#483): per-sentence start times for the 16 episodes the timings file covers (21 are published), produced offline with faster-whisper as a clock only (the stored transcript is the text). Used only when its text still equals the episode's transcript and starts never go backwards; otherwise the plain transcript shows. `podcast-timings-data.test.ts` fails if the three copies differ. After publishing episodes, re-run the alignment and replace the three files. Also the sleep timer (off, 15, 30, 45 minutes, end of episode) and swipe-to-close |
 | `supabase/migrations/20261112140000_podcast_quiz_review.sql`, `supabase/functions/grade-review/self-contained.ts`, `src/lib/review.functions.ts` | Podcast quiz mistakes go to spaced review (#487): a `podcast_quiz` source on `review_items` and `submit_podcast_quiz` writes one self-contained row per missed question in the same transaction (key `podcast:<episode id><question id>`, language = the episode's course, explanation `Correct answer: <choice>`). No client write path, so web, iOS and Android all get it |
 | `scripts/video/`, `docs/VIDEO-PLAYBOOK.md` | The Alphonso tutor-video pipeline (2026-11-13): scene still, script, voice, HeyGen lip-sync, whiteboard writing, finish. The playbook has the steps, quality checks, approval gates and costs; `scripts/video/README.md` lists the scripts. No media, keys or HeyGen ids in the repo |
+| `src/lib/rehearsal-rules.ts`, `rehearsals.server.ts`, `rehearsal-prompt.ts`, `rehearsal-brief.ts`, `rehearsal-path.ts`, `rehearsals-flag.ts`, `src/routes/api/rehearsal.ts`; Kit `Rehearsals.swift` | Rehearsals (#755 to #811): a three-stage practice for one real event, with run memory, phrases, pause note, Hector and hard mode, quick-start presets. Several active at once (Pro 3, free 1). OFF behind `REHEARSALS_ENABLED` and a per-account switch. ARCHITECTURE.md, "Learning path v2, goal variants and Rehearsals" and "Rehearsals v3 and the notification foundation" |
+| `src/lib/journey-rules.ts`, `journey-plan.ts`, `journey-share.ts`, `journeys.server.ts`, `journeys-flag.ts`, `src/data/journeys/` (`quebec-move`, `spain-job`, `job-interview-en`), `src/routes/api/journey.ts`, `src/components/journey/`; Kit `Journeys.swift`, `JourneyShare.swift`; Android `ui/journey/` | Journeys (rehearsals v4, #820 to #860): 4 to 8 steps planned against one real date; templates are code; shared summary by link (copy-only on every platform since #882 and #887). OFF behind `REHEARSALS_ENABLED` plus `JOURNEYS_ENABLED` / `JOURNEYS_PREVIEW_USER_IDS`. `docs/ENV-SETUP.md`, `docs/operations.md` |
+| `src/lib/notification-policy.ts`, `notification-prefs.ts`, `rehearsal-reminder-plan.ts`, `supabase/functions/_shared/notification-push.ts`, `src/components/NotificationsSetting.tsx`; Kit `NotificationPolicy.swift`, `FirstLaunchNotificationAsk.swift`; core `logic/NotificationPolicy.kt`, `FirstLaunchNotificationAsk.kt` | Notifications (#795 to #859): per-kind preferences, one daily plan, one server-push gate (`notification_gate_settings`, shipped OFF), and the one-time first-launch ask (iPhone and Android; owner decision 2026-12-02, reverses #349). Shared fixtures: `tests/fixtures/notification-*.json`, `rehearsal-reminder-*.json` |
+| `src/data/goal-variants/{en,fr,es}.json`, `supabase/functions/_shared/answer-correctness.ts`, `tests/fixtures/grading-parity.json` | Goal-flavoured question variants (#754, #757 to #761; A1 and A2, 60 questions per course). Ids, types and order never change; an answer carries `variantGoal`, and grading accepts the base question or that one version |
+| `src/lib/talk-input.ts`, `src/lib/use-hands-free.ts`, `src/lib/use-one-shot-hands-free.ts`, `src/components/OneShotHandsFree.tsx`; Kit `TalkInput.swift`, `TalkLatch.swift`, `OneShotHandsFree.swift`; core `TalkInput.kt`, `TalkLatch.kt`, `OneShotHandsFree.kt` | Voice input (#868, #890, #894): every talk button is hold to talk OR tap to start and tap to stop (a press released within 0.3 s latches; a forgotten tap recording sends itself after 60 s). Calls have hands-free (`handsFree.preferred.v1`); the one-shot screens (Say it right, Say the picture, lesson speaking card, phrasebook) share ONE separate hands-free setting (`handsFree.oneShot.v1`) with a 2-second auto-advance |
+| `src/lib/use-pro-status.ts`, `src/lib/lesson-hearts.ts`; Kit `EntitlementController.swift`; Android `billing/EntitlementStore.kt` | Pro is tri-state everywhere (Pro, free, not read yet; #866, #883, #892, #893): nothing is locked, charged or walled while it is unread, and a retry repeats the login (`retryIfUnknown`), never a bare read, because an anonymous RevenueCat identity would answer "free" for a paying learner. Guard: `pro-status-loading-guards.test.ts` |
+| `src/components/StreakFreezeSheet.tsx`, `FreezeSavedCard.tsx`, `src/lib/streak-freeze-copy.ts`, `supabase/migrations/20261206100000_streak_freeze_saved.sql`, `tests/fixtures/streak-freeze-copy.json` | Streak freeze explainer and the "freeze saved your streak" card (#861): `user_progress.freeze_saved_on`, set by a BEFORE UPDATE trigger |
+| `design/tokens.json`, `src/styles/ds-tokens.generated.css`, `src/design/tokens.generated.ts` | Design tokens. Every screen follows the theme, night included (#879, #881, #889, #899, #900); `ds-light` is no longer used by any screen (a repo-wide guard in `NightSurfaces.test.tsx`). Outlines of answers, tiles, cards and sheets use the `edge` role (`border-ds-edge`), tracks and dividers keep `line`; `edge` equals `line` in Royal light and Meadow and is lighter in Royal night |
 
 ## Content Structure
 
@@ -289,10 +297,10 @@ Supabase stack (`supabase start`, CLI dev keys, a localhost-only guard,
 `E2E_REQUIRED=1` so it can never pass by skipping). `ios/LearnWithAlphonsoKit`
 has its own XCTest suite (SRS/progress-math/hearts/SyncEngine/weakness-
 detection-helper ports, network client tests via an injected requester
-closure — no real network in tests), 2,085 test functions on 2026-11-22
-(counted with `grep -rhE "^\s*func test" ios/LearnWithAlphonsoKit/Tests`, not run here; `ios-swift-tests` runs them in CI). Web Vitest: 12,241 passed + 8 skipped
-in 781 files (3 files skipped), from the `lint-and-typecheck` job's Test step on main at d8350542 (CI run 45001328382, 2026-11-22; `git ls-files` shows 781 `src/**` test files plus 27 under `supabase/functions/`, which Deno runs, not Vitest); Android JVM (`android-ci.yml`, job "JVM tests and lint"): 1,778
-(core 1,329, app 449, counted from `@Test` annotations under `android/LearnWithAlphonso/*/src/test` on 2026-11-22, not run; plus 68 `@Test` in `app/src/androidTest`, run by the "Instrumentation tests (API 34 emulator)" job, which lists failing tests by name in its summary). Python: 12 unittest cases in `scripts/video/test_video_scripts.py` (not in CI). Lint,
+closure — no real network in tests), 2,634 test functions on 2026-12-04
+(counted with `grep -rhE "^\s*func test" ios/LearnWithAlphonsoKit/Tests`, not run here; `ios-swift-tests` runs them in CI). Web Vitest: 16,740 passed + 8 skipped
+in 1,015 files (3 files skipped, plus one timing flake that passed on re-run), from a full run on main at 1b5711c8 (2026-12-03; `find src -name '*.test.ts*'` shows 1,015 test files, and about 33 test files under `supabase/functions/` run by Deno, not Vitest); Android JVM (`android-ci.yml`, job "JVM tests and lint"): 2,406
+(core 1,819, app 587, counted from `@Test` annotations under `android/LearnWithAlphonso/*/src/test` on 2026-12-04, not run; plus 68 `@Test` in `app/src/androidTest`, run by the "Instrumentation tests (API 34 emulator)" job, which lists failing tests by name in its summary). Python: 12 unittest cases in `scripts/video/test_video_scripts.py` (not in CI). Lint,
 typecheck, Vitest, Playwright, and the Swift package's tests are all
 wired into CI (`.github/workflows/ci.yml`) on every PR and push to
 `main` (both Swift jobs run on a macOS runner; Vitest runs as a step
@@ -318,8 +326,8 @@ in this development environment):
 ```sh
 bun run lint         # ESLint
 bunx tsc --noEmit    # TypeScript
-bun run test         # Vitest. 781 test files / 12,241 passed + 8 skipped as of
-                      # 2026-11-22 (the CI run on main at d8350542, NOT this
+bun run test         # Vitest. 1,015 test files / 16,740 passed + 8 skipped as of
+                      # 2026-12-03 (a full run on main at 1b5711c8, NOT this
                       # machine -- see the verification-hygiene note below.
                       # Treat the CI
                       # number as the baseline: a local run reporting FEWER
@@ -681,7 +689,7 @@ https://admin.learnwithalphonso.com (`PROJECTS` in `scripts/promote-vercel.ts`; 
 Supabase is reached through the custom domain https://api.learnwithalphonso.com (production
 `SUPABASE_URL` / `VITE_SUPABASE_URL`, see `docs/ENV-SETUP.md`; its `/auth/v1/health` answers 401
 without a key, so it is live). The old `learn.alphonsoecosystem.app` host still answers 200; the
-marketing site stays on `discover.alphonsoecosystem.app`. `ci.yml`'s `promote-web` header comment
+marketing site is `get.learnwithalphonso.com` (its own repo, LearnWithAlphonsoMarketing; it was `discover.alphonsoecosystem.app`). `ci.yml`'s `promote-web` header comment
 still says `learn.*`; the script's domain list is the source of truth. Whether the Supabase Custom
 Domain add-on and plan are active is a dashboard fact, not checkable from the repo (unverified).
 
@@ -708,7 +716,7 @@ before `Purchases.shared.offerings()` can succeed for anyone, sandbox
 included — not a dashboard gap. (the 2026-09-28 state; today's
 App Store Connect state is unverified from here, and the
 `check-app-store-status.yml` and `check-revenuecat-offering.yml` workflows read
-the current one; build 73 is on TestFlight and, per the owner, approved for external testing, not submitted). While no offering loads, `PaywallView` shows a plain message
+the current one; build 79 (#902) is the newest build cut to TestFlight, not submitted; App Store version 1.0 still has build 50 attached). While no offering loads, `PaywallView` shows a plain message
 with "Try again"; see `docs/BACKLOG.md` for current status.
 
 ## Merge rules

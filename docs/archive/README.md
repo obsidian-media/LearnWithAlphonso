@@ -107,6 +107,7 @@ Moved from docs/superpowers/ in the 2026-11-22 doc pass (ledger: [DOC-PASS-2026-
 ## Root and other archived files (2026-11-22 doc pass, workstream A)
 
 Ledger: [DOC-PASS-2026-11-22-core.md](DOC-PASS-2026-11-22-core.md).
+Later pass (2026-12-04, workstream A, nothing archived): [DOC-PASS-2026-12-04-core.md](DOC-PASS-2026-12-04-core.md).
 
 ### 2026-11
 
