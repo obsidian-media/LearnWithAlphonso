@@ -18,7 +18,7 @@ export function PracticeStars({
   className?: string;
 }) {
   const box = size === "xs" ? "size-2.5" : size === "md" ? "size-4" : "size-3.5";
-  const off = onDark ? "text-ds-on-hero/35" : "text-ds-line";
+  const off = onDark ? "text-ds-on-hero/35" : "text-ds-edge";
   return (
     <span
       role="img"

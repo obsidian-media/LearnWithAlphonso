@@ -528,7 +528,7 @@ export function PracticeHub({
           type="button"
           data-say-the-picture-card=""
           onClick={() => setSayPicture(true)}
-          className="flex items-stretch overflow-hidden rounded-[var(--ds-radius-control)] border-2 border-ds-line bg-ds-card text-left"
+          className="flex items-stretch overflow-hidden rounded-[var(--ds-radius-control)] border-2 border-ds-edge bg-ds-card text-left"
         >
           {/* Two real vocab photos in frames (small bundled thumbnails) and a mic badge: see a picture, say the word. */}
           <span
@@ -574,7 +574,7 @@ export function PracticeHub({
           type="button"
           data-say-it-right-card=""
           onClick={() => setSayItRight(true)}
-          className="flex items-stretch overflow-hidden rounded-[var(--ds-radius-control)] border-2 border-ds-line bg-ds-card text-left"
+          className="flex items-stretch overflow-hidden rounded-[var(--ds-radius-control)] border-2 border-ds-edge bg-ds-card text-left"
         >
           {/* Alphonso listening, with a score badge: he hears how you say it, and you get a result. */}
           <span

@@ -21,7 +21,7 @@ import { BackLink, ItemLink, ItemRow, MixBar, TYPE_STYLE, TypeBadge, shortDate }
  * The learning path screens (mock: mocks-r8 Feature 2, layout A "the road", with B's week view and "Why this mix" as
  * secondary screens). Every word comes from /api/learning-path; the screens only lay it out.
  */
-const CARD = "rounded-[18px] border-2 border-ds-line bg-ds-card";
+const CARD = "rounded-[18px] border-2 border-ds-edge bg-ds-card";
 
 function Frame({
   title,
@@ -36,7 +36,7 @@ function Frame({
 }) {
   return (
     <MobileFrame>
-      <div className="ds-light relative z-10 min-h-dvh bg-ds-surface px-4 pb-24 pt-2">
+      <div className="relative z-10 min-h-dvh bg-ds-surface px-4 pb-24 pt-2">
         <div className="mb-3 flex items-center gap-1">
           <BackLink to={back} label={back === "/learn" ? "Back to Learn" : "Back to my path"} />
           <div>
@@ -81,7 +81,7 @@ function Gate({
           <button
             type="button"
             onClick={() => void reload()}
-            className="mt-2 min-h-11 rounded-full border border-ds-line px-4 text-xs font-medium text-ds-ink"
+            className="mt-2 min-h-11 rounded-full border border-ds-edge px-4 text-xs font-medium text-ds-ink"
           >
             Try again
           </button>
@@ -138,7 +138,7 @@ function RecoveryCard({ path, s }: { path: LearningPath; s: ReturnType<typeof us
             // eslint-disable-next-line jsx-a11y/label-has-associated-control
             <label
               key={o.id}
-              className={`flex min-h-14 cursor-pointer items-start gap-3 rounded-2xl border-2 p-3 ${on ? "border-ds-brand bg-ds-choice-tint" : "border-ds-line bg-ds-card"}`}
+              className={`flex min-h-14 cursor-pointer items-start gap-3 rounded-2xl border-2 p-3 ${on ? "border-ds-brand bg-ds-choice-tint" : "border-ds-edge bg-ds-card"}`}
             >
               <input
                 type="radio"
@@ -191,7 +191,7 @@ function Stop({ stop }: { stop: RoadStop }) {
   const isGoal = stop.kind === "goal";
   const body = (
     <div
-      className={`rounded-2xl border-2 px-3 py-2 ${isGoal ? "border-ds-brand bg-ds-brand text-ds-card" : done ? "border-ds-right-edge bg-ds-right-tint" : cur ? "border-ds-brand bg-ds-choice-tint" : "border-ds-line bg-ds-card"}`}
+      className={`rounded-2xl border-2 px-3 py-2 ${isGoal ? "border-ds-brand bg-ds-brand text-ds-card" : done ? "border-ds-right-edge bg-ds-right-tint" : cur ? "border-ds-brand bg-ds-choice-tint" : "border-ds-edge bg-ds-card"}`}
     >
       {stop.type && !isGoal ? (
         <span className={`block ds-type-overline ${TYPE_STYLE[stop.type].text}`}>
@@ -262,7 +262,7 @@ export function RoadScreen() {
                 type="button"
                 disabled={s.busy}
                 onClick={() => void s.change({ action: "resume" })}
-                className="min-h-11 rounded-full border border-ds-line bg-ds-card px-4 text-xs font-bold text-ds-ink"
+                className="min-h-11 rounded-full border border-ds-edge bg-ds-card px-4 text-xs font-bold text-ds-ink"
               >
                 Resume my mix
               </button>
@@ -330,7 +330,7 @@ export function WeekScreen() {
                   ? "border-ds-right-edge bg-ds-right-tint"
                   : d.state === "today"
                     ? "border-ds-brand bg-ds-choice-tint"
-                    : "border-ds-line bg-ds-card";
+                    : "border-ds-edge bg-ds-card";
               const word =
                 d.state === "rest"
                   ? "Rest day"
@@ -385,7 +385,7 @@ export function WhyScreen() {
             {p.why.map((w, i) => (
               <li
                 key={`${w.headline}-${i}`}
-                className="flex items-center gap-3 rounded-2xl border-2 border-ds-line bg-ds-card px-3 py-2"
+                className="flex items-center gap-3 rounded-2xl border-2 border-ds-edge bg-ds-card px-3 py-2"
               >
                 <TypeBadge type={w.type} small />
                 <span className="min-w-0">
@@ -395,7 +395,7 @@ export function WhyScreen() {
               </li>
             ))}
           </ul>
-          <p className="mt-3 rounded-2xl border-2 border-dashed border-ds-line p-3 text-xs text-ds-ink-soft">
+          <p className="mt-3 rounded-2xl border-2 border-dashed border-ds-edge p-3 text-xs text-ds-ink-soft">
             Change the minutes or turn a type off in Build my path. Your skill scores update the
             plan as you practise.
           </p>
@@ -513,7 +513,7 @@ export function BuildScreen() {
             })}
           </div>
           <h2 className="mt-1 ds-type-overline text-ds-ink-soft">How I like to learn</h2>
-          <div className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-ds-line bg-ds-card px-3 py-2 opacity-70">
+          <div className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-ds-edge bg-ds-card px-3 py-2 opacity-70">
             <TypeBadge type="lesson" />
             <span className="flex-1">
               <b className="block text-sm font-extrabold text-ds-ink">Lessons</b>
@@ -527,7 +527,7 @@ export function BuildScreen() {
             return (
               <label
                 key={t}
-                className="flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border-2 border-ds-line bg-ds-card px-3 py-2"
+                className="flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border-2 border-ds-edge bg-ds-card px-3 py-2"
               >
                 <TypeBadge type={t} />
                 <span className="flex-1">

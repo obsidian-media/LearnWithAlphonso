@@ -58,7 +58,7 @@ private fun RecapRetry(onRetry: () -> Unit) {
     val ds = LocalAlphonsoTokens.current
     val shape = RoundedCornerShape(AlphonsoTokens.Radius.control)
     Row(
-        Modifier.fillMaxWidth().testTag("recap-failed").clip(shape).background(ds.card).border(2.dp, ds.line, shape).padding(Space.s3),
+        Modifier.fillMaxWidth().testTag("recap-failed").clip(shape).background(ds.card).border(2.dp, ds.edge, shape).padding(Space.s3),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -78,7 +78,7 @@ private fun RecapSkeleton() {
     val ds = LocalAlphonsoTokens.current
     val shape = RoundedCornerShape(AlphonsoTokens.Radius.control)
     Column(
-        Modifier.fillMaxWidth().testTag("recap-pending").clip(shape).background(ds.card).border(2.dp, ds.line, shape).padding(Space.s3)
+        Modifier.fillMaxWidth().testTag("recap-pending").clip(shape).background(ds.card).border(2.dp, ds.edge, shape).padding(Space.s3)
             .semantics(mergeDescendants = true) { contentDescription = "From this call. Alphonso is writing it up." },
         verticalArrangement = Arrangement.spacedBy(Space.s3),
     ) {
@@ -113,13 +113,13 @@ private fun RecapCard(recap: CallRecap, ui: CallRecapController.Ui, onSpeak: (St
     val ds = LocalAlphonsoTokens.current
     val shape = RoundedCornerShape(AlphonsoTokens.Radius.control)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s2)) {
-        Column(Modifier.fillMaxWidth().testTag("recap-ready").clip(shape).background(ds.card).border(2.dp, ds.line, shape)) {
+        Column(Modifier.fillMaxWidth().testTag("recap-ready").clip(shape).background(ds.card).border(2.dp, ds.edge, shape)) {
             Row(Modifier.fillMaxWidth().padding(Space.s3), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("From this call", style = Type.overline.toTextStyle(), color = ds.actionText)
                 Text("Tap the speaker to hear it", style = Type.caption.toTextStyle(), color = ds.inkSoft)
             }
             recap.corrections.forEach { c ->
-                Row(Modifier.fillMaxWidth().border(width = 1.dp, color = ds.line).padding(Space.s3), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s3)) {
+                Row(Modifier.fillMaxWidth().border(width = 1.dp, color = ds.edge).padding(Space.s3), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s3)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.s1)) {
                         Text(c.said, textDecoration = TextDecoration.LineThrough, style = Type.footnote.toTextStyle(), color = ds.wrongInk)
                         Text(c.fixed, style = Type.headline.toTextStyle(), color = ds.rightInk)
@@ -129,7 +129,7 @@ private fun RecapCard(recap: CallRecap, ui: CallRecapController.Ui, onSpeak: (St
                 }
             }
             recap.phrase?.let { p ->
-                Row(Modifier.fillMaxWidth().background(ds.actionTint).border(width = 1.dp, color = ds.line).padding(Space.s3), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s3)) {
+                Row(Modifier.fillMaxWidth().background(ds.actionTint).border(width = 1.dp, color = ds.edge).padding(Space.s3), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s3)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.s1)) {
                         Text("New phrase", style = Type.overline.toTextStyle(), color = ds.actionText)
                         Text(p.text, style = Type.headline.toTextStyle(), color = ds.ink)
@@ -139,7 +139,7 @@ private fun RecapCard(recap: CallRecap, ui: CallRecapController.Ui, onSpeak: (St
                 }
             }
             if (recap.reviewToken != null) {
-                Column(Modifier.fillMaxWidth().border(width = 1.dp, color = ds.line), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.fillMaxWidth().border(width = 1.dp, color = ds.edge), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (ui.review == CallRecapController.Review.ADDED) {
                         Row(Modifier.heightIn(min = AlphonsoTokens.Space.minTouch).padding(horizontal = Space.s3), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
                             Icon(Icons.Filled.Check, null, tint = ds.rightInk)

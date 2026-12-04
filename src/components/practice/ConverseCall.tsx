@@ -532,7 +532,7 @@ export function ConverseChatPage({
     </div>
   );
   const composer = (
-    <div className="sticky bottom-0 border-t border-ds-line bg-ds-card/95 px-4 pb-[max(env(safe-area-inset-bottom),10px)] pt-3 backdrop-blur-md">
+    <div className="sticky bottom-0 border-t border-ds-edge bg-ds-card/95 px-4 pb-[max(env(safe-area-inset-bottom),10px)] pt-3 backdrop-blur-md">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -576,7 +576,7 @@ export function ConverseChatPage({
             />
           </svg>
         </button>
-        <div className="flex flex-1 items-end rounded-2xl border border-ds-line bg-ds-card px-3 py-2">
+        <div className="flex flex-1 items-end rounded-2xl border border-ds-edge bg-ds-card px-3 py-2">
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -611,11 +611,11 @@ export function ConverseChatPage({
     </div>
   );
   const classicHeader = (
-    <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-ds-line bg-ds-card/90 px-5 py-3.5 backdrop-blur-md">
+    <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-ds-edge bg-ds-card/90 px-5 py-3.5 backdrop-blur-md">
       <Link
         to={backTo}
         aria-label="Back"
-        className="grid size-9 place-items-center rounded-full border border-ds-line bg-ds-card text-ds-ink-soft transition-colors hover:text-ds-ink"
+        className="grid size-9 place-items-center rounded-full border border-ds-edge bg-ds-card text-ds-ink-soft transition-colors hover:text-ds-ink"
       >
         <svg viewBox="0 0 24 24" className="size-4" fill="none" aria-hidden="true">
           <path
@@ -641,7 +641,7 @@ export function ConverseChatPage({
           type="button"
           onClick={() => void endCall()}
           disabled={ending || sending}
-          className="rounded-full border border-ds-line bg-ds-card px-3 py-1.5 text-xs font-semibold text-ds-ink disabled:opacity-50"
+          className="rounded-full border border-ds-edge bg-ds-card px-3 py-1.5 text-xs font-semibold text-ds-ink disabled:opacity-50"
         >
           Finish
         </button>
@@ -653,7 +653,7 @@ export function ConverseChatPage({
         className={`grid size-9 place-items-center rounded-full border transition-colors ${
           ttsOn
             ? "border-ds-brand/30 bg-ds-brand/10 text-ds-brand"
-            : "border-ds-line bg-ds-card text-ds-ink-soft/60"
+            : "border-ds-edge bg-ds-card text-ds-ink-soft/60"
         }`}
       >
         <svg viewBox="0 0 24 24" className="size-4" fill="none" aria-hidden="true">

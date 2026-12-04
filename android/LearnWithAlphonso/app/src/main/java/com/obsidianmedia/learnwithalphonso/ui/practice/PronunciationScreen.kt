@@ -469,7 +469,7 @@ internal fun SayItRightContent(
             Column(
                 Modifier.testTag("sir-bubble").weight(1f).padding(bottom = Space.s5)
                     .background(ds.card, bubbleShape)
-                    .border(1.5.dp, ds.line, bubbleShape)
+                    .border(1.5.dp, ds.edge, bubbleShape)
                     // The tail points at Alphonso, so the start pad includes its width (no tail when his pose is hidden at large text).
                     .padding(start = Space.s4 + (if (largeText) 0.dp else bubbleShape.tailWidth), top = Space.s4, end = Space.s4, bottom = Space.s4),
                 verticalArrangement = Arrangement.spacedBy(Space.s2), horizontalAlignment = Alignment.CenterHorizontally,
@@ -630,7 +630,7 @@ internal fun SirWave(
     Column(
         modifier.testTag(tag)
             .background(ds.card, shape)
-            .border(if (playing) 2.dp else 1.5.dp, if (playing) tint else ds.line, shape)
+            .border(if (playing) 2.dp else 1.5.dp, if (playing) tint else ds.edge, shape)
             .clip(shape)
             .clickable(onClickLabel = spoken, role = Role.Button, onClick = onClick)
             .heightIn(min = 72.dp).padding(Space.s3)

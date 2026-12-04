@@ -191,7 +191,7 @@ struct SayThePictureView: View {
                     VocabImageView(image: entry.word.image, thumbnailSize: 72, decorative: true)
                         .overlay(
                             RoundedRectangle(cornerRadius: AlphonsoRadius.md, style: .continuous)
-                                .stroke(first ? ds.action : ds.line, lineWidth: first ? 3 : 1.5)
+                                .stroke(first ? ds.action : ds.edge, lineWidth: first ? 3 : 1.5)
                         )
                         .overlay(alignment: .topTrailing) {
                             if !first {
@@ -355,8 +355,8 @@ struct SayThePictureView: View {
                 // Room for the tail, which points at Alphonso on the bubble's leading side.
                 .padding(.leading, 14)
                 .frame(maxWidth: 204, alignment: .leading)
-                .background(SpeechBubbleShape(cornerRadius: 16, tailLeading: true).fill(Color.white))
-                .overlay(SpeechBubbleShape(cornerRadius: 16, tailLeading: true).strokeBorder(ds.line, lineWidth: 1.5))
+                .background(SpeechBubbleShape(cornerRadius: 16, tailLeading: true).fill(ds.card))
+                .overlay(SpeechBubbleShape(cornerRadius: 16, tailLeading: true).strokeBorder(ds.edge, lineWidth: 1.5))
                 .padding(.bottom, 130)
                 .accessibilityHidden(true)
             Spacer(minLength: 0)

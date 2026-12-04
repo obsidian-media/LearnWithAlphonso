@@ -279,7 +279,7 @@ fun PathItemRow(item: PathItem, onClick: (() -> Unit)? = null, goalTag: String? 
     val spoken = "${item.kind.noun}: ${item.title}, ${item.minutes} minutes" +
         (if (done) ", done" else if (item.state == "next") ", next" else "")
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(AlphonsoTokens.Radius.control)).background(tone).border(2.dp, if (tone == ds.card) ds.line else tone, RoundedCornerShape(AlphonsoTokens.Radius.control))
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(AlphonsoTokens.Radius.control)).background(tone).border(2.dp, if (tone == ds.card) ds.edge else tone, RoundedCornerShape(AlphonsoTokens.Radius.control))
             .let { if (onClick != null && !done) it.clickable(role = Role.Button, onClick = onClick) else it }
             .defaultMinSize(minHeight = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp)
             .clearAndSetSemantics { contentDescription = spoken },
@@ -329,7 +329,7 @@ private fun GoalCard(path: LearningPath?, onOpenPlanner: () -> Unit) {
     val shape = RoundedCornerShape(22.dp)
     Row(
         Modifier.fillMaxWidth().clip(shape).background(ds.card)
-            .border(1.dp, ds.line, shape)
+            .border(1.dp, ds.edge, shape)
             .clickable(role = Role.Button, onClickLabel = if (card.hasGoal) "Change your goal" else "Open the planner", onClick = onOpenPlanner)
             .defaultMinSize(minHeight = 48.dp).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -479,13 +479,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.roadItems(
                 val shape = RoundedCornerShape(AlphonsoTokens.Radius.control)
                 Row(
                     Modifier.fillMaxWidth().defaultMinSize(minHeight = AlphonsoTokens.Space.minTouch).clip(shape).background(if (on) ds.choiceTint else ds.card)
-                        .border(2.dp, if (on) ds.choice else ds.line, shape)
+                        .border(2.dp, if (on) ds.choice else ds.edge, shape)
                         .clickable(role = Role.RadioButton) { picked = o.id }
                         .padding(AlphonsoTokens.Space.s3)
                         .semantics(mergeDescendants = true) { selected = on },
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3),
                 ) {
-                    Box(Modifier.size(AlphonsoTokens.Space.s5).clip(CircleShape).border(2.dp, if (on) ds.choice else ds.line, CircleShape).background(if (on) ds.choice else ds.card), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(AlphonsoTokens.Space.s5).clip(CircleShape).border(2.dp, if (on) ds.choice else ds.edge, CircleShape).background(if (on) ds.choice else ds.card), contentAlignment = Alignment.Center) {
                         if (on) Icon(Icons.Filled.Check, null, tint = ds.onChoice, modifier = Modifier.size(AlphonsoTokens.Space.s4))
                     }
                     Column {
@@ -530,7 +530,7 @@ private fun DsLinkRow(label: String, onClick: () -> Unit) {
     val ds = LocalAlphonsoTokens.current
     val shape = RoundedCornerShape(AlphonsoTokens.Radius.control)
     Row(
-        Modifier.fillMaxWidth().defaultMinSize(minHeight = AlphonsoTokens.Space.minTouch).clip(shape).background(ds.card).border(2.dp, ds.line, shape)
+        Modifier.fillMaxWidth().defaultMinSize(minHeight = AlphonsoTokens.Space.minTouch).clip(shape).background(ds.card).border(2.dp, ds.edge, shape)
             .clickable(role = Role.Button, onClick = onClick).padding(AlphonsoTokens.Space.s3).semantics(mergeDescendants = true) { },
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -553,7 +553,7 @@ private fun StopRow(stop: PathStop, onOpenRef: (PathItemRef) -> Unit) {
     }
     val spoken = (if (done) "Done. " else if (cur) "Next up. " else "") + "${stop.title}. ${stop.subtitle}"
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(AlphonsoTokens.Radius.control)).background(tone).border(2.dp, if (tone == ds.card) ds.line else tone, RoundedCornerShape(AlphonsoTokens.Radius.control))
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(AlphonsoTokens.Radius.control)).background(tone).border(2.dp, if (tone == ds.card) ds.edge else tone, RoundedCornerShape(AlphonsoTokens.Radius.control))
             .let { m -> stop.ref?.let { r -> if (!done && stop.kind == "item") m.clickable(role = Role.Button) { onOpenRef(r) } else m } ?: m }
             .padding(10.dp).clearAndSetSemantics { contentDescription = spoken },
         verticalAlignment = Alignment.CenterVertically,
@@ -589,7 +589,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.weekItems(p: Learning
         val spoken = "${d.label}${if (d.state == "today") ", today" else ""}: " +
             (if (d.state == "rest") "rest day" else if (d.items.isEmpty()) "nothing" else d.items.joinToString(", ") { it.kind.noun })
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(AlphonsoTokens.Radius.control)).background(tone).border(2.dp, if (tone == ds.card) ds.line else tone, RoundedCornerShape(AlphonsoTokens.Radius.control)).defaultMinSize(minHeight = 48.dp).padding(horizontal = 12.dp, vertical = 6.dp)
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(AlphonsoTokens.Radius.control)).background(tone).border(2.dp, if (tone == ds.card) ds.edge else tone, RoundedCornerShape(AlphonsoTokens.Radius.control)).defaultMinSize(minHeight = 48.dp).padding(horizontal = 12.dp, vertical = 6.dp)
                 .clearAndSetSemantics { contentDescription = spoken },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -613,7 +613,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.whyItems(p: LearningP
         val ds = LocalAlphonsoTokens.current
         val w = p.why[i]
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(AlphonsoTokens.Radius.control)).background(ds.card).border(2.dp, ds.line, RoundedCornerShape(AlphonsoTokens.Radius.control)).defaultMinSize(minHeight = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp)
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(AlphonsoTokens.Radius.control)).background(ds.card).border(2.dp, ds.edge, RoundedCornerShape(AlphonsoTokens.Radius.control)).defaultMinSize(minHeight = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp)
                 .clearAndSetSemantics { contentDescription = "${w.headline}. ${w.detail}" },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
