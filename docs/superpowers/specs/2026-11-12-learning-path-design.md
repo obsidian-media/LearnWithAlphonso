@@ -1,5 +1,9 @@
 # Your learning path (2026-11-12)
 
+## Update 2026-12-04 (main 090e954d): path v2 and rehearsals
+
+Since this file was checked the path gained (read from `src/data/path-config.ts` and `src/lib/path-plan.ts`; the PRs are #752, #765 and, for rehearsals, #762): a suggested path for a learner with no saved goal (next level, `SUGGESTED_GOAL_DAYS = 90`, moved out in steps of `SUGGESTED_GOAL_STEP_DAYS = 7` to fit their minutes; nothing is saved until "Looks good"); a separate "Fix before it sticks" card that offers "Fix your weak spots" (a `review` item, shown with at least `WEAK_SPOTS_MIN_ITEMS = 3` due Review items plus recent call mistakes, at most `WEAK_SPOTS_MAX_MINUTES = 8` minutes) and one refresher lesson (the same weakness category `REFRESHER_MIN_EVENTS = 3` times in `REFRESHER_WINDOW_DAYS = 14`, or once when the skill is already weak; `REFRESHER_COOLDOWN_DAYS = 3` after one is done), with a switch in Build my path (`fixOff`); and, outside the mix, at most one rehearsal item for today (the first active rehearsal; `rehearsals` input of `planPath`). `ItemRef.kind` can now be `review` as well as a `PathType`. `PATH_TYPES` is unchanged (lesson, podcast, talk, campaign, video). The rules list below describes the mix and is unchanged. Not re-read: the screens on the three platforms.
+
 ## Status (verified 2026-11-22 against d8350542)
 
 Delivered in #490 (merged 2026-11-13), with #493 (rest day, iOS stop routing), #497 (local day) and #499 (the `video` type, via the Library Watch shelf). LIVING because this file is the only description of the planning rules the learner sees on "Why this mix", and three items are open (listed under "Open work"). Corrected here since the 2026-11-13 version: `video` is now a shipped path type (it was "in progress"), and the planner reads the learner's local day.

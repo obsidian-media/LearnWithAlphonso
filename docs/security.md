@@ -79,8 +79,9 @@ issue.
 
 `send-push` accepts the database trigger's call only with `SEND_PUSH_SECRET` (a Vault secret read by the trigger and a
 Supabase function secret synced by `deploy-supabase`) or, until that secret exists, the older service-role header
-(`supabase/functions/send-push/auth.ts`). `SEND_PUSH_SECRET` is not among the repository's GitHub secrets as of
-2026-11-22, so the older header is still the one in use; the owner creates the secret to switch over.
+(`supabase/functions/send-push/auth.ts`). `SEND_PUSH_SECRET` is now among the repository's GitHub secrets and Vault holds `send_push_secret` (names checked
+2026-12-04), so the trigger sends the dedicated header; the older service-role header stays accepted as a fallback. (unverified 2026-12-04: the
+function secret on Supabase, which needs the access token.)
 
 ## Paid features and AI
 

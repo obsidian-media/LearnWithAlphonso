@@ -1,7 +1,7 @@
 # Sentry crash and error reporting
 
 Org `obsidian-media`, three projects: `learnwithalphonso-web`, `-ios`, `-android`. Added 2026-11-04 (#368). Checked
-against main d8350542 on 2026-11-22. (unverified: the Sentry org and project names themselves, which need a Sentry login;
+against main d8350542 on 2026-11-22 and re-checked against main 090e954d on 2026-12-04 (package versions, `project.yml`, `libs.versions.toml`, workflows, GitHub secret names). (unverified: the Sentry org and project names themselves, which need a Sentry login;
 they match the `SENTRY_ORG` / `SENTRY_PROJECT` settings and the code defaults.)
 PostHog product analytics is separate (opt-in; see `docs/privacy-and-data.md`).
 
@@ -33,8 +33,8 @@ The DSNs are the public client DSNs (they can only submit events), so they are c
 
 1. (Done by the owner) In each of the three Sentry projects: Data Scrubber and Prevent Storing of IP Addresses on; Replay off.
 2. For the native symbol uploads: create an organization auth token (scopes `project:releases`, `org:read`,
-   `project:write`) and store it as the GitHub secret `SENTRY_AUTH_TOKEN` (not yet there). Then wire the upload steps
-   below. (Web source maps already use a token set on Vercel.)
+   `project:write`) and store it as the GitHub secret `SENTRY_AUTH_TOKEN` (the name now exists in the repository's secret list, 2026-12-04; (unverified: which scopes it has)). The upload steps
+   below are still not wired: no workflow references Sentry. (Web source maps already use a token set on Vercel.)
 3. App Store Connect App Privacy and Play data safety answers: the iOS privacy manifest and `android/LearnWithAlphonso/play/data-safety.md` already declare crash data (#368); the App Store Connect answers are the owner's.
 
 ## Source maps and symbols
@@ -47,8 +47,7 @@ The DSNs are the public client DSNs (they can only submit events), so they are c
   variables the build makes no maps and no upload. Web events (client and server) carry that release. The admin Vercel
   project holds the same three names plus `SENTRY_API_TOKEN` (the Numbers page reads Sentry through that one).
 
-Documented, not wired, because the GitHub secret `SENTRY_AUTH_TOKEN` does not exist (it is not in the repository's secret
-list as of 2026-11-22):
+Documented, not wired: no workflow under `.github/workflows` mentions Sentry (checked 2026-12-04), although the GitHub secret `SENTRY_AUTH_TOKEN` now exists:
 
 - iOS dSYMs: a step in `.github/workflows/ios-release.yml` after archive, `sentry-cli debug-files upload --org obsidian-media
 --project learnwithalphonso-ios <path to .xcarchive/dSYMs>`.

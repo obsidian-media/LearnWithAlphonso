@@ -2,7 +2,7 @@
 
 Where the Alphonso and Hector character art (and the art made from it) came from,
 and the terms under which it may be used commercially. It supports the App Store
-Connect "Content Rights" answer. The generator facts below were read from the
+Connect "Content Rights" answer. (Re-checked against main 090e954d on 2026-12-04: art files added since 2026-11-22 are listed under "Since 2026-11-22"; the origin of other art added in that time was not traced.) The generator facts below were read from the
 metadata of the owner's original files on 2026-10-07. The owner answered the
 plan, app-icon and existing-character questions on 2026-10-07.
 
@@ -63,6 +63,8 @@ book) were made on 2026-11-14 with headless Codex image generation (the Codex CL
 from the official Alphonso reference images in this repo as input, then cut out to a transparent background, trimmed
 and scaled to 1200 px tall like `public/figures`. Each was approved by the owner before it was bundled. The Codex
 terms apply to these outputs, not the Higgsfield terms above. The iPhone bundles 11 of the 12 as image sets `Alphonso-<pose>` (all but `phone-call`; the poses the screens use are listed in `src/data/alphonso-figure-poses.json`, 11 names). The web serves them from `public/figures/` (eight poses) and `public/mascots/` (`alphonso-explaining-pointer`, `alphonso-sleepy-night`, with a small face crop, `alphonso-help-head.webp`, for Help chat bubbles, #524). Android bundles 11 under `assets/poses/` (including `phone-call`, without `streak-flame`) and the explaining-pointer, sleepy-night and help-head files under `assets/support/`.
+
+Since 2026-11-22: `public/mascots/` also holds `alphonso-phone-call.webp`, `alphonso-reading-book.webp` and `alphonso-welcome-door.webp` (#837), byte-identical to the approved 2026-11-14 pose-library files (per the PR; same Codex terms). The "Say the picture" practice art (#711: `public/figures/practice-say-the-picture-coffee.jpg` and `-train.jpg`, and the Android copies `practice_photo_coffee.jpg` and `practice_photo_train.jpg`) are stock vocabulary photos (Pexels or Pixabay, `THIRD_PARTY_NOTICES.md`), not generated art ((unverified 2026-12-04): which two vocab entries they came from; the PR says only "two real vocab photos"). The launch-screen icon (`launch_icon_art.png`) is the app icon art above.
 
 ## Commercial-use terms
 

@@ -1,4 +1,4 @@
-> Status (verified 2026-11-22 against d8350542): tab order, sign-in flow, demo account (B2, Pro via `grant-demo-entitlement.yml`) and AI-consent reset match the code and `scripts/seed-demo-account.ts`; account-deletion URL moved to learnwithalphonso.com.
+> Status (re-checked 2026-12-04 against main 090e954d: URL and tab list unchanged; the Play app record still does not exist, so none of this is entered; first verified 2026-11-22 against d8350542): tab order, sign-in flow, demo account (B2, Pro via `grant-demo-entitlement.yml`) and AI-consent reset match the code and `scripts/seed-demo-account.ts`; account-deletion URL moved to learnwithalphonso.com.
 
 # Play Console: App access and review notes
 
