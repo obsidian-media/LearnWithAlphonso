@@ -28,7 +28,7 @@ imported by application code, and a guard test
 The web app's runtime packages are in `package.json` and are all permissively licensed; they are not repeated here. The native apps bundle these libraries (versions pinned in `ios/LearnWithAlphonso/project.yml` and `android/LearnWithAlphonso/gradle/libs.versions.toml`):
 
 - iOS (Swift Package Manager): RevenueCat `purchases-ios` (MIT; licence text bundled as `Sources/Licenses/RevenueCat-LICENSE.txt` and shown in Settings, Acknowledgements), Sentry `sentry-cocoa` (MIT) and PostHog `posthog-ios` (MIT). The Kit (`ios/LearnWithAlphonsoKit/Package.swift`) has no third-party dependency.
-- Android (Gradle): AndroidX and Jetpack Compose, Room, Media3, Glance, WorkManager, Kotlin and kotlinx, Ktor, OkHttp (all Apache-2.0), Firebase Messaging (Apache-2.0 SDK under Google's Firebase terms), RevenueCat `purchases` (MIT), Sentry `sentry-android` (MIT) and PostHog `posthog-android` (MIT). Test-only libraries (JUnit, Ktor mock, Room testing, Compose test) are not shipped.
+- Android (Gradle): AndroidX and Jetpack Compose (including `core-splashscreen`, added in #711), Room, Media3, Glance, WorkManager, Kotlin and kotlinx, Ktor, OkHttp (all Apache-2.0), Firebase Messaging (Apache-2.0 SDK under Google's Firebase terms), RevenueCat `purchases` (MIT), Sentry `sentry-android` (MIT) and PostHog `posthog-android` (MIT). Test-only libraries (JUnit, Ktor mock, Room testing, Compose test) are not shipped.
 
 (unverified: the licence of each native library is taken from its upstream project, not read from the shipped artifacts. The iOS Acknowledgements list, `ios/LearnWithAlphonsoKit/Sources/LearnWithAlphonsoKit/Acknowledgements.swift`, credits RevenueCat, the five fonts and Kenney only; Android has no equivalent screen.)
 

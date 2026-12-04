@@ -1,6 +1,6 @@
 # Learn with Alphonso - Lesson Assets
 
-What lesson-related assets exist today, and the pipeline for the one that is built per term: vocabulary photos. Verified 2026-11-22 against main (`d8350542`) and production.
+What lesson-related assets exist today, and the pipeline for the one that is built per term: vocabulary photos. Verified 2026-12-04 against main (`090e954d`) and production (no asset or count changed since 2026-11-22).
 
 The original 2026-09 asset wish list (a uniform 300-lesson curriculum with per-word audio, 600 illustrations, Lottie animations and so on) was almost entirely never built; it is kept as `docs/archive/2026-11/LESSON_ASSETS-original-plan.md`.
 
