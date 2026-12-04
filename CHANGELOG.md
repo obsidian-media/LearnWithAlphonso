@@ -20,7 +20,7 @@ works now_. The file is not auto-generated and can fall behind again.
 
 ## Unreleased
 
-### Rehearsals, notifications, Journeys, night mode and the UI/UX batch (2026-11-26 to 2026-12-04, #719 to #902; builds 76 to 79)
+### Rehearsals, notifications, Journeys, night mode and the UI/UX batch (2026-11-26 to 2026-12-04, #719 to #902; builds 74 to 79)
 
 Sources are the PR bodies and the code at 090e954d. Swift and Kotlin changes compile in CI only unless a PR says otherwise; no simulator, emulator or real-device pass is recorded for this work except the push check below. Not listed: documentation-only PRs (#719, #764, #807, #816, #848), generated-types commits and CI or test-stability PRs (#823, #854, #895, #804). Confirmed by the owner on a real iPhone on 2026-12-03: push notifications work end to end.
 

@@ -41,7 +41,7 @@ See `ARCHITECTURE.md` for the full request flow, database schema, and design not
   records its `voice_provider` and `voice_model`, only `deepgram` or `human`
   audio can be published, and a database CHECK enforces that for every write
   path. As of 2026-12-04 the library holds 108 published episodes (83 English,
-  12 French, 13 Spanish), all narrated by Deepgram Aura-2 (36 of them are
+  12 French, 13 Spanish), all narrated by Deepgram Aura-2 (42 of them are
   two-voice Maya and Leo dialogues, made with `podcast-tool.ts add --dialogue`, #897); the unlicensed audio that used to be there was
   unpublished and deleted. The schema and the `podcast-audio` bucket are live (migrations
   auto-apply on merge). Play events are written only through
