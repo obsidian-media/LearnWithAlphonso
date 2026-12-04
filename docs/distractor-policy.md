@@ -4,6 +4,8 @@ What a wrong option in a multiple-choice or fill-in question must be. The rules 
 enforced by `src/data/distractor-gate.test.ts`, using the slot types and pools in
 `src/data/slot-types.ts`.
 
+(Re-checked 2026-12-04 against main 090e954d: the files, `UNCLASSIFIED_BUDGET` values (0 and 17), the empty `DISTRACTOR_ALLOW` and the named tables still exist as described.)
+
 Why this exists: a learner who sees a nonsense option ("The dog is ___ the door":
 into / down / behind / during) feels attacked, and a learner who picks a correct
 option marked wrong ("They study at home") stops trusting the app. Both come from

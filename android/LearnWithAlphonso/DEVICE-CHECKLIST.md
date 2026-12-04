@@ -1,4 +1,4 @@
-> Status (verified 2026-11-22 against d8350542; three rows added 2026-11-25 for #710 and #711, not run): UI strings re-checked against the app source; the whole list is still unticked, no device run is recorded. Open: every row below (owner device checks, `docs/OPEN-ITEMS.md` items 28, 31 to 33, 42a, 42b).
+> Status (re-checked 2026-12-04 against main 090e954d: the notification rows below were updated for #802 and #859; the rest unchanged and still unticked; first verified 2026-11-22 against d8350542; three rows added 2026-11-25 for #710 and #711, not run): UI strings re-checked against the app source; the whole list is still unticked, no device run is recorded. Open: every row below (owner device checks, `docs/OPEN-ITEMS.md` items 28, 31 to 33, 42a, 42b).
 
 # Device checklist before the first Play upload
 
@@ -61,8 +61,10 @@ Tick each line in a copy of this file and attach it to the release PR.
 
 ## Notifications and push (Plan 4)
 
-- [ ] No lesson, including the first, shows the system notification prompt by itself. After the second completed lesson the finish screen shows a "Keep your streak going" card with "Remind me" and "Not now"; only "Remind me" shows the system prompt. "Not now" hides the card, it is offered at most once more, no sooner than 3 days later, then never. With permission already granted or denied, no card.
-- [ ] With permission granted and no lesson done today, set the phone clock to 19:59 and wait: "Keep your streak alive" arrives at 20:00.
+- [ ] (Superseded by the next rows since #859: a new account is first shown the one-time "Want a nudge when it matters?" screen; the older lesson-finish card is the fallback.) No lesson, including the first, shows the system notification prompt by itself. After the second completed lesson the finish screen shows a "Keep your streak going" card with "Remind me" and "Not now"; only "Remind me" shows the system prompt. "Not now" hides the card, it is offered at most once more, no sooner than 3 days later, then never. With permission already granted or denied, no card.
+- [ ] (Replaced by the planner, #802: the streak reminder fires at the learner's study time, default 18:00, only for a streak of 3 days or more.) With permission granted, a streak of at least 3 and no lesson done today, set the study time in Settings > Notifications a few minutes ahead: the reminder arrives then, and quiet hours (9:30 pm to 8 am) and the 2-a-day cap hold.
+- [ ] Settings > Notifications: each kind has a switch, and turning one off removes its pending reminder.
+- [ ] First launch of a new account shows the one-time notification screen; "Allow notifications" asks the system, "Not now" does not.
 - [ ] From a second account, nudge this account: a "You've been nudged!" notification arrives on the lock screen (needs owner items 2, 3 and 4).
 - [ ] Sign out: the `device_tokens` row for this device disappears (check in Supabase Table Editor).
 

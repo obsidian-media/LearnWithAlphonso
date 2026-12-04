@@ -1,4 +1,4 @@
-> Status (verified 2026-11-22 against d8350542): re-read in full; themes, fonts, secrets, hosts and the owner list corrected. Still open: the Play app record, the RevenueCat Android key and the Play service account (see `OWNER-SETUP.md`) and the device checks.
+> Status (verified 2026-12-04 against main 090e954d; first re-read in full 2026-11-22: themes, fonts, secrets, hosts and the owner list corrected; the notification paragraph and the "Ported since 2026-11-22" paragraph were added 2026-12-04): Still open: the Play app record, the RevenueCat Android key and the Play service account (see `OWNER-SETUP.md`) and the device checks.
 
 # Learn with Alphonso for Android
 
@@ -34,7 +34,7 @@ on a phone.
 | 1 (in) | Auth (Google via Supabase PKCE in a Custom Tab, email code, password), Learn tab, lesson player with all six question types, review queue, adaptive placement, hearts and XP and streak, offline queue and sync, the themes, settings with export and account deletion, CI. |
 | 2 (in) | Profile hub: leaderboard with overtake toast and weekly recap, teams, season, friends with opaque invite codes and an App Link, nudges, activity feed, duels, achievements with the weakness trend, block and report, display name and avatar, weekly challenges and streak-freeze purchase on Learn. |
 | 3 (in) | Recorder and spoken answers (`ConversationTurnEngine` in core, `MediaRecorder` in app), Practice scenarios and Campaigns, Hector with the tutor memory priming turn, the account-level AI consent (screen, Settings switch, gate on the AI screens), generated practice on the lesson finish screen, RevenueCat paywall behind `BillingPort`. |
-| 4 (in) | Listen tab (now Library, #499): folder tree, search, resume with optimistic-concurrency saves, transcripts, offline downloads with a budget and a `.partial` staging file, one ExoPlayer in a `MediaSessionService` with lock-screen controls, next episode, mini bar on every screen. Local reminders (streak 20:00, due reviews +3 h, weekly recap Monday 09:00, weakness 10:00) over WorkManager. FCM token registration behind the notification permission. Glance streak widget. Backend: PR #192 (`device_tokens.platform` accepts `android`, `_shared/fcm.ts`). |
+| 4 (in) | Listen tab (now Library, #499): folder tree, search, resume with optimistic-concurrency saves, transcripts, offline downloads with a budget and a `.partial` staging file, one ExoPlayer in a `MediaSessionService` with lock-screen controls, next episode, mini bar on every screen. Local reminders over WorkManager (since #802 planned by the shared `NotificationPolicy` in core from the learner's notification settings, see "Ported since 2026-11-22"; the original fixed times of streak 20:00, due reviews +3 h, weekly recap Monday 09:00 and weakness 10:00 were replaced). FCM token registration behind the notification permission. Glance streak widget. Backend: PR #192 (`device_tokens.platform` accepts `android`, `_shared/fcm.ts`). |
 | 5 (in) | `android-release.yml` (manual dispatch: signed `bundleRelease`, bundletool validation of the produced `.aab`, optional Play upload, store screenshots as the demo account), upload signing from secrets only, `play/` listing copy, data-safety answers and review notes, `DEVICE-CHECKLIST.md`. |
 
 Every tab is real (Learn, Library, Practice, Hector, Profile: `ui/RootScreen.kt`), and all five plans are merged to `main` (the app arrived on
@@ -49,6 +49,8 @@ Nothing known to be missing from iOS or web (the paragraphs below keep the dates
 Ported on 2026-11-04, not yet run on a device: save a word from French and Spanish lessons (#372, the paragraph below), the notification card after the second lesson instead of a cold system prompt (#349, `ReminderPromptPolicy` in core), the authored English word-card meanings and examples and the new story campaigns (both arrive through the content export), and Sentry crash reporting in release builds (`CrashReporting.kt`, `docs/sentry-crash-reporting.md`).
 
 Ported on 2026-11-13 (the build 62 batch), none of it run on a device: Explain in my language (core `Explain*`, `ExplainClient`, app `ui/explain/`), the learning path (core `path/LearningPath.kt`, `LearningPathClient`, `ui/path/`, decoding the shared `learning-path.fixtures.json`), Listen transcript follow-along, the sleep timer and the "this month" chip (`PodcastPlayer`, `podcast-timings.json` in the assets), the Hector allowance read from `/api/app-config` (`HectorAllowance.kt`), local-day "studied today" for the reminder and widget (`NotificationLogic`, `WidgetSnapshot`), optional PostHog analytics (`Analytics.kt`, off until the learner agrees, key from the `POSTHOG_PROJECT_KEY` secret into `BuildConfig`), "Pro (gift)" in Settings and the suspended-account copy at sign-in. The CI "Instrumentation tests" job (API 34 emulator) lists failing tests by name in its summary since #482. See `ARCHITECTURE.md`, "Build 62".
+
+Ported since 2026-11-22, none of it run on a device (device checks are owner-run, `docs/OPEN-ITEMS.md` item 32): notification settings with one daily plan (`notifications/Reminders.kt`, `ui/settings/NotificationsSection.kt`, core `NotificationPolicy.kt`, #802; the plan counts are reported with `report_local_plan`), notifications asked in context and once on first launch (`notifications/NotificationCards.kt`, `ui/onboarding/FirstLaunchNotificationScreen.kt`, #810 and #859), a tap on a push opening the right screen (#812), Rehearsals (`ui/rehearsal/`, several at once, hands-free, a daily reminder for the nearest event, #799, #817), Journeys (`ui/journey/JourneyScreen.kt`, the Learn card, share a summary by link, #842, #843, #852) and Hector remembering each call (#746). Rehearsals and Journeys stay hidden until the server switches are turned on (`/api/app-config` `features`). The Android release is still blocked on the owner's items in `OWNER-SETUP.md`.
 
 Ported on 2026-10-17, not yet run on a device: save-any-word. Tap a word in a Hector reply, a Practice or Campaign
 reply, an English-course lesson or review explanation, or a podcast transcript (under its episode's course) to save it with its sentence; the sheet
@@ -119,7 +121,7 @@ AI error copy that matches iOS and web, with one retry on an empty chat reply
   `core` (the same wire contract as `SupabaseAuthClient.swift`) instead of
   supabase-kt. It keeps the session state machine JVM-testable and the
   dependency list short; nothing user-visible changes.
-- `compileSdk` is 37.2, not 36: current AndroidX artifacts refuse to compile
+- `compileSdk` is 37 (minor version 2, written 37.2 here), not 36: current AndroidX artifacts refuse to compile
   against 36. `targetSdk` stays 36 as Play requires.
 
 ## Secrets
@@ -136,7 +138,7 @@ repository's GitHub secrets, never committed:
 `PLAY_SERVICE_ACCOUNT_JSON`, `REVENUECAT_ANDROID_PUBLIC_KEY`,
 `FIREBASE_GOOGLE_SERVICES_JSON`, `FCM_SERVICE_ACCOUNT_JSON`, `FCM_PROJECT_ID`.
 `POSTHOG_PROJECT_KEY` (optional analytics) is also read by the release build.
-On 2026-11-22 the repository holds every one of these except
+On 2026-12-04 (and 2026-11-22) the repository holds every one of these except
 `PLAY_SERVICE_ACCOUNT_JSON` and `REVENUECAT_ANDROID_PUBLIC_KEY` (`gh secret list`, names only):
 those two are the owner's remaining steps. A release build fails fast without the RevenueCat key.
 

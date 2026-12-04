@@ -1,4 +1,4 @@
-> Status (verified 2026-11-22 against d8350542): commands and pins checked against `gradle/libs.versions.toml` and `app/build.gradle.kts`.
+> Status (verified 2026-12-04 against main 090e954d): commands and pins re-checked against `gradle/libs.versions.toml` (AGP 9.4.1, Kotlin 2.4.20, KSP 2.3.12) and `app/build.gradle.kts` (`compileSdk` 37 with minor 2, `targetSdk` 36, `minSdk` 26).
 
 # Android tooling
 

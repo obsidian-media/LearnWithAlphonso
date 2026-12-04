@@ -1,5 +1,7 @@
 # Explain in my language (2026-11-12)
 
+> Re-checked 2026-12-04: `src/routes/api/explain.ts`, `src/lib/explain.ts` have no change since 2026-11-22 (`git diff 7fecee42..090e954d`); the daily limits are unchanged in `DAILY_LIMITS`.
+
 ## Status (verified 2026-11-22 against d8350542)
 
 Delivered in #488 (merged 2026-11-13) on web, iOS and Android; the behaviour below was re-checked against code and is current. LIVING because this file is the only place the endpoint order, the cache key and the settings contract are written down, and three items are still open (listed under "Open work"). Nothing else in `docs/` describes `/api/explain`, except the privacy table (`docs/privacy-and-data.md`) and the `explain` quota line in `docs/operations.md`.

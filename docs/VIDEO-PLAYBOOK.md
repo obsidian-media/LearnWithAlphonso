@@ -1,6 +1,6 @@
 # Video playbook: Alphonso tutor videos
 
-How a short Alphonso tutor video ("I'd like vs I want", "Can you or Could you?", "How to say no politely") is made, checked and put in front of learners. Written 2026-11-13 from the first three videos. The scripts are in `scripts/video/` (see its `README.md`); this file is the process around them.
+How a short Alphonso tutor video ("I'd like vs I want", "Can you or Could you?", "How to say no politely") is made, checked and put in front of learners. Written 2026-11-13 from the first three videos; checked against main 090e954d on 2026-12-04 (the upload path changed with #743; the render steps 1 to 6 are owner-run tooling and were not re-run). The scripts are in `scripts/video/` (see its `README.md`); this file is the process around them.
 
 A video is a 40 to 50 second vertical (9:16) English lesson: Alphonso stands next to a whiteboard, speaks in his app voice, and handwritten text appears on the board while he talks. Captions are required by the approved design, so a video without them is not finished.
 
@@ -96,12 +96,12 @@ Quality check: play the mp4 with captions on. Captions are in sync (within a fra
 
 ## How a video reaches the app
 
-This is live (#499, merged 2026-11-13). The Library's Watch shelf reads the `videos` table and the public `videos` storage bucket (migration `20261115100000_videos_watch_shelf.sql`). The owner-run uploader is `scripts/video-tool.ts`, run from Git Bash with bun (`bun` is a Bash shim here; PowerShell cannot run it). It reads `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` from the environment or from the owner's `~/.alphonso-secrets/podcast.env`. Every command is a dry run that prints what it would do until you add `--confirm`.
+This is live (#499, merged 2026-11-13). The Library's Watch shelf reads the `videos` table and the public `videos` storage bucket (migration `20261115100000_videos_watch_shelf.sql`). Since #743 (migration `20261128140000_video_drafts_bucket.sql`) the files of an unpublished video sit in the PRIVATE `video-drafts` bucket (no storage policy; only the service role reads or writes it) and are copied into the public bucket only on publish, at the same paths, so a published video's URL did not change (`src/lib/video-buckets.ts`). The owner-run uploader is `scripts/video-tool.ts`, run from Git Bash with bun (`bun` is a Bash shim here; PowerShell cannot run it). It reads `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` from the environment or from the owner's `~/.alphonso-secrets/podcast.env`. Every command is a dry run that prints what it would do until you add `--confirm`.
 
-1. `add --file en-x.mp4 --poster en-x.jpg --captions en-x.en.vtt --course en --slug en-x --title "..." [--description ...] [--level A1] [--tags food,travel] [--practice lesson:u3l2] [--sort 0] --confirm` uploads the mp4, poster and WebVTT captions to the `videos` bucket and writes the row **unpublished**. `--tags` are free labels; a goal or interest from the first-run answers (travel, work, food, tech, ...) puts the video on that learner's path. `--practice` is the item the player offers after the video (`lesson:`, `talk:` or `campaign:` plus its id).
+1. `add --file en-x.mp4 --poster en-x.jpg --captions en-x.en.vtt --course en --slug en-x --title "..." [--description ...] [--level A1] [--tags food,travel] [--practice lesson:u3l2] [--sort 0] --confirm` uploads the mp4, poster and WebVTT captions to the private `video-drafts` bucket (and removes any public copy left by an earlier publish) and writes the row **unpublished**. `--tags` are free labels; a goal or interest from the first-run answers (travel, work, food, tech, ...) puts the video on that learner's path. `--practice` is the item the player offers after the video (`lesson:`, `talk:` or `campaign:` plus its id).
 2. Watch it (the owner, from the unpublished row).
-3. `publish --slug en-x --confirm` makes it visible. It refuses a video without captions or with a missing object (a database CHECK enforces the captions rule too).
-4. `unpublish --slug en-x --confirm` hides it again. This hides the row, not the file: the bucket is public-read, so the mp4 is still fetchable by anyone who has its URL. `published` is a staging flag, not privacy.
+3. `publish --slug en-x --confirm` copies the three files into the public `videos` bucket and then makes the row visible. It refuses a video without captions or with a missing object (a database CHECK enforces the captions rule too).
+4. `unpublish --slug en-x --confirm` hides it again. The files are copied back to `video-drafts` and the public copies are removed, so an unpublished video is no longer fetchable by URL (videos published before #743 were already in the public bucket, and a publish of those still works).
 
 Limits: mp4 up to 50 MB, a JPEG, PNG or WebP poster, and `text/vtt` captions. Captions are mandatory because the player turns them on by default.
 

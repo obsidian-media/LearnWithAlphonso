@@ -1,6 +1,6 @@
 # Real-iPhone QA checklist before submitting
 
-Run on a physical iPhone with the release candidate from TestFlight (build 73 or later). Use a fresh test account unless
+Run on a physical iPhone with the release candidate from TestFlight (build 79 or later, cut from main 090e954d; re-checked against the app 2026-12-04). Use a fresh test account unless
 a step says otherwise. Sandbox purchases need a Sandbox Apple Account. Tick each box and note the build number.
 
 ## Account
@@ -46,6 +46,20 @@ a step says otherwise. Sandbox purchases need a Sandbox Apple Account. Tick each
 - [ ] Lock the screen mid-reply: nothing sticks on "speaking"; unlocking and tapping "Tap to hear Hector" plays it.
 - [ ] The hands-free chip is visible on the call screen; after the safety note it starts on; a turn is taken without holding the button; switching it off stays off after a reload.
 - [ ] Deny the microphone once: the message names the cause (denied, not found, busy) and a retry works.
+
+## Notifications first run and settings (#859, #798)
+
+- [ ] A new account sees the one-time "Want a nudge when it matters?" screen after the first-run flow; "Not now" keeps the app working and the in-context cards (hearts, friends, rehearsal) can still ask later.
+- [ ] Settings > Notifications: each kind has a switch and the study time picker (08:00 to 21:00); the quiet-hours line reads 9:30 pm to 8 am, at most 2 a day.
+- [ ] With the permission denied the cards offer "Open Settings" instead of asking again.
+
+## Settings: subscription (#867)
+
+- [ ] Settings shows Manage subscription and Restore purchases; both work with the sandbox account.
+
+## Night mode (#881, #899, #900)
+
+- [ ] Royal night: lessons, the practice call sheet, the Hector upsell, the path and practice screens are readable (no light panels on dark).
 
 ## Stories
 

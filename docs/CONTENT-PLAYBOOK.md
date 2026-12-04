@@ -223,7 +223,7 @@ nothing, and a missing ledger next to a started run is refused, never recreated 
 answer's position; the answer only on a reviewed wrong-key ruling; explanations must quote the
 answer; English conversation prompts never. A refused fix goes to the owner list with its reason.
 
-## 10. Proposed: a gate for unreviewed content (not built yet)
+## 10. Proposed: a gate for unreviewed content (not built yet; `docs/content-review/reviewed.json` still does not exist, checked 2026-12-04)
 
 After the full review every item has a verdict. The closure PR can then commit
 `docs/content-review/reviewed.json` (item id to content hash, written only by `run.ts` from a
@@ -272,3 +272,12 @@ lesson gains up to three questions; `lesson-timing.json` is per type, so "About 
 - **Reserved ids.** Ids `lx1`/`sx1`/`tx1` are reserved for appended extras; never use them in hand-written content.
 - **Counts.** No test hard-codes a question count (they assert lesson counts, which do not change); id-parity compares ids with a
   baseline (`src/lib/id-parity.test.ts`): a bulk content PR must check it and say if it adds ids.
+
+## 12. Goal-flavoured variants (#754, #757 to #761)
+
+A question may carry `goalVariants`: the same question (same id, type and answer shape) written for the learner's goal (travel, work, school), from the side files `src/data/goal-variants/{en,fr,es}.json` (keyed by question id; on 2026-12-04 the files hold 57 (en), 88 (fr) and 79 (es) entries, counted from the files; A1 and A2). Ids, counts and order never change, and a build that does not know the field shows the base question. Rules for writing one:
+
+- It is a question a learner meets, so it passes the same gates as an appended question (`src/data/goal-variants-content.test.ts` runs the lesson-mix listening, speak, translate, explanation, British-English and meta-text gates over every variant).
+- Grading accepts the base question and the one version the client showed (`variantGoal` on the answer), never another goal's sentence. For `mc` and `fill`, `variantProblems` (`src/lib/goal-variants.ts`) refuses any text that is right in one version and wrong in another; data that fails it throws at load.
+- The Edge Functions grade from the `questions.goal_variants` column (migration `20261129090000`), which the deploy job's "Seed curriculum data" step fills; the shared grading fixture is `tests/fixtures/grading-parity.json`.
+- The French and Spanish variants are AI-reviewed, not native-reviewed (`docs/OPEN-ITEMS.md` item 104 lists what is still open).
