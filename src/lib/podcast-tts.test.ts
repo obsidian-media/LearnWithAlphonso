@@ -11,6 +11,11 @@ import {
   voiceLanguage,
   voiceMatchesCourse,
   fileProviderProblem,
+  truncationProblem,
+  TRUNCATION_LIMITS,
+  deepgramListenUrl,
+  countSpokenWords,
+  missingSpeechProblem,
 } from "./podcast-tts";
 
 describe("chunkScript", () => {
@@ -264,5 +269,115 @@ describe("dialogueVoiceModel and dialogueSummary", () => {
       { speaker: "LEO", turns: 2, characters: 6 },
       { speaker: "MAYA", turns: 1, characters: 12 },
     ]);
+  });
+});
+
+describe("truncationProblem", () => {
+  // Measured on the 2026-12-03 batch: normal episodes ran 12 to 16 characters per second; the
+  // two Deepgram truncated ran 19.6 and 21.0.
+  it("passes an episode at a normal speaking rate", () => {
+    expect(
+      truncationProblem({ characters: 4000, seconds: 4000 / 16, scope: "episode", where: "x" }),
+    ).toBeNull();
+  });
+
+  it("flags the two truncated episodes of 2026-12-03", () => {
+    for (const rate of [19.6, 21.0]) {
+      const problem = truncationProblem({
+        characters: 3920,
+        seconds: 3920 / rate,
+        scope: "episode",
+        where: "ep",
+      });
+      expect(problem).toMatch(/cut the audio short/);
+    }
+  });
+
+  it("flags a 2000-character request that lost half its audio", () => {
+    // 2000 characters at a normal 15/s is ~133s; half of it is ~67s, i.e. 30/s.
+    expect(
+      truncationProblem({ characters: 2000, seconds: 67, scope: "request", where: "chunk 2/3" }),
+    ).toMatch(/^chunk 2\/3: 2000 characters in 67\.0s is 29\.9 characters per second \(limit 20\)/);
+  });
+
+  it("passes a whole request at a fast but real rate, which an episode-level limit would reject", () => {
+    expect(
+      truncationProblem({ characters: 2000, seconds: 2000 / 18.5, scope: "request", where: "x" }),
+    ).toBeNull();
+    expect(
+      truncationProblem({ characters: 2000, seconds: 2000 / 18.5, scope: "episode", where: "x" }),
+    ).not.toBeNull();
+  });
+
+  it("skips short requests, whose rate means nothing", () => {
+    expect(
+      truncationProblem({ characters: 12, seconds: 0.2, scope: "request", where: "x" }),
+    ).toBeNull();
+    expect(
+      truncationProblem({
+        characters: TRUNCATION_LIMITS.minCharactersToCheck,
+        seconds: 1,
+        scope: "request",
+        where: "x",
+      }),
+    ).not.toBeNull();
+  });
+
+  it("flags audio with no measurable length", () => {
+    expect(
+      truncationProblem({ characters: 500, seconds: 0, scope: "request", where: "x" }),
+    ).toMatch(/no measurable length/);
+    expect(
+      truncationProblem({ characters: 500, seconds: Number.NaN, scope: "episode", where: "x" }),
+    ).toMatch(/no measurable length/);
+  });
+});
+
+describe("deepgramListenUrl", () => {
+  it("opts out of model improvement and asks for the course's language", () => {
+    const url = new URL(deepgramListenUrl("fr"));
+    expect(url.origin + url.pathname).toBe("https://api.deepgram.com/v1/listen");
+    expect(url.searchParams.get("mip_opt_out")).toBe("true");
+    expect(url.searchParams.get("language")).toBe("fr");
+    expect(url.searchParams.get("model")).toBe("nova-3");
+    // Digits would count as one word where the script spells a number out in several.
+    expect(url.searchParams.get("numerals")).toBe("false");
+  });
+});
+
+describe("countSpokenWords", () => {
+  it("ignores punctuation and French guillemets", () => {
+    expect(countSpokenWords("Entre collègues, le « tu » est le plus courant.")).toBe(8);
+  });
+
+  it("counts an elision as one word and splits hyphens", () => {
+    expect(countSpokenWords("C'est l’équipe : moment-là")).toBe(4);
+  });
+
+  it("matches the count Deepgram's transcript gives for the same words", () => {
+    expect(countSpokenWords("Avec plaisir. Si personne ne le propose")).toBe(
+      countSpokenWords("avec plaisir si personne ne le propose"),
+    );
+  });
+});
+
+describe("missingSpeechProblem", () => {
+  it("flags the French episode of 2026-12-03 that lost a paragraph (585 of 668 words heard)", () => {
+    expect(missingSpeechProblem({ scriptWords: 668, heardWords: 585 })).toMatch(
+      /heard 585 of 668 script words \(87\.6%, minimum 92%\)/,
+    );
+  });
+
+  it("passes the lowest good episode of that batch (A1 drill lines merged: 477 of 494)", () => {
+    expect(missingSpeechProblem({ scriptWords: 494, heardWords: 477 })).toBeNull();
+  });
+
+  it("passes when speech-to-text hears more words than the script has", () => {
+    expect(missingSpeechProblem({ scriptWords: 375, heardWords: 387 })).toBeNull();
+  });
+
+  it("flags at the boundary, not just far below it", () => {
+    expect(missingSpeechProblem({ scriptWords: 1000, heardWords: 920 })).toBeNull();
+    expect(missingSpeechProblem({ scriptWords: 1000, heardWords: 919 })).not.toBeNull();
   });
 });

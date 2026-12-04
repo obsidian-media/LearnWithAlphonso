@@ -28,6 +28,11 @@
  * Prefer a `--transcript` with the speaker labels left out: the labels are not spoken, so they
  * would sit in the way of timed highlighting and tap-to-save.
  *
+ * Synthesised audio is checked before it is uploaded: each request's length against its text
+ * (one retry when it comes back short), then the joined episode's speaking rate, then a
+ * listen-back through Deepgram speech-to-text that must hear at least 92% of the script's words.
+ * Deepgram has returned cut-short audio with a 200 (CONTENT-PLAYBOOK section 12).
+ *
  * Only Deepgram-voiced (`--script`) and human-recorded audio can be published: every episode
  * records its provider, `add --file` requires `--provider`, and `publish` refuses the rest.
  *
@@ -55,14 +60,18 @@ import { findCycle, isValidSlug, resolveFolderPath } from "../src/lib/podcast-tr
 import { normalizeTranscript } from "../src/lib/podcast-transcript";
 import {
   chunkScript,
+  countSpokenWords,
   DEFAULT_VOICE_FOR_COURSE,
+  deepgramListenUrl,
   deepgramSpeakUrl,
   dialogueSummary,
   dialogueVoiceModel,
   fileProviderProblem,
+  missingSpeechProblem,
   parseDialogueScript,
   parseDialogueVoices,
   planDialogueRequests,
+  truncationProblem,
   voiceMatchesCourse,
   type DialogueTurn,
 } from "../src/lib/podcast-tts";
@@ -206,14 +215,76 @@ function joinMp3Chunks(chunks: Uint8Array[]): Uint8Array {
   return joined;
 }
 
+/**
+ * One Deepgram request. Deepgram can answer 200 with audio that stops partway through the text
+ * (CONTENT-PLAYBOOK section 12), so the audio's length is checked against the text and a short
+ * result is requested once more before the run fails.
+ */
 async function speak(key: string, voice: string, text: string, where: string): Promise<Uint8Array> {
-  const response = await fetch(deepgramSpeakUrl(voice), {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Token ${key}` },
-    body: JSON.stringify({ text }),
+  for (let attempt = 1; ; attempt++) {
+    const response = await fetch(deepgramSpeakUrl(voice), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Token ${key}` },
+      body: JSON.stringify({ text }),
+    });
+    if (!response.ok) fail(`Deepgram returned ${response.status} on ${where}.`);
+    const audio = new Uint8Array(await response.arrayBuffer());
+    const seconds = await audioSecondsOf(audio);
+    const problem = truncationProblem({
+      characters: text.length,
+      seconds,
+      scope: "request",
+      where,
+    });
+    if (!problem) return audio;
+    if (attempt >= 2) fail(`${problem} It happened twice; nothing was uploaded.`);
+    console.warn(`  ${problem} Requesting ${where} again...`);
+  }
+}
+
+/**
+ * The joined episode, checked before anything is uploaded: its overall speaking rate, then a
+ * listen-back through Deepgram speech-to-text, which catches a dropped paragraph the rate misses.
+ */
+async function checkSpokenAudio(
+  audio: Uint8Array,
+  spokenText: string,
+  course: NonNullable<EpisodeDraft["course"]>,
+): Promise<void> {
+  const key = process.env.DEEPGRAM_API_KEY;
+  if (!key) fail("DEEPGRAM_API_KEY must be set to check the synthesised audio.");
+  const characters = spokenText.trim().length;
+  const seconds = await audioSecondsOf(audio);
+  const rateProblem = truncationProblem({
+    characters,
+    seconds,
+    scope: "episode",
+    where: "the joined episode",
   });
-  if (!response.ok) fail(`Deepgram returned ${response.status} on ${where}.`);
-  return new Uint8Array(await response.arrayBuffer());
+  if (rateProblem) fail(`${rateProblem} Nothing was uploaded; run add again.`);
+
+  console.log("  listening back to check that every part of the script was spoken...");
+  const response = await fetch(deepgramListenUrl(course), {
+    method: "POST",
+    headers: { "Content-Type": "audio/mpeg", Authorization: `Token ${key}` },
+    body: audio,
+  });
+  if (!response.ok) {
+    fail(
+      `Deepgram speech-to-text returned ${response.status} while listening back; nothing was uploaded.`,
+    );
+  }
+  const body = (await response.json()) as {
+    results?: { channels?: { alternatives?: { transcript?: string }[] }[] };
+  };
+  const heard = body.results?.channels?.[0]?.alternatives?.[0]?.transcript ?? "";
+  const scriptWords = countSpokenWords(spokenText);
+  const heardWords = countSpokenWords(heard);
+  const speechProblem = missingSpeechProblem({ scriptWords, heardWords });
+  if (speechProblem) fail(`${speechProblem} Nothing was uploaded; run add again.`);
+  console.log(
+    `  heard ${heardWords} of ${scriptWords} script words; ${(characters / seconds).toFixed(1)} characters per second.`,
+  );
 }
 
 async function synthesise(script: string, voice: string): Promise<Uint8Array> {
@@ -251,7 +322,8 @@ async function synthesiseDialogue(
   return joinMp3Chunks(audio);
 }
 
-async function durationSecondsOf(audio: Uint8Array): Promise<number> {
+/** The audio's length in seconds, or 0 when it cannot be read. */
+async function audioSecondsOf(audio: Uint8Array): Promise<number> {
   // Imported here rather than at module scope on purpose. A top-level import
   // makes EVERY command die with "Cannot find package 'music-metadata'" when
   // node_modules is stale -- including folder, validate and publish, none of
@@ -270,7 +342,11 @@ async function durationSecondsOf(audio: Uint8Array): Promise<number> {
   }
 
   const metadata = await parseBuffer(audio, { mimeType: "audio/mpeg" });
-  const duration = metadata.format.duration;
+  return metadata.format.duration ?? 0;
+}
+
+async function durationSecondsOf(audio: Uint8Array): Promise<number> {
+  const duration = await audioSecondsOf(audio);
   // duration_seconds drives the player's scrubber, so a missing or zero
   // value is a hard failure rather than something to paper over with 0.
   if (!duration || duration <= 0) {
@@ -500,9 +576,12 @@ async function cmdAdd(flags: CliFlags) {
     }
   } else {
     if (!existsSync(script!)) fail(`script not found: ${script}`);
+    const text = readFileSync(script!, "utf-8");
     audio = dialogue
       ? await synthesiseDialogue(dialogue.turns, dialogue.voices)
-      : await synthesise(readFileSync(script!, "utf-8"), voice);
+      : await synthesise(text, voice);
+    const spoken = dialogue ? dialogue.turns.map((turn) => turn.text).join(" ") : text;
+    await checkSpokenAudio(audio, spoken, course!);
   }
 
   const duration = await durationSecondsOf(audio);

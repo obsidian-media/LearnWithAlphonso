@@ -243,3 +243,86 @@ export function fileProviderProblem(input: {
   }
   return null;
 }
+
+/**
+ * Deepgram can return a 200 with audio that stops partway through the text (seen 2026-12-03:
+ * two of 22 drafts lost about half of one 2000-character chunk, and `add` reported success).
+ * The tell is the speaking rate. Real speech runs 12 to 16 characters per second across a whole
+ * episode, so audio that "says" more characters per second than any voice can is audio that is
+ * missing. A request is checked on its own, where half a chunk missing roughly doubles the rate,
+ * and the joined episode is checked again as a backstop. The request limit sits higher because
+ * it measures speech alone, with no gaps between turns. Short requests are skipped: a few words
+ * have no reliable rate.
+ */
+export const TRUNCATION_LIMITS = {
+  requestCharactersPerSecond: 20,
+  episodeCharactersPerSecond: 17,
+  minCharactersToCheck: 400,
+} as const;
+
+/** Returns a message when `seconds` of audio is too short to hold `characters` of text, or null. */
+export function truncationProblem(input: {
+  characters: number;
+  seconds: number;
+  scope: "request" | "episode";
+  where: string;
+}): string | null {
+  const { characters, seconds, scope, where } = input;
+  if (scope === "request" && characters < TRUNCATION_LIMITS.minCharactersToCheck) return null;
+  const limit =
+    scope === "request"
+      ? TRUNCATION_LIMITS.requestCharactersPerSecond
+      : TRUNCATION_LIMITS.episodeCharactersPerSecond;
+  if (!(seconds > 0))
+    return `${where}: the audio has no measurable length for ${characters} characters.`;
+  const rate = characters / seconds;
+  if (rate <= limit) return null;
+  return (
+    `${where}: ${characters} characters in ${seconds.toFixed(1)}s is ${rate.toFixed(1)} characters ` +
+    `per second (limit ${limit}). Deepgram most likely cut the audio short.`
+  );
+}
+
+/**
+ * The one way scripts/podcast-tool.ts builds a Deepgram speech-to-text URL, for the check that
+ * listens back to a new episode. Same `mip_opt_out=true` rule as deepgramSpeakUrl.
+ */
+export function deepgramListenUrl(course: CourseId): string {
+  const params = new URLSearchParams({ model: "nova-3", language: course, numerals: "false" });
+  return `https://api.deepgram.com/v1/listen?mip_opt_out=true&${params.toString()}`;
+}
+
+/** Words as a listener would count them: case, punctuation and guillemets ignored, hyphens split. */
+export function countSpokenWords(text: string): number {
+  return text
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/[-’]/g, (c) => (c === "-" ? " " : "'"))
+    .replace(/[^\p{L}\p{N}' ]+/gu, " ")
+    .split(" ")
+    .filter((word) => word && word !== "'").length;
+}
+
+/**
+ * The speaking-rate check misses a short drop: on 2026-12-03 Deepgram left out one 70-word
+ * paragraph of a French episode and the rate still read a normal 15.8 characters per second.
+ * Listening back catches it. Speech-to-text merges repeated drill lines and mishears names, so
+ * the bar is not 100%: across that batch, 21 good episodes heard 96.6% or more of the script
+ * words (most 99%+), and the broken one heard 87.6%.
+ */
+export const MIN_HEARD_WORD_SHARE = 0.92;
+
+/** Returns a message when speech-to-text heard too few of the script's words, or null. */
+export function missingSpeechProblem(input: {
+  scriptWords: number;
+  heardWords: number;
+}): string | null {
+  const { scriptWords, heardWords } = input;
+  if (scriptWords === 0) return null;
+  const share = heardWords / scriptWords;
+  if (share >= MIN_HEARD_WORD_SHARE) return null;
+  return (
+    `listening back heard ${heardWords} of ${scriptWords} script words (${(share * 100).toFixed(1)}%, ` +
+    `minimum ${MIN_HEARD_WORD_SHARE * 100}%). Part of the script is most likely missing from the audio.`
+  );
+}

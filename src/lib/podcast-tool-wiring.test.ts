@@ -92,4 +92,32 @@ describe("podcast-tool.ts wiring", () => {
     expect(tool).toMatch(/voiceModel = dialogueVoiceModel\(dialogue\.turns, dialogue\.voices\)/);
     expect(tool).toMatch(/\[--dialogue --voices <LABEL=voice,LABEL=voice>\]/);
   });
+
+  it("checks every Deepgram request for audio cut short, and asks once more before failing", () => {
+    const speak = tool.slice(
+      tool.indexOf("async function speak("),
+      tool.indexOf("async function checkSpokenAudio("),
+    );
+    expect(speak).toMatch(
+      /truncationProblem\(\{\s*characters: text\.length,\s*seconds,\s*scope: "request",\s*where,?\s*\}\)/,
+    );
+    expect(speak).toMatch(/if \(!problem\) return audio;/);
+    expect(speak).toMatch(/if \(attempt >= 2\) fail\(/);
+  });
+
+  it("listens back to a synthesised episode before uploading it, and fails rather than warns", () => {
+    const check = tool.slice(
+      tool.indexOf("async function checkSpokenAudio("),
+      tool.indexOf("async function synthesise("),
+    );
+    expect(check).toMatch(/scope: "episode"/);
+    expect(check).toMatch(/fetch\(deepgramListenUrl\(course\)/);
+    expect(check).toMatch(/if \(speechProblem\) fail\(/);
+    const add = tool.slice(tool.indexOf("async function cmdAdd("));
+    const synthesis = add.indexOf("await synthesise(text, voice)");
+    const check2 = add.indexOf("await checkSpokenAudio(audio, spoken, course!)");
+    expect(synthesis).toBeGreaterThan(0);
+    expect(check2).toBeGreaterThan(synthesis);
+    expect(add.indexOf(".upload(")).toBeGreaterThan(check2);
+  });
 });
