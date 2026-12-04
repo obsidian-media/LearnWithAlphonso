@@ -327,3 +327,73 @@ export function missingSpeechProblem(input: {
     `minimum ${MIN_HEARD_WORD_SHARE * 100}%). Part of the script is most likely missing from the audio.`
   );
 }
+
+/** Words as countSpokenWords sees them, in order, for aligning a script with what was heard. */
+export function spokenWords(text: string): string[] {
+  return text
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/[-\u2019]/g, (c) => (c === "-" ? " " : "'"))
+    .replace(/[^\p{L}\p{N}' ]+/gu, " ")
+    .split(" ")
+    .filter((word) => word && word !== "'");
+}
+
+/**
+ * The longest run of consecutive script words that a word-level alignment (longest common
+ * subsequence) could not find in what speech-to-text heard. A word count alone misses audio where
+ * Deepgram spoke the wrong words: on 2026-12-04 one French draft replaced a 68-word paragraph with
+ * babble and another repeated an earlier example instead of a 19-word definition, and both still
+ * heard about as many words as the script has.
+ */
+export function longestUnheardRun(script: string[], heard: string[]): number {
+  const n = script.length;
+  const m = heard.length;
+  // lcs[i][j] = LCS length of script[i..] and heard[j..], rolled into a flat array.
+  const width = m + 1;
+  const lcs = new Uint16Array((n + 1) * width);
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      lcs[i * width + j] =
+        script[i] === heard[j]
+          ? lcs[(i + 1) * width + j + 1] + 1
+          : Math.max(lcs[(i + 1) * width + j], lcs[i * width + j + 1]);
+    }
+  }
+  let i = 0;
+  let j = 0;
+  let run = 0;
+  let longest = 0;
+  while (i < n) {
+    if (
+      j < m &&
+      script[i] === heard[j] &&
+      lcs[i * width + j] === lcs[(i + 1) * width + j + 1] + 1
+    ) {
+      run = 0;
+      i++;
+      j++;
+    } else if (j < m && lcs[i * width + j + 1] >= lcs[(i + 1) * width + j]) {
+      j++;
+    } else {
+      run++;
+      longest = Math.max(longest, run);
+      i++;
+    }
+  }
+  return longest;
+}
+
+/**
+ * Calibrated with this function on 33 clean drafts of 2026-12-03/04: the highest was 13 (A1 drill
+ * lines, which speech-to-text merges when they repeat). The three broken drafts ran 19, 24 and 50.
+ */
+export const MAX_UNHEARD_RUN = 16;
+
+export function unheardRunProblem(run: number): string | null {
+  if (run <= MAX_UNHEARD_RUN) return null;
+  return (
+    `listening back could not find ${run} script words in a row (maximum ${MAX_UNHEARD_RUN}). ` +
+    "Deepgram most likely skipped or replaced part of the script."
+  );
+}
