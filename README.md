@@ -40,15 +40,16 @@ See `ARCHITECTURE.md` for the full request flow, database schema, and design not
   an App Store release. **Licensed-only publishing is enforced**: every episode
   records its `voice_provider` and `voice_model`, only `deepgram` or `human`
   audio can be published, and a database CHECK enforces that for every write
-  path. As of 2026-11-22 the library holds 21 published episodes (13 English,
-  4 French, 4 Spanish), all narrated by Deepgram Aura-2; the unlicensed audio that used to be there was
+  path. As of 2026-12-04 the library holds 108 published episodes (83 English,
+  12 French, 13 Spanish), all narrated by Deepgram Aura-2 (36 of them are
+  two-voice Maya and Leo dialogues, made with `podcast-tool.ts add --dialogue`, #897); the unlicensed audio that used to be there was
   unpublished and deleted. The schema and the `podcast-audio` bucket are live (migrations
   auto-apply on merge). Play events are written only through
   `record_podcast_play_event`, not by a direct insert — that table is the
   evidence base Phase 2 will build on. Transcripts shipped in Phase 2a;
   **comprehension questions (Phase 2b, built differently from its spec) are a
   podcast quiz**: authored multiple-choice questions for every published
-  episode (145 across the 21), 10 XP per correct answer, best-score replay, graded on
+  episode (754 questions across all 108, seeded in rounds up to r52), 10 XP per correct answer, best-score replay, graded on
   the server in one transaction (`submit_podcast_quiz`, Edge Function
   `complete-podcast-quiz`), sharing the lesson hourly ceiling, day and streak
   rules. The web player offers it when an episode ends; iOS and Android have the same quiz
@@ -84,6 +85,12 @@ See `ARCHITECTURE.md` for the full request flow, database schema, and design not
   onboarding, and a denial would leave the question unanswerable
 - **AI conversation**: voice-enabled chat with 12 scenarios plus 13 story campaigns (three or four scenes each), in English, French and Spanish (the active course picks the persona, the prompt and the native Aura-2 voice: Thalia, Agathe, Selena). Replies come back in about a second since the chat model's reasoning was turned off on every call (2026-10-09)
 - **Web Hector voice and desktop layout** (#715 to #717): Hector's replies are always spoken on the web (one persistent audio element, a "Tap to hear Hector" button and the device voice as fallbacks), the hands-free switch is a chip on the call screens, replies arrive text-first with the speech streamed in sentence-sized parts (`/api/tts?turn=`), and the web app has a sidebar layout on tablets and desktops (icon rail from 768px, right-hand panel from 1024px; phones unchanged). A real-iPhone check of the voice work is pending.
+- **Learning path v2 and goal-flavoured questions** (#752 to #761): every learner gets a suggested path (nothing is saved until accepted), a Today card and a "Fix before it sticks" refresher for weak spots (per course, including French and Spanish); in all three courses, levels A1 and A2, 60 questions each carry a variant for a travel, work or school goal ("For your <goal> goal"), same lesson, same answers.
+- **Rehearsals and Journeys** (#755 to #860; **built but OFF** behind server switches): a Rehearsal is a three-stage practice for one real event (an interview, a meeting, an appointment), with your phrases, a pause note, Hector as partner and a hard mode; a Pro learner can hold three at once. A Journey is a hand-written list of 4 to 8 steps planned against one real date (Moving to Québec, New job in Spain, Job interview in English), with a shared summary by link (copy only). Switches: `REHEARSALS_ENABLED`, `JOURNEYS_ENABLED`, `JOURNEYS_PREVIEW_USER_IDS` (`docs/ENV-SETUP.md`). Not visible to learners until the owner turns them on.
+- **Notifications** (#795 to #859): per-kind settings on web, iPhone and Android, one planned daily set on the phone, and a one-time "Want a nudge when it matters?" screen on first launch (iPhone and Android). The server-push gate (`notification_gate_settings`) ships OFF. Push was confirmed on a real iPhone by the owner on 2026-12-03.
+- **Voice input** (#868, #890, #894): every talk button is hold to talk or tap to start and tap to stop; hands-free works on every call screen and, with one shared setting, on the one-shot exercises (Say it right, Say the picture, the lesson speaking card, the phrasebook), which move to the next word by themselves after 2 seconds.
+- **Night mode everywhere** (#879, #881, #889, #899, #900): lessons, first run, the path, Practice, the call sheet, the Hector upsell and the signed-out web pages follow the theme (Royal light, Royal night, Meadow; no Meadow night).
+- **Pro status checks** (#866, #883, #892, #893): Pro is read as three states (Pro, free, not read yet); while it is unread nothing is locked, charged or walled, and a failed check retries by itself. Settings has Manage subscription and Restore purchases on iPhone and Android (#867).
 - **Written-answer checking** (#709, #714): the AI second opinion on translation and free-form answers lists every element the task needs and the verdict is computed in code, with a tight allowance for real typos only (`src/lib/translation-grader.server.ts` and its Deno twin).
 - **AI consent and safety**: every AI endpoint that sends learner input is gated by an account-level consent (generated practice, which sends only lesson text, is not) (`profiles.ai_consent_at`, enforced by the server on every AI endpoint; the consent screen and the Settings switch exist on web, iOS and Android, and withdrawal is immediate). Without consent a written translation is graded against the curated answers only and speaking falls back to typing; lessons and review are never walled. Model text shown to learners is checked by the moderation filter, and every assistant reply has a "Report this response" action (the report stores the reply text and where it appeared)
 - **Study together**: opt-in buddies (a friend, or a matched learner aged 13+ in the same course within one CEFR step), a shared weekly goal and a streak, and **preset messages only** (8 fixed encouragements, never free text). Block and Report are on every card
@@ -349,7 +356,7 @@ compile verification that exists):
 - Lesson browser, lesson player (six question types), SM-2 review queue
   (never blank: the whole due queue is resolved against bundled content before
   anything is shown), progress sync (XP/streaks/hearts)
-- **Free** AI conversation: 12 roleplay scenarios and nine story campaigns in English,
+- **Free** AI conversation: 12 roleplay scenarios and 13 story campaigns in English,
   French and Spanish against this repo's own `/api/chat`/`/api/tts`/`/api/stt`
   (same backend the web app uses). One shared voice engine drives every mic
   screen, so a tab switch can no longer leave the microphone dead; every
@@ -409,7 +416,7 @@ compile verification that exists):
   manual trigger) — no interactive Apple ID login needed anywhere in the
   pipeline. App Store Connect app record exists ("Learn With Alphonso",
   bundle `com.obsidianmedia.learnwithalphonso`). The checked-in project is
-  version 1.0, **build 73** (`MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` in
+  version 1.0, **build 79** (#902, on TestFlight, not submitted; App Store version 1.0 still has build 50 attached; `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` in
   `ios/LearnWithAlphonso/project.yml`). Build numbers are set by hand, twice
   (app and widget), and **must be bumped before each upload** — App Store
   Connect rejects a duplicate and `ios-release.yml` fails an upload whose build
@@ -429,8 +436,8 @@ hearts/XP/streak, offline sync, themes and settings; social (League, Teams,
 Friends, Duels, Achievements); audio, AI and Pro; podcasts, notifications,
 push and a widget; and the signed-release workflow. It is **not on Google
 Play yet**: the Play app record, the subscription and the RevenueCat Android
-public key (the GitHub secret `REVENUECAT_ANDROID_PUBLIC_KEY`, not set as of
-2026-11-22) are owner-gated (`android/LearnWithAlphonso/OWNER-SETUP.md`). Since
+public key (the GitHub secret `REVENUECAT_ANDROID_PUBLIC_KEY`) and the Play
+service account (`PLAY_SERVICE_ACCOUNT_JSON`) are owner-gated, and still open on 2026-12-04 (`android/LearnWithAlphonso/OWNER-SETUP.md`). Since
 2026-10-17 it has the newer iOS work too (AI consent screen, public-name step,
 hearts gate, report an AI reply, French and Spanish conversations, offline-sync
 and podcast-player reliability, save any word including French and Spanish
@@ -486,7 +493,7 @@ ios/
 - `ARCHITECTURE.md` — stack, request flow, database schema, content model, known rough edges
 - `AGENTS.md` — conventions and key-file map for agents/contributors working in this repo
 - `CHANGELOG.md` — versioned history (V1 web app through the current V5 batches)
-- `docs/OPEN-ITEMS.md` — what is not finished yet (owner steps, decisions, device checks, open work), swept 2026-11-25
+- `docs/OPEN-ITEMS.md` — what is not finished yet (owner steps, decisions, device checks, open work)
 - `docs/database-privileges.md` — the table-privilege model (new tables start with no client access) and how to check it
 - `docs/VIDEO-PLAYBOOK.md` — how an Alphonso tutor video is made (scene still, script, voice, lip-sync, whiteboard writing, finish), with its quality checks and approval gates; the tools are in `scripts/video/`
 - `docs/privacy-and-data.md` — what the optional and staff-side data is, why, how long it is kept, and how it is exported and deleted (analytics, Explain, the staff action record, time zone)
