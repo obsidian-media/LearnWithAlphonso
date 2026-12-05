@@ -24,7 +24,7 @@ describe("LISTING", () => {
   });
 
   it("points the marketing URL at the marketing site and support at the support page", () => {
-    expect(LISTING.marketingUrl).toBe("https://discover.alphonsoecosystem.app");
+    expect(LISTING.marketingUrl).toBe("https://get.learnwithalphonso.com");
     expect(LISTING.supportUrl).toBe("https://learnwithalphonso.com/support");
   });
 
@@ -32,12 +32,11 @@ describe("LISTING", () => {
     // Live App Store Connect has the short Subscription paragraph (2929 characters); the owner chose the fuller one
     // ("Fuller for the App Store Subscription paragraph"), so this file is ahead of live there and live is updated from it.
     expect(LISTING.description.length).toBeLessThanOrEqual(4000);
-    // Owner-approved rehearsals promo (2026-11-27), saved once rehearsals were on for everyone.
     expect(LISTING.promotionalText).toBe(
-      "Rehearse a real conversation, like a job interview or a landlord meeting, with Alphonso, an AI that remembers each run. Your first rehearsal is free.",
+      "Build a language habit in English, French or Spanish: lessons, speaking practice, audio episodes and branching stories, a few minutes at a time.",
     );
     expect(LISTING.supportUrl).toBe("https://learnwithalphonso.com/support");
-    expect(LISTING.marketingUrl).toBe("https://discover.alphonsoecosystem.app");
+    expect(LISTING.marketingUrl).toBe("https://get.learnwithalphonso.com");
   });
 
   it("has the stories and Say it right paragraphs right after LISTEN ON YOUR SCHEDULE", () => {
@@ -65,6 +64,15 @@ describe("LISTING", () => {
     expect(LISTING.description).not.toContain("alphonsoecosystem.app");
     expect(LISTING.description).toContain("https://learnwithalphonso.com/terms");
     expect(LISTING.description).toContain("https://learnwithalphonso.com/privacy");
+  });
+
+  it("does not advertise Rehearsals while the REHEARSALS_ENABLED switch is off in production", () => {
+    const all = JSON.stringify(LISTING);
+    expect(all).not.toMatch(/rehears/i);
+    // The guard must be able to fail: a listing that brings the word back is caught.
+    expect(
+      JSON.stringify({ ...LISTING, promotionalText: "Your first Rehearsals are free" }),
+    ).toMatch(/rehears/i);
   });
 
   it("states no price", () => {

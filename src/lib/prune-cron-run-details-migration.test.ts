@@ -101,6 +101,6 @@ describe("20261128110000_prune_cron_run_details.sql (real Postgres)", () => {
         ),
       )
       .sort();
-    expect(definers.at(-1)).toBe("20261128110000_prune_cron_run_details.sql");
+    expect(definers.at(-1)).toBe("20261212100000_internal_calls_new_host.sql");
   });
 });

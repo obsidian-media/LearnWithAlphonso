@@ -52,9 +52,6 @@ A suggested learning path plans your week from your level, your goal and the mis
 ALPHONSO REMEMBERS
 After a practice call, Alphonso keeps a short note of what you worked on and the phrases you picked up, and uses it in your next call. You can see or clear what he remembers in Settings.
 
-REHEARSE A REAL CONVERSATION
-Got a job interview, a meeting, a landlord or a first day coming up? Answer four short questions and rehearse it over a few days, with Alphonso, an AI, playing the other person: a warm-up, the real conversation, and the hard moments. Alphonso remembers how each run went and opens the next one with it. Your first rehearsal is free; more are part of Alphonso Pro. There are no scores, and you can delete a rehearsal at any time.
-
 LEARN WITH OTHERS, IF YOU WANT TO
 Friends, leagues, teams with weekly team missions, duels, and study buddies who keep a weekly streak together. Study buddies can send each other only preset messages. You choose your public display name, and you can block or report any learner.
 
@@ -76,11 +73,11 @@ Privacy Policy: ${PRIVACY}`;
 export const LISTING: Listing = {
   subtitle: "English, French and Spanish",
   promotionalText:
-    "Rehearse a real conversation, like a job interview or a landlord meeting, with Alphonso, an AI that remembers each run. Your first rehearsal is free.",
+    "Build a language habit in English, French or Spanish: lessons, speaking practice, audio episodes and branching stories, a few minutes at a time.",
   keywords:
     "speaking,vocabulary,grammar,listening,podcast,tutor,fluency,cefr,conversation,practice,review,ai",
   supportUrl: "https://learnwithalphonso.com/support",
-  marketingUrl: "https://discover.alphonsoecosystem.app",
+  marketingUrl: "https://get.learnwithalphonso.com",
   description: DESCRIPTION,
 };
 
