@@ -1230,7 +1230,7 @@ SELECT 'en', l.id, 'nl-off-the-record', 'Off the Record', '[]'::jsonb, true, $no
         "The log was nothing but a column of timestamps, and Amara read it three times, the way you reread a sentence that changes its meaning halfway through.",
         "Every night at 02:14, an account that should have been closed three weeks ago opened the team folder and collected whatever was new. It was Greta's: the woman who had led this team for six years, left for Castellan Freight in a hurry, and whose glass-walled corner Amara now sat in, her own old desk standing empty across the floor.",
         "It explained a great deal and excused nothing yet. A client quoting Northlight's price floor back at them. A director saying that if the leak was on Amara's team, it was her problem. Inès accusing Jonas in front of everyone, and Jonas promising, very quietly, to prove it wasn't him. And through it all, Farah's secret, carried like a cup filled to the brim: Northlight might be sold.",
-        "Yusuf had found the line at the bottom of the log and then said nothing for nearly a minute, which was how she knew it mattered. Amara forwarded it to no one. She sent one message instead: 'Café on Harbour Street, five o'clock? Just us.' Greta replied within the minute. 'I'll be there.' A shade too quick, as though she had been waiting."
+        "Yusuf had found the line at the bottom of the log and then said nothing for nearly a minute, which was how she knew it mattered. Amara forwarded it to no one. She sent one message instead: “Café on Harbour Street, five o'clock? Just us.” Greta replied within the minute. “I'll be there.” A shade too quick, as though she had been waiting."
       ],
       "next": "the_cafe"
     },
@@ -1239,7 +1239,7 @@ SELECT 'en', l.id, 'nl-off-the-record', 'Off the Record', '[]'::jsonb, true, $no
       "segments": [
         "The café sat two streets back from the water, far enough from Northlight that nobody would wander in wearing a lanyard and a curious eyebrow. Greta had taken the table at the back. She still had her trench coat on, the way people do when they want the option of leaving early, and both hands were wrapped around a cup she hadn't touched.",
         "She looked tired, and not the polished kind of tired Amara remembered from budget season. This was the tiredness of someone who has rehearsed a conversation for three weeks and cannot remember the first line.",
-        "'You wanted to see me,' Greta said. 'I assumed it wasn't about the weather.'",
+        "“You wanted to see me,” Greta said. “I assumed it wasn't about the weather.”",
         "Amara set her dark-green notebook on the table, unopened. The next ten seconds would decide whether she got an explanation or a closed door."
       ],
       "choice": {
@@ -1266,9 +1266,9 @@ SELECT 'en', l.id, 'nl-off-the-record', 'Off the Record', '[]'::jsonb, true, $no
     "a_confession": {
       "art": "en/nl-off-the-record/n3-confession.jpg",
       "segments": [
-        "Something in Greta's shoulders let go. 'Thank you,' she said. 'You could have walked in with a printout and a speech. I'd have deserved it, and I'd have heard nothing.' She turned the cup a quarter-turn. 'My laptop never stopped syncing the team folder. By the second week I knew exactly what it was, and I let it run. I told myself I was only keeping an eye on my old team. You don't resign from six years in a morning.'",
-        "Then, like someone lifting something heavy: 'There was a dinner with Halvorsen. Three courses and a very good red. He asked, in that offhand way of his, where the floor sat on the renewal, and I gave him the figure. Not as a plan. Carelessly, the way you'd hand a spare key to someone who asked nicely.'",
-        "She looked up. 'You should also know that Castellan, my new employer, is the company buying yours. I wasn't meant to know that either.' 'I'm not in a position to comment on that,' Amara said, evenly, and Greta very nearly smiled. It was Farah's sentence, and she knew whose."
+        "Something in Greta's shoulders let go. “Thank you,” she said. “You could have walked in with a printout and a speech. I'd have deserved it, and I'd have heard nothing.” She turned the cup a quarter-turn. “My laptop never stopped syncing the team folder. By the second week I knew exactly what it was, and I let it run. I told myself I was only keeping an eye on my old team. You don't resign from six years in a morning.”",
+        "Then, like someone lifting something heavy: “There was a dinner with Halvorsen. Three courses and a very good red. He asked, in that offhand way of his, where the floor sat on the renewal, and I gave him the figure. Not as a plan. Carelessly, the way you'd hand a spare key to someone who asked nicely.”",
+        "She looked up. “You should also know that Castellan, my new employer, is the company buying yours. I wasn't meant to know that either.” “I'm not in a position to comment on that,” Amara said, evenly, and Greta very nearly smiled. It was Farah's sentence, and she knew whose."
       ],
       "choice": {
         "prompt": "Greta waits. What does Amara say she needs?",
@@ -1296,7 +1296,7 @@ SELECT 'en', l.id, 'nl-off-the-record', 'Off the Record', '[]'::jsonb, true, $no
       "segments": [
         "Greta agreed before the coffee went cold. She would cut the sync that night, delete what she held, and write down every word she remembered from that dinner. Yusuf would close the account by midnight, and Farah would hear it all from Amara in the morning: no ambush, no audience. They shook hands at the door, and neither mentioned that Greta's eyes were wet.",
         "It was nearly seven when Amara reached the fourteenth floor. The cranes had turned into black paper cut-outs against the dusk. Jonas was still at his desk, arms crossed over a dark screen, and the dry half-smile arrived a moment late, like a man checking whether it was still allowed.",
-        "'You look like someone with news,' he said. 'It wasn't you,' Amara said. 'It was never you.' Something moved in his face and was put back in order. 'Well,' he said. 'That's a strange thing to feel relieved and insulted about at the same time.'",
+        "“You look like someone with news,” he said. “It wasn't you,” Amara said. “It was never you.” Something moved in his face and was put back in order. “Well,” he said. “That's a strange thing to feel relieved and insulted about at the same time.”",
         "She had rehearsed a speech on the stairs, and it had deserted her. What was left was a plain truth, and a man who deserved better than the way she'd looked at him for a week."
       ],
       "choice": {
@@ -1324,7 +1324,7 @@ SELECT 'en', l.id, 'nl-off-the-record', 'Off the Record', '[]'::jsonb, true, $no
       "art": "en/nl-off-the-record/n5-bristle.jpg",
       "segments": [
         "Something between them turned brittle. Greta set her cup down with a small, exact click, glanced at the notebook, then out at the rain-smeared window, and when she spoke it was in her budget-meeting voice, the one that gave nothing away.",
-        "'You've found something,' she said. 'So say it, Amara. Say what you think I did.' She did not raise her voice; she never had needed to. But her hand had found the strap of her bag, and Amara understood that the next sentence would either keep Greta at the table or send her out of the door, and with her the only complete account of what had happened."
+        "“You've found something,” she said. “So say it, Amara. Say what you think I did.” She did not raise her voice; she never had needed to. But her hand had found the strap of her bag, and Amara understood that the next sentence would either keep Greta at the table or send her out of the door, and with her the only complete account of what had happened."
       ],
       "choice": {
         "prompt": "Amara draws a breath and says:",
@@ -1350,9 +1350,9 @@ SELECT 'en', l.id, 'nl-off-the-record', 'Off the Record', '[]'::jsonb, true, $no
     "b_jonas": {
       "art": "en/nl-off-the-record/n6-empty-floor.jpg",
       "segments": [
-        "In the end Greta gave it up, though less gracefully than Amara would have liked: a laptop that had never stopped syncing, a dinner with Halvorsen, one figure let slip over dessert, and the news that Castellan, her own new employer, was the company buying Northlight. 'I'm not in a position to comment on that,' Amara had said, and left it there. By midnight the account would be closed.",
+        "In the end Greta gave it up, though less gracefully than Amara would have liked: a laptop that had never stopped syncing, a dinner with Halvorsen, one figure let slip over dessert, and the news that Castellan, her own new employer, was the company buying Northlight. “I'm not in a position to comment on that,” Amara had said, and left it there. By midnight the account would be closed.",
         "It was nearly seven when she reached the fourteenth floor. The harbour lights were coming on, and the cranes had turned into black paper cut-outs. Jonas was still at his desk, arms crossed over a dark screen, and the dry half-smile arrived a moment late, like a man checking whether it was still allowed.",
-        "'You look like someone with news,' he said. 'It wasn't you,' Amara said. 'It was never you.' Something moved in his face and was put back in order. 'Well,' he said. 'That's a strange thing to feel relieved and insulted about at the same time.'",
+        "“You look like someone with news,” he said. “It wasn't you,” Amara said. “It was never you.” Something moved in his face and was put back in order. “Well,” he said. “That's a strange thing to feel relieved and insulted about at the same time.”",
         "She had rehearsed a speech on the stairs, and it had deserted her. What was left was a plain truth, and a man who deserved better than the way she'd looked at him for a week."
       ],
       "choice": {
@@ -1379,45 +1379,45 @@ SELECT 'en', l.id, 'nl-off-the-record', 'Off the Record', '[]'::jsonb, true, $no
     "end_good": {
       "art": "en/nl-off-the-record/n7-truce.jpg",
       "segments": [
-        "'Castellan,' Jonas said after a while, as if tasting the word. 'Since March. I was sulking, a recruiter flattered me, and it ran to four interviews. The late calls, the lanyard: all true. I should have told you before Inès said it for me.' He rubbed his jaw. 'And I'm sorry. I took the job going elsewhere out on your first month, and that wasn't fair.'",
-        "'Nobody hears it from me,' Amara said. 'What you do next is yours.' He nodded slowly. 'I haven't answered them. I'm not sure I want to. I'll tell you before I tell them.'",
-        "Her phone buzzed. Farah. 'Seven tomorrow, my office, for the account. And the team at eight. The sale to Castellan will be announced tomorrow, and I'd rather they heard it from us.' Jonas, who had caught enough of the call, said 'Castellan,' laughed until he had to sit down, and added, 'Of course. The company I've been interviewing with is buying the one I'm sitting in.'",
-        "A text from Yusuf arrived a minute later: 'Account closed. Also, there is cake.'"
+        "“Castellan,” Jonas said after a while, as if tasting the word. “Since March. I was sulking, a recruiter flattered me, and it ran to four interviews. The late calls, the lanyard: all true. I should have told you before Inès said it for me.” He rubbed his jaw. “And I'm sorry. I took my sulking out on you in your first month, and that wasn't fair.”",
+        "“Nobody hears it from me,” Amara said. “What you do next is yours.” He nodded slowly. “I haven't answered them. I'm not sure I want to. I'll tell you before I tell them.”",
+        "Her phone buzzed. Farah. “Seven tomorrow, my office, for the account. And the team at eight. The sale to Castellan will be announced tomorrow, and I'd rather they heard it from us.” Jonas, who had caught enough of the call, said “Castellan,” laughed until he had to sit down, and added, “Of course. The company I've been interviewing with is buying the one I'm sitting in.”",
+        "A text from Yusuf arrived a minute later: “Account closed. Also, there is cake.”"
       ],
       "ending": {
         "id": "heard-it-from-you",
         "title": "Heard It From You",
         "quality": "good",
-        "wrap": "Stating the facts and the consequence, without blame, kept two people's dignity intact, and the same calm brought Jonas's truth into the open. 'I'd rather hear it from you than guess' is a sentence worth keeping."
+        "wrap": "Stating the facts and the consequence, without blame, kept two people's dignity intact, and the same calm brought Jonas's truth into the open. “I'd rather hear it from you than guess” is a sentence worth keeping."
       }
     },
     "end_ok": {
       "art": "en/nl-off-the-record/n8-awkward-truce.jpg",
       "segments": [
         "It was not quite the evening Amara had scripted. Greta's account was closed by midnight, the files wiped and the dinner written down at last, though some of it had been done gracefully and some with a clatter, and it was the clatter she kept hearing.",
-        "Jonas told her anyway. Castellan, since March, four interviews, bruised pride and a recruiter's flattery. He said it with his arms crossed and his eyes on the window, and when he had finished there was a silence in which neither knew who should apologise next. 'Thank you for telling me,' she said at last. 'I wish I'd gone about it better.' 'Yes,' he said. 'So do I.' And then, because he was Jonas: 'On the bright side, nobody's been sacked.'",
-        "Her phone buzzed with Farah's name. 'Seven tomorrow, my office. And the team at eight: the sale to Castellan will be announced tomorrow, and I want them to hear it from us.' Jonas had caught enough of the call to repeat, 'Castellan?' in the flat voice of a man whose last three months had just been rearranged. They would mend this, Amara thought. It would only take longer, and more coffee, than it might have."
+        "Jonas told her anyway. Castellan, since March, four interviews, bruised pride and a recruiter's flattery. He said it with his arms crossed and his eyes on the window, and when he had finished there was a silence in which neither knew who should apologise next. “Thank you for telling me,” she said at last. “I wish I'd gone about it better.” “Yes,” he said. “So do I.” And then, because he was Jonas: “On the bright side, nobody's been sacked.”",
+        "Her phone buzzed with Farah's name. “Seven tomorrow, my office. And the team at eight: the sale to Castellan will be announced tomorrow, and I want them to hear it from us.” Jonas had caught enough of the call to repeat, “Castellan?” in the flat voice of a man whose last three months had just been rearranged. They would mend this, Amara thought. It would only take longer, and more coffee, than it might have."
       ],
       "ending": {
         "id": "a-crooked-apology",
         "title": "A Crooked Apology",
         "quality": "ok",
-        "wrap": "The truth came out and the repair began, but a gentler opening would have spared you a rockier evening. 'I wish I'd gone about it better' is a good sentence to carry into the next conversation."
+        "wrap": "The truth came out and the repair began, but a gentler opening would have spared you a rockier evening. “I wish I'd gone about it better” is a good sentence to carry into the next conversation."
       }
     },
     "end_lesser": {
       "art": "en/nl-off-the-record/n9-closed-door.jpg",
       "segments": [
-        "Jonas received the sentence the way a wall receives a ball. 'Noted,' he said, and turned back to his dark screen, and a conversation that might have been a door closed to the width of a letterbox. He was perfectly courteous, in the careful way of someone carrying a full cup across a room.",
-        "Greta's account was closed by midnight. At nine that evening, as Amara was leaving, Farah's message came through: 'Team at eight tomorrow. The sale to Castellan will be announced tomorrow, and I'd like them to hear it from us.' Amara read it twice. Jonas, glancing up, saw that her face did not change at all.",
-        "'You knew,' he said, not unkindly. 'I was asked not to say.' He nodded. 'That's fair. It's also the first honest thing anyone's told me all week.' He picked up his jacket, lingered a second as though he might say more, and went.",
-        "The cranes went on turning. Tomorrow, she thought, there would be a great deal to mend, and she had better begin with a sentence that started with 'sorry' and did not end with 'but'."
+        "Jonas received the sentence the way a wall receives a ball. “Noted,” he said, and turned back to his dark screen, and a conversation that might have been a door closed to the width of a letterbox. He was perfectly courteous, in the careful way of someone carrying a full cup across a room.",
+        "Greta's account was closed by midnight. At nine that evening, as Amara was leaving, Farah's message came through: “Team at eight tomorrow. The sale to Castellan will be announced tomorrow, and I'd like them to hear it from us.” Amara read it twice. Jonas, glancing up, saw that her face did not change at all.",
+        "“You knew,” he said, not unkindly. “I was asked not to say.” He nodded. “That's fair. It's also the first honest thing anyone's told me all week.” He picked up his jacket, lingered a second as though he might say more, and went.",
+        "The cranes went on turning. Tomorrow, she thought, there would be a great deal to mend, and she had better begin with a sentence that started with “sorry” and did not end with “but”."
       ],
       "ending": {
         "id": "the-letterbox",
         "title": "The Letterbox",
         "quality": "lesser",
-        "wrap": "Brushing past the apology, or answering it with a defence, kept the door shut. 'I was wrong about you, and I'm sorry' opens it, and it is never too late to say it."
+        "wrap": "Brushing past the apology, or answering it with a defence, kept the door shut. “I was wrong about you, and I'm sorry” opens it, and it is never too late to say it."
       }
     }
   }
@@ -1438,7 +1438,7 @@ SELECT 'en', l.id, 'nl-the-offer', 'The Offer', '[]'::jsonb, true, $nodes$
         "At nine o'clock the fourteenth floor went quiet, the way a theatre does a second before the curtain. Farah stood at the front with her reading glasses pushed up into her silver-streaked hair and said, without preamble, that Northlight had agreed to be acquired by Castellan Freight.",
         "Amara had carried that sentence around for weeks like a stone in her shoe, and now she watched the room take it in. Theo's mouth fell open. Inès's eyebrow rose and stayed there. Jonas gave Amara the smallest shrug across the open-plan floor, a truce.",
         "It had been a long road to this room: the late Halvorsen shipment, the leaked price floor, a leak that turned out to be an old account nobody had closed, and Amara's own wobbling first season as lead. Even Mr. Halvorsen had come, in his heavy navy overcoat, because Castellan had invited its biggest clients.",
-        "He found her afterwards in the crush of coffee cups. 'I don't care who owns the building,' he said, with a frown that nearly became a smile. 'I care who answers the telephone when my freight is late. Last month that was you and your people. Remember it.' Then he was gone, and in his place stood a tall woman in a charcoal coat. 'Ms. Rennick, Castellan integration,' she said. 'Could I borrow twenty minutes? It may be to your advantage.'"
+        "He found her afterwards in the crush of coffee cups. “I don't care who owns the building,” he said, with a frown that nearly became a smile. “I care who answers the telephone when my freight is late. Last month that was you and your people. Remember it.” Then he was gone, and in his place stood a tall woman in a charcoal coat. “Ms. Rennick, Castellan integration,” she said. “Could I borrow twenty minutes? It may be to your advantage.”"
       ],
       "next": "the_offer_room"
     },
@@ -1446,8 +1446,8 @@ SELECT 'en', l.id, 'nl-the-offer', 'The Offer', '[]'::jsonb, true, $nodes$
       "art": "en/nl-the-offer/n2-offer-room.jpg",
       "segments": [
         "The glass meeting room on the corner had the best view on the floor: cranes, a ferry sliding out under a pewter sky, the whole harbour laid out like a promise. Ms. Rennick stood at the window, as people do when they have rehearsed something and want it not to show.",
-        "'Castellan is creating a Northern Corridor desk at headquarters,' she said. 'It needs a head. We'd like it to be you: two grades above where you are now, a salary to match, and a seat where the corridor's routes are decided. Greta put your name forward before she had found the canteen.'",
-        "Amara felt the pleasant dizziness of being wanted. Then the next sentence arrived, so smoothly that it was easy to miss. 'Your present team will be absorbed into our regional groups, following the usual review. We would need your answer by Friday.' Nobody had said a word about three particular people. The sentence had been built so that nobody needed to."
+        "“Castellan is creating a Northern Corridor desk at headquarters,” she said. “It needs a head. We'd like it to be you: two grades above where you are now, a salary to match, and a seat where the corridor's routes are decided. Greta put your name forward before she had found the canteen.”",
+        "Amara felt the pleasant dizziness of being wanted. Then the next sentence arrived, so smoothly that it was easy to miss. “Your present team will be absorbed into our regional groups, following the usual review. We would need your answer by Friday.” Nobody had said a word about three particular people. The sentence had been built so that nobody needed to."
       ],
       "choice": {
         "prompt": "Amara answers:",
@@ -1458,7 +1458,7 @@ SELECT 'en', l.id, 'nl-the-offer', 'The Offer', '[]'::jsonb, true, $nodes$
             "clue": false
           },
           {
-            "label": "\"I'm honoured. Before I answer, I'd like to understand what 'absorbed' would mean for the three people I'd vouch for. May I give you my answer on Friday?\"",
+            "label": "\"I'm honoured. Before I answer, I'd like to understand what ‘absorbed’ would mean for the three people I'd vouch for. May I give you my answer on Friday?\"",
             "goto": "a_thursday",
             "clue": true
           }
@@ -1469,8 +1469,8 @@ SELECT 'en', l.id, 'nl-the-offer', 'The Offer', '[]'::jsonb, true, $nodes$
       "art": "en/nl-the-offer/n3-thursday.jpg",
       "segments": [
         "By Thursday evening the floor had thinned to its last few lamps. Amara sat in Greta's old glass corner with the offer in her notebook and the harbour going violet beyond the window, no clearer in her mind than before.",
-        "Farah's message had arrived at six: 'Rennick told me. Don't be dazzled by the title. What Castellan needs is for Halvorsen to stay and the Corridor to run calmly. Those are things your team does.' It sounded like encouragement, Amara reflected, and was really a map.",
-        "'Light's on late,' said a dry voice at the door. Jonas leaned on the frame and, unusually, made no joke. 'They offered you something, didn't they? Whatever it is, don't turn it down for our sake. I spent most of last spring learning what resentment does to a person, and it's a poor use of a year.'",
+        "Farah's message had arrived at six: “Rennick told me. Don't be dazzled by the title. What Castellan needs is for Halvorsen to stay and the Corridor to run calmly. Those are things your team does.” It sounded like encouragement, Amara reflected, and was really a map.",
+        "“Light's on late,” said a dry voice at the door. Jonas leaned on the frame and, unusually, made no joke. “They offered you something, didn't they? Whatever it is, don't turn it down for our sake. I spent most of last spring learning what resentment does to a person, and it's a poor use of a year.”",
         "He was waiting, not quite looking at her. She could say more than she should, or less than she owed him, or simply say no and make the question go away."
       ],
       "choice": {
@@ -1493,7 +1493,7 @@ SELECT 'en', l.id, 'nl-the-offer', 'The Offer', '[]'::jsonb, true, $nodes$
       "art": "en/nl-the-offer/n4-counter.jpg",
       "segments": [
         "On Friday the glass room was exactly as she remembered it, down to the ferry on the water, but Ms. Rennick had brought a folder this time, and she kept squaring its corners against the table.",
-        "'Let me be direct,' she said. 'Castellan does not move teams. It reorganises them. That is policy.' She paused. 'Mr. Halvorsen telephoned my director at eight this morning. Not a gentle call. The gist was that his freight goes where Amara's people are. I mention it only so we both know what the table looks like.'",
+        "“Let me be direct,” she said. “Castellan does not move teams. It reorganises them. That is policy.” She paused. “Mr. Halvorsen telephoned my director at eight this morning. Not a gentle call. The gist was that his freight goes where Amara's people are. I mention it only so we both know what the table looks like.”",
         "Amara did not smile. The subtext lay there like a coat thrown over a chair: the policy was real, and so was the pressure on it, and Ms. Rennick had just told her which would give. Everything depended on the half-second of silence that followed."
       ],
       "choice": {
@@ -1520,8 +1520,8 @@ SELECT 'en', l.id, 'nl-the-offer', 'The Offer', '[]'::jsonb, true, $nodes$
     "b_morning_after": {
       "art": "en/nl-the-offer/n5-morning-after.jpg",
       "segments": [
-        "Ms. Rennick had taken the refusal with perfect courtesy, which was somehow worse than a protest. 'Of course,' she had said. 'The offer stays open until Friday, should you wish to reconsider.' Amara had walked out feeling noble, and by the following morning she was no longer sure she felt anything of the kind.",
-        "Farah called her in and closed the door. 'I heard,' she said. 'You said no before Rennick had finished her sentence.' She took off her glasses and folded them. 'A refusal like that is a gift to them. They will assume that loyalty is the whole of what you are worth, and plan accordingly. They would very likely have paid for what you didn't ask for.'"
+        "Ms. Rennick had taken the refusal with perfect courtesy, which was somehow worse than a protest. “Of course,” she had said. “The offer stays open until Friday, should you wish to reconsider.” Amara had walked out feeling noble, and by the following morning she was no longer sure she felt anything of the kind.",
+        "Farah called her in and closed the door. “I heard,” she said. “You said no before Rennick had finished her sentence.” She took off her glasses and folded them. “A refusal like that is a gift to them. They will assume that loyalty is the whole of what you are worth, and plan accordingly. They would very likely have paid for what you didn't ask for.”"
       ],
       "choice": {
         "prompt": "Amara replies:",
@@ -1543,7 +1543,7 @@ SELECT 'en', l.id, 'nl-the-offer', 'The Offer', '[]'::jsonb, true, $nodes$
       "art": "en/nl-the-offer/n6-the-team.jpg",
       "segments": [
         "Word travelled the way it always does on a glass floor, which is to say instantly and with improvements. By Friday afternoon everyone knew that Amara had turned Castellan down, and the team had gathered at her door in the unmistakable posture of people who have been discussing you.",
-        "Theo spoke first, wide-eyed. 'Is it because of us?' Inès, who had no interest in being spared anything, said, 'Did anyone consider asking what we wanted before you decided it for us?' And Jonas, from the back, dry as toast: 'Don't mind her. She's being noble. It's very tiring to watch.' Under the jokes lay something much less comfortable, and all three of them were waiting.",
+        "Theo spoke first, wide-eyed. “Is it because of us?” Inès, who had no interest in being spared anything, said, “Did anyone consider asking what we wanted before you decided it for us?” And Jonas, from the back, dry as toast: “Don't mind her. She's being noble. It's very tiring to watch.” Under the jokes lay something much less comfortable, and all three of them were waiting.",
         "The truth was that she had answered faster than she had thought, and none of them had had a say in a decision that was partly theirs."
       ],
       "choice": {
@@ -1565,37 +1565,37 @@ SELECT 'en', l.id, 'nl-the-offer', 'The Offer', '[]'::jsonb, true, $nodes$
     "end_good": {
       "art": "en/nl-the-offer/n7-good-close.jpg",
       "segments": [
-        "Ms. Rennick studied her for a long moment, and then did what Amara had been hoping for: she uncapped her pen. 'I can't promise four permanent seats,' she said. 'I can offer the four of you as a single desk for twelve months, a review in the summer, and one of you at my right hand from the first day. I assume Jonas. The panel who interviewed him called him sharp, sardonic and wasted. I rather liked the sardonic.'",
-        "Amara told them at four, all four standing because there were not enough chairs. She said what was settled and what was not, and dressed up neither. Theo looked as if he might cry and cheer at once. Inès asked for the terms in writing, and was delighted to hear they were on their way. Jonas said nothing for a while. Then the half-smile arrived, slowly. 'You asked for us. All of us. Nobody does that.' 'Somebody had to,' said Amara.",
-        "Yusuf appeared with a mug that said nothing and announced that the Corridor desk's access permissions were already his favourite problem. Farah, passing the glass, raised two fingers in salute. And before the day was out, a card arrived in heavy ink: 'Straight talk, as promised. I stay. H.'",
+        "Ms. Rennick studied her for a long moment, and then did what Amara had been hoping for: she uncapped her pen. “I can't promise four permanent seats,” she said. “I can offer the four of you as a single desk for twelve months, a review in the summer, and one of you at my right hand from the first day. I assume Jonas. The panel who interviewed him called him sharp, sardonic and wasted. I rather liked the sardonic.”",
+        "Amara told them at four, all four standing because there were not enough chairs. She said what was settled and what was not, and dressed up neither. Theo looked as if he might cry and cheer at once. Inès asked for the terms in writing, and was delighted to hear they were on their way. Jonas said nothing for a while. Then the half-smile arrived, slowly. “You asked for us. All of us. Nobody does that.” “Somebody had to,” said Amara.",
+        "Yusuf appeared with a mug that said nothing and announced that the Corridor desk's access permissions were already his favourite problem. Farah, passing the glass, raised two fingers in salute. And before the day was out, a card arrived in heavy ink: “Straight talk, as promised. I stay. H.”",
         "Across the floor, her old desk sat empty, and she found she no longer minded. The new job was bigger than the last, and she was not carrying it alone."
       ],
       "ending": {
         "id": "the-third-way",
         "title": "The Third Way",
         "quality": "good",
-        "wrap": "She treated 'policy' as an opening position rather than a wall, asked for what the whole team needed, and told them herself, plainly. 'I'd say yes if the four of us came across together' is a sentence worth keeping."
+        "wrap": "She treated “policy” as an opening position rather than a wall, asked for what the whole team needed, and told them herself, plainly. “I'd say yes if the four of us came across together” is a sentence worth keeping."
       }
     },
     "end_ok": {
       "art": "en/nl-the-offer/n8-staying.jpg",
       "segments": [
         "In the end, Amara stayed where she was. Ms. Rennick's face did something polite and unreadable: not disappointment, exactly, but the look of someone who had prepared a further move and would not now need it. A month later the Corridor desk went to a stranger from Castellan's headquarters, and the Halvorsen account stayed calm anyway, because the team stayed. Which was, Farah observed over coffee, precisely what Castellan had hoped to buy, and had received for nothing.",
-        "The team took it with a mixture of gratitude and mild exasperation. Theo thanked her twice. Inès asked, reasonably, what Castellan might have offered for them. Jonas, who had spent a spring learning what resentment does to a person, said only, 'I'm touched, and slightly appalled. Next time, ask first.' She promised that she would."
+        "The team took it with a mixture of gratitude and mild exasperation. Theo thanked her twice. Inès asked, reasonably, what Castellan might have offered for them. Jonas, who had spent a spring learning what resentment does to a person, said only, “I'm touched, and slightly appalled. Next time, ask first.” She promised that she would."
       ],
       "ending": {
         "id": "too-quick-a-no",
         "title": "Too Quick a No",
         "quality": "ok",
-        "wrap": "Loyalty was a fine instinct, but answering before she had asked what was possible left value on the table. 'Before I answer, I'd like to understand what 'absorbed' would mean' would have bought her time."
+        "wrap": "Loyalty was a fine instinct, but answering before she had asked what was possible left value on the table. “Before I answer, I'd like to understand what ‘absorbed’ would mean” would have bought her time."
       }
     },
     "end_lesser": {
       "art": "en/nl-the-offer/n9-the-message.jpg",
       "segments": [
-        "The yes, once it came, came fast, and the news after it came faster. That evening, from the lift, Amara sent the team a message: 'Big news!! Corridor desk at HQ, I start in six weeks, fab. Details to follow. x' She was rather pleased with the 'x'.",
-        "Theo replied within a minute with seven exclamation marks, and ninety seconds later with: 'Wait. What about us?' Inès wrote: 'Is that the entire announcement?' Jonas wrote nothing at all, which was worse, and in the morning he appeared at her door with two coffees and the expression of a man who has decided to be kind on purpose. 'Congratulations, I mean it,' he said. 'But I'd have preferred to hear it in a room.'",
-        "She told them properly that afternoon, with what she knew and what she did not. The review would take six weeks, and whatever it said, the four of them agreed to face it together. It was not the speech she would have chosen to begin with, but it was a good deal better than the message, and nobody let her forget the 'x'."
+        "The yes, once it came, came fast, and the news after it came faster. That evening, from the lift, Amara sent the team a message: “Big news!! Corridor desk at HQ, I start in six weeks, fab. Details to follow. x” She was rather pleased with the “x”.",
+        "Theo replied within a minute with seven exclamation marks, and ninety seconds later with: “Wait. What about us?” Inès wrote: “Is that the entire announcement?” Jonas wrote nothing at all, which was worse, and in the morning he appeared at her door with two coffees and the expression of a man who has decided to be kind on purpose. “Congratulations, I mean it,” he said. “But I'd have preferred to hear it in a room.”",
+        "She told them properly that afternoon, with what she knew and what she did not. The review would take six weeks, and whatever it said, the four of them agreed to face it together. It was not the speech she would have chosen to begin with, but it was a good deal better than the message, and nobody let her forget the “x”."
       ],
       "ending": {
         "id": "the-x-at-the-end",
