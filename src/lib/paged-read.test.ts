@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { readAllRows } from "./paged-read";
 
@@ -68,5 +70,16 @@ describe("readAllRows", () => {
     );
     expect(out.data).toBeNull();
     expect(out.error?.message).toMatch(/too many pages/);
+  });
+});
+
+describe("the Edge Function copy", () => {
+  it("is byte-identical to the web source", () => {
+    const web = fs.readFileSync(path.resolve(import.meta.dirname, "paged-read.ts"), "utf8");
+    const edge = fs.readFileSync(
+      path.resolve(import.meta.dirname, "../../supabase/functions/_shared/paged-read.ts"),
+      "utf8",
+    );
+    expect(edge).toBe(web);
   });
 });

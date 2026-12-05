@@ -138,6 +138,7 @@ class FakeDb {
 class Query {
   private filters: Filter[] = [];
   private countHead = false;
+  private window: [number, number] | null = null;
   constructor(
     private db: FakeDb,
     private table: string,
@@ -160,6 +161,13 @@ class Query {
   }
   lte(col: string, val: unknown) {
     this.filters.push({ op: "lte", col, val });
+    return this;
+  }
+  order(_col: string, _opts?: unknown) {
+    return this;
+  }
+  range(from: number, to: number) {
+    this.window = [from, to];
     return this;
   }
   insert(row: Row) {
@@ -204,9 +212,12 @@ class Query {
       return { data: match ? l : null, error: null, count: null };
     }
     const rows = this.rows();
+    // Like PostgREST: a read never returns more than max-rows (1000), range or not.
+    const [from, to] = this.window ?? [0, Infinity];
+    const page = rows.slice(from, Math.min(to + 1, from + 1000));
     return this.countHead
       ? { data: null, error: null, count: rows.length }
-      : { data: rows, error: null, count: rows.length };
+      : { data: page, error: null, count: rows.length };
   }
   maybeSingle() {
     const r = this.result();
@@ -915,6 +926,27 @@ Deno.test(
     const saved = await failing.handler(post(body(["a", "d"])));
     assertEquals(saved.status, 200);
     assertEquals(failing.pushes, ["friend-1"]);
+  },
+);
+
+Deno.test(
+  "the lesson-count achievements count every completion, past the 1000-row API cap",
+  async () => {
+    const { db, handler } = setup();
+    db.tables.achievements = [{ id: "lessons_1500", category: "lessons", threshold: 1500 }];
+    db.tables.user_achievements = [];
+    // 1499 earlier completions (other lessons, all courses) plus the one this request saves = 1500.
+    db.tables.lesson_completions = Array.from({ length: 1499 }, (_, i) => ({
+      id: i,
+      user_id: USER,
+      lesson_id: "old" + i,
+      language: i % 2 ? "fr" : "es",
+      correct: 1,
+      total: 1,
+    }));
+    const json = await (await handler(post(body(["a", "d"])))).json();
+    assertEquals(json.newlyUnlocked, ["lessons_1500"]);
+    assertEquals(db.upserts[0].rows[0].progress, 1500);
   },
 );
 

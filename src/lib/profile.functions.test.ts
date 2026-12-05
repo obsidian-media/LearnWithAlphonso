@@ -133,6 +133,23 @@ describe("getProfileOverview", () => {
     expect(calls.review_items![1]).toContainEqual({ method: "eq", args: ["source", "saved_word"] });
   });
 
+  it("reads every lesson completion past the 1000-row API cap (all courses together)", async () => {
+    const row = (i: number) => ({ lesson_id: "l" + i, language: "es", correct: 1, total: 2 });
+    const first = Array.from({ length: 1000 }, (_, i) => row(i));
+    const second = Array.from({ length: 500 }, (_, i) => row(1000 + i));
+    const { supabase, calls } = fakeClient({
+      lesson_completions: [ok(first, 1500), ok(second, 1500)],
+    });
+    const o = await getProfileOverview({
+      data: { course: "es" },
+      context: { supabase, userId: "u1" },
+    });
+    expect(o.completions).toHaveLength(1500);
+    expect(o.completions[1499]).toMatchObject({ lessonId: "l1499" });
+    expect(calls.lesson_completions).toHaveLength(2);
+    expect(calls.lesson_completions![1]).toContainEqual({ method: "range", args: [1000, 1999] });
+  });
+
   it("fails loudly instead of showing a new learner's zeros when a core read fails", async () => {
     const { supabase } = fakeClient({
       user_progress: [
