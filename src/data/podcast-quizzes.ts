@@ -6963,3 +6963,1104 @@ export const PODCAST_QUIZZES_R52: PodcastQuiz[] = [
     ),
   ]),
 ];
+
+/** Round 53: the 17 episodes published 2026-12-05 (EN C1 re-voices, the FR B2 tu-ou-vous re-voice, FR A1-C1, ES A1-C1).
+ * The tu-ou-vous re-voice speaks the same script as the episode it replaced, so it keeps those questions. */
+export const PODCAST_QUIZZES_R53: PodcastQuiz[] = [
+  quiz("en", "c1", "why-we-care-what-people-think-v2", [
+    q(
+      "Why did our brains become so sensitive to social signals?",
+      [
+        "Social media trained them to react to others",
+        "Belonging to a group once meant survival",
+        "Schools reward visible approval early on",
+      ],
+      1,
+      "belonging to a group wasn't just emotionally comforting — it mattered for survival",
+    ),
+    q(
+      "What is the imaginary audience?",
+      [
+        "Feeling people pay us more attention than they do",
+        "A crowd we picture to calm ourselves before speaking",
+        "The habit of rehearsing speeches alone at home",
+      ],
+      0,
+      "the feeling that people are paying far more attention to us than they actually are",
+    ),
+    q(
+      "Why does fear of embarrassment hold back personal growth?",
+      [
+        "It makes people practise a skill far too much",
+        "It teaches us to avoid meeting new people",
+        "Learning anything starts with being bad at it",
+      ],
+      2,
+      "learning almost anything requires being bad at it first",
+    ),
+    q(
+      "What is the flaw in comparing yourself with people online?",
+      [
+        "Comparing yourself only with friends you know well",
+        "Comparing reality with a selected version",
+        "Comparing your life with your own past self",
+      ],
+      1,
+      "You're comparing reality with a carefully selected version of reality.",
+    ),
+    q(
+      "According to the episode, when does caring about opinions become a problem?",
+      [
+        "When friends openly disagree with our decisions",
+        "When we ignore every opinion that we hear",
+        "When approval becomes the reason for decisions",
+      ],
+      2,
+      "The problem starts when approval becomes the reason behind our decisions.",
+    ),
+    q(
+      "How does the episode describe real confidence?",
+      [
+        "Being okay that some people won't like you",
+        "Making sure every peer approves of what you do",
+        "Never making a mistake in front of others",
+      ],
+      0,
+      "not believing everyone will like you, but being okay with the fact that some people won't",
+    ),
+    q(
+      'What does the expression "a highlight reel" mean?',
+      [
+        "Film footage from a big sporting event",
+        "The best parts of a life, with the rest left out",
+        "A short summary of the main news of the day",
+      ],
+      1,
+      "The best, most impressive parts of someone's life — with everything else left out.",
+    ),
+  ]),
+  quiz("en", "c1", "why-busy-is-good-v2", [
+    q(
+      "How does the episode separate busyness from productivity?",
+      [
+        "Busyness measures hours worked; productivity measures pay received",
+        "Both measure exactly the same kind of effort",
+        "Busyness measures activity; productivity, results",
+      ],
+      2,
+      "busyness measures activity. Productivity is about results.",
+    ),
+    q(
+      "Why can being busy feel easier than being still?",
+      [
+        "Constant activity leaves little time to think",
+        "Stillness is physically more tiring than working",
+        "Quiet places make it much harder to concentrate",
+      ],
+      0,
+      "When you're constantly doing something, you don't have much time to think",
+    ),
+    q(
+      "What cultural message does the episode say sits underneath long working hours?",
+      [
+        "Busy people usually earn more money",
+        "Busy has come to mean being important",
+        "Busy people tend to be disorganised",
+      ],
+      1,
+      "busy means important.",
+    ),
+    q(
+      "How does the episode describe the role of rest?",
+      [
+        "A reward you earn after everything is finished",
+        "Something only lazy people really need",
+        "Something that can make productivity possible",
+      ],
+      2,
+      "rest isn't the opposite of productivity. Sometimes it's what makes productivity possible.",
+    ),
+    q(
+      "What is the trap the speaker describes?",
+      [
+        "Free time feels uncomfortable, so we fill it",
+        "Free time gets wasted scrolling on our screens",
+        "Deadlines keep getting longer every single year",
+      ],
+      0,
+      "So when you have free time, you feel uncomfortable.",
+    ),
+    q(
+      "What does the speaker suggest as the answer to constant busyness?",
+      [
+        "Work harder to catch up with others",
+        "Become more intentional about our time",
+        "Stop answering all work messages",
+      ],
+      1,
+      "The answer isn't to become lazy. It's to become more intentional.",
+    ),
+    q(
+      'What does the expression "to recharge" mean?',
+      ["To rest and regain your energy", "To charge a device overnight", "To pay a bill again"],
+      0,
+      "To rest and regain your energy.",
+    ),
+  ]),
+  quiz("en", "c1", "is-there-one-true-you-v2", [
+    q(
+      "What does narrative identity involve?",
+      [
+        "An invented fiction meant to impress other people",
+        "A fixed record of every childhood fact you know",
+        "Arranging chosen events into an explanation",
+      ],
+      2,
+      "you keep a handful, and you arrange them into something that explains how you became who you are.",
+    ),
+    q(
+      "What shows that the story of the self updates over time?",
+      [
+        "The childhood events themselves change over the years",
+        "Your childhood story differs at twenty and forty",
+        "People forget most of what happened to them",
+      ],
+      1,
+      "The version of your childhood you told at twenty isn't quite the version you tell at forty",
+    ),
+    q(
+      "What does the music comparison illustrate?",
+      [
+        "One piece sounds different yet stays the same",
+        "A concert hall makes any song sound better",
+        "Small rooms hide the mistakes of players",
+      ],
+      0,
+      "the same way a single piece of music sounds different in a small room than in a concert hall without stopping being the same piece.",
+    ),
+    q(
+      'What does "being yourself" probably mean, according to the episode?',
+      [
+        "Returning to your one original default setting",
+        "Choosing which version to keep writing forward",
+        "Behaving in exactly the same way in every room",
+      ],
+      1,
+      "Noticing which version of you, across all these contexts, you actually want to keep writing forward",
+    ),
+    q(
+      "Why do people feel guilty when they notice they have changed?",
+      [
+        "Other people judge any change very harshly",
+        "Memories of the past slowly begin to fade",
+        "The earlier version seems to have a claim",
+      ],
+      2,
+      "As if the earlier version of you had a claim on the current one.",
+    ),
+    q(
+      "How does the speaker frame the fact that the story keeps being edited?",
+      [
+        "A failure to stay consistent with your past",
+        "A betrayal of your earlier chapters",
+        "What a self does when it meets more life",
+      ],
+      2,
+      "That's what a self actually does when it's exposed to more life.",
+    ),
+    q(
+      'What does the expression "to dig something up" mean?',
+      [
+        "To bury something so that it stays out of sight",
+        "To search for and uncover something hidden",
+        "To plant something to grow later",
+      ],
+      1,
+      "To search for and uncover something hidden or buried.",
+    ),
+  ]),
+  quiz("en", "c1", "are-we-losing-the-skill-of-thinking-v2", [
+    q(
+      "What is new about generative tools compared with earlier tools?",
+      [
+        "They can produce the first attempt at a thought",
+        "They only store information on our behalf all day",
+        "They only carry out long and tedious calculations",
+      ],
+      0,
+      "They can offload the first attempt at a thought itself",
+    ),
+    q(
+      "What is the Google effect?",
+      [
+        "People forget how to type by hand over time",
+        "People search the web far more than they read",
+        "People recall where information is, not the information",
+      ],
+      2,
+      "people remember where to find information instead of the information itself",
+    ),
+    q(
+      "What did studies of London taxi drivers find?",
+      [
+        "Their memory declined faster than average with age",
+        "A navigation-linked brain part was larger",
+        "They navigated worse than people using phones",
+      ],
+      1,
+      "found that a part of the brain linked to navigation was larger in them than in most people.",
+    ),
+    q(
+      "What happens if you keep skipping the effortful first draft of your thinking?",
+      [
+        "You get less practised at thinking from nothing",
+        "Your abilities break down in a dramatic way",
+        "The tools slowly stop working properly for you",
+      ],
+      0,
+      "You just quietly get less practiced at the specific discomfort of thinking something through from nothing",
+    ),
+    q(
+      "What does the episode say is the more useful question?",
+      [
+        "Whether AI should be allowed to exist at all",
+        "How quickly tools can finish our daily tasks",
+        "Which parts of thinking we hand over",
+      ],
+      2,
+      "which parts of my thinking am I comfortable handing over",
+    ),
+    q(
+      "What habit does the episode recommend for things you want to think well about?",
+      [
+        "Ask the assistant first, then refine its answer",
+        "Form a rough opinion before asking",
+        "Avoid every tool for a whole week at a time",
+      ],
+      1,
+      "try forming a rough opinion before you ask anything else what it thinks.",
+    ),
+    q(
+      'What does the expression "a blanket rule" mean?',
+      [
+        "A rule that only applies in the cold",
+        "A rule written only for experts",
+        "A rule applied broadly, with no exceptions",
+      ],
+      2,
+      "A rule applied broadly, without exceptions for specific cases.",
+    ),
+  ]),
+  quiz("fr", "b2", "tu-ou-vous-au-travail-r2", [
+    q(
+      "Que marque l'emploi de « tu » entre collègues ?",
+      ["Nous sommes distants", "Nous sommes proches", "Nous sommes inconnus"],
+      1,
+      "« Tu » dit : nous sommes proches, ou nous sommes dans le même groupe.",
+    ),
+    q(
+      "Dans quel milieu se dit-on souvent « tu » dès le premier jour ?",
+      [
+        "Dans les jeunes entreprises",
+        "Dans les banques traditionnelles",
+        "Dans les cabinets d'avocats",
+      ],
+      0,
+      "Dans certaines entreprises, souvent dans les jeunes entreprises, la communication ou le milieu créatif, on se dit « tu » dès le premier jour",
+    ),
+    q(
+      "Quel est le premier conseil pour choisir entre « tu » et « vous » ?",
+      ["Poser la question", "Vouvoyer tout le monde", "Observer avant de parler"],
+      2,
+      "Premier conseil : observez avant de parler.",
+    ),
+    q(
+      "Que peut-on répondre à « On peut se tutoyer, si vous voulez » ?",
+      ["Pas du tout", "Je m'excuse", "Avec plaisir"],
+      2,
+      "À ce moment-là, vous pouvez répondre : « Avec plaisir. »",
+    ),
+    q(
+      "Peut-on utiliser le prénom de quelqu'un et continuer à le vouvoyer ?",
+      ["Non, c'est interdit", "Oui, c'est courant", "Seulement avec ses amis"],
+      1,
+      "C'est courant dans un message professionnel : « Bonjour Marie, je vous remercie pour votre réponse. »",
+    ),
+    q(
+      "Que dit-on pour s'excuser quand on a dit « tu » sans le vouloir ?",
+      [
+        "Pardon, le tutoiement m'a échappé",
+        "Excusez-moi, j'ai oublié votre nom",
+        "Désolé, je me suis trompé de bureau",
+      ],
+      0,
+      "Vous pouvez simplement dire : « Pardon, le tutoiement m'a échappé. »",
+    ),
+    q(
+      "Que peut signifier le fait qu'un responsable tutoie son équipe alors qu'elle le vouvoie ?",
+      [
+        "Une règle écrite dans le contrat",
+        "Une erreur de langue",
+        "Une simple habitude de génération",
+      ],
+      2,
+      "c'est parfois une habitude de secteur ou de génération.",
+    ),
+  ]),
+  quiz("fr", "a1", "demander-son-chemin", [
+    q(
+      "Quelle formule permet de commencer poliment quand on demande son chemin ?",
+      ["Bonne journée", "Excusez-moi", "Merci beaucoup"],
+      1,
+      "Avec « excusez-moi », vous commencez poliment.",
+    ),
+    q(
+      "Que veut dire « puis » dans « tout droit, puis à gauche » ?",
+      ["Après", "Avant", "Jamais"],
+      0,
+      "« Puis » veut dire « après ».",
+    ),
+    q(
+      "Que veut dire « je vous en prie » ?",
+      ["Au revoir", "S'il vous plaît", "De rien"],
+      2,
+      "« je vous en prie » veut dire « de rien »",
+    ),
+    q(
+      "Dans la conversation, à quelle distance est la gare ?",
+      ["À deux minutes", "À dix minutes", "À cinq minutes"],
+      2,
+      "Non, c'est à cinq minutes.",
+    ),
+    q(
+      "Que demande-t-on avec la question « C'est loin ? »",
+      ["Si l'endroit est loin", "Si c'est ouvert", "Si l'endroit est grand"],
+      0,
+      "vous demandez si l'endroit est loin",
+    ),
+    q(
+      "Quel endroit cherche-t-on dans l'exercice avec la personne dans la rue ?",
+      ["La gare", "La poste", "Le marché"],
+      1,
+      "Vous cherchez la poste",
+    ),
+    q(
+      "Que répond la personne quand on dit « Merci beaucoup » ?",
+      ["Tout droit", "À gauche, merci", "Je vous en prie"],
+      2,
+      "Je vous en prie. Bonne journée.",
+    ),
+  ]),
+  quiz("fr", "b2", "ecrire-un-mail-professionnel", [
+    q(
+      "Quelle formule d'ouverture est la plus sûre pour un premier message à quelqu'un ?",
+      [
+        "« Cher Monsieur », plus chaleureux",
+        "« Salut », plus direct et simple",
+        "« Bonjour Madame » ou « Bonjour Monsieur »",
+      ],
+      2,
+      "la formule la plus sûre est « Bonjour Madame » ou « Bonjour Monsieur »",
+    ),
+    q(
+      "Que conseille l'épisode face au registre de la personne qui vous écrit ?",
+      [
+        "Reprendre le registre de l'autre",
+        "Rester toujours très formel, sans exception",
+        "Choisir un ton plus familier que le sien",
+      ],
+      0,
+      "copiez le registre de l'autre personne",
+    ),
+    q(
+      "Selon l'épisode, comment structurer un bon message ?",
+      [
+        "Un long récit suivi d'une excuse polie",
+        "Le motif, le détail, puis ce qu'on attend",
+        "Plusieurs paragraphes de détails techniques",
+      ],
+      1,
+      "une phrase pour dire pourquoi vous écrivez, une ou deux phrases pour le détail, et une phrase pour dire ce que vous attendez",
+    ),
+    q(
+      "Pourquoi certains lecteurs n'aiment-ils pas « Je vous remercie par avance » ?",
+      [
+        "La formule est jugée trop longue",
+        "Elle paraît trop familière pour un mail",
+        "Elle met la pression, comme si tout était acquis",
+      ],
+      2,
+      "« Je vous remercie par avance » met un peu de pression, comme si la réponse était déjà acquise",
+    ),
+    q(
+      "Quelle formule de fin est la plus répandue en France ?",
+      ["« Bien à vous »", "« Cordialement »", "« Bien cordialement »"],
+      1,
+      "La formule la plus répandue, en France, est « Cordialement ».",
+    ),
+    q(
+      "Que veut dire « Je me permets de vous relancer » ?",
+      [
+        "Je rappelle poliment une demande restée sans réponse",
+        "Je vous remercie de votre aide précieuse",
+        "Je reste à votre disposition pour toute question",
+      ],
+      0,
+      "C'est la façon polie de rappeler une demande restée sans réponse.",
+    ),
+    q(
+      "Pourquoi les formules longues sont-elles moins adaptées à un mail du quotidien ?",
+      [
+        "Elles sont désormais jugées incorrectes",
+        "Elles sont réservées aux proches collègues",
+        "Elles donnent une impression de distance",
+      ],
+      2,
+      "elles peuvent donner une impression de distance, voire de raideur",
+    ),
+  ]),
+  quiz("fr", "b2", "la-bise-ou-la-poignee-de-main", [
+    q(
+      "Quel geste choisit-on en général dans un cadre professionnel ou formel ?",
+      [
+        "La bise, même avec un client",
+        "Un simple signe de la main",
+        "La poignée de main, en général",
+      ],
+      2,
+      "poignée de main. En général, c'est elle que l'on choisit dans un cadre professionnel ou formel",
+    ),
+    q(
+      "Que faire au milieu d'un échange de bises quand on ne connaît pas l'habitude locale ?",
+      [
+        "Faire systématiquement deux bises",
+        "Reculer d'un pas en souriant",
+        "Suivre le mouvement de l'autre",
+      ],
+      2,
+      "suivez simplement le mouvement de l'autre personne",
+    ),
+    q(
+      "Selon l'épisode, qu'est-ce qui change d'une région à l'autre ?",
+      ["Le nombre de bises échangées", "Le geste de la main", "L'heure habituelle des salutations"],
+      0,
+      "deux bises à certains endroits, trois ou quatre à d'autres",
+    ),
+    q(
+      "Que conseille-t-on avec un collègue plus ancien ou plus haut placé ?",
+      [
+        "Attendre un peu avant de proposer",
+        "Faire la bise en premier",
+        "Tendre la main sans regarder sa réaction",
+      ],
+      0,
+      "il vaut mieux attendre un peu",
+    ),
+    q(
+      "Comment faire comprendre gentiment qu'on préfère ne pas faire la bise ?",
+      [
+        "En s'éloignant de la personne",
+        "Avec une main tendue et un sourire",
+        "En changeant vite de sujet de conversation",
+      ],
+      1,
+      "une main tendue et un sourire le font comprendre gentiment",
+    ),
+    q(
+      "Quelle question peut-on poser pour proposer ce geste après quelques rencontres ?",
+      [
+        "« Bonjour, je m'appelle Léa ? »",
+        "« C'est un plaisir de vous rencontrer ? »",
+        "« On se fait la bise ? »",
+      ],
+      2,
+      "Troisièmement : « On se fait la bise ? ». C'est la question que l'on pose pour proposer ce geste.",
+    ),
+    q(
+      "Que veut dire « tendre la main » ?",
+      [
+        "Donner une poignée de main très ferme",
+        "Avancer la main pour dire bonjour",
+        "Embrasser sur les joues",
+      ],
+      1,
+      "Cela veut dire avancer la main pour dire bonjour.",
+    ),
+  ]),
+  quiz("fr", "c1", "pourquoi-le-silence-met-mal-a-laise", [
+    q(
+      "Quelle est l'idée centrale de l'épisode sur le silence en conversation ?",
+      [
+        "On le remplit tout de suite de sens",
+        "Il traduit toujours un manque d'intérêt",
+        "Il reste presque toujours vide",
+      ],
+      0,
+      "en conversation, le silence n'est presque jamais vide. On le remplit tout de suite de sens.",
+    ),
+    q(
+      "Pourquoi remarque-t-on si vite une interruption du rythme de la conversation ?",
+      [
+        "On parle plus lentement que l'on ne croit",
+        "On redoute de manquer une information",
+        "On s'habitue à une cadence très rapide",
+      ],
+      2,
+      "Nous nous habituons à cette cadence, et quand elle s'interrompt, nous remarquons l'écart tout de suite.",
+    ),
+    q(
+      "Pourquoi l'esprit choisit-il souvent l'explication la plus inquiétante ?",
+      [
+        "Les silences sont longs",
+        "L'incertitude est inconfortable",
+        "Les gens sont naturellement distraits",
+      ],
+      1,
+      "Comme l'incertitude est inconfortable, l'esprit choisit souvent l'explication la plus inquiétante.",
+    ),
+    q(
+      "Que peut signifier le silence entre des amis très proches ?",
+      [
+        "Une colère retenue depuis longtemps",
+        "Un manque d'intérêt pour l'autre",
+        "Une marque d'intimité, sans malaise",
+      ],
+      2,
+      "Beaucoup de gens y voient même une marque d'intimité",
+    ),
+    q(
+      "Quelle phrase transforme un blanc inquiétant en silence normal quand on cherche ses mots ?",
+      [
+        "« Changeons de sujet, voulez-vous ? »",
+        "« Attendez, je cherche le mot. »",
+        "« Excusez-moi, je n'ai rien à dire. »",
+      ],
+      1,
+      "« Attendez, je cherche le mot. » Cette phrase transforme un blanc inquiétant en un silence normal.",
+    ),
+    q(
+      "Que recommande l'épisode quand le silence devient vraiment lourd ?",
+      ["Poser une question ouverte", "Parler de la météo", "Quitter discrètement la conversation"],
+      0,
+      "quand le silence devient vraiment lourd, une question ouverte fait mieux",
+    ),
+    q(
+      "Que signifie l'expression « meubler le silence » ?",
+      [
+        "Rester volontairement muet un moment",
+        "Décorer une pièce",
+        "Parler pour ne pas laisser de vide",
+      ],
+      2,
+      "Elle veut dire parler pour ne pas laisser de vide.",
+    ),
+  ]),
+  quiz("fr", "c1", "pourquoi-on-aime-la-nostalgie", [
+    q(
+      "Pourquoi certains souvenirs nous semblent-ils meilleurs qu'ils ne l'étaient ?",
+      [
+        "On les consigne par écrit avec précision",
+        "On les raconte chaque fois à l'identique",
+        "On laisse s'effacer les petits ennuis",
+      ],
+      2,
+      "nous laissons s'effacer l'attente, la fatigue, les petits ennuis",
+    ),
+    q(
+      "Que change le temps, selon l'épisode, quand un événement est terminé ?",
+      ["Les faits eux-mêmes", "La manière de les ressentir", "Le nom des personnes concernées"],
+      1,
+      "Le temps ne change pas les faits, mais il change la manière de les ressentir",
+    ),
+    q(
+      "Qu'est-ce qui déclenche le plus souvent la nostalgie ?",
+      [
+        "Une odeur, un goût, une chanson",
+        "Un long raisonnement personnel",
+        "Un conseil donné par un proche",
+      ],
+      0,
+      "Elle arrive par une odeur, un goût, une chanson, un objet retrouvé au fond d'un placard.",
+    ),
+    q(
+      "Dans le roman de Proust, que provoque le goût de la madeleine ?",
+      [
+        "L'envie d'écrire un livre",
+        "Le souvenir d'un repas de fête",
+        "Le retour de tout un monde d'enfance",
+      ],
+      2,
+      "le goût d'une madeleine trempée dans du thé fait ressurgir tout un monde d'enfance",
+    ),
+    q(
+      "Selon plusieurs chercheurs, à quoi peut servir la nostalgie ?",
+      ["À fuir le présent", "À améliorer la mémoire", "À nous réconforter"],
+      2,
+      "elle peut aussi nous réconforter",
+    ),
+    q(
+      "Quand la nostalgie devient-elle un piège ?",
+      [
+        "Quand elle revient trop rarement dans la vie",
+        "Quand on compare sans cesse présent et passé",
+        "Quand elle concerne uniquement les proches",
+      ],
+      1,
+      "La nostalgie devient un piège quand elle sert à comparer sans cesse le présent à un passé embelli",
+    ),
+    q(
+      "Que signifie « enjoliver un souvenir » ?",
+      [
+        "Le rendre plus beau qu'il n'était",
+        "Le raconter à voix basse à un proche",
+        "Le faire revenir en mémoire par un objet",
+      ],
+      0,
+      "Elle veut dire le rendre plus beau qu'il n'était.",
+    ),
+  ]),
+  quiz("fr", "c1", "pourquoi-on-aime-les-ragots", [
+    q(
+      "Qu'est-ce qu'un potin, selon l'épisode ?",
+      [
+        "Une règle de conduite au bureau",
+        "Une information sur une personne absente",
+        "Une information sur une personne présente",
+      ],
+      1,
+      "Un potin, c'est une information sur une personne absente",
+    ),
+    q(
+      "Quelle est la première raison de l'attrait pour les potins ?",
+      [
+        "Les autres nous intéressent énormément",
+        "Nous aimons surtout faire du mal aux autres",
+        "Nous manquons d'occupations pendant le travail",
+      ],
+      0,
+      "les autres nous intéressent énormément",
+    ),
+    q(
+      "Pourquoi le ragot circule-t-il si vite ?",
+      ["Il est toujours vérifié", "Il est exigé par le groupe", "Il ressemble à un cadeau"],
+      2,
+      "il ressemble à un cadeau, et personne n'aime refuser un cadeau",
+    ),
+    q(
+      "Pourquoi une personne concernée par un ragot ne peut-elle pas se défendre ?",
+      [
+        "Elle est absente de la conversation",
+        "Elle ne comprend pas la langue",
+        "Elle est toujours d'accord avec tout",
+      ],
+      0,
+      "La personne concernée est absente, donc elle ne peut pas répondre.",
+    ),
+    q(
+      "Quel test simple beaucoup de gens utilisent-ils avant de répéter une information ?",
+      [
+        "Compter combien de personnes écoutent",
+        "Attendre le lendemain pour en parler",
+        "Imaginer le dire devant la personne",
+      ],
+      2,
+      "est-ce que je dirais cela devant la personne ?",
+    ),
+    q(
+      "Que fait une attitude prudente face aux ragots dans un nouveau milieu ?",
+      [
+        "Ajouter des détails pour mieux participer",
+        "Écouter poliment et changer doucement de sujet",
+        "Prendre parti dès le premier jour de travail",
+      ],
+      1,
+      "à écouter poliment, à ne pas ajouter de détails, et à changer doucement de sujet",
+    ),
+    q(
+      "Que signifie « un secret de Polichinelle » ?",
+      [
+        "Un secret que personne d'autre ne connaît",
+        "Un secret confié à un seul ami proche",
+        "Un secret que tout le monde connaît",
+      ],
+      2,
+      "Elle désigne un secret que tout le monde connaît déjà.",
+    ),
+  ]),
+  quiz("es", "a1", "preguntar-el-camino", [
+    q(
+      "¿Qué palabra sirve para llamar la atención de alguien de forma amable?",
+      ["Dígame, señor", "Perdón", "Bravo"],
+      1,
+      '"Perdón" es la forma amable de llamar la atención de alguien.',
+    ),
+    q(
+      "¿Cómo se dice que un lugar no está lejos?",
+      ["Está a la derecha", "Todo recto", "Está cerca"],
+      2,
+      "No, está cerca. Está a dos cuadras.",
+    ),
+    q(
+      "¿Qué es una cuadra?",
+      [
+        "Lo que hay entre una esquina y la siguiente",
+        "Una calle muy larga de la ciudad",
+        "Un edificio grande que queda cerca de la estación",
+      ],
+      0,
+      "Una cuadra es lo que hay entre una esquina y la siguiente.",
+    ),
+    q(
+      "¿Cómo se puede decir «todo recto» en algunos países?",
+      ["Todo cerca", "A dos cuadras", "Todo derecho"],
+      2,
+      'En algunos países también se dice "todo derecho".',
+    ),
+    q(
+      "En la conversación, ¿hacia dónde hay que ir después de seguir todo recto?",
+      ["A la derecha", "A la izquierda", "Hacia la estación"],
+      1,
+      "Todo recto, y después a la izquierda.",
+    ),
+    q(
+      "¿Qué es «Que tenga un buen día»?",
+      ["Una despedida amable", "Una pregunta sobre el camino", "Un saludo"],
+      0,
+      '"Que tenga un buen día" es una despedida amable.',
+    ),
+    q(
+      "¿Qué se responde cuando alguien dice gracias?",
+      ["Dígame", "Perdón, señor", "De nada"],
+      2,
+      '"De nada" es la respuesta a gracias.',
+    ),
+  ]),
+  quiz("es", "b2", "hacer-una-reclamacion", [
+    q(
+      "¿Cómo describe el episodio un reclamo?",
+      ["Una pelea con la empresa para ganar", "Un trámite con un objetivo", "Una queja larga"],
+      1,
+      "Un reclamo no es una pelea, sino un trámite con un objetivo.",
+    ),
+    q(
+      "¿Qué conviene reunir antes de escribir o llamar?",
+      [
+        "Las opiniones de otros clientes sobre la tienda",
+        "El nombre del dueño",
+        "El número de pedido y la fecha",
+      ],
+      2,
+      "la fecha de la compra, el número de pedido, lo que se prometió y lo que pasó",
+    ),
+    q(
+      "¿Por qué fracasan muchos reclamos?",
+      ["No dicen qué se quiere", "Son demasiado largos", "Se envían siempre por teléfono"],
+      0,
+      "Muchos reclamos fracasan porque cuentan el problema, pero no dicen qué se quiere.",
+    ),
+    q(
+      "¿Para qué sirve proponer un plazo, como «en un plazo de diez días»?",
+      [
+        "Para saber cuándo hay que responder",
+        "Para que el producto llegue antes",
+        "Para evitar tener que hablar con un supervisor",
+      ],
+      0,
+      "la otra parte sabe cuándo debe responder",
+    ),
+    q(
+      "¿Qué se recomienda si la primera respuesta es no o no hay ninguna?",
+      [
+        "Repetir el mismo mensaje con más enojo",
+        "Esperar sin volver a escribir",
+        "Pedir que lo vea un supervisor",
+      ],
+      2,
+      "responder por escrito, citar la conversación anterior, y pedir que tu caso lo vea un supervisor o un encargado",
+    ),
+    q(
+      "¿Qué se puede hacer después de una llamada para dejar constancia?",
+      [
+        "Llamar otra vez al día siguiente",
+        "Enviar un mensaje corto que la resuma",
+        "Borrar la conversación para empezar de nuevo",
+      ],
+      1,
+      "cuando termine la conversación puedes enviar un mensaje corto que la resuma",
+    ),
+    q(
+      "¿Qué significa «hacerse cargo»?",
+      [
+        "Asumir la responsabilidad de resolver algo",
+        "Fijar una fecha límite para que alguien responda",
+        "Dejar algo por escrito",
+      ],
+      0,
+      "Significa asumir la responsabilidad de resolver algo.",
+    ),
+  ]),
+  quiz("es", "b2", "discrepar-en-una-reunion", [
+    q(
+      "¿Qué dice el episodio de una objeción a tiempo?",
+      ["Siempre molesta", "Es mejor comentarla en el pasillo", "Suele ser una forma de ayudar"],
+      2,
+      "una objeción a tiempo suele ser una forma de ayudar",
+    ),
+    q(
+      "¿Cómo conviene empezar cuando se discrepa?",
+      [
+        "Reconociendo algo de la idea del otro",
+        "Diciendo que el plan es un error",
+        "Pidiendo que hable primero otra persona",
+      ],
+      0,
+      "Un buen comienzo reconoce algo de la idea del otro antes de añadir una duda.",
+    ),
+    q(
+      "¿Por qué es mejor decir «me preocupa que el presupuesto no cubra la segunda fase»?",
+      [
+        "Porque nadie puede responder a una preocupación",
+        "Porque describe una preocupación sin atacar",
+        "Porque acusa a la otra persona",
+      ],
+      1,
+      "La segunda describe una preocupación, y la otra persona puede responder con datos, sin sentirse atacada.",
+    ),
+    q(
+      "¿Qué efecto tiene ofrecer una alternativa además de señalar un problema?",
+      [
+        "Se oye como quien quiere ganar la discusión",
+        "Se oye como quien busca soluciones",
+        "Se oye como un freno",
+      ],
+      1,
+      "quien además propone, se oye como alguien que busca soluciones",
+    ),
+    q(
+      "¿Qué significa «matizar»?",
+      [
+        "Precisar una opinión para que no suene absoluta",
+        "Aceptar con claridad que otra persona tiene razón",
+        "Considerar con calma algo antes de tomar una decisión",
+      ],
+      0,
+      "Significa precisar una opinión para que no suene demasiado absoluta.",
+    ),
+    q(
+      "¿Qué puede decir quien no logra que el grupo cambie de idea?",
+      [
+        "Que no volverá a opinar en ninguna otra reunión",
+        "Que cambió de opinión solo por cortesía hacia el grupo",
+        "Que quiere que conste su preocupación y ofrece ayuda",
+      ],
+      2,
+      "Quiero que conste mi preocupación por el plazo, y cuenta conmigo para ayudar a que salga bien",
+    ),
+    q(
+      "¿Por qué conviene observar primero cómo se hace en tu entorno?",
+      [
+        "Porque en todas partes se usa tú entre colegas",
+        "Porque cambia según la empresa y el país",
+        "Porque las jefas no aceptan ninguna crítica",
+      ],
+      1,
+      "En algunas empresas y países, se espera que cada persona exprese su opinión abiertamente delante de todos.",
+    ),
+  ]),
+  quiz("es", "c1", "la-sobremesa", [
+    q(
+      "¿Qué idea defiende la locutora sobre la sobremesa?",
+      [
+        "Es un resto de tiempo sin valor",
+        "Es una costumbre que ya casi desapareció",
+        "Es tiempo que se elige, no que sobra",
+      ],
+      2,
+      "la sobremesa no es tiempo que sobra, sino tiempo que se elige",
+    ),
+    q(
+      "¿Qué advertencia hace sobre cómo se vive la sobremesa?",
+      [
+        "No todas las familias ni ciudades la viven igual",
+        "Solo existe en un país hispanohablante concreto",
+        "Es obligatoria en cualquier invitación a comer",
+      ],
+      0,
+      "No todas las familias ni todas las ciudades viven la sobremesa de la misma manera",
+    ),
+    q(
+      "¿Por qué funciona la sobremesa, según el episodio?",
+      [
+        "Porque la comida es el centro",
+        "Porque se conversa sin la presión de comer",
+        "Porque se evitan siempre los temas difíciles",
+      ],
+      1,
+      "se puede conversar sin la presión de tener que comer",
+    ),
+    q(
+      "¿Cómo puede percibirse irse justo después del postre?",
+      [
+        "Como una falta de hambre",
+        "Como una norma estricta de cortesía",
+        "Como una señal de prisa",
+      ],
+      2,
+      "irse justo después del postre puede percibirse como prisa",
+    ),
+    q(
+      "¿Qué lado difícil tiene la sobremesa?",
+      [
+        "Obliga a cocinar para todos los invitados de la casa",
+        "Se puede alargar más de lo que alguien quiere",
+        "Termina siempre en una discusión entre familiares",
+      ],
+      1,
+      "A veces se alarga más de lo que alguien quiere",
+    ),
+    q(
+      "Si quieres integrarte sin hablar mucho, ¿qué basta con hacer?",
+      ["Escuchar con atención", "Contar chistes", "Ofrecerte a recoger la mesa y los platos"],
+      0,
+      "Escuchar con atención ya es participar.",
+    ),
+    q(
+      "¿Qué significa «irse por las ramas»?",
+      [
+        "Quedarse conversando en la mesa después de comer",
+        "Durar más tiempo del que estaba previsto",
+        "Pasar de un tema a otro sin orden claro",
+      ],
+      2,
+      "Significa pasar de un tema a otro sin un orden claro.",
+    ),
+  ]),
+  quiz("es", "c1", "por-que-cuestan-las-despedidas", [
+    q(
+      "¿Por qué pesa una despedida, según la idea central del episodio?",
+      [
+        "Por lo que se pierde, y nada más que eso",
+        "Por obligarnos a poner un final a algo",
+        "Por las palabras que se dicen de más",
+      ],
+      1,
+      "no pesa solo por lo que se pierde, sino por lo que nos obliga a hacer, que es poner un final a algo que queríamos seguir viviendo",
+    ),
+    q(
+      "¿Por qué muchas personas alargan las despedidas?",
+      [
+        "Porque cada frase de más retrasa el final",
+        "Porque no tienen ganas de verse",
+        "Porque no hay nada importante que decir ya",
+      ],
+      0,
+      "cada frase de más es una manera de retrasar el final",
+    ),
+    q(
+      "¿Qué recordamos sobre todo de una experiencia, según la regla del pico y el final?",
+      [
+        "La mitad del encuentro",
+        "Los momentos más tranquilos y cotidianos",
+        "El momento más intenso y cómo termina",
+      ],
+      2,
+      "solemos recordar una experiencia sobre todo por su momento más intenso y por cómo termina",
+    ),
+    q(
+      "¿Qué cautela hace la locutora sobre esa regla?",
+      [
+        "Que está demostrada en todos los casos posibles",
+        "Que solo vale para los viajes largos",
+        "Que es discutida y no funciona igual siempre",
+      ],
+      2,
+      "es una idea discutida, y no funciona igual en todas las situaciones",
+    ),
+    q(
+      "¿Qué significa «irse a la francesa»?",
+      ["Alargar la despedida", "Irse sin despedirse", "Perder el contacto"],
+      1,
+      "Significa irse de un lugar sin despedirse.",
+    ),
+    q(
+      "¿Qué hace que el final de una visita se sienta como una pausa?",
+      [
+        "Tener un plan para la próxima vez",
+        "Irse sin avisar a nadie de la casa",
+        "Evitar cualquier promesa de volver a verse",
+      ],
+      0,
+      "Cuando hay un plan, aunque sea vago, el final de la visita se siente más como una pausa que como una puerta cerrada.",
+    ),
+    q(
+      "¿Cómo entender un «nos vemos» dicho sin plan?",
+      [
+        "Como una promesa firme de volver a verse pronto",
+        "Escuchando el tono y si se propone una fecha",
+        "Como una despedida definitiva entre dos amigos",
+      ],
+      1,
+      "Escuchar el tono y ver si se propone una fecha ayuda a entender qué se quiere decir.",
+    ),
+  ]),
+  quiz("es", "c1", "por-que-el-humor-no-se-traduce", [
+    q(
+      "¿Dónde vive un chiste, según la locutora?",
+      [
+        "Solo en las palabras que se usan para contarlo",
+        "En la voz y los gestos del humorista",
+        "En lo que el grupo sabe y se permite decir",
+      ],
+      2,
+      "Vive en lo que el grupo sabe, en lo que da por sentado, y en lo que se permite decir.",
+    ),
+    q(
+      "¿Qué pasa con un juego de palabras al traducirlo?",
+      [
+        "Casi siempre se pierde la gracia",
+        "Gana más fuerza",
+        "Se entiende igual en cualquier idioma",
+      ],
+      0,
+      "Esa gracia suele existir en un solo idioma, y al traducirla casi siempre se pierde.",
+    ),
+    q(
+      "¿Qué le falta a quien llegó de fuera para entender muchos chistes?",
+      ["Sentido del humor para tomarse las bromas", "Las referencias del grupo", "Ganas de reírse"],
+      1,
+      "Quien llegó de fuera no tiene esas referencias.",
+    ),
+    q(
+      "¿Qué pueden ser la ironía y el sarcasmo en algunos entornos?",
+      ["Una forma de cariño", "Una señal de enojo", "Una prueba de inteligencia"],
+      0,
+      "la ironía y el sarcasmo son una forma de cariño",
+    ),
+    q(
+      "¿Por qué ayuda ver el humor y no solo leerlo?",
+      [
+        "Porque se evitan por completo los juegos de palabras",
+        "Porque se traduce mejor",
+        "Porque el gesto, la pausa y la voz ayudan",
+      ],
+      2,
+      "El gesto, la pausa, la voz, ayudan mucho.",
+    ),
+    q(
+      "¿Qué puedes decir si no entendiste un chiste?",
+      ["Reírte igual", "Decir que no tiene gracia", "¿Me explicas el chiste?"],
+      2,
+      'Puedes preguntar con una sonrisa: "¿Me explicas el chiste?". Muchas veces, la gente lo hace con gusto',
+    ),
+    q(
+      "¿Qué significa «tomarse algo a pecho»?",
+      [
+        "Bromear con alguien",
+        "Dar demasiada importancia y sentirse herido",
+        "Agradar a alguien con una forma de ser natural",
+      ],
+      1,
+      "Significa dar demasiada importancia a algo, y sentirse herido.",
+    ),
+  ]),
+];
