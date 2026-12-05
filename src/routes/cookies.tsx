@@ -71,7 +71,7 @@ function Cookies() {
           discarded. Accept all also turns on anonymous usage analytics (which features are used,
           never what you type or say or who you are); it is stored in your browser's local storage,
           not in a cookie, and you can turn it off in Settings. We set no advertising or cross-site
-          tracking cookies. Our marketing website, discover.alphonsoecosystem.app, uses Vercel Web
+          tracking cookies. Our marketing website, get.learnwithalphonso.com, uses Vercel Web
           Analytics, which does not use cookies and counts page views and events only in aggregate.
         </p>
       </Section>
