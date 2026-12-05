@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildPodcastQuizSeedSql } from "../lib/podcast-quiz-seed";
@@ -13,12 +13,7 @@ import {
   PODCAST_QUIZZES_R52,
   PODCAST_QUIZZES_R53,
 } from "./podcast-quizzes";
-
-/** True for a podcast quiz seed migration of a round after `round`. */
-const isLaterQuizSeed = (f: string, round: number) => {
-  const m = /_podcast_quiz_seed_r(\d+)\.sql$/.exec(f);
-  return m !== null && Number(m[1]) > round;
-};
+import { isLaterQuizSeed, migrationsBlockingQuizSeed } from "./podcast-quiz-seed-order";
 
 const EPISODES = [
   ["en", "c1", "why-we-care-what-people-think-v2"],
@@ -150,10 +145,9 @@ describe("round 53 podcast quizzes (17 episodes published 2026-12-05: 4 EN C1 re
     );
     expect(file > "20261211100000_podcast_quiz_seed_r52.sql").toBe(true);
     // The seed must sort after EVERY other migration, so a later landing forces a bump rather than a silent reorder.
-    // Later podcast quiz seeds (r54, r55, ...) are allowed behind it: they depend only on the podcast tables, so a
-    // later batch must not force an edit here. Any other migration at or after this version still fails the test.
-    const others = readdirSync(dir).filter((f) => f.endsWith(".sql") && f !== file);
-    expect(others.filter((f) => f >= file && !isLaterQuizSeed(f, 53))).toEqual([]);
+    // Later podcast quiz seeds are allowed behind it, and so is any later migration that does not touch the quiz
+    // tables (see podcast-quiz-seed-order.ts). A later non-seed migration that touches them still fails the test.
+    expect(migrationsBlockingQuizSeed(dir, file, 53)).toEqual([]);
   });
 
   it("does not give any quiz a repeating answer key, or park most answers in one position", () => {
