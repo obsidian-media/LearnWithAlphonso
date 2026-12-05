@@ -44,6 +44,55 @@ final class ProfileOverviewReadTests: XCTestCase {
         XCTAssertTrue(calls.contains { $0.hasPrefix("/rest/v1/rpc/get_friends_progress") })
     }
 
+    /// A learner with 1500 completions across courses: PostgREST serves 1000 per request, so the profile must ask for
+    /// the second page. Without paging only the first 1000 would arrive and the totals below would be short.
+    private func completionsClient(log: Log, failSecondPage: Bool) -> ProgressSyncClient {
+        let rows: [[String: Any]] = (0..<1500).map { ["lesson_id": "l\($0)", "language": "es", "correct": 1, "total": 2] }
+        return ProgressSyncClient(supabaseURL: URL(string: "https://x.test")!, anonKey: "k", accessToken: "t") { request in
+            var headers: [String: String] = [:]
+            var body: Any = [[String: Any]]()
+            var status = 200
+            if request.url!.path == "/rest/v1/lesson_completions" {
+                log.add(request.url!.query ?? "")
+                let items = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)!.queryItems ?? []
+                let offset = Int(items.first { $0.name == "offset" }?.value ?? "") ?? 0
+                if failSecondPage && offset > 0 {
+                    status = 500
+                } else {
+                    let page = Array(rows[offset..<min(offset + 1000, rows.count)])
+                    body = page
+                    headers["Content-Range"] = "\(offset)-\(offset + page.count - 1)/1500"
+                }
+            }
+            let data = try JSONSerialization.data(withJSONObject: body)
+            return (data, HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: headers)!)
+        }
+    }
+
+    func testEveryLessonCompletionIsReadPastTheThousandRowCap() async throws {
+        let log = Log()
+        let o = try await completionsClient(log: log, failSecondPage: false)
+            .fetchProfileOverview(userID: "u1", course: "es", now: Date(timeIntervalSince1970: 1_793_000_000))
+        XCTAssertEqual(o.completions.count, 1500)
+        XCTAssertEqual(o.completions.last?.lessonID, "l1499")
+        let queries = log.all
+        XCTAssertEqual(queries.count, 2)
+        XCTAssertTrue(queries[0].contains("offset=0") && queries[0].contains("limit=1000"))
+        XCTAssertTrue(queries[1].contains("offset=1000") && queries[1].contains("limit=1000"))
+        XCTAssertTrue(queries.allSatisfy { $0.contains("order=id") && $0.contains("user_id=eq.u1") })
+    }
+
+    func testAFailedSecondPageFailsTheReadInsteadOfShowingHalfTheCompletions() async {
+        let log = Log()
+        do {
+            _ = try await completionsClient(log: log, failSecondPage: true)
+                .fetchProfileOverview(userID: "u1", course: "es", now: Date(timeIntervalSince1970: 1_793_000_000))
+            XCTFail("a page-2 error must fail the whole read")
+        } catch {
+            XCTAssertEqual(log.all.count, 2)
+        }
+    }
+
     private func profileDataClient(failLeague: Bool) -> ProgressSyncClient {
         ProgressSyncClient(supabaseURL: URL(string: "https://x.test")!, anonKey: "k", accessToken: "t") { request in
             var headers: [String: String] = [:]

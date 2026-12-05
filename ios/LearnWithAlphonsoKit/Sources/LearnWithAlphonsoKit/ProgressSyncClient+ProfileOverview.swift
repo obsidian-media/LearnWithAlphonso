@@ -17,6 +17,28 @@ extension ProgressSyncClient {
         return rows
     }
 
+    /// Every row of a table the caller owns, paged past PostgREST's 1000-row cap (see `PagedRead`). `query` must not
+    /// carry its own limit/offset/order; the unique `id` order is added here.
+    private func profileRowsPaged(_ path: String, _ query: [URLQueryItem]) async throws -> [[String: Any]] {
+        try await PagedRead.readAll { offset, limit in
+            var request = restRequest(path: path, query: query + [
+                URLQueryItem(name: "order", value: "id"),
+                URLQueryItem(name: "limit", value: String(limit)),
+                URLQueryItem(name: "offset", value: String(offset)),
+            ])
+            request.httpMethod = "GET"
+            request.setValue("count=exact", forHTTPHeaderField: "Prefer")
+            let (data, response) = try await requester(request)
+            try Self.requireSuccess(data: data, response: response)
+            guard let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
+                throw ProgressSyncError.invalidPayload
+            }
+            let range = (response as? HTTPURLResponse)?.allHeaderFields
+                .first { ($0.key as? String)?.lowercased() == "content-range" }?.value as? String
+            return (rows, range.flatMap { $0.split(separator: "/").last }.flatMap { Int($0) })
+        }
+    }
+
     /// Saved words still in review, counted by the server (no rows downloaded).
     private func savedWordCount(userID: String, course: String) async throws -> Int {
         var request = restRequest(path: "review_items", query: [
@@ -91,7 +113,8 @@ extension ProgressSyncClient {
             URLQueryItem(name: "select", value: "streak,longest_streak,streak_freezes,last_active_date,day_basis"),
             URLQueryItem(name: "user_id", value: me),
         ])
-        async let comps = profileRows("lesson_completions", [
+        // Every completion across all courses (over 1000 for a heavy learner): paged so the totals are not cut off.
+        async let comps = profileRowsPaged("lesson_completions", [
             URLQueryItem(name: "select", value: "lesson_id,language,correct,total"),
             URLQueryItem(name: "user_id", value: me),
         ])
