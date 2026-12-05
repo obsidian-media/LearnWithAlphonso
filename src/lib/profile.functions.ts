@@ -6,6 +6,7 @@ import type { LeagueTier } from "../data/achievements";
 import { isCourse, type Course } from "../data/course-meta";
 import { publicError } from "./public-error";
 import { SKILL_WINDOW_DAYS, isValidTimeZone } from "./profile-data";
+import { readAllRows } from "./paged-read";
 import { LEARNER_PROFILE_KEY, parseLearnerProfile } from "./learner-profile";
 import {
   addDays,
@@ -85,10 +86,15 @@ export const getProfileOverview = createServerFn({ method: "GET" })
         .select("streak,longest_streak,streak_freezes,last_active_date,day_basis")
         .eq("user_id", userId)
         .maybeSingle(),
-      supabase
-        .from("lesson_completions")
-        .select("lesson_id,language,correct,total")
-        .eq("user_id", userId),
+      // Every completion across all courses (over 1000 for a heavy learner): paged, so the totals are not cut off.
+      readAllRows((from, to) =>
+        supabase
+          .from("lesson_completions")
+          .select("lesson_id,language,correct,total", { count: "exact" })
+          .eq("user_id", userId)
+          .order("id")
+          .range(from, to),
+      ),
       supabase
         .from("activity_days")
         .select("day,xp_earned")
