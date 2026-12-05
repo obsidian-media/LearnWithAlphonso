@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -19,6 +19,11 @@ const FREEZE_SAVED = "20261206100000_streak_freeze_saved.sql";
 // Podcast quiz seeds (r48 = 20261207100000, r49, ...) land later still. They depend only on the podcast tables, not on
 // journeys, so every later batch is allowed here and must not force an edit to this file.
 const isQuizSeed = (f: string) => /_podcast_quiz_seed_r\d+\.sql$/.test(f);
+// Any later migration that never mentions journeys (tables, functions, policies all carry the word) cannot be reordered
+// against them, so it is allowed too; one that does touch journeys still forces a look here.
+const touchesJourneys = (f: string) =>
+  /journey/i.test(readFileSync(path.join(process.cwd(), "supabase/migrations", f), "utf8"));
+const allowedLater = (f: string) => f === FREEZE_SAVED || isQuizSeed(f) || !touchesJourneys(f);
 
 describe("the journeys migration sorts after what it depends on", () => {
   it("exists under the version the plan names", () => {
@@ -39,12 +44,7 @@ describe("the journeys migration sorts after what it depends on", () => {
 
   it("is not behind any file other than the shares migration (a later landing forces a bump)", () => {
     const behind = files.filter(
-      (f) =>
-        version(f) >= version(JOURNEYS) &&
-        f !== JOURNEYS &&
-        f !== SHARES &&
-        f !== FREEZE_SAVED &&
-        !isQuizSeed(f),
+      (f) => version(f) >= version(JOURNEYS) && f !== JOURNEYS && f !== SHARES && !allowedLater(f),
     );
     expect(behind).toEqual([]);
   });
@@ -66,10 +66,13 @@ describe("the journeys migration sorts after what it depends on", () => {
 
   it("nothing else sorts at or after the shares migration (a later landing forces a bump)", () => {
     expect(
-      files.filter(
-        (f) =>
-          version(f) >= version(SHARES) && f !== SHARES && f !== FREEZE_SAVED && !isQuizSeed(f),
-      ),
+      files.filter((f) => version(f) >= version(SHARES) && f !== SHARES && !allowedLater(f)),
     ).toEqual([]);
+  });
+
+  it("still blocks a later migration that touches journeys, and lets one through that does not", () => {
+    expect(touchesJourneys(SHARES)).toBe(true);
+    expect(allowedLater(SHARES)).toBe(false);
+    expect(allowedLater("20261213100000_internal_calls_new_host.sql")).toBe(true);
   });
 });

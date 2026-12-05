@@ -245,7 +245,7 @@ ${cssBlock(':root:not([data-palette="meadow"])[data-ds-mode="night"]', t.palette
   color-scheme: dark;
 }
 
-/* Lessons stay light in night mode (the rooms are lit paintings): a .ds-light screen keeps its palette's light values. */
+/* .ds-light opts a screen out of night mode: it keeps Royal's light values even when data-ds-mode is night. Lessons follow night mode and do not use it. */
 .ds-light {
   color-scheme: light;
 }

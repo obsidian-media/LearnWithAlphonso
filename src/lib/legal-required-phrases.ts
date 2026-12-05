@@ -86,7 +86,7 @@ export const LEGAL_REQUIRED_PHRASES: Readonly<Record<LegalPath, readonly string[
     "Leaderboards also show the country you chose",
     "we keep it in your account record",
     "Skip gives you a generated name",
-    "Our marketing website (discover.alphonsoecosystem.app)",
+    "Our marketing website (get.learnwithalphonso.com)",
     "Neon:",
     "Vercel Web Analytics",
     "Where you came from: if you chose Accept all in the cookie banner",
