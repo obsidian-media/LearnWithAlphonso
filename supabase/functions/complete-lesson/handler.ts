@@ -57,6 +57,7 @@ import { deriveAnswerCorrectness, type QuestionRow } from "../_shared/answer-cor
 import { makeTranslateCostLogger } from "../_shared/ai-cost-log.ts";
 import { OPS_EVENT_SUCCESS_PATH_TIMEOUT_MS, recordOpsEvent } from "../_shared/ops-events.ts";
 import { lessonProfilePayload } from "../_shared/profile-data.ts";
+import { readAllRows } from "../_shared/paged-read.ts";
 import { makeTranslateQuotaCheck, proLookupWith } from "../_shared/ai-quota.ts";
 
 const SRC = "edge:complete-lesson";
@@ -915,7 +916,15 @@ async function handleRequest(req: Request, deps: CompleteLessonDeps): Promise<Re
   // achievement and reset the promotion count.
   const newlyUnlocked: string[] = [];
   const [compsRead, catalogRead, unlocksRead, promotionsRead] = await Promise.all([
-    admin.from("lesson_completions").select("correct,total").eq("user_id", userId),
+    // Every completion across all courses (over 1000 for a heavy learner): paged, so the totals are not cut off.
+    readAllRows((from, to) =>
+      admin
+        .from("lesson_completions")
+        .select("correct,total", { count: "exact" })
+        .eq("user_id", userId)
+        .order("id")
+        .range(from, to),
+    ),
     admin.from("achievements").select("id, category, threshold"),
     admin.from("user_achievements").select("achievement_id,progress").eq("user_id", userId),
     admin

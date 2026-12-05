@@ -91,16 +91,23 @@ describe("20261128110000_prune_cron_run_details.sql (real Postgres)", () => {
     expect(left.rows[0]!.n).toBe(1);
   });
 
-  it("is the newest definition of the sweep, so it cannot clobber a later one it did not copy", () => {
+  it("is still what production runs: the newest definition of the sweep is this one with only the web host changed", () => {
+    // 20261213100000 re-created the sweep to call the new web host. The cases above run this file's body, so they
+    // only cover production while the newest definition is this body apart from that host.
     const dir = path.join(process.cwd(), "supabase/migrations");
     const definers = readdirSync(dir)
       .filter((f) => f.endsWith(".sql"))
-      .filter((f) =>
-        /CREATE OR REPLACE FUNCTION public\.run_maintenance_sweep\(\)/.test(
-          readFileSync(path.join(dir, f), "utf8"),
-        ),
-      )
+      .filter((f) => /CREATE OR REPLACE FUNCTION public\.run_maintenance_sweep\(\)/.test(read(f)))
       .sort();
-    expect(definers.at(-1)).toBe("20261128110000_prune_cron_run_details.sql");
+    const fn = (sql: string) => {
+      const body = sweepBody(sql);
+      return body.slice(0, body.indexOf("\n$$;") + 4);
+    };
+    expect(fn(read(definers.at(-1)!))).toBe(
+      fn(migration).replace(
+        "https://learn.alphonsoecosystem.app/api/internal/maintenance",
+        "https://learnwithalphonso.com/api/internal/maintenance",
+      ),
+    );
   });
 });
