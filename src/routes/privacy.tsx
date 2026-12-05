@@ -219,9 +219,9 @@ function Privacy() {
 
       <Section heading="Our marketing website">
         <p>
-          Our marketing website (discover.alphonsoecosystem.app) has no accounts. If you join the
-          launch email list there, we store your email address and the time you joined in a database
-          hosted by Neon, and we use it only to tell you when the iPhone app is available. Write to{" "}
+          Our marketing website (get.learnwithalphonso.com) has no accounts. If you join the launch
+          email list there, we store your email address and the time you joined in a database hosted
+          by Neon, and we use it only to tell you when the iPhone app is available. Write to{" "}
           {SUPPORT} and we will delete it. The site uses Vercel Web Analytics, which counts page
           views and events such as joining the list, in aggregate and without cookies.
         </p>

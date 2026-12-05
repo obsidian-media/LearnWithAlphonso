@@ -176,9 +176,10 @@ describe("20261128100000_hector_turn_token_uses.sql (real Postgres)", () => {
         ),
       )
       .sort();
-    // 20261128110000 redefines it with this body plus one block (prune-cron-run-details-migration.test.ts checks that).
-    expect(definers.at(-1)).toBe("20261128110000_prune_cron_run_details.sql");
-    expect(definers.at(-2)).toBe("20261128100000_hector_turn_token_uses.sql");
-    expect(definers.at(-3)).toBe("20261127170000_admin_health_screen.sql");
+    // 20261128110000 redefines it with this body plus one block (prune-cron-run-details-migration.test.ts checks that,
+    // and that the newest definition is that body with only the web host changed).
+    const at = definers.indexOf("20261128100000_hector_turn_token_uses.sql");
+    expect(definers[at + 1]).toBe("20261128110000_prune_cron_run_details.sql");
+    expect(definers[at - 1]).toBe("20261127170000_admin_health_screen.sql");
   });
 });
