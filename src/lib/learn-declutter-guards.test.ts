@@ -150,9 +150,16 @@ describe("Android Learn", () => {
     expect(screen).toContain("onOpenReview(state.course)");
     expect(screen).toContain("onReview = ::openReviewChip");
     expect(screen).toContain("LearnHeroCopy.reviewTap(dueCount, fixLessonIds)");
-    expect(screen).toContain("onPath = { if (pathUi is PathUi.None) onBuildPath() else onOpenPath() }");
+    expect(screen).toContain(
+      "onPath = { if (pathUi is PathUi.None) onBuildPath() else onOpenPath() }",
+    );
     const profile = read(`${KT.replace(/\/learn$/, "/profile")}/WeeklyHubUi.kt`);
-    for (const detail of ["TeamMissionCard(", "ChallengesCard(", "QuestsCard(", "WeeklyLoadFailedCard("])
+    for (const detail of [
+      "TeamMissionCard(",
+      "ChallengesCard(",
+      "QuestsCard(",
+      "WeeklyLoadFailedCard(",
+    ])
       expect(profile, detail).toContain(detail);
     expect(read(`${KT.replace(/\/learn$/, "/profile")}/ProfileHubScreen.kt`)).toContain(
       "ProfileWeeklySection(container, learn)",
@@ -243,9 +250,11 @@ describe("review follow-ups", () => {
     );
     const screen = read(`${KT}/LearnScreen.kt`);
     // The claim dot moved with the weekly card: it is the Profile tab's badge now (the tab host draws it).
-    expect(read("android/LearnWithAlphonso/app/src/main/java/com/obsidianmedia/learnwithalphonso/ui/RootScreen.kt")).toContain(
-      "WeeklyHub.showsProfileDot(learnState.quests.count { it.claimable })",
-    );
+    expect(
+      read(
+        "android/LearnWithAlphonso/app/src/main/java/com/obsidianmedia/learnwithalphonso/ui/RootScreen.kt",
+      ),
+    ).toContain("WeeklyHub.showsProfileDot(learnState.quests.count { it.claimable })");
     expect(screen).toContain("LocalDensity.current.fontScale");
     expect(read(`${IOS}/LearnUpNextHero.swift`)).toContain("@ScaledMetric");
   });
@@ -300,9 +309,13 @@ describe("the hero's room is the unit's mapped room on iOS (web and Android draw
       "LessonData.roomMap?.roomID(forUnit: unit.id)",
     );
     // Android's Up next hero paints the unit's mapped room behind it (the same bundled table), under the hero-a to hero-b scrim.
-    expect(read(`${KT}/LearnScreen.kt`)).toContain('context.assets.open("content/unit-rooms.json")');
+    expect(read(`${KT}/LearnScreen.kt`)).toContain(
+      'context.assets.open("content/unit-rooms.json")',
+    );
     expect(read(`${KT}/LearnScreen.kt`)).toContain("unitRooms[it.id]");
-    expect(read(`${KT}/LearnUpNextHero.kt`)).toContain('rememberFirstRunAsset("scenes/$roomId.webp")');
+    expect(read(`${KT}/LearnUpNextHero.kt`)).toContain(
+      'rememberFirstRunAsset("scenes/$roomId.webp")',
+    );
     expect(read(`${KT}/LearnClimbMap.kt`)).toContain(
       "Brush.verticalGradient(listOf(ds.heroA, ds.heroB))",
     );
