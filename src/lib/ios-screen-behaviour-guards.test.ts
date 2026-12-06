@@ -59,7 +59,7 @@ describe("Learn cards never depend on their own rendering to load", () => {
     expect(read(`${APP}/RehearsalHub.swift`)).toContain(
       "await weekly.loadAll(session: session, course: course)",
     );
-    expect(read(`${APP}/RootView.swift`)).toContain(".learnSideStateKeeper(");
+    expect(read(`${APP}/RootView.swift`)).toContain("LearnSideStateKeeper(");
   });
 
   it("the team screen loads the mission from a task on its List, keyed on the member count", () => {

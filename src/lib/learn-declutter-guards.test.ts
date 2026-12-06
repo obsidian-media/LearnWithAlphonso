@@ -69,7 +69,7 @@ describe("iOS Learn", () => {
       "scheduler?.setRehearsalsFeature(",
     ])
       expect(hub, call).toContain(call);
-    expect(read(`${IOS}/RootView.swift`)).toContain(".learnSideStateKeeper(");
+    expect(read(`${IOS}/RootView.swift`)).toContain("LearnSideStateKeeper(");
     expect(read(`${IOS}/RootView.swift`)).toContain("queueRevision: syncQueueStore.queueRevision");
     // ...and the keeper refreshes it on launch, on returning to the foreground and after a lesson.
     const keeper = read(`${IOS}/RehearsalHub.swift`);

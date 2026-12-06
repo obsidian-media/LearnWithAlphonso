@@ -178,9 +178,9 @@ struct RootView: View {
                     .environment(pathDeepLink)
                     // Read once the tabs are up, on a course switch, on returning to the foreground and after a lesson: the
                     // Rehearsals reminders and the Profile dot stay right whichever tab is open.
-                    .learnSideStateKeeper(
+                    .modifier(LearnSideStateKeeper(
                         hub: rehearsalHub, weekly: weeklyHub, session: session, course: activeCourse.course,
-                        scheduler: notificationScheduler, queueRevision: syncQueueStore.queueRevision)
+                        scheduler: notificationScheduler, queueRevision: syncQueueStore.queueRevision))
                     .onChange(of: pathDeepLink.pending) { _, destination in
                         if let destination, let tab = PathDeepLink.tab(for: destination) { selectedTab = tab }
                         // A podcast stop has nothing more to do once the Listen tab is showing.

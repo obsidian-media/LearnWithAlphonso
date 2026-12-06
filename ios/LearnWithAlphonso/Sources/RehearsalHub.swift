@@ -142,13 +142,3 @@ struct LearnSideStateKeeper: ViewModifier {
         await weekly.loadAll(session: session, course: course)
     }
 }
-
-extension View {
-    func learnSideStateKeeper(
-        hub: RehearsalHub, weekly: WeeklyHubModel, session: Session, course: Course,
-        scheduler: NotificationScheduler, queueRevision: Int
-    ) -> some View {
-        modifier(LearnSideStateKeeper(
-            hub: hub, weekly: weekly, session: session, course: course, scheduler: scheduler, queueRevision: queueRevision))
-    }
-}

@@ -21,7 +21,7 @@ struct LearnUpNextHero: View {
     /// True when the level has no lesson left: the hero says so instead of offering Start.
     let finished: Bool
     /// The learner's own level when the hero shows another one: a small "Back to your level" link.
-    var backToLevel: String? = nil
+    var backToLevel: String?
     var onBackToLevel: () -> Void = {}
     let onStart: () -> Void
     let onReview: () -> Void
