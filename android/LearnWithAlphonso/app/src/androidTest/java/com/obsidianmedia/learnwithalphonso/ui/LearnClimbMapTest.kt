@@ -58,7 +58,7 @@ class LearnClimbMapTest {
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                 AlphonsoTheme(AlphonsoThemeId.DEFAULT, systemDark = false) {
                     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                        LearnClimbMap(climb, "Ready for today's lesson?", continueId, reduceMotion, onOpen)
+                        LearnClimbMap(climb, continueId, reduceMotion, onOpen)
                     }
                 }
             }

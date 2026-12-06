@@ -1,6 +1,7 @@
 package com.obsidianmedia.learnwithalphonso.ui.learn
 
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,7 +31,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import kotlinx.coroutines.delay
+import com.obsidianmedia.learnwithalphonso.ui.firstrun.HeadlineType
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -38,13 +45,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import com.obsidianmedia.learnwithalphonso.core.logic.StreakFreezeCopy
 import com.obsidianmedia.learnwithalphonso.ui.components.AlphonsoPrimaryButton
-import com.obsidianmedia.learnwithalphonso.ui.components.DsCompactButton
-import com.obsidianmedia.learnwithalphonso.ui.components.DsHeroCard
 import com.obsidianmedia.learnwithalphonso.ui.firstrun.BodyType
 import com.obsidianmedia.learnwithalphonso.ui.firstrun.FootnoteType
 import com.obsidianmedia.learnwithalphonso.ui.firstrun.OverlineType
 import com.obsidianmedia.learnwithalphonso.ui.firstrun.TitleType
-import com.obsidianmedia.learnwithalphonso.ui.firstrun.rememberFirstRunAsset
 import com.obsidianmedia.learnwithalphonso.ui.theme.AlphonsoTokens
 import com.obsidianmedia.learnwithalphonso.ui.theme.LocalAlphonsoTokens
 
@@ -99,28 +103,39 @@ fun StreakFreezeSheet(freezes: Int, onDismiss: () -> Unit) {
     }
 }
 
+/** How long the "your freeze saved your streak" toast stays before it leaves by itself. */
+internal const val FREEZE_SAVED_TOAST_MS = 6000L
+
 /**
- * "Your freeze saved your streak" (A2), a navy hero card at the top of Learn: gold kicker, title and body as one spoken group,
- * a compact Nice button, and Alphonso cheering on the right (decorative). The words and the body come from [StreakFreezeCopy].
+ * "Your freeze saved your streak" (A2), a toast over the top of Learn (it used to be a card above the lessons): the kicker and
+ * title as one spoken group with the body under them, and a Nice button. It leaves after [FREEZE_SAVED_TOAST_MS] or on a tap,
+ * and either way [onDone] stores the day as seen (the same record as before), so the same day never shows twice. The words
+ * and the body come from [StreakFreezeCopy].
  */
 @Composable
-fun StreakFreezeSavedCard(body: String, onDone: () -> Unit, modifier: Modifier = Modifier) {
+fun FreezeSavedToast(body: String, onDone: () -> Unit, modifier: Modifier = Modifier) {
     val ds = LocalAlphonsoTokens.current
-    val cheer = rememberFirstRunAsset("poses/alphonso-levelup-cheer.webp")
-    DsHeroCard(modifier) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s2)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s2)) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s1),
-                    modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "${StreakFreezeCopy.SAVED_KICKER}. ${StreakFreezeCopy.SAVED_TITLE}. $body" },
-                ) {
-                    Text(StreakFreezeCopy.SAVED_KICKER.uppercase(), style = OverlineType, color = ds.onHeroKick, modifier = Modifier.clearAndSetSemantics { })
-                    Text(StreakFreezeCopy.SAVED_TITLE, style = TitleType, color = ds.onHero, modifier = Modifier.clearAndSetSemantics { })
-                    Text(body, style = FootnoteType, color = ds.onHeroSoft, modifier = Modifier.clearAndSetSemantics { })
-                }
-                DsCompactButton(StreakFreezeCopy.SAVED_DONE, onDone, primary = true)
-            }
-            cheer?.let { Image(it, null, contentScale = ContentScale.Fit, modifier = Modifier.width(AlphonsoTokens.Space.s12 * 2).height(AlphonsoTokens.Space.s12 * 2).clearAndSetSemantics { }) }
+    val shape = RoundedCornerShape(AlphonsoTokens.Radius.bubble)
+    LaunchedEffect(body) {
+        delay(FREEZE_SAVED_TOAST_MS)
+        onDone()
+    }
+    Row(
+        modifier.fillMaxWidth().clip(shape).background(ds.heroA).border(1.dp, ds.line, shape)
+            .clickable(role = Role.Button, onClickLabel = StreakFreezeCopy.SAVED_DONE, onClick = onDone)
+            .padding(AlphonsoTokens.Space.s3)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "${StreakFreezeCopy.SAVED_KICKER}. ${StreakFreezeCopy.SAVED_TITLE}. $body"
+                liveRegion = LiveRegionMode.Polite
+            },
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s3),
+    ) {
+        Text("\u2744\uFE0F", style = TitleType, modifier = Modifier.clearAndSetSemantics { })
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s1)) {
+            Text(StreakFreezeCopy.SAVED_KICKER.uppercase(), style = OverlineType, color = ds.onHeroKick, modifier = Modifier.clearAndSetSemantics { })
+            Text(StreakFreezeCopy.SAVED_TITLE, style = HeadlineType, color = ds.onHero, modifier = Modifier.clearAndSetSemantics { })
+            Text(body, style = FootnoteType, color = ds.onHeroSoft, modifier = Modifier.clearAndSetSemantics { })
         }
+        Text(StreakFreezeCopy.SAVED_DONE, style = FootnoteType, color = ds.onHeroKick, modifier = Modifier.clearAndSetSemantics { })
     }
 }

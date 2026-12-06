@@ -157,6 +157,11 @@ class ReminderHooks(
         replan()
     }
 
+    /** Another account signed in: nothing told to the planner for the previous one counts (a same-named course would not clear it). */
+    fun onRehearsalAccountChanged() {
+        rehearsalInputs = RehearsalInputs()
+    }
+
     /** The learner is on another course: what was known of the old one stops counting, and the reminders already pending stay until this course has loaded. */
     fun onRehearsalCourse(course: String) {
         val before = rehearsalInputs
