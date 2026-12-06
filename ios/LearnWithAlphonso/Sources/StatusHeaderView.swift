@@ -21,7 +21,7 @@ struct StatusHeaderView: View {
     /// A freeze just saved the streak (the toast on Learn): the pill shows its snowflake too.
     var freezeSaved = false
     /// The course switch, drawn as a compact "English" chip in this row (it used to sit in the navigation bar). nil: no chip.
-    var course: Binding<Course>? = nil
+    var course: Binding<Course>?
     @Environment(\.alphonsoDS) private var ds
 
     var body: some View {
