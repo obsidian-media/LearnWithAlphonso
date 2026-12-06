@@ -4,7 +4,8 @@ import type { Course } from "@/data/courses";
 import { Modal } from "@/components/Modal";
 import { dsButtonClass } from "@/components/ds/buttons";
 import { saveGoal } from "@/lib/learning-goal-client";
-import { usePath } from "@/lib/learning-path-client";
+import type { PathLoad } from "@/lib/learning-path-client";
+import { useOptionalAiConsent } from "@/lib/ai-consent-context";
 import { useNamePromptBlocking, useNamePromptHeld } from "@/lib/name-prompt-gate";
 import { useProgress } from "@/lib/progress";
 
@@ -32,8 +33,14 @@ function writeSeen(course: Course): void {
   }
 }
 
-export function PathReadySheet({ course }: { course: Course }) {
-  const { state, reload } = usePath(course);
+export function PathReadySheet({
+  course,
+  path: { state, reload },
+}: {
+  course: Course;
+  /** Learn's one read of the path (passed down, so the page does not fetch it twice). */
+  path: { state: PathLoad; reload: () => void | Promise<void> };
+}) {
   const [closedFor, setClosedFor] = useState<Course | null>(null);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -42,8 +49,10 @@ export function PathReadySheet({ course }: { course: Course }) {
   // new learner has just met the app, so the sheet waits until they have finished a lesson.
   const nameBlocking = useNamePromptBlocking();
   const nameHeld = useNamePromptHeld();
+  // The AI consent sheet is a modal too: it goes first when it is open or asked for.
+  const consentOpen = useOptionalAiConsent()?.sheetOpen ?? false;
   const hasLesson = useProgress((s) => s.hydrated && s.completedLessons.length > 0);
-  if (!hasLesson || nameBlocking || nameHeld) return null;
+  if (!hasLesson || nameBlocking || nameHeld || consentOpen) return null;
   if (state.kind !== "ready" || !state.path.goal.suggested) return null;
   if (closedFor === course || readSeen(course)) return null;
   const path = state.path;

@@ -199,7 +199,8 @@ function LearnPage() {
   // learner who has already placed.
   // Weak spots ("Fix before it sticks") fold into the hero's review chip. The planner's Review item IS the due queue,
   // so only its other items (refresher lessons) add to the count.
-  const { state: pathState } = usePath(course);
+  const path = usePath(course);
+  const pathState = path.state;
   const fixItems = (pathState.kind === "ready" ? (pathState.path.fix?.items ?? []) : []).filter(
     (i) => i.ref?.kind !== "review",
   );
@@ -397,7 +398,7 @@ function LearnPage() {
       <div className="relative z-10 min-h-dvh bg-ds-surface px-4 pb-24 pt-3">
         <h1 className="sr-only">Learn</h1>
         <FreezeSavedToast />
-        <PathReadySheet course={course} />
+        <PathReadySheet course={course} path={path} />
         {/* The course, as a compact chip row (the stats live in the app's top bar). */}
         <div role="group" aria-label="Course" className="mb-3 flex flex-wrap justify-end gap-1.5">
           {COURSES.map((c) => (

@@ -18,10 +18,18 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
 });
 const saveGoal = vi.fn();
 vi.mock("../../lib/learning-goal-client", () => ({ saveGoal }));
+const consent = vi.hoisted(() => ({ open: false }));
+vi.mock("../../lib/ai-consent-context", () => ({
+  useOptionalAiConsent: () => ({ sheetOpen: consent.open }),
+}));
 const usePathMock = vi.fn();
 vi.mock("../../lib/learning-path-client", () => ({ usePath: usePathMock }));
 
-const { PathReadySheet } = await import("./PathReadySheet");
+const { PathReadySheet: Sheet } = await import("./PathReadySheet");
+// Learn reads the path once and hands it down; the stand-in does the same.
+const PathReadySheet = ({ course }: { course: "en" | "fr" | "es" }) => (
+  <Sheet course={course} path={usePathMock()} />
+);
 const { useProgress } = await import("../../lib/progress");
 const { setNamePromptBlocking, holdNamePrompt } = await import("../../lib/name-prompt-gate");
 
@@ -37,6 +45,7 @@ beforeEach(() => {
   // The sheet waits until the learner has finished a lesson.
   useProgress.setState({ hydrated: true, completedLessons: ["a1p1l1"] });
   setNamePromptBlocking(false);
+  consent.open = false;
 });
 
 describe("the one-time 'Your path is ready' sheet (it was a card on Learn)", () => {
@@ -131,6 +140,16 @@ describe("the one-time 'Your path is ready' sheet (it was a card on Learn)", () 
     useProgress.setState({ completedLessons: [] });
     render(<PathReadySheet course="en" />);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("never over the AI consent sheet: hidden while it is open or asked for, shown once it is answered", () => {
+    ready(fx.noGoal);
+    consent.open = true;
+    const view = render(<PathReadySheet course="en" />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    consent.open = false;
+    view.rerender(<PathReadySheet course="en" />);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("a saved goal has no sheet at all", () => {
