@@ -29,6 +29,9 @@ struct LessonBrowserView: View {
     /// pushed screen, not used by this view's own body otherwise.
     let podcastPlayer: PodcastAudioPlayer
     let podcastDownloadManager: PodcastDownloadManager
+    /// The path (for the one-time "Your path is ready" sheet and the review chip's Fix lessons) and Rehearsals' state;
+    /// RootView owns it and keeps it fresh.
+    let rehearsalHub: RehearsalHub
 
     /// Shared with Practice and Hector, so the course picked here is the course
     /// every conversation speaks. Persisted across launches.
@@ -88,8 +91,13 @@ struct LessonBrowserView: View {
     @State private var showingFreezeShop = false
     /// The local day a streak freeze saved the streak, while that day is still unacknowledged (nil: no toast).
     @State private var freezeSavedDay: String?
-    /// The path, for the one-time "Your path is ready" sheet (Rehearsals and the rest of the path's cards live elsewhere).
-    @State private var railPath: PathModel?
+    /// The path (the hub keeps it fresh): the one-time "Your path is ready" sheet and the review chip's Fix lessons.
+    private var railPath: PathModel? { rehearsalHub.path }
+    /// The path as it was when the sheet went up, so a reload underneath cannot blank the open sheet.
+    @State private var pathReadySnapshot: LearningPath?
+    /// The sheet really came on screen (it is recorded as seen only then, and put away if it never does).
+    @State private var pathReadyAppeared = false
+    @State private var pathReadyTask: Task<Void, Never>?
     /// The one-time "Your path is ready" sheet.
     @State private var showingPathReady = false
     @State private var pathReadyWantsBuild = false
@@ -390,6 +398,25 @@ struct LessonBrowserView: View {
         }
     }
 
+    /// The Fix card's lessons (weak spots that are lessons): part of the review chip, once each.
+    private var fixLessonIDs: [String] { LearnHeroCopy.fixLessonIDs(rehearsalHub.path?.path?.fix?.items ?? []) }
+
+    /// The level the learner's own next lesson is in, when it is not the level on screen ("Back to your level").
+    private var homeLevel: String? {
+        guard let id = courseContinueLessonID,
+              let unit = contentStore.bundle(for: course).units.first(where: { $0.lessons.contains { $0.id == id } }),
+              unit.level != selectedLevel else { return nil }
+        return unit.level
+    }
+
+    private func openReviewChip() {
+        switch LearnHeroCopy.reviewTap(dueCount: dueReviewCount, fixLessonIDs: fixLessonIDs) {
+        case .review: showingReview = true
+        case .lesson(let id): openedLesson = OpenedLesson(id: id)
+        case .nothing: break
+        }
+    }
+
     /// The Up next hero for the climb on screen.
     private func heroRow(_ climb: LearnMap.Climb) -> some View {
         LearnUpNextHero(
@@ -399,12 +426,14 @@ struct LessonBrowserView: View {
                     title: climb.next?.title ?? "You reached the top",
                     subtitle: climb.next?.coverage ?? "Every lesson in this level is done. Nice climbing!",
                     roomID: unitsForSelectedLevel.first(where: { $0.id == climb.unitID }).map { roomID(for: $0) } ?? LearnFold.roomArtFor(0),
-                    dueCount: dueReviewCount,
+                    dueCount: LearnHeroCopy.reviewTotal(dueCount: dueReviewCount, fixLessonIDs: fixLessonIDs),
                     finished: climb.next == nil,
+                    backToLevel: homeLevel,
+                    onBackToLevel: { if let level = homeLevel { setLevelByApp(level) } },
                     onStart: {
                         if let next = climb.next { openedLesson = OpenedLesson(id: next.lessonID) }
                     },
-                    onReview: { showingReview = true },
+                    onReview: { openReviewChip() },
                     onPath: {
                         // No goal yet: straight to the planner (the road has nothing to show). With one: the road.
                         if railPath?.hasNoPath == true { showingPathBuild = true } else { openedPath = OpenedPath(route: .road) }
@@ -414,15 +443,36 @@ struct LessonBrowserView: View {
             .listRowBackground(Color.clear)
     }
 
-    /// "Your path is ready" as a one-time sheet: when the goal is only a suggestion and this learner has not met the sheet
-    /// for this course. Waits for onboarding to settle (a cover on screen would swallow it) and records it as shown only
-    /// when it actually goes up.
+    /// Nothing else is up: a sheet over a sheet, a lesson or the planner would be swallowed or would interrupt.
+    private var canPresentPathReady: Bool {
+        onboardingSettled && !showingPlacementTest && !showingSettings && !showingReview && !showingPathBuild
+            && openedLesson == nil && openedPath == nil && !showingPathReady
+    }
+
+    /// Changes whenever something that decides the one-time sheet changes, so it is tried again then.
+    private var pathReadyKey: String {
+        "\(onboardingSettled)-\(showingPlacementTest)-\(showingSettings)-\(showingReview)-\(showingPathBuild)-"
+            + "\(openedLesson != nil)-\(openedPath != nil)-\(completedLessonIDs.isEmpty)-"
+            + "\(rehearsalHub.path?.path?.goalIsSuggested == true)"
+    }
+
+    /// "Your path is ready" as a one-time sheet: when the goal is only a suggestion, the learner has finished a lesson and
+    /// has not met the sheet for this course. It waits a moment after onboarding settles, goes up only with nothing else
+    /// presented, is recorded as seen only when it really appears, and is put away if it never does.
     private func presentPathReadyIfNew() {
-        guard onboardingSettled, !showingPlacementTest, let userID = session.userID, let path = railPath?.path else { return }
-        let key = PathReadySheet.seenKey(userID: userID, course: course.translationCourseCode)
-        let seen = UserDefaults.standard.bool(forKey: key)
-        guard PathReadySheet.shouldShow(goalIsSuggested: path.goalIsSuggested, alreadySeen: seen) else { return }
-        showingPathReady = true
+        pathReadyTask?.cancel()
+        pathReadyTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.5))
+            guard !Task.isCancelled, canPresentPathReady, let userID = session.userID, let path = railPath?.path else { return }
+            let seen = UserDefaults.standard.bool(forKey: PathReadySheet.seenKey(userID: userID, course: course.translationCourseCode))
+            guard PathReadySheet.shouldShow(
+                goalIsSuggested: path.goalIsSuggested, alreadySeen: seen, hasCompletedLesson: !completedLessonIDs.isEmpty) else { return }
+            pathReadySnapshot = path
+            pathReadyAppeared = false
+            showingPathReady = true
+            try? await Task.sleep(for: .seconds(2))
+            if !Task.isCancelled, !pathReadyAppeared { showingPathReady = false }
+        }
     }
 
     /// Recorded when the sheet is actually on screen, never before.
@@ -553,12 +603,7 @@ struct LessonBrowserView: View {
             .task(id: "\(course.code)-\(onboardingSettled)-\(placementTaken)") { await loadLevel() }
             // On every appearance of the tab, so a freeze a lesson just spent shows when the learner comes back.
             .task { await loadFreezeSaved() }
-            .task(id: course.translationCourseCode) {
-                let made = PathModel(session: session, courseCode: course.translationCourseCode)
-                railPath = made
-                await made.load()
-                presentPathReadyIfNew()
-            }
+            .task(id: pathReadyKey) { presentPathReadyIfNew() }
             .task(id: "\(course.code)-\(onboardingSettled)") { await checkPlacement() }
             .fullScreenCover(isPresented: $showingPlacementTest) {
                 PlacementView(contentStore: contentStore, session: session, course: course, onExit: {
@@ -613,25 +658,29 @@ struct LessonBrowserView: View {
                 }
             }
             .sheet(isPresented: $showingPathBuild, onDismiss: {
-                // The goal may have been built, changed or removed: the path reads it again.
-                Task { await railPath?.load() }
+                // The goal may have been built, changed or removed: the hub reads the path again and re-plans the reminders.
+                Task { await rehearsalHub.reload() }
             }) {
                 PathBuildView(session: session, course: course) { lessonID in
                     openedLesson = OpenedLesson(id: lessonID)
                 }
             }
             .sheet(isPresented: $showingPathReady, onDismiss: {
+                pathReadyAppeared = false
                 // The planner opens once this sheet has finished closing, so the second sheet is not lost to the first.
                 if pathReadyWantsBuild {
                     pathReadyWantsBuild = false
                     showingPathBuild = true
                 }
             }) {
-                if let path = railPath?.path {
+                if let path = pathReadySnapshot {
                     PathReadySheetView(
-                        onShown: { markPathReadySeen() },
+                        onShown: {
+                            pathReadyAppeared = true
+                            markPathReadySeen()
+                        },
                         path: path, session: session, course: course,
-                        onSaved: { Task { await railPath?.load() } },
+                        onSaved: { Task { await rehearsalHub.reload() } },
                         onChangeTarget: {
                             pathReadyWantsBuild = true
                             showingPathReady = false
@@ -639,10 +688,6 @@ struct LessonBrowserView: View {
                         onClose: { showingPathReady = false })
                 }
             }
-            // Onboarding settling can be what lets the one-time sheet go up.
-            .onChange(of: onboardingSettled) { _, _ in presentPathReadyIfNew() }
-            // A path that loaded while the placement test was open gets its prompt once the test closes.
-            .onChange(of: showingPlacementTest) { _, open in if !open { presentPathReadyIfNew() } }
             .sheet(isPresented: $showingSettings) {
                 SettingsView(session: session, syncQueueStore: syncQueueStore, notificationScheduler: notificationScheduler)
             }

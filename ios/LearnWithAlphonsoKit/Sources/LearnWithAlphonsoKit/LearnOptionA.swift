@@ -36,6 +36,33 @@ public enum LearnHeroCopy {
         guard dueCount > 0 else { return nil }
         return dueCount == 1 ? "1 item to review" : "\(dueCount) items to review"
     }
+
+    /// The lessons the path's "Fix" card sends the learner to (finished and non-lesson items are skipped, repeats are
+    /// counted once, in order). Weak-spot items that route to the review queue are already in the due count.
+    public static func fixLessonIDs(_ items: [PathItem]) -> [String] {
+        var seen = Set<String>()
+        var out: [String] = []
+        for item in items {
+            if case .lesson(let id)? = PathStopRouting.destination(for: item.ref, done: item.state == "done"), seen.insert(id).inserted {
+                out.append(id)
+            }
+        }
+        return out
+    }
+
+    /// The count on the review chip: what is due plus the Fix lessons, each counted once.
+    public static func reviewTotal(dueCount: Int, fixLessonIDs: [String]) -> Int {
+        max(0, dueCount) + Set(fixLessonIDs).count
+    }
+
+    /// What a tap on the chip opens: the review queue when anything is due, otherwise the first Fix lesson.
+    public enum ReviewTap: Equatable, Sendable { case review, lesson(String), nothing }
+
+    public static func reviewTap(dueCount: Int, fixLessonIDs: [String]) -> ReviewTap {
+        if dueCount > 0 { return .review }
+        if let first = fixLessonIDs.first { return .lesson(first) }
+        return .nothing
+    }
 }
 
 /// "Your path is ready" is a one-time sheet on Learn now, not a card that stays.
@@ -43,7 +70,10 @@ public enum PathReadySheet {
     public static func seenKey(userID: String, course: String) -> String { "pathReadySheetSeen.v1.\(userID).\(course)" }
 
     /// Shown when the goal is only a suggestion and this learner has not met the sheet for this course yet.
-    public static func shouldShow(goalIsSuggested: Bool, alreadySeen: Bool) -> Bool { goalIsSuggested && !alreadySeen }
+    /// Like the web, only once the learner has completed at least one lesson: a brand-new learner meets the lessons first.
+    public static func shouldShow(goalIsSuggested: Bool, alreadySeen: Bool, hasCompletedLesson: Bool) -> Bool {
+        goalIsSuggested && !alreadySeen && hasCompletedLesson
+    }
 }
 
 /// A row of the "Your rehearsal" / "Your journey" section at the top of Practice.

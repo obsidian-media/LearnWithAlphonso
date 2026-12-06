@@ -52,12 +52,41 @@ describe("iOS Learn", () => {
   it("the For you rail is gone: Review is the hero's chip, My path opens from its kicker, the rest moved", () => {
     expect(browser).not.toContain("LearnForYouRail(");
     expect(browser).not.toContain("forYouDetail");
-    expect(browser).toContain("onReview: { showingReview = true }");
+    expect(browser).toContain("onReview: { openReviewChip() }");
     expect(browser).toContain("openedPath = OpenedPath(route: .road)");
     expect(browser).toContain("if railPath?.hasNoPath == true { showingPathBuild = true }");
     // The team mission and the weekly challenges are on Profile, Rehearsals and Journeys on Practice.
     expect(read(`${IOS}/ProfileHubView.swift`)).toContain("ProfileWeeklySection(");
     expect(read(`${IOS}/PracticeHubView.swift`)).toContain("PracticePlanSection(");
+  });
+  it("the rehearsal reminders are kept by an always-on hub, not only by Practice", () => {
+    const hub = read(`${IOS}/RehearsalHub.swift`);
+    const practice = read(`${IOS}/PracticePlanSection.swift`);
+    // The planner feed, the forget and the feature switch live in the hub RootView owns...
+    for (const call of [
+      "scheduler.updateRehearsals(",
+      "scheduler?.forgetRehearsals()",
+      "scheduler?.setRehearsalsFeature(",
+    ])
+      expect(hub, call).toContain(call);
+    expect(read(`${IOS}/RootView.swift`)).toContain(".learnSideStateKeeper(");
+    expect(read(`${IOS}/RootView.swift`)).toContain("queueRevision: syncQueueStore.queueRevision");
+    // ...and the keeper refreshes it on launch, on returning to the foreground and after a lesson.
+    const keeper = read(`${IOS}/RehearsalHub.swift`);
+    expect(keeper).toContain("if phase == .active");
+    expect(keeper).toContain(".onChange(of: queueRevision)");
+    expect(keeper).toContain("weekly.loadAll(");
+    // Practice no longer feeds or probes on its own (it would only run while that tab is opened).
+    for (const gone of [
+      "updateRehearsals(",
+      "forgetRehearsals(",
+      "setRehearsalsFeature(",
+      "RehearsalFeature.probe",
+    ])
+      expect(practice, gone).not.toContain(gone);
+    // Goal changes reach the planner through the hub.
+    const browser = read(`${IOS}/LessonBrowserView.swift`);
+    expect(browser).toContain("onSaved: { Task { await rehearsalHub.reload() } }");
   });
   it("the hero's review chip is a button with one spoken label, absent at zero", () => {
     const hero = read(`${IOS}/LearnUpNextHero.swift`);
@@ -187,12 +216,12 @@ describe("review follow-ups", () => {
       "WeeklyHub.showsProfileDot(claimableQuestCount: weeklyHub.claimableCount)",
     );
     expect(browser).toMatch(
-      /\.sheet\(isPresented: \$showingPathBuild, onDismiss:[\s\S]*railPath\?\.load\(\)/,
+      /\.sheet\(isPresented: \$showingPathBuild, onDismiss:[\s\S]*rehearsalHub\.reload\(\)/,
     );
     const screen = read(`${KT}/LearnScreen.kt`);
     expect(screen).toContain("showsDot = claimReady");
     expect(screen).toContain("LocalDensity.current.fontScale");
-    expect(read(`${IOS}/JourneyLearnViews.swift`)).toContain("@ScaledMetric");
+    expect(read(`${IOS}/LearnUpNextHero.swift`)).toContain("@ScaledMetric");
   });
   it("web: only the nested card suppresses retry-on-mount, so the rail retries a failed load on return", () => {
     expect(read("src/lib/use-team-mission.ts")).toContain("nested ? { retryOnMount: false }");

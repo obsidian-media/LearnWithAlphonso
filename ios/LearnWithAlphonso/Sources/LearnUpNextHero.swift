@@ -20,6 +20,9 @@ struct LearnUpNextHero: View {
     let dueCount: Int
     /// True when the level has no lesson left: the hero says so instead of offering Start.
     let finished: Bool
+    /// The learner's own level when the hero shows another one: a small "Back to your level" link.
+    var backToLevel: String? = nil
+    var onBackToLevel: () -> Void = {}
     let onStart: () -> Void
     let onReview: () -> Void
     /// Opens My path (the kicker line).
@@ -29,6 +32,10 @@ struct LearnUpNextHero: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// Alphonso's figure and the card's least height grow with the text size.
+    @ScaledMetric(relativeTo: .body) private var figureWidth: CGFloat = 112
+    @ScaledMetric(relativeTo: .body) private var figureHeight: CGFloat = 190
+    @ScaledMetric(relativeTo: .body) private var minCardHeight: CGFloat = 232
     @State private var breathing = false
     @State private var badgePopped = false
     @State private var shineOffset: CGFloat = -120
@@ -57,12 +64,14 @@ struct LearnUpNextHero: View {
                 }
                 if !finished { startButton }
                 if let count = LearnHeroCopy.reviewChipCount(dueCount: dueCount) { reviewChip(count: count) }
+                if let backToLevel { quietLink("Back to your level (\(backToLevel)) \u{203A}", action: onBackToLevel) }
+                if finished { quietLink("My path \u{203A}", action: onPath) }
             }
             .padding(.trailing, figureColumn)
             .padding(AlphonsoDS.Space.s4)
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .frame(maxWidth: .infinity, minHeight: 232, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: minCardHeight, alignment: .topLeading)
         .clipShape(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.sheet - 2, style: .continuous))
         .dsElevation(AlphonsoDS.Elevation.floating, line: ds.line)
         .padding(.horizontal, AlphonsoDS.Space.gutter)
@@ -122,7 +131,7 @@ struct LearnUpNextHero: View {
         Image(finished ? "Alphonso-levelup-cheer" : "Alphonso-waving")
             .resizable()
             .scaledToFit()
-            .frame(width: 112, height: 190, alignment: .bottom)
+            .frame(width: figureWidth, height: figureHeight, alignment: .bottom)
             .offset(y: breathing ? -3 : 0)
             .scaleEffect(x: 1, y: breathing ? 1.018 : 1, anchor: .bottom)
             .animation(breathing ? .easeInOut(duration: 1.9).repeatForever(autoreverses: true) : nil, value: breathing)
@@ -180,6 +189,19 @@ struct LearnUpNextHero: View {
         // The UI tests tap "the first lesson" by this id; Start is that door now.
         .accessibilityIdentifier("firstLessonRow")
         .accessibilityLabel("Start \(title)")
+    }
+
+    /// A quiet text link in the hero's column.
+    private func quietLink(_ text: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(text)
+                .dsText(.footnote)
+                .foregroundStyle(ds.onHeroSoft)
+                .frame(minHeight: AlphonsoDS.Space.minTouch - 8, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(text)
     }
 
     private func reviewChip(count: String) -> some View {

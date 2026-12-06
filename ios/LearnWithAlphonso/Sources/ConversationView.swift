@@ -8,10 +8,11 @@ struct ConversationView: View {
     let conversationStore: ConversationStore
     let entitlementStore: EntitlementStore
     let notificationScheduler: NotificationScheduler
+    let rehearsalHub: RehearsalHub
     var body: some View {
         PracticeHubView(contentStore: contentStore, session: session, course: activeCourse.course,
                         conversationStore: conversationStore, entitlementStore: entitlementStore,
-                        notificationScheduler: notificationScheduler).id(activeCourse.course)
+                        notificationScheduler: notificationScheduler, rehearsalHub: rehearsalHub).id(activeCourse.course)
     }
 }
 func practiceSectionLabel(_ text: String) -> some View {

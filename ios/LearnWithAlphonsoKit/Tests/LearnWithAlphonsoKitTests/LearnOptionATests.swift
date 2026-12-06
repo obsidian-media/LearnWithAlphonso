@@ -33,6 +33,52 @@ final class LearnOptionATests: XCTestCase {
         XCTAssertEqual(LearnHeroCopy.reviewChipSpoken(dueCount: 6), "6 items to review")
     }
 
+    // MARK: Unit numbering matches the map strip
+
+    func testHeroKickerUsesTheMapStripNumberForAUnitAboveOne() throws {
+        let timing = try LessonTiming.bundled()
+        let units = (1...5).map { n in
+            LearnMap.Unit(
+                id: "u\(n)", title: "T\(n)",
+                lessons: [LearnMap.Lesson(id: "u\(n)l1", title: "L\(n)", subtitle: "s", questionTypes: [], wordCount: 0)])
+        }
+        let climb = try XCTUnwrap(LearnMap.climb(units: units, completed: ["u1l1", "u2l1"], timing: timing))
+        XCTAssertEqual(climb.strip.number, 3)
+        XCTAssertEqual(climb.strip.count, 5)
+        XCTAssertEqual(
+            LearnHeroCopy.kicker(unitNumber: climb.strip.number, unitTitle: climb.strip.name),
+            "Up next \u{00B7} Unit 3 \u{00B7} T3")
+    }
+
+    // MARK: Review chip: due plus Fix lessons, once each
+
+    private func fixItems(_ json: String) throws -> [PathItem] {
+        try JSONDecoder().decode([PathItem].self, from: Data(json.utf8))
+    }
+
+    func testFixLessonsAreCountedOnceAndReviewItemsAreNotCountedTwice() throws {
+        let items = try fixItems(
+            """
+            [
+              {"type":"lesson","id":"a","title":"A","subtitle":"","minutes":5,"state":"todo","ref":{"kind":"lesson","id":"u1l1"}},
+              {"type":"lesson","id":"b","title":"B","subtitle":"","minutes":5,"state":"todo","ref":{"kind":"lesson","id":"u1l1"}},
+              {"type":"lesson","id":"c","title":"C","subtitle":"","minutes":5,"state":"done","ref":{"kind":"lesson","id":"u1l2"}},
+              {"type":"review","id":"d","title":"D","subtitle":"","minutes":5,"state":"todo","ref":{"kind":"review","id":"r"}},
+              {"type":"lesson","id":"e","title":"E","subtitle":"","minutes":5,"state":"todo","ref":{"kind":"lesson","id":"u2l1"}}
+            ]
+            """)
+        let ids = LearnHeroCopy.fixLessonIDs(items)
+        XCTAssertEqual(ids, ["u1l1", "u2l1"])
+        XCTAssertEqual(LearnHeroCopy.reviewTotal(dueCount: 4, fixLessonIDs: ids), 6)
+        XCTAssertEqual(LearnHeroCopy.reviewTotal(dueCount: 0, fixLessonIDs: []), 0)
+    }
+
+    func testReviewChipTapOpensReviewWhenDueElseTheFirstFixLesson() {
+        XCTAssertEqual(LearnHeroCopy.reviewTap(dueCount: 3, fixLessonIDs: ["x"]), .review)
+        XCTAssertEqual(LearnHeroCopy.reviewTap(dueCount: 0, fixLessonIDs: ["x", "y"]), .lesson("x"))
+        XCTAssertEqual(LearnHeroCopy.reviewTap(dueCount: 0, fixLessonIDs: []), .nothing)
+    }
+
     func testKicker() {
         XCTAssertEqual(
             LearnHeroCopy.kicker(unitNumber: 2, unitTitle: "The Daily Routine"),
@@ -51,9 +97,11 @@ final class LearnOptionATests: XCTestCase {
     // MARK: Your path is ready, once
 
     func testPathReadySheetShowsOnceForASuggestedGoal() {
-        XCTAssertTrue(PathReadySheet.shouldShow(goalIsSuggested: true, alreadySeen: false))
-        XCTAssertFalse(PathReadySheet.shouldShow(goalIsSuggested: true, alreadySeen: true))
-        XCTAssertFalse(PathReadySheet.shouldShow(goalIsSuggested: false, alreadySeen: false))
+        XCTAssertTrue(PathReadySheet.shouldShow(goalIsSuggested: true, alreadySeen: false, hasCompletedLesson: true))
+        XCTAssertFalse(PathReadySheet.shouldShow(goalIsSuggested: true, alreadySeen: true, hasCompletedLesson: true))
+        XCTAssertFalse(PathReadySheet.shouldShow(goalIsSuggested: false, alreadySeen: false, hasCompletedLesson: true))
+        // Not before the first lesson is done (the web rule).
+        XCTAssertFalse(PathReadySheet.shouldShow(goalIsSuggested: true, alreadySeen: false, hasCompletedLesson: false))
     }
 
     func testPathReadySeenKeyIsPerLearnerAndCourse() {
