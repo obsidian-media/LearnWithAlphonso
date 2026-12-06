@@ -89,93 +89,106 @@ internal const val TAG_HERO_REVIEW = "learn-hero-review"
  * Motion (all off under reduced motion): the card rises in, Alphonso breathes, the Start button shines now and then and presses
  * down, and the review count pops in. Scale, opacity and offset only.
  */
-@Composable
-internal fun LearnUpNextHero(
+/** What the hero says. */
+internal class HeroModel(
     /** "Up next . Unit 2 . The Daily Routine". */
-    kicker: String,
-    title: String,
-    subtitle: String,
+    val kicker: String,
+    val title: String,
+    val subtitle: String,
     /** The unit's room painting (assets/scenes/<id>.webp). */
-    roomId: String,
+    val roomId: String,
     /** The review chip's count (due reviews plus the weak-spot lessons); the chip is absent at zero. */
-    reviewCount: Int,
+    val reviewCount: Int,
     /** True when the level has no lesson left: the hero says so instead of offering Start. */
-    finished: Boolean,
-    reduceMotion: Boolean,
+    val finished: Boolean,
     /** The learner's own level when the hero shows another one: a small "Back to your level" link. */
-    backToLevel: String?,
-    onBackToLevel: () -> Unit,
-    onStart: () -> Unit,
-    onReview: () -> Unit,
+    val backToLevel: String?,
+)
+
+/** What a tap on the hero does. */
+internal class HeroActions(
+    val onBackToLevel: () -> Unit,
+    val onStart: () -> Unit,
+    val onReview: () -> Unit,
     /** Opens My path (the kicker line, and the quiet link on the finished state). */
-    onPath: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+    val onPath: () -> Unit,
+)
+
+@Composable
+internal fun LearnUpNextHero(model: HeroModel, actions: HeroActions, reduceMotion: Boolean, modifier: Modifier = Modifier) {
     val ds = LocalAlphonsoTokens.current
     val shape = RoundedCornerShape(AlphonsoTokens.Radius.sheet - 2.dp)
-    val fontScale = LocalDensity.current.fontScale
     // At the largest text sizes Alphonso steps aside, so the words get the whole card.
-    val showsAlphonso = fontScale < 1.5f
-    val room = rememberFirstRunAsset("scenes/$roomId.webp")
-    val figure = rememberFirstRunAsset(if (finished) "poses/alphonso-levelup-cheer.webp" else "poses/alphonso-waving.webp")
-
+    val showsAlphonso = LocalDensity.current.fontScale < 1.5f
     // The card rises in once per visit (scrolling it back into view must not replay it).
     var entered by rememberSaveable { mutableStateOf(false) }
     val rise = remember { Animatable(if (reduceMotion || entered) 1f else 0f) }
     LaunchedEffect(reduceMotion) {
-        if (!reduceMotion && !entered) {
-            rise.animateTo(1f, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessLow))
-        }
+        if (!reduceMotion && !entered) rise.animateTo(1f, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessLow))
         entered = true
     }
-
     Box(
         modifier.fillMaxWidth()
             .graphicsLayer {
                 val k = rise.value
                 alpha = k.coerceIn(0f, 1f)
                 translationY = (1f - k) * 24.dp.toPx()
-                val sc = 0.94f + 0.06f * k
-                scaleX = sc; scaleY = sc
+                scaleX = 0.94f + 0.06f * k
+                scaleY = 0.94f + 0.06f * k
             }
             .heightIn(min = 232.dp).clip(shape).border(1.dp, ds.line, shape),
     ) {
-        // The unit's room, then the hero-a to hero-b scrim that keeps the words readable.
-        Box(Modifier.matchParentSize().background(ds.heroB).clearAndSetSemantics { }) {
-            room?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
-            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(ds.heroA.copy(alpha = 0.94f), ds.heroA.copy(alpha = 0.8f), ds.heroB.copy(alpha = 0.62f)))))
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to ds.heroB.copy(alpha = 0.7f))))
-        }
-        if (showsAlphonso) figure?.let { img ->
-            val breathe = rememberBreath(reduceMotion)
-            Image(
-                img, contentDescription = null, contentScale = ContentScale.Fit, alignment = Alignment.BottomCenter,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = AlphonsoTokens.Space.s1).width(112.dp).height(190.dp)
-                    .graphicsLayer { transformOrigin = TransformOrigin(0.5f, 1f); translationY = -3.dp.toPx() * breathe.value; scaleY = 1f + 0.018f * breathe.value }
-                    .clearAndSetSemantics { },
-            )
-        }
-        Column(
-            Modifier.fillMaxWidth().padding(end = if (showsAlphonso) 104.dp else 0.dp).padding(AlphonsoTokens.Space.s4),
-            verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s2),
+        HeroScene(model.roomId, Modifier.matchParentSize())
+        if (showsAlphonso) HeroFigure(model.finished, reduceMotion, Modifier.align(Alignment.BottomEnd))
+        HeroWords(model, actions, reduceMotion, Modifier.padding(end = if (showsAlphonso) 104.dp else 0.dp))
+    }
+}
+
+/** The unit's room, then the hero-a to hero-b scrim that keeps the words readable. Decoration only. */
+@Composable
+private fun HeroScene(roomId: String, modifier: Modifier) {
+    val ds = LocalAlphonsoTokens.current
+    val room = rememberFirstRunAsset("scenes/$roomId.webp")
+    Box(modifier.background(ds.heroB).clearAndSetSemantics { }) {
+        room?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(ds.heroA.copy(alpha = 0.94f), ds.heroA.copy(alpha = 0.8f), ds.heroB.copy(alpha = 0.62f)))))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to ds.heroB.copy(alpha = 0.7f))))
+    }
+}
+
+/** Alphonso waving (cheering once the level is done), breathing a little. Decoration only. */
+@Composable
+private fun HeroFigure(finished: Boolean, reduceMotion: Boolean, modifier: Modifier) {
+    val figure = rememberFirstRunAsset(if (finished) "poses/alphonso-levelup-cheer.webp" else "poses/alphonso-waving.webp") ?: return
+    val breathe = rememberBreath(reduceMotion)
+    Image(
+        figure, contentDescription = null, contentScale = ContentScale.Fit, alignment = Alignment.BottomCenter,
+        modifier = modifier.padding(end = AlphonsoTokens.Space.s1).width(112.dp).height(190.dp)
+            .graphicsLayer { transformOrigin = TransformOrigin(0.5f, 1f); translationY = -3.dp.toPx() * breathe.value; scaleY = 1f + 0.018f * breathe.value }
+            .clearAndSetSemantics { },
+    )
+}
+
+@Composable
+private fun HeroWords(model: HeroModel, actions: HeroActions, reduceMotion: Boolean, modifier: Modifier) {
+    val ds = LocalAlphonsoTokens.current
+    Column(modifier.fillMaxWidth().padding(AlphonsoTokens.Space.s4), verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s2)) {
+        Row(
+            Modifier.heightIn(min = 40.dp).clickable(role = Role.Button, onClick = actions.onPath)
+                .semantics(mergeDescendants = true) { contentDescription = "${model.kicker}. Opens your path" },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s1),
         ) {
-            Row(
-                Modifier.heightIn(min = 40.dp).clickable(role = Role.Button, onClick = onPath)
-                    .semantics(mergeDescendants = true) { contentDescription = "$kicker. Opens your path" },
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s1),
-            ) {
-                Text(kicker, style = OverlineType, color = ds.onHeroKick, modifier = Modifier.weight(1f, fill = false))
-                Text("›", style = HeadlineType, color = ds.onHeroKick)
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = TitleType, color = ds.onHero, modifier = Modifier.semantics { heading() })
-                if (subtitle.isNotEmpty()) Text(subtitle, style = FootnoteType, color = ds.onHeroSoft)
-            }
-            if (!finished) StartButton(title, reduceMotion, onStart)
-            LearnHeroCopy.reviewChipCount(reviewCount)?.let { count -> ReviewChip(count, reviewCount, reduceMotion, onReview) }
-            backToLevel?.let { QuietLink("Back to your level ($it) ›", onBackToLevel) }
-            if (finished) QuietLink("My path ›", onPath)
+            Text(model.kicker, style = OverlineType, color = ds.onHeroKick, modifier = Modifier.weight(1f, fill = false))
+            Text("\u203A", style = HeadlineType, color = ds.onHeroKick)
         }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(model.title, style = TitleType, color = ds.onHero, modifier = Modifier.semantics { heading() })
+            if (model.subtitle.isNotEmpty()) Text(model.subtitle, style = FootnoteType, color = ds.onHeroSoft)
+        }
+        if (!model.finished) StartButton(model.title, reduceMotion, actions.onStart)
+        LearnHeroCopy.reviewChipCount(model.reviewCount)?.let { count -> ReviewChip(count, model.reviewCount, reduceMotion, actions.onReview) }
+        model.backToLevel?.let { QuietLink("Back to your level ($it) \u203A", actions.onBackToLevel) }
+        if (model.finished) QuietLink("My path \u203A", actions.onPath)
     }
 }
 

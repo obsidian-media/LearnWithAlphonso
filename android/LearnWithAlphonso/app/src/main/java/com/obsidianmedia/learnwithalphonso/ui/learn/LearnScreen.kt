@@ -298,7 +298,7 @@ fun LearnScreen(
                         LearnSection.STATUS -> item(key = "header") {
                             StatusHeader(
                                 progress, showFreezeShop = showFreezeShop, onToggleFreezeShop = { showFreezeShop = !showFreezeShop },
-                                onBuyStreakFreeze = vm::buyStreakFreeze, freezeSaved = state.freezeSavedOn != null, reduceMotion = reduceMotion,
+                                onBuyStreakFreeze = vm::buyStreakFreeze, freezeSaved = state.freezeSavedOn != null,
                             )
                         }
                         LearnSection.HERO -> climb?.let { c ->
@@ -306,20 +306,24 @@ fun LearnScreen(
                                 val unit = units.firstOrNull { it.id == c.unitId }
                                 val unitIndex = container.content.bundle(state.course).units.indexOfFirst { it.id == c.unitId }.coerceAtLeast(0)
                                 LearnUpNextHero(
-                                    kicker = if (c.next == null) LearnHeroCopy.doneKicker(c.strip.number, c.strip.count, c.strip.name)
-                                        else LearnHeroCopy.kicker(c.strip.number, c.strip.name),
-                                    title = c.next?.title ?: "You reached the top",
-                                    subtitle = c.next?.coverage ?: "Every lesson in this level is done. Nice climbing!",
-                                    roomId = unit?.let { unitRooms[it.id] } ?: LearnFold.roomArtFor(unitIndex),
-                                    reviewCount = reviewTotal,
-                                    finished = c.next == null,
+                                    HeroModel(
+                                        kicker = if (c.next == null) LearnHeroCopy.doneKicker(c.strip.number, c.strip.count, c.strip.name)
+                                            else LearnHeroCopy.kicker(c.strip.number, c.strip.name),
+                                        title = c.next?.title ?: "You reached the top",
+                                        subtitle = c.next?.coverage ?: "Every lesson in this level is done. Nice climbing!",
+                                        roomId = unit?.let { unitRooms[it.id] } ?: LearnFold.roomArtFor(unitIndex),
+                                        reviewCount = reviewTotal,
+                                        finished = c.next == null,
+                                        backToLevel = homeLevel,
+                                    ),
+                                    HeroActions(
+                                        onBackToLevel = { homeLevel?.let { vm.selectLevel(it) } },
+                                        onStart = { c.next?.let { onOpenLesson(state.course, it.lessonId) } },
+                                        onReview = ::openReviewChip,
+                                        // No goal yet: straight to the planner (the road has nothing to show). With one: the road.
+                                        onPath = { if (pathUi is PathUi.None) onBuildPath() else onOpenPath() },
+                                    ),
                                     reduceMotion = reduceMotion,
-                                    backToLevel = homeLevel,
-                                    onBackToLevel = { homeLevel?.let { vm.selectLevel(it) } },
-                                    onStart = { c.next?.let { onOpenLesson(state.course, it.lessonId) } },
-                                    onReview = ::openReviewChip,
-                                    // No goal yet: straight to the planner (the road has nothing to show). With one: the road.
-                                    onPath = { if (pathUi is PathUi.None) onBuildPath() else onOpenPath() },
                                     modifier = Modifier.graphicsLayer {
                                         val k = if (reduceMotion) 0f else heroCompress
                                         transformOrigin = TransformOrigin(0.5f, 0f)
@@ -391,11 +395,13 @@ fun LearnScreen(
         if (pathReadyShowing && snapshot != null && PathReadySheet.ownedBy(pathReadyOwner, currentOwner)) {
             PathReadySheetUi(
                 snapshot, container, state.course,
-                // Recorded now that the sheet is really on screen, never before.
-                onShown = { pathReadySeenKey?.let { container.prefs.edit().putBoolean(it, true).apply() } },
-                onSaved = { pathVm.reload(quiet = true) },
-                onChangeTarget = { pathReadyShowing = false; onBuildPath() },
-                onClose = { pathReadyShowing = false },
+                PathReadyActions(
+                    // Recorded now that the sheet is really on screen, never before.
+                    onShown = { pathReadySeenKey?.let { container.prefs.edit().putBoolean(it, true).apply() } },
+                    onSaved = { pathVm.reload(quiet = true) },
+                    onChangeTarget = { pathReadyShowing = false; onBuildPath() },
+                    onClose = { pathReadyShowing = false },
+                ),
             )
         }
     }
@@ -543,10 +549,11 @@ private fun UnitsHeader(selected: String, units: List<com.obsidianmedia.learnwit
 @Composable
 fun StatusHeader(
     progress: LessonCompletionProgress?, showFreezeShop: Boolean = false, onToggleFreezeShop: (() -> Unit)? = null, onBuyStreakFreeze: (() -> Unit)? = null,
-    freezeSaved: Boolean = false, reduceMotion: Boolean = true,
+    freezeSaved: Boolean = false,
 ) {
     if (progress == null) return
     val ds = LocalAlphonsoTokens.current
+    val reduceMotion = com.obsidianmedia.learnwithalphonso.ui.lesson.rememberReduceMotion()
     // The streak as it reads today (StreakDisplay, the server's own rule): alive only by a freeze reads as protected,
     // and a run the next lesson would restart reads 0 instead of the old number.
     val streak = StreakDisplay.shown(progress, System.currentTimeMillis())
@@ -562,9 +569,11 @@ fun StatusHeader(
             // Missed days a streak freeze covers (or one that just did): the snowflake the freeze row uses, as on iOS.
             StatPill(
                 "🔥", "${streak.streak}", StreakDisplay.accessibilityLabel(streak),
-                hint = if (streak.state == StreakDisplay.State.PROTECTED || (freezeSaved && streak.streak > 0)) "❄️" else null,
-                onClick = onToggleFreezeShop, stateText = if (showFreezeShop) "Streak freezes shown" else "Double tap for streak freezes",
-                flicker = !reduceMotion && streak.streak > 0,
+                PillExtras(
+                    hint = if (streak.state == StreakDisplay.State.PROTECTED || (freezeSaved && streak.streak > 0)) "❄️" else null,
+                    onClick = onToggleFreezeShop, stateText = if (showFreezeShop) "Streak freezes shown" else "Double tap for streak freezes",
+                    flicker = !reduceMotion && streak.streak > 0,
+                ),
             )
             HeartsPill(progress)
             StatPill("⭐", "${progress.xp}", "XP: ${progress.xp}")
@@ -599,9 +608,15 @@ fun StatusHeader(
     }
 }
 
+/** What a stat pill can add to its icon, value and spoken label: a hint, a tap with its state, a flickering icon. */
+private class PillExtras(val hint: String? = null, val onClick: (() -> Unit)? = null, val stateText: String? = null, val flicker: Boolean = false)
+
 @Composable
-private fun StatPill(icon: String, value: String, label: String, hint: String? = null, onClick: (() -> Unit)? = null, stateText: String? = null, flicker: Boolean = false) {
+private fun StatPill(icon: String, value: String, label: String, extras: PillExtras = PillExtras()) {
     val ds = LocalAlphonsoTokens.current
+    val onClick = extras.onClick
+    val stateText = extras.stateText
+    val hint = extras.hint
     val tap = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier
     Row(
         Modifier.heightIn(min = if (onClick != null) 48.dp else 0.dp).clip(CircleShape).background(ds.card).border(1.dp, ds.line, CircleShape).then(tap).padding(horizontal = 10.dp, vertical = 4.dp)
@@ -609,7 +624,7 @@ private fun StatPill(icon: String, value: String, label: String, hint: String? =
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        if (flicker) FlickeringFlame(icon) else Text(icon, style = FootnoteType)
+        if (extras.flicker) FlickeringFlame(icon) else Text(icon, style = FootnoteType)
         Text(value, style = FootnoteType, fontWeight = FontWeight.Bold, color = ds.ink)
         if (hint != null) Text(hint, style = CaptionType, color = ds.inkSoft)
         // A tappable pill says so: the chevron shows (and flips) the streak-freeze shop.
@@ -659,6 +674,6 @@ private fun HeartsPill(progress: LessonCompletionProgress) {
     StatPill(
         "❤️", "${shown.hearts}",
         if (wait != null) "Hearts: ${shown.hearts}, next heart in $wait" else "Hearts: ${shown.hearts}",
-        hint = wait?.let { "+1 in $it" },
+        PillExtras(hint = wait?.let { "+1 in $it" }),
     )
 }

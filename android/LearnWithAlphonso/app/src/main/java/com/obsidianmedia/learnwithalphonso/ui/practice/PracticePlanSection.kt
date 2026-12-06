@@ -70,15 +70,32 @@ internal const val TAG_PRACTICE_PLAN = "practice-plan"
  * they draw. It has no loading of its own: the rehearsal and journey reads, the path and the reminder feed are the tab host's
  * (see LearnSideStateKeeper), so none of it depends on this tab being opened.
  */
-internal class PracticePlanModel(
-    val rows: List<PracticePlanRow>,
-    val rehearsal: RehearsalState?,
-    val hero: PinnedItem?,
-    val pinned: PinnedItem?,
-    val moreText: String?,
-    val strip: SituationsModel?,
-    val card: JourneyCardModel?,
-    val pro: ProState,
+/** What the tab host hands Practice for "Your rehearsal" and "Your journey": the always-on state, the path, and where the taps go. */
+class PracticePlanWiring(
+    val side: RehearsalSideState,
+    val pathVm: PathViewModel,
+    val onOpenRehearsal: (mode: String) -> Unit,
+    val onOpenRehearsalStage: (id: String, stage: Stage) -> Unit,
+    val onOpenRehearsalPro: () -> Unit,
+    val onOpenJourney: (stepKey: String?) -> Unit,
+)
+
+internal class PracticePlanModel(val rows: List<PracticePlanRow>, val rehearsal: RehearsalRows, val journey: JourneyRows)
+
+/** The data the rehearsal rows draw. */
+internal class RehearsalRows(val state: RehearsalState?, val hero: PinnedItem?, val pinned: PinnedItem?, val moreText: String?, val pro: ProState)
+
+/** The data the journey rows draw. */
+internal class JourneyRows(val strip: SituationsModel?, val card: JourneyCardModel?)
+
+/** Where the section's taps go. */
+internal class PracticePlanActions(
+    val onOpenRehearsal: (mode: String) -> Unit,
+    val onOpenRehearsalStage: (id: String, stage: Stage) -> Unit,
+    val onOpenRehearsalPro: () -> Unit,
+    val onOpenJourney: (stepKey: String?) -> Unit,
+    val onRetryJourney: () -> Unit,
+    val onNotNowJourney: () -> Unit,
 )
 
 @Composable
@@ -101,67 +118,52 @@ internal fun rememberPracticePlan(
     } else null
     val copy = remember { JourneyCopy.bundled }
     val strip = copy?.let { JourneyLearn.strip(journey, course.code, it) }
-    val userId = container.session.userId
-    val dismissKey = JourneyOfferDismissal.key(userId, course.code)
+    val dismissKey = JourneyOfferDismissal.key(container.session.userId, course.code)
     val card = copy?.let {
         JourneyLearn.card(journey, course.code, journeyDismissedKey == dismissKey || container.journeyOfferDismissal.hidden(dismissKey, System.currentTimeMillis()), it)
     }
     val rows = PracticePlan.rows(
         PracticePlan.Inputs(rehearsalsOn = on, heroPinned = hero != null, pinned = pinned != null, moreLink = moreText != null, journeyStrip = strip != null, journeyCard = card != null),
     )
-    return PracticePlanModel(rows, rehearsal, hero, pinned, moreText, strip, card, pro)
+    return PracticePlanModel(rows, RehearsalRows(rehearsal, hero, pinned, moreText, pro), JourneyRows(strip, card))
 }
 
 /** The section itself: one compact block of rows, not a stack of cards. Only composed when there is at least one row. */
 @Composable
-internal fun PracticePlanSection(
-    model: PracticePlanModel, container: AppContainer, course: Course, side: RehearsalSideState,
-    onNotNowJourney: (String) -> Unit,
-    onOpenRehearsal: (mode: String) -> Unit,
-    onOpenRehearsalStage: (id: String, stage: Stage) -> Unit,
-    onOpenRehearsalPro: () -> Unit,
-    onOpenJourney: (stepKey: String?) -> Unit,
-) {
+internal fun PracticePlanSection(model: PracticePlanModel, actions: PracticePlanActions) {
     var paywall by rememberSaveable { mutableStateOf(false) }
-    val userId = container.session.userId
+    val rehearsal = model.rehearsal
     Column(Modifier.fillMaxWidth().testTag(TAG_PRACTICE_PLAN), verticalArrangement = Arrangement.spacedBy(AlphonsoTokens.Space.s2)) {
         val rehearsalRows = model.rows.any { it == PracticePlanRow.REHEARSAL_HERO || it == PracticePlanRow.REHEARSAL_ENTRY || it == PracticePlanRow.REHEARSAL_PINNED || it == PracticePlanRow.REHEARSAL_MORE }
         if (rehearsalRows) DsOverline("Your rehearsal")
         model.rows.forEach { row ->
             when (row) {
-                PracticePlanRow.REHEARSAL_HERO -> model.hero?.let { hero ->
-                    RehearsalHeroCard(hero) { onOpenRehearsalStage(hero.rehearsalId, Stage.WARMUP) }
+                PracticePlanRow.REHEARSAL_HERO -> rehearsal.hero?.let { hero ->
+                    RehearsalHeroCard(hero) { actions.onOpenRehearsalStage(hero.rehearsalId, Stage.WARMUP) }
                 }
-                PracticePlanRow.REHEARSAL_ENTRY -> model.rehearsal?.let { rs ->
+                PracticePlanRow.REHEARSAL_ENTRY -> rehearsal.state?.let { rs ->
                     val active = rs.active
                     val title = RehearsalCopy.entryTitle(active)
                     val value = RehearsalCopy.entryValue(active)
                     // "2 going" when more than one is active; a tap still opens the nearest plan (the list is the "+N more" link).
                     val chip = RehearsalCopy.goingChip(rs.actives.size)
                     RehearsalEntryRow(title, value, chip) {
-                        if (entryOpensPaywall(rs, model.pro)) paywall = true else onOpenRehearsal("")
+                        if (entryOpensPaywall(rs, rehearsal.pro)) paywall = true else actions.onOpenRehearsal("")
                     }
                 }
-                PracticePlanRow.REHEARSAL_PINNED -> model.pinned?.let { p ->
-                    PinnedRow(p) { if (p.isFollowUp) onOpenRehearsal("outcome:${p.rehearsalId}") else p.stageOrNull?.let { onOpenRehearsalStage(p.rehearsalId, it) } }
+                PracticePlanRow.REHEARSAL_PINNED -> rehearsal.pinned?.let { p ->
+                    PinnedRow(p) { if (p.isFollowUp) actions.onOpenRehearsal("outcome:${p.rehearsalId}") else p.stageOrNull?.let { actions.onOpenRehearsalStage(p.rehearsalId, it) } }
                 }
-                PracticePlanRow.REHEARSAL_MORE -> model.moreText?.let { MoreRehearsalsLink(it) { onOpenRehearsal("list") } }
-                PracticePlanRow.JOURNEY_STRIP -> model.strip?.let { JourneySituationsStrip(it, onOpenJourney) }
-                PracticePlanRow.JOURNEY_CARD -> model.card?.let { card ->
-                    JourneyLearnCard(
-                        card, onOpen = onOpenJourney, onRetry = { side.reloadJourney(userId, course) },
-                        onNotNow = {
-                            val key = JourneyOfferDismissal.key(userId, course.code)
-                            container.journeyOfferDismissal.dismiss(key, System.currentTimeMillis())
-                            onNotNowJourney(key)
-                        },
-                    )
+                PracticePlanRow.REHEARSAL_MORE -> rehearsal.moreText?.let { MoreRehearsalsLink(it) { actions.onOpenRehearsal("list") } }
+                PracticePlanRow.JOURNEY_STRIP -> model.journey.strip?.let { JourneySituationsStrip(it, actions.onOpenJourney) }
+                PracticePlanRow.JOURNEY_CARD -> model.journey.card?.let { card ->
+                    JourneyLearnCard(card, onOpen = actions.onOpenJourney, onRetry = actions.onRetryJourney, onNotNow = actions.onNotNowJourney)
                 }
             }
         }
     }
     if (paywall) RehearsalPaywallSheet(
-        model.rehearsal?.history?.firstOrNull(), onSeePro = { paywall = false; onOpenRehearsalPro() }, onNotNow = { paywall = false },
+        rehearsal.state?.history?.firstOrNull(), onSeePro = { paywall = false; actions.onOpenRehearsalPro() }, onNotNow = { paywall = false },
     )
 }
 

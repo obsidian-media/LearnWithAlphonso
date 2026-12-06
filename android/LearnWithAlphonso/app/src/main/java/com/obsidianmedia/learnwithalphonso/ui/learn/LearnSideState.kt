@@ -2,6 +2,7 @@ package com.obsidianmedia.learnwithalphonso.ui.learn
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -46,9 +47,9 @@ class RehearsalSideState(private val container: AppContainer) : ViewModel() {
 
     private val loader = RehearsalEntryLoader({ container.rehearsalsEnabledOrNull() }, container.rehearsalClient, journeysOn = { container.journeysEnabledOrNull() })
 
-    /** The account and course the state belongs to. */
+    // The account and course the state belongs to.
     private var identity: String? = null
-    /** When the last refresh COMPLETED (one still running has not made anything fresher yet), in epoch millis. */
+    // When the last refresh COMPLETED (one still running has not made anything fresher yet), in epoch millis.
     private var lastCompleted: Long? = null
     private var generation = 0
     private var job: Job? = null
@@ -122,14 +123,9 @@ class RehearsalSideState(private val container: AppContainer) : ViewModel() {
  * lesson finishes: the sync queue moving (a lesson queued, its sync ending) is a forced read, never throttled.
  */
 @Composable
-fun LearnSideStateKeeper(
-    container: AppContainer,
-    side: RehearsalSideState,
-    learnVm: LearnViewModel,
-    pathVm: PathViewModel,
-    userId: String?,
-    course: Course,
-) {
+fun LearnSideStateKeeper(container: AppContainer, side: RehearsalSideState, learnVm: LearnViewModel, pathVm: PathViewModel) {
+    val userId = container.session.userId
+    val course by container.activeCourse.course.collectAsState()
     val courseNow by rememberUpdatedState(course)
     val userNow by rememberUpdatedState(userId)
     // Another account or course empties the state while composing, so no screen below this one ever draws the previous

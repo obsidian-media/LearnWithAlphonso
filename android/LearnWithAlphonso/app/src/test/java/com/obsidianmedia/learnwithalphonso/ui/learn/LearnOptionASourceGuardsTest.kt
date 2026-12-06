@@ -125,8 +125,8 @@ class LearnOptionASourceGuardsTest {
         assertTrue("if (reduceMotion || entered) 1f else 0f" in map)
         assertEquals(0, Regex("""greeting|GreetingBubble""").findAll(map).count())
         val hero = read("learn/LearnUpNextHero.kt")
-        assertTrue("LearnHeroCopy.reviewChipCount(reviewCount)" in hero)
-        assertTrue("if (!finished) StartButton(" in hero)
+        assertTrue("LearnHeroCopy.reviewChipCount(model.reviewCount)" in hero)
+        assertTrue("if (!model.finished) StartButton(" in hero)
         assertTrue("rememberShine(reduceMotion)" in hero && "rememberBreath(reduceMotion)" in hero)
     }
 }

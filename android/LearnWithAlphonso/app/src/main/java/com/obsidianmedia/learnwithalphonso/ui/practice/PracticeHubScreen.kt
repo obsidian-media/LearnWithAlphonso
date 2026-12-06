@@ -78,22 +78,26 @@ internal data class PracticeTarget(val scenario: Scenario? = null, val campaign:
 fun PracticeScreen(
     container: AppContainer, onOpenScenario: (String, String) -> Unit, onOpenCampaign: (String, Int, String) -> Unit, onHector: () -> Unit,
     /** "Your rehearsal" and "Your journey" (they left Learn): the always-on state from the tab host, and where their taps go. Null in harnesses. */
-    side: com.obsidianmedia.learnwithalphonso.ui.learn.RehearsalSideState? = null,
-    pathVm: com.obsidianmedia.learnwithalphonso.ui.path.PathViewModel? = null,
-    onOpenRehearsal: (mode: String) -> Unit = {},
-    onOpenRehearsalStage: (id: String, stage: com.obsidianmedia.learnwithalphonso.core.rehearsal.Stage) -> Unit = { _, _ -> },
-    onOpenRehearsalPro: () -> Unit = {},
-    onOpenJourney: (stepKey: String?) -> Unit = {},
+    plan: PracticePlanWiring? = null,
 ) {
     val course by container.activeCourse.course.collectAsState()
     // Offer keys the learner tapped "Not now" on in this visit (the stored dismissal is the long memory).
     var journeyDismissedKey by remember { mutableStateOf<String?>(null) }
-    val plan = if (side != null && pathVm != null) rememberPracticePlan(container, course, side, pathVm, journeyDismissedKey) else null
-    val planSection: (@Composable () -> Unit)? = if (plan != null && side != null && plan.rows.isNotEmpty()) {
+    val planModel = if (plan != null) rememberPracticePlan(container, course, plan.side, plan.pathVm, journeyDismissedKey) else null
+    val planSection: (@Composable () -> Unit)? = if (plan != null && planModel != null && planModel.rows.isNotEmpty()) {
         {
             PracticePlanSection(
-                plan, container, course, side, onNotNowJourney = { journeyDismissedKey = it },
-                onOpenRehearsal = onOpenRehearsal, onOpenRehearsalStage = onOpenRehearsalStage, onOpenRehearsalPro = onOpenRehearsalPro, onOpenJourney = onOpenJourney,
+                planModel,
+                PracticePlanActions(
+                    onOpenRehearsal = plan.onOpenRehearsal, onOpenRehearsalStage = plan.onOpenRehearsalStage, onOpenRehearsalPro = plan.onOpenRehearsalPro,
+                    onOpenJourney = plan.onOpenJourney,
+                    onRetryJourney = { plan.side.reloadJourney(container.session.userId, course) },
+                    onNotNowJourney = {
+                        val key = com.obsidianmedia.learnwithalphonso.core.journey.JourneyOfferDismissal.key(container.session.userId, course.code)
+                        container.journeyOfferDismissal.dismiss(key, System.currentTimeMillis())
+                        journeyDismissedKey = key
+                    },
+                ),
             )
         }
     } else null

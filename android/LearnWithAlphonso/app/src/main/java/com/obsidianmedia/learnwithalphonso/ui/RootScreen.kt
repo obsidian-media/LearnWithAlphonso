@@ -354,7 +354,7 @@ private fun SignedInApp(
     }
     val sideState: RehearsalSideState = viewModel(key = "side-" + (userId ?: "")) { RehearsalSideState(container) }
     val pathVm = com.obsidianmedia.learnwithalphonso.ui.path.rememberPathViewModel(container, activeCourse)
-    LearnSideStateKeeper(container, sideState, learnVm, pathVm, userId, activeCourse)
+    LearnSideStateKeeper(container, sideState, learnVm, pathVm)
     // A dot on the Profile tab while a weekly quest reward is waiting to be claimed (there is no other "new" signal).
     val learnState by learnVm.state.collectAsState()
     val profileDot = WeeklyHub.showsProfileDot(learnState.quests.count { it.claimable })
@@ -529,11 +529,13 @@ private fun SignedInApp(
             composable(Routes.PRACTICE) {
                 PracticeScreen(
                     container, onOpenScenario = { id, mode -> nav.navigate(Routes.scenario(id, mode)) }, onOpenCampaign = { id, scene, mode -> nav.navigate(Routes.campaign(id, scene, mode)) }, onHector = { nav.navigate(Routes.HECTOR) },
-                    side = sideState, pathVm = pathVm,
-                    onOpenRehearsal = { mode -> nav.navigate(Routes.rehearsal(mode)) },
-                    onOpenRehearsalStage = { id, stage -> nav.navigate(Routes.rehearsalCall(id, stage.wire)) },
-                    onOpenRehearsalPro = { nav.navigate(Routes.REHEARSAL_PRO) },
-                    onOpenJourney = { step -> nav.navigate(Routes.journey(step)) },
+                    plan = com.obsidianmedia.learnwithalphonso.ui.practice.PracticePlanWiring(
+                        sideState, pathVm,
+                        onOpenRehearsal = { mode -> nav.navigate(Routes.rehearsal(mode)) },
+                        onOpenRehearsalStage = { id, stage -> nav.navigate(Routes.rehearsalCall(id, stage.wire)) },
+                        onOpenRehearsalPro = { nav.navigate(Routes.REHEARSAL_PRO) },
+                        onOpenJourney = { step -> nav.navigate(Routes.journey(step)) },
+                    ),
                 )
             }
             composable(Routes.SCENARIO) { entry -> ScenarioConversationScreen(container, entry.arguments?.getString("id") ?: "", chatMode = entry.arguments?.getString("mode") == "chat", onBack = { nav.popBackStack() }, onOpenMemory = { nav.navigate(Routes.MEMORY) }) }

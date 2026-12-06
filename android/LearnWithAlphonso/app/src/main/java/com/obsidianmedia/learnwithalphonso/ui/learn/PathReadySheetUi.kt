@@ -40,6 +40,16 @@ import kotlinx.coroutines.launch
 
 internal const val TAG_PATH_READY_SHEET = "path-ready-sheet"
 
+/** What the sheet tells its host. */
+internal class PathReadyActions(
+    /** Runs once the sheet is really composed: the host records "seen" here, never earlier. */
+    val onShown: () -> Unit,
+    /** After a save landed: the host reads the path again. */
+    val onSaved: () -> Unit,
+    val onChangeTarget: () -> Unit,
+    val onClose: () -> Unit,
+)
+
 /**
  * "Your path is ready", as a one-time sheet on Learn (it used to be a card that stayed above the lessons while the goal was
  * only a suggestion). Shown once per learner and course (PathReadySheet in core decides, and the seen flag is written by
@@ -48,16 +58,11 @@ internal const val TAG_PATH_READY_SHEET = "path-ready-sheet"
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PathReadySheetUi(
-    path: LearningPath,
-    container: AppContainer,
-    course: Course,
-    onShown: () -> Unit,
-    /** After a save landed: the host reads the path again. */
-    onSaved: () -> Unit,
-    onChangeTarget: () -> Unit,
-    onClose: () -> Unit,
-) {
+internal fun PathReadySheetUi(path: LearningPath, container: AppContainer, course: Course, actions: PathReadyActions) {
+    val onShown = actions.onShown
+    val onSaved = actions.onSaved
+    val onChangeTarget = actions.onChangeTarget
+    val onClose = actions.onClose
     val ds = LocalAlphonsoTokens.current
     val scope = rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }

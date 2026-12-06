@@ -9,6 +9,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.obsidianmedia.learnwithalphonso.ui.learn.HeroActions
+import com.obsidianmedia.learnwithalphonso.ui.learn.HeroModel
 import com.obsidianmedia.learnwithalphonso.ui.learn.LearnUpNextHero
 import com.obsidianmedia.learnwithalphonso.ui.theme.AlphonsoTheme
 import com.obsidianmedia.learnwithalphonso.ui.theme.AlphonsoThemeId
@@ -29,9 +31,12 @@ class LearnUpNextHeroTest {
         rule.setContent {
             AlphonsoTheme(AlphonsoThemeId.ROYAL, systemDark = false) {
                 LearnUpNextHero(
-                    kicker = "Up next · Unit 3 · The Daily Routine", title = "Morning Habits", subtitle = "Wake up, wash, eat", roomId = "bedroom",
-                    reviewCount = review, finished = finished, reduceMotion = true, backToLevel = back, onBackToLevel = {},
-                    onStart = onStart, onReview = onReview, onPath = onPath,
+                    HeroModel(
+                        kicker = "Up next · Unit 3 · The Daily Routine", title = "Morning Habits", subtitle = "Wake up, wash, eat", roomId = "bedroom",
+                        reviewCount = review, finished = finished, backToLevel = back,
+                    ),
+                    HeroActions(onBackToLevel = {}, onStart = onStart, onReview = onReview, onPath = onPath),
+                    reduceMotion = true,
                 )
             }
         }
