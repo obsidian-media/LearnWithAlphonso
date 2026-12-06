@@ -1,19 +1,15 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { motion } from "framer-motion";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { MobileFrame } from "../../components/AppShell";
-import { ForYouRail } from "../../components/learn/ForYouRail";
-import { RehearsalHero, useHeroPinned } from "../../components/learn/PinnedRehearsal";
-import { RehearsalFirstRunLine } from "../../components/learn/RehearsalFirstRunLine";
-import { PathCards } from "../../components/learn/PathCards";
-import { JourneyCard } from "../../components/learn/JourneyCard";
-import { SituationsStrip } from "../../components/learn/SituationsStrip";
+import { LearnHero } from "../../components/learn/LearnHero";
+import { PathReadySheet } from "../../components/learn/PathReadySheet";
 import { HelpsWithChip } from "../../components/learn/HelpsWithChip";
 import { useJourney } from "../../lib/use-journey";
 import { useJourneysFlag } from "../../lib/use-journeys-flag";
 import { HeartsModal } from "../../components/HeartsModal";
 import { LEVELS, type Level } from "../../data/curriculum";
 import { COURSES, getCourse } from "../../data/courses";
+import { topicIconSlug } from "../../data/topic-icons";
 import { useProgress } from "../../lib/progress";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -23,7 +19,6 @@ import {
   buyHeartWithXpRemote,
 } from "../../lib/sync.functions";
 import { fetchDueReviews } from "../../lib/review.functions";
-import { XP_HEART_COST } from "../../lib/hearts";
 import {
   currentUnitOf,
   foldLearn,
@@ -35,15 +30,8 @@ import { learnMap, type MapUnit } from "../../lib/learn-map";
 import { lessonsInLearningOrder } from "../../lib/lesson-unlock";
 import { vocabForLesson } from "../../data/vocab";
 import { RefreshError } from "../../components/ds/RefreshError";
-import { FreezeSavedCard, ZeroFreezesLine } from "../../components/FreezeSavedCard";
+import { FreezeSavedToast } from "../../components/FreezeSavedCard";
 import { LearnMap } from "../../components/LearnMap";
-import { PlacementOfferCard } from "../../components/PlacementOffer";
-import {
-  dismissOffer,
-  isOfferDismissed,
-  placementOffer,
-  readFirstRunLevel,
-} from "../../lib/placement-offer";
 
 /** How long Learn waits for the learner's progress before it offers to try again. */
 const PROGRESS_SLOW_MS = 10_000;
@@ -62,10 +50,6 @@ export const Route = createFileRoute("/_authenticated/learn")({
   }),
 });
 
-/**
- * The one hero: the learner's current unit on its painted room with Alphonso, and a single Continue lesson button
- * (the design-system button) underneath. The scene itself is not a link; the button is the one way in.
- */
 /** A slim folded row: name on the left, count and chevron on the right. Tap to open. */
 function FoldRowButton({
   open,
@@ -189,9 +173,9 @@ function LearnPage() {
   const placementTakenAt = useProgress((s) => s.placementTakenAt);
   const setCefrLevelLocal = useProgress((s) => s.setCefrLevelLocal);
   const course = useProgress((s) => s.course);
-  const heroPinned = useHeroPinned(course);
   // Journeys are fetched, shown and retried ONLY when the server's per-account switch is known to be on; while it is
-  // unknown or off there is no /api/journey request, no listener and nothing on screen.
+  // unknown or off there is no /api/journey request, no listener and nothing on screen. (Learn keeps only the small
+  // "Helps with" chip on a unit; the journey itself lives in Practice.)
   const journeysFlag = useJourneysFlag();
   const journeysOn = journeysFlag.on === true;
   const journey = useJourney(course, { enabled: journeysOn });
@@ -210,27 +194,10 @@ function LearnPage() {
   const loadDueReviews = useServerFn(fetchDueReviews);
   const restoreHearts = useServerFn(restoreHeartsRemote);
   const buyHeartWithXp = useServerFn(buyHeartWithXpRemote);
-  const placed = !hydrated || Boolean(placementTakenAt);
+  // The placement link is offered only while no placement exists; `hydrated` guards it so it never flashes for a
+  // learner who has already placed.
+  const placementOffered = hydrated && !placementTakenAt;
   const curriculum = getCourse(course).curriculum;
-  const [firstRunLevel, setFirstRunLevel] = useState<string | null>(null);
-  const [offerDismissed, setOfferDismissed] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    setOfferDismissed(isOfferDismissed(course));
-    void readFirstRunLevel().then((l) => {
-      if (alive) setFirstRunLevel(l);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [course]);
-  // `placed` is true until the progress is loaded, so the card never flashes for a learner who has placed.
-  const offerStyle = placementOffer({
-    level: firstRunLevel,
-    placementTaken: placed,
-    dismissed: offerDismissed,
-    surface: "learn",
-  });
   const outOfHearts = hydrated && hearts <= 0;
   const [showHeartsModal, setShowHeartsModal] = useState(false);
   const [dueCount, setDueCount] = useState(0);
@@ -325,10 +292,6 @@ function LearnPage() {
   const levelDone = hydrated ? levelLessons.filter((l) => completedSet.has(l.id)).length : 0;
   const pct = levelLessons.length ? Math.round((levelDone / levelLessons.length) * 100) : 0;
   const meta = LEVELS.find((l) => l.id === level)!;
-  const firstUndone = levelLessons.find((l) => !completedSet.has(l.id));
-  const nextUnit = firstUndone
-    ? units.find((u) => u.lessons.some((l) => l.id === firstUndone.id))
-    : undefined;
   const levelCompletion = useMemo(() => {
     const map = new Map<Level, boolean>();
     for (const l of LEVELS) {
@@ -360,6 +323,7 @@ function LearnPage() {
     [hydrated, foldUnits, completedSet],
   );
   const hereUnit = here ? curriculum.find((u) => u.id === here.unitId) : undefined;
+  const hereLesson = hereUnit?.lessons.find((l) => l.id === here?.lessonId);
   // The climbing map is one LEVEL's climb (the level on screen, units in curriculum order, so "Unit N of M" counts
   // the same units as the list). Its next lesson is the course-wide Continue lesson only when the learner's place is
   // in this level; LearnMap then says Continue, and otherwise Start.
@@ -382,6 +346,12 @@ function LearnPage() {
     () => (hydrated ? learnMap(mapUnits, completedSet) : null),
     [hydrated, mapUnits, completedSet],
   );
+  // Each lesson's topic as a 3D icon on its node (one shared rule table, src/data/topic-icons.ts).
+  const topicIcons = useMemo(() => {
+    const out: Record<string, string> = {};
+    for (const u of units) for (const l of u.lessons) out[l.id] = topicIconSlug(l, u.title);
+    return out;
+  }, [units]);
   const levelFoldUnits = useMemo(
     () => foldUnits.filter((fu) => curriculum.find((u) => u.id === fu.id)?.level === level),
     [foldUnits, curriculum, level],
@@ -396,13 +366,10 @@ function LearnPage() {
   );
   const [showAllUnits, setShowAllUnits] = useState(false);
   const shown = useMemo(() => limitAhead(rows, showAllUnits), [rows, showAllUnits]);
+  // The current unit is the climbing map above, so the list below is the finished runs and the units still to come.
+  const finishedRows = shown.rows.filter((r) => r.kind === "done-run");
+  const nextRows = shown.rows.filter((r) => r.kind === "unit" && r.state !== "current");
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
-  const [hereVisible, setHereVisible] = useState(true);
-  // The journey card is where the learner acts: the floating "Jump to current" pill never sits on top of it.
-  const [cardVisible, setCardVisible] = useState(false);
-  const cardSlot = useRef<HTMLDivElement | null>(null);
-  const hereRef = useRef<HTMLElement | null>(null);
-  const pendingJump = useRef(false);
   const toggle = (key: string) =>
     setOpened((prev) => {
       const next = new Set(prev);
@@ -411,61 +378,24 @@ function LearnPage() {
       return next;
     });
 
-  function scrollToHere() {
-    hereRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }
-  function jumpToCurrent() {
-    if (hereUnit && hereUnit.level !== level) {
-      pendingJump.current = true;
-      pick(hereUnit.level);
-    } else {
-      scrollToHere();
-    }
-  }
-  useEffect(() => {
-    if (pendingJump.current && hereRef.current) {
-      pendingJump.current = false;
-      scrollToHere();
-    }
-  });
-  const currentKey = rows.find((r) => r.kind === "unit" && r.state === "current")?.key;
-  useEffect(() => {
-    const el = hereRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([e]) => setHereVisible(e.isIntersecting));
-    io.observe(el);
-    return () => io.disconnect();
-  }, [currentKey, level]);
-  const journeyCardKey = `${journeysOn}:${journey.status}:${journey.state?.journey?.id ?? ""}`;
-  useEffect(() => {
-    const card = cardSlot.current?.firstElementChild;
-    if (!card || typeof IntersectionObserver === "undefined") {
-      setCardVisible(false);
-      return;
-    }
-    const io = new IntersectionObserver(([e]) => setCardVisible(e.isIntersecting));
-    io.observe(card);
-    return () => io.disconnect();
-  }, [journeyCardKey]);
-
   return (
     <MobileFrame>
-      <div className="relative z-10 min-h-dvh bg-ds-surface px-4 pb-24 pt-6">
-        <h1 className="mb-4 font-display text-3xl font-extrabold text-ds-ink">Learn</h1>
-        <FreezeSavedCard />
-        {/* The desktop panel's streak card carries this line itself; everywhere else it sits here. */}
-        <ZeroFreezesLine className="-mt-2 mb-4 min-[1024px]:hidden" />
-        <div className="mb-4 flex gap-2">
+      <div className="relative z-10 min-h-dvh bg-ds-surface px-4 pb-24 pt-3">
+        <h1 className="sr-only">Learn</h1>
+        <FreezeSavedToast />
+        <PathReadySheet course={course} />
+        {/* The course, as a compact chip row (the stats live in the app's top bar). */}
+        <div role="group" aria-label="Course" className="mb-3 flex justify-end gap-1.5">
           {COURSES.map((c) => (
             <button
               key={c.id}
               type="button"
               aria-pressed={c.id === course}
               onClick={() => void switchCourse(c.id)}
-              className={`min-h-11 flex-1 rounded-2xl border px-3 py-2.5 text-sm font-semibold transition ${
+              className={`min-h-11 rounded-[14px] border-2 border-b-4 px-3 font-extrabold ds-type-footnote transition ${
                 c.id === course
                   ? "border-ds-brand bg-ds-brand text-ds-card"
-                  : "border-ds-line bg-ds-card/90 text-ds-ink-soft hover:bg-ds-sunk"
+                  : "border-ds-line bg-ds-card text-ds-ink-soft hover:bg-ds-sunk"
               }`}
             >
               {c.flag} {c.label}
@@ -473,35 +403,29 @@ function LearnPage() {
           ))}
         </div>
 
-        {offerStyle !== "none" && (
-          <PlacementOfferCard
-            style={offerStyle}
-            className="mb-4"
-            onNotNow={() => {
-              dismissOffer(course);
-              setOfferDismissed(true);
-            }}
-          />
+        {!hydrated && progressSlow && (
+          <div className="mb-3">
+            <RefreshError what="your progress" onRetry={() => void retryProgress()} />
+          </div>
         )}
 
-        <SituationsStrip course={course} state={journeyState} />
-
-        {/* On the day of a rehearsed event the 2-minute warm-up TAKES the hero from the lesson map, that day only. */}
-        {heroPinned && <RehearsalHero item={heroPinned} />}
-        {!heroPinned && climb && (
-          <LearnMap
-            map={climb}
-            greeting={
-              climb.next ? "Ready for today's lesson?" : "You reached the top. Nice climbing!"
-            }
-            continueLessonId={here?.lessonId ?? null}
+        {/* The one hero: the next lesson, and the way into review. Nothing sits between it and the map. */}
+        {here && hereUnit && hereLesson && (
+          <LearnHero
+            unitNumber={here.index}
+            unitId={hereUnit.id}
+            unitTitle={hereUnit.title}
+            lessonId={hereLesson.id}
+            lessonTitle={hereLesson.title}
+            lessonSubtitle={hereLesson.subtitle}
+            dueCount={dueCount}
             blocked={outOfHearts}
             onBlocked={() => setShowHeartsModal(true)}
           />
         )}
         {hydrated && !here && (
           <div
-            className="mt-4 rounded-3xl border-2 border-ds-brand bg-ds-sunk p-5 text-center"
+            className="rounded-3xl border-2 border-ds-brand bg-ds-sunk p-5 text-center"
             data-learn-finished=""
           >
             <p className="font-display text-xl font-bold text-ds-ink">Course complete</p>
@@ -511,124 +435,76 @@ function LearnPage() {
           </div>
         )}
 
-        {!hydrated && progressSlow && (
-          <div className="mb-4">
-            <RefreshError what="your progress" onRetry={() => void retryProgress()} />
-          </div>
-        )}
-        <RehearsalFirstRunLine course={course} />
-        <PathCards course={course} />
-        <div className="my-4">
-          <ForYouRail course={course} dueCount={dueCount} />
-        </div>
-        {journeysOn && (
-          <div ref={cardSlot}>
-            <JourneyCard
-              course={course}
-              userId={journeysFlag.userId}
-              status={journey.status}
-              state={journey.state}
-              onRetry={() => void journey.refetch()}
+        {climb && (
+          <div className="mt-3.5">
+            <LearnMap
+              key={climb.unitId}
+              map={climb}
+              icons={topicIcons}
+              continueLessonId={here?.lessonId ?? null}
+              blocked={outOfHearts}
+              onBlocked={() => setShowHeartsModal(true)}
             />
+            <HelpsWithChip unitId={climb.unitId} course={course} state={journeyState} />
           </div>
         )}
 
-        <div className="mb-3 flex items-center justify-between gap-3" data-learn-units-header="">
-          <div className="min-w-0">
-            <h2 className="font-display text-lg font-extrabold text-ds-ink">
-              {meta.id} · {meta.name}
-            </h2>
-            <span className="tnum text-xs font-semibold text-ds-ink-soft">{pct}% complete</span>
-          </div>
-          <label className="relative shrink-0">
-            <span className="sr-only">Select CEFR level</span>
-            <select
-              value={level}
-              onChange={(e) => pick(e.target.value as Level)}
-              className="min-h-11 rounded-[14px] border-2 border-b-4 border-ds-line bg-ds-card px-3 font-extrabold text-ds-brand ds-type-footnote"
-            >
-              {LEVELS.map((l) => {
-                const done = hydrated ? (levelCompletion.get(l.id) ?? false) : false;
-                return (
-                  <option key={l.id} value={l.id}>
-                    {done && l.id !== level ? `${l.id} ✓` : l.id}
-                  </option>
-                );
-              })}
-            </select>
-          </label>
-        </div>
         <div
-          aria-hidden="true"
-          className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-ds-line"
+          className="mb-3 mt-5 flex items-center justify-between gap-3"
+          data-learn-units-header=""
         >
-          <motion.div
-            className="h-full rounded-full bg-ds-action"
-            initial={{ width: 0 }}
-            animate={{ width: `${pct}%` }}
-            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          />
+          <div className="min-w-0">
+            <h2 className="font-display text-lg font-extrabold text-ds-ink">Next units</h2>
+            <span className="tnum text-xs font-semibold text-ds-ink-soft">
+              {meta.id} · {meta.name} · {pct}% complete
+            </span>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {placementOffered && (
+              <Link
+                to="/placement"
+                data-placement-link=""
+                className="inline-flex min-h-11 items-center gap-1 font-extrabold text-ds-choice ds-type-footnote"
+              >
+                Take placement <span aria-hidden="true">›</span>
+              </Link>
+            )}
+            <label className="relative shrink-0">
+              <span className="sr-only">Select CEFR level</span>
+              <select
+                value={level}
+                onChange={(e) => pick(e.target.value as Level)}
+                className="min-h-11 rounded-[14px] border-2 border-b-4 border-ds-line bg-ds-card px-3 font-extrabold text-ds-brand ds-type-footnote"
+              >
+                {LEVELS.map((l) => {
+                  const done = hydrated ? (levelCompletion.get(l.id) ?? false) : false;
+                  return (
+                    <option key={l.id} value={l.id}>
+                      {done && l.id !== level ? `${l.id} ✓` : l.id}
+                    </option>
+                  );
+                })}
+              </select>
+            </label>
+          </div>
         </div>
 
         <div className="grid gap-2" data-learn-list="">
-          {shown.rows.map((row) => {
-            if (row.kind === "done-run") {
-              const id = `fold-${row.key}`;
-              const open = opened.has(row.key);
-              const first = curriculum.find((u) => u.id === row.unitIds[0])!;
-              return (
-                <div key={row.key} className="rounded-2xl border border-ds-line bg-ds-card">
-                  <FoldRowButton
-                    done
-                    open={open}
-                    controls={id}
-                    onToggle={() => toggle(row.key)}
-                    label={`${runLabel(row)} · ${first.level} done`}
-                    count={`${row.done} / ${row.total}`}
-                  />
-                  {open && (
-                    <div id={id} className="grid gap-1 px-3.5 pb-3">
-                      {row.unitIds.map((uid) => {
-                        const u = curriculum.find((x) => x.id === uid)!;
-                        return (
-                          <div key={uid}>
-                            <p className="pt-2 text-xs font-bold uppercase tracking-widest text-ds-ink-soft">
-                              {u.eyebrow} · {u.title}
-                            </p>
-                            {u.lessons.map((l, li) => (
-                              <LessonRow
-                                key={l.id}
-                                state="done"
-                                number={li + 1}
-                                lessonId={l.id}
-                                title={l.title}
-                                blocked={outOfHearts}
-                                onBlockedClick={() => setShowHeartsModal(true)}
-                              />
-                            ))}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            }
+          {nextRows.map((row) => {
+            if (row.kind !== "unit") return null;
             const unit = curriculum.find((u) => u.id === row.unitId)!;
-            const isCurrent = row.state === "current";
-            const open = isCurrent ? !opened.has(`closed-${row.key}`) : opened.has(row.key);
+            const open = opened.has(row.key);
             const id = `fold-${row.key}`;
             return (
               <section
                 key={row.key}
-                ref={isCurrent ? hereRef : undefined}
                 aria-label={`${unit.eyebrow}: ${unit.title}`}
-                className={`rounded-2xl border bg-ds-card ${isCurrent ? "border-ds-brand" : "border-ds-line"}`}
+                className="rounded-2xl border border-ds-line bg-ds-card"
               >
                 <FoldRowButton
                   open={open}
                   controls={id}
-                  onToggle={() => toggle(isCurrent ? `closed-${row.key}` : row.key)}
+                  onToggle={() => toggle(row.key)}
                   label={`${unit.eyebrow} · ${unit.title}`}
                   count={hydrated ? `${row.done} / ${row.total}` : ""}
                 />
@@ -672,18 +548,51 @@ function LearnPage() {
               Show all units in {level} ({shown.hidden} more)
             </button>
           )}
+          {finishedRows.map((row) => {
+            if (row.kind !== "done-run") return null;
+            const id = `fold-${row.key}`;
+            const open = opened.has(row.key);
+            const first = curriculum.find((u) => u.id === row.unitIds[0])!;
+            return (
+              <div key={row.key} className="rounded-2xl border border-ds-line bg-ds-card">
+                <FoldRowButton
+                  done
+                  open={open}
+                  controls={id}
+                  onToggle={() => toggle(row.key)}
+                  label={`${runLabel(row)} · ${first.level} done`}
+                  count={`${row.done} / ${row.total}`}
+                />
+                {open && (
+                  <div id={id} className="grid gap-1 px-3.5 pb-3">
+                    {row.unitIds.map((uid) => {
+                      const u = curriculum.find((x) => x.id === uid)!;
+                      return (
+                        <div key={uid}>
+                          <p className="pt-2 text-xs font-bold uppercase tracking-widest text-ds-ink-soft">
+                            {u.eyebrow} · {u.title}
+                          </p>
+                          {u.lessons.map((l, li) => (
+                            <LessonRow
+                              key={l.id}
+                              state="done"
+                              number={li + 1}
+                              lessonId={l.id}
+                              title={l.title}
+                              blocked={outOfHearts}
+                              onBlockedClick={() => setShowHeartsModal(true)}
+                            />
+                          ))}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
-      {here && !hereVisible && !cardVisible && (
-        <button
-          type="button"
-          onClick={jumpToCurrent}
-          aria-label={`Jump to where I am, unit ${here.index}`}
-          className="fixed bottom-24 left-1/2 z-20 min-h-11 -translate-x-1/2 rounded-full bg-ds-brand px-5 text-sm font-bold text-ds-card shadow-lg md:sticky md:bottom-6 md:block md:left-auto md:-mb-11 md:ml-6 md:w-fit md:translate-x-0 lg:mx-auto"
-        >
-          Jump to current ↓
-        </button>
-      )}
       <HeartsModal
         open={showHeartsModal}
         refillAt={heartsRefillAt}
