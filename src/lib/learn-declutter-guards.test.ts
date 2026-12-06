@@ -38,10 +38,10 @@ describe("web Learn", () => {
 
 describe("iOS Learn", () => {
   const browser = read(`${IOS}/LessonBrowserView.swift`);
-  const rail = read(`${IOS}/LearnForYouRail.swift`);
   const status = read(`${IOS}/StatusHeaderView.swift`);
-  it("one map: the climbing map replaces the hero, no path map, one Continue lesson button in its sheet", () => {
+  it("one map: the climbing map under one Up next hero, no path map, one Continue lesson button in its sheet", () => {
     expect(browser).toContain("LearnClimbMap(");
+    expect(browser).toContain("LearnUpNextHero(");
     expect(browser).not.toContain("LearnHeroStage(");
     expect(browser).not.toContain("LearnPathMap(");
     const climb = read(`${IOS}/LearnClimbMap.swift`);
@@ -49,30 +49,67 @@ describe("iOS Learn", () => {
     expect(climb).toContain('"Start lesson"');
     expect(climb.match(/Text\(ctaLabel\)/g)?.length).toBe(1);
   });
-  it("one rail replaces the Review row and the stacked path, mission and challenge sections", () => {
-    expect(browser).toContain("LearnForYouRail(items: forYouItems)");
-    // Exactly one rail: the Rehearsals card joins forYouItems, it never gets a second rail.
-    expect(browser.match(/LearnForYouRail\(/g)?.length).toBe(1);
-    expect(browser).not.toContain('AlphonsoRowCard(\n                        title: "Review"');
-    // The sections still exist, but only as the opened card's detail.
-    for (const detail of [
-      "forYouDetail == .path",
-      "forYouDetail == .team",
-      "forYouDetail == .weekly",
-    ])
-      expect(browser).toContain(detail);
-    for (const id of ['id: "review"', 'id: "path"', 'id: "team"', 'id: "weekly"'])
-      expect(browser).toContain(id);
-    expect(browser).toContain("action: { showingReview = true }");
-    expect(browser).toContain("case .none: showingPathBuild = true");
+  it("the For you rail is gone: Review is the hero's chip, My path opens from its kicker, the rest moved", () => {
+    expect(browser).not.toContain("LearnForYouRail(");
+    expect(browser).not.toContain("forYouDetail");
+    expect(browser).toContain("onReview: { openReviewChip() }");
+    expect(browser).toContain("openedPath = OpenedPath(route: .road)");
+    expect(browser).toContain("if railPath?.hasNoPath == true { showingPathBuild = true }");
+    // The team mission and the weekly challenges are on Profile, Rehearsals and Journeys on Practice.
+    expect(read(`${IOS}/ProfileHubView.swift`)).toContain("ProfileWeeklySection(");
+    expect(read(`${IOS}/PracticeHubView.swift`)).toContain("PracticePlanSection(");
   });
-  it("every rail card is a button with one spoken label, and says whether it is expanded", () => {
-    expect(rail).toContain("Button(action: item.action)");
-    expect(rail).toContain(".accessibilityLabel(item.spoken)");
-    expect(rail).toContain('"Expanded" : "Collapsed"');
+  it("the rehearsal reminders are kept by an always-on hub, not only by Practice", () => {
+    const hub = read(`${IOS}/RehearsalHub.swift`);
+    const practice = read(`${IOS}/PracticePlanSection.swift`);
+    // The planner feed, the forget and the feature switch live in the hub RootView owns...
+    for (const call of [
+      "scheduler.updateRehearsals(",
+      "scheduler?.forgetRehearsals()",
+      "scheduler?.setRehearsalsFeature(",
+    ])
+      expect(hub, call).toContain(call);
+    expect(read(`${IOS}/RootView.swift`)).toContain("LearnSideStateKeeper(");
+    expect(read(`${IOS}/RootView.swift`)).toContain("queueRevision: syncQueueStore.queueRevision");
+    // ...and the keeper refreshes it on launch, on returning to the foreground and after a lesson.
+    const keeper = read(`${IOS}/RehearsalHub.swift`);
+    expect(keeper).toContain("if phase == .active");
+    expect(keeper).toContain(".onChange(of: queueRevision)");
+    expect(keeper).toContain("weekly.loadAll(");
+    // Practice no longer feeds or probes on its own (it would only run while that tab is opened).
+    for (const gone of [
+      "updateRehearsals(",
+      "forgetRehearsals(",
+      "setRehearsalsFeature(",
+      "RehearsalFeature.probe",
+    ])
+      expect(practice, gone).not.toContain(gone);
+    // The anchor that keeps the section's tasks alive while no row is shown.
+    expect(practice).toContain("Color.clear.frame(height: 0)");
+    // The hub empties itself for another account or course BEFORE its first await, so nothing stale is ever shown.
+    const refresh = hub.slice(
+      hub.indexOf("func refresh(session: Session"),
+      hub.indexOf("func refreshCurrent("),
+    );
+    expect(refresh.indexOf("adoptIdentity()")).toBeGreaterThan(-1);
+    expect(refresh.indexOf("adoptIdentity()")).toBeLessThan(refresh.indexOf("await "));
+    // A lesson's signal is never throttled; the foreground return is. Both go through refreshCurrent.
+    expect(keeper).toMatch(/onChange\(of: scenePhase\)[\s\S]*?refreshAll\(force: false\)/);
+    expect(keeper).toMatch(/onChange\(of: queueRevision\)[\s\S]*?refreshAll\(force: true\)/);
+    expect(keeper).toContain("await hub.refreshCurrent(force: force)");
+    // Goal changes reach the planner through the hub.
+    const browser = read(`${IOS}/LessonBrowserView.swift`);
+    expect(browser).toContain("onSaved: { Task { await rehearsalHub.reload() } }");
+  });
+  it("the hero's review chip is a button with one spoken label, absent at zero", () => {
+    const hero = read(`${IOS}/LearnUpNextHero.swift`);
+    expect(hero).toContain("if let count = LearnHeroCopy.reviewChipCount(dueCount: dueCount)");
+    expect(hero).toContain(
+      '.accessibilityLabel(LearnHeroCopy.reviewChipSpoken(dueCount: dueCount) ?? "Review")',
+    );
   });
   it("the level picker is a menu on the units header, not a row of capsules", () => {
-    expect(browser).toContain("LearnUnitsHeader(selectedLevel: $selectedLevel");
+    expect(browser).toMatch(/LearnUnitsHeader\(\s*selectedLevel: \$selectedLevel/);
     expect(browser).not.toContain("LevelBandPicker");
     expect(browser).toMatch(/struct LearnUnitsHeader[\s\S]*Menu \{[\s\S]*Picker\("Level"/);
   });
@@ -157,12 +194,28 @@ describe("Android Learn", () => {
 });
 
 describe("iOS map is one unit on its own night hill", () => {
-  it("the map gets the greeting, the course-wide Continue lesson and the open-lesson callback", () => {
+  it("the map gets the course-wide Continue lesson and the open-lesson callback", () => {
     const browser = read(`${IOS}/LessonBrowserView.swift`);
     expect(browser).toMatch(
-      /LearnClimbMap\(\s*climb: climb,\s*greeting: StatusHeaderView\.greeting[\s\S]*?continueLessonID: courseContinueLessonID,\s*onOpenLesson:/,
+      /LearnClimbMap\(\s*climb: climb,\s*continueLessonID: courseContinueLessonID,\s*onOpenLesson:/,
     );
     expect(read(`${IOS}/LearnFoldViews.swift`)).not.toContain("LessonArt.room");
+  });
+  it("lessons first: the hero then the map with nothing between, and no rail or path cards", () => {
+    const browser = read(`${IOS}/LessonBrowserView.swift`);
+    // The order is the Kit's LearnLayout.top, which its own XCTest pins (hero directly followed by map).
+    expect(browser).toContain("ForEach(LearnLayout.top(hasClimb: climb != nil), id: \\.self)");
+    const kit = read("ios/LearnWithAlphonsoKit/Sources/LearnWithAlphonsoKit/LearnOptionA.swift");
+    expect(kit).toContain("hasClimb ? [.status, .hero, .map, .notices]");
+    for (const gone of [
+      "LearnForYouRail",
+      "LearnPathCards",
+      "PlacementBannerSection",
+      "RehearsalHeroCard",
+      "FreezeSavedCard",
+      "TeamMissionSection",
+    ])
+      expect(browser, gone).not.toContain(gone);
   });
 });
 
@@ -171,14 +224,17 @@ describe("review follow-ups", () => {
     const status = read(`${IOS}/StatusHeaderView.swift`);
     expect(status).toContain("trailingChevron");
     const browser = read(`${IOS}/LessonBrowserView.swift`);
-    expect(browser).toContain("showsDot: claimReady");
+    // The claim dot moved with the weekly card: it is the Profile tab's badge now.
+    expect(read(`${IOS}/RootView.swift`)).toContain(
+      "WeeklyHub.showsProfileDot(claimableQuestCount: weeklyHub.claimableCount)",
+    );
     expect(browser).toMatch(
-      /\.sheet\(isPresented: \$showingPathBuild, onDismiss:[\s\S]*railPath\?\.load\(\)/,
+      /\.sheet\(isPresented: \$showingPathBuild, onDismiss:[\s\S]*rehearsalHub\.reload\(\)/,
     );
     const screen = read(`${KT}/LearnScreen.kt`);
     expect(screen).toContain("showsDot = claimReady");
     expect(screen).toContain("LocalDensity.current.fontScale");
-    expect(read(`${IOS}/LearnForYouRail.swift`)).toContain("@ScaledMetric");
+    expect(read(`${IOS}/LearnUpNextHero.swift`)).toContain("@ScaledMetric");
   });
   it("web: only the nested card suppresses retry-on-mount, so the rail retries a failed load on return", () => {
     expect(read("src/lib/use-team-mission.ts")).toContain("nested ? { retryOnMount: false }");

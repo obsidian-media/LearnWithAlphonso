@@ -78,9 +78,10 @@ private struct PushTapRoutes: ViewModifier {
         case .today, .learn: selectedTab = .learn
         case .practice: selectedTab = .practice
         case .rehearsal, .rehearsals:
-            // Rehearsals live on the Learn tab: it opens the plan (or the list) itself and then clears the tap, once it
-            // knows Rehearsals are on and which rehearsals are active. Until then the tap waits (it expires on its own).
-            selectedTab = .learn
+            // Rehearsals live on the Practice tab (PracticePlanSection): it opens the plan (or the list) itself and then
+            // clears the tap, once it knows Rehearsals are on and which rehearsals are active. Until then the tap waits
+            // (it expires on its own).
+            selectedTab = .practice
             return
         case .help, .leaderboard, .friends, .duels: return
         }

@@ -98,14 +98,15 @@ function mapProblems(browserText: string, mapText: string): string[] {
     "the sheet closes when a sync leaves no next lesson",
   );
   need(
-    /ClimbNextFace\(title: node\.title\)\s*\n\s*\.frame\(width: 80, height: 80\)\s*\n\s*\.contentShape\(Circle\(\)\)/.test(
+    /ClimbNextFace\(title: node\.title, icon: LessonTopicIcon\.assetName\(forTitle: node\.title\)\)\s*\n\s*\.frame\(width: 80, height: 80\)\s*\n\s*\.contentShape\(Circle\(\)\)/.test(
       map,
     ),
     "the next node's hit area is a fixed circle outside the bobbing face",
   );
+  // The greeting moved to the Up next hero (Option A): it says so when the unit has no next lesson.
   need(
-    map.includes('climb.next == nil ? "You reached the top. Nice climbing!" : greeting'),
-    "the top-of-the-climb greeting matches the web",
+    browser.includes('title: climb.next?.title ?? "You reached the top"'),
+    "the hero says so when the unit has no next lesson",
   );
 
   // The bob: on the face only, off with Reduce Motion.
@@ -123,7 +124,7 @@ function mapProblems(browserText: string, mapText: string): string[] {
   );
   // Reduce Motion switched in Settings while the map is on screen: the bob settles, then restarts only if allowed.
   need(
-    /\.task\(id: reduceMotion\) \{[\s\S]*?withTransaction\(still\) \{ bobbing = false \}\s*\n\s*guard !reduceMotion else \{ return \}/.test(
+    /\.task\(id: reduceMotion\) \{[\s\S]*?withTransaction\(still\) \{ bobbing = false; pulsing = false \}\s*\n\s*guard !reduceMotion else \{ return \}/.test(
       face,
     ),
     "the bob restarts when Reduce Motion changes at runtime",
@@ -134,7 +135,7 @@ function mapProblems(browserText: string, mapText: string): string[] {
     "case .done:",
   );
   need(
-    nextButton.includes("ClimbNextFace(title: node.title)") &&
+    nextButton.includes("ClimbNextFace(title: node.title, icon:") &&
       !/offset|repeatForever|bobbing/.test(nextButton),
     "the next node's button holds the face and no bob of its own",
   );
@@ -165,8 +166,18 @@ function mapProblems(browserText: string, mapText: string): string[] {
   );
 
   // Design system only: DS icons, no emoji, no raw values.
-  for (const icon of [".check", ".play", ".lock", ".chest", ".clock", ".bolt", ".words"])
+  for (const icon of [".check", ".play", ".clock", ".bolt", ".words"])
     need(map.includes(`icon: ${icon}`), `DSIconView icon ${icon}`);
+  // The nodes wear their lesson's topic as a 3D icon (Option A): a check badge when done, a greyed icon and a lock when
+  // locked, and the trophy for the unit reward.
+  for (const part of [
+    "LessonTopicIcon.assetName(forTitle: node.title)",
+    "LessonTopicIcon.doneBadgeSlug",
+    "LessonTopicIcon.lockBadgeSlug",
+    "LessonTopicIcon.chestSlug",
+    "greyed: true",
+  ])
+    need(map.includes(part), `3D icon: ${part}`);
   need(!/\p{Extended_Pictographic}/u.test(map), "no emoji (the DS icons are the only glyphs)");
   need(
     !/Color\(\s*(?:hex|red|white|hue)\s*:|\.system\(\s*size:/.test(map),
@@ -221,8 +232,8 @@ describe("iOS Learn climbing map", () => {
     expect(mapProblems(browser, ungated).join("|")).toContain("Reduce Motion");
     const bobOnButton = breakIt(
       map,
-      "ClimbNextFace(title: node.title)",
-      "ClimbNextFace(title: node.title).offset(y: -6)",
+      "ClimbNextFace(title: node.title, icon: LessonTopicIcon.assetName(forTitle: node.title))",
+      "ClimbNextFace(title: node.title, icon: LessonTopicIcon.assetName(forTitle: node.title)).offset(y: -6)",
     );
     expect(mapProblems(browser, bobOnButton).join("|")).toContain("no bob of its own");
     // The CTA always says Continue.
@@ -235,6 +246,9 @@ describe("iOS Learn climbing map", () => {
     // The hero comes back beside the map.
     const withHero = breakIt(browser, "LearnClimbMap(", "LearnHeroStage(\n LearnClimbMap(");
     expect(mapProblems(withHero, map).join("|")).toContain("hero is not mounted");
+    // A done node without its 3D check badge.
+    const noBadge = breakIt(map, "LessonTopicIcon.doneBadgeSlug", '"x"');
+    expect(mapProblems(browser, noBadge).join("|")).toContain("3D icon");
     // An emoji in the map.
     const emoji = map + '\nText("\u{1F3C6}")\n';
     expect(mapProblems(browser, emoji).join("|")).toContain("no emoji");

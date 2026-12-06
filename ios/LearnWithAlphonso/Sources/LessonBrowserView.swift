@@ -29,6 +29,9 @@ struct LessonBrowserView: View {
     /// pushed screen, not used by this view's own body otherwise.
     let podcastPlayer: PodcastAudioPlayer
     let podcastDownloadManager: PodcastDownloadManager
+    /// The path (for the one-time "Your path is ready" sheet and the review chip's Fix lessons) and Rehearsals' state;
+    /// RootView owns it and keeps it fresh.
+    let rehearsalHub: RehearsalHub
 
     /// Shared with Practice and Hector, so the course picked here is the course
     /// every conversation speaks. Persisted across launches.
@@ -38,26 +41,8 @@ struct LessonBrowserView: View {
     private var course: Course { activeCourse.course }
     @State private var showingSettings = false
     @State private var showingReview = false
-    // The cards below the goal card are loaded HERE, from tasks on the always-present List. A section that is
-    // empty until its data arrives produces no List row, so a .task attached to it never fires.
-    @StateObject private var missionModel = TeamMissionModel()
-    @State private var challenges: [WeeklyChallenge] = []
-    /// This week's weekly_quests (claimable XP rewards); not the challenges above, which pay themselves.
-    @State private var quests: [WeeklyQuest] = []
-    /// The last read of the weekly challenges or quests failed: the card says so with Try again and keeps what it had.
-    @State private var challengesReadFailed = false
-    @State private var questsReadFailed = false
-    private var weeklyReadFailed: Bool { challengesReadFailed || questsReadFailed }
-    @State private var questNotice: String?
-    /// The course `quests` belongs to, so a refresh of the same course keeps its list and a switch clears it.
-    @State private var questsCourse: String?
-    @State private var claimingQuestID: String?
     @State private var isCheckingPlacement = true
     @State private var placementTaken = false
-    /// The first-run level and whether the learner said "Not now" for this course: they decide how the placement offer
-    /// looks (PlacementOffer in the Kit). Learn shows it first, above the map.
-    @State private var firstRunLevel: String?
-    @State private var offerDismissed = false
     /// What the placement state above was last checked for (course and onboarding state), so re-appearing
     /// does not flash the banner. Finishing onboarding changes it, which re-checks placement.
     @State private var placementCheckedKey: String?
@@ -95,7 +80,6 @@ struct LessonBrowserView: View {
     /// Round 6.1: which folded rows the learner opened, and whether the current unit is on screen (for Jump to current).
     @State private var expandedFolds: Set<String> = []
     @State private var showAllUnits = false
-    @State private var currentUnitVisible = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Set by tapping the current node on the path map; pushes the same lesson screen a list row does.
@@ -103,42 +87,28 @@ struct LessonBrowserView: View {
     @State private var openedLesson: OpenedLesson?
     /// "Build my path" (the learning path's goal, level, date and type switches).
     @State private var showingPathBuild = false
-    /// "For you" rail: which card's detail is open below the rail (the path, the team mission or the challenges).
-    @State private var forYouDetail: ForYouDetail?
-    /// The streak-freeze shop row, shown from the streak pill on the slim status row.
+    /// The streak-freeze shop row (and the zero-freezes line), shown from the streak pill on the slim status row.
     @State private var showingFreezeShop = false
-    /// The local day a streak freeze saved the streak, while that day is still unacknowledged (nil: no card).
+    /// The local day a streak freeze saved the streak, while that day is still unacknowledged (nil: no toast).
     @State private var freezeSavedDay: String?
-    /// The path as the rail's card reads it (its own copy; the detail below loads another, like the road screen).
-    @State private var railPath: PathModel?
-    /// Bumped when the goal planner closes, so the opened path detail reads the new goal too.
-    @State private var pathReloadToken = 0
-
-    private enum ForYouDetail: Hashable { case path, team, weekly }
-
-    /// Rehearsals: off unless the server's app-config says so. The model reads the course's state; a tap on the rail
-    /// card, the hero or a pinned row opens the flow, or the Pro sheet for a learner whose free rehearsal is used.
-    @State private var rehearsalsOn = false
-    @State private var rehearsalModel: RehearsalModel?
-    @State private var rehearsalLaunch: RehearsalLaunch?
-    @State private var showRehearsalPaywall = false
-    @State private var rehearsalNotice: String?
-    @State private var featureRetry = RehearsalFeatureRetry()
-    @Environment(\.scenePhase) private var scenePhase
-
-    /// Journeys on Learn: the card, the strip and the unit chip. All of it is gated on the learner's own
-    /// features.journeys read (JourneyLearnModel); while that is unknown or off nothing is fetched or drawn.
-    @State private var journeyModel = JourneyLearnModel()
-    @State private var journeyRoute: JourneyLearnRoute?
-    /// Offer keys the learner tapped "Not now" on in this visit (the stored dismissal is the long memory).
-    @State private var journeyDismissedKeys: Set<String> = []
-
-    private struct RehearsalLaunch: Identifiable {
-        let id = UUID()
-        let start: RehearsalStart
-    }
+    /// The path (the hub keeps it fresh): the one-time "Your path is ready" sheet and the review chip's Fix lessons.
+    private var railPath: PathModel? { rehearsalHub.path }
+    /// The path as it was when the sheet went up, so a reload underneath cannot blank the open sheet.
+    @State private var pathReadySnapshot: LearningPath?
+    /// Whose snapshot it is ("user|course"): it is shown and recorded only for that learner and course.
+    @State private var pathReadyOwner: String?
+    /// The sheet really came on screen (it is recorded as seen only then, and put away if it never does).
+    @State private var pathReadyAppeared = false
+    @State private var pathReadyTask: Task<Void, Never>?
+    /// The one-time "Your path is ready" sheet.
+    @State private var showingPathReady = false
+    @State private var pathReadyWantsBuild = false
+    /// My path (the road), pushed from the hero's kicker. A wrapper, like OpenedLesson, so the destination is its own type.
+    @State private var openedPath: OpenedPath?
 
     private struct OpenedLesson: Hashable { let id: String }
+
+    private struct OpenedPath: Hashable { let route: PathRoute }
 
     /// Ordered CEFR bands -- mirrors web's `src/data/levels.ts` LEVELS
     /// exactly (same ids, same order, same names) so iOS and web group
@@ -287,42 +257,10 @@ struct LessonBrowserView: View {
         }
     }
 
-    /// The "Your journey" card, or nil when there is nothing to draw (so no empty List row is left behind).
-    private var journeyCardShown: JourneyLearnCard? {
-        guard let copy = JourneyCopy.bundled else { return nil }
-        let card = JourneyLearnLogic.card(
-            load: journeyModel.load, course: course.wireCode, userID: journeyModel.userID, copy: copy,
-            store: UserDefaultsJourneyDismissalStore(), dismissedThisVisit: journeyDismissedKeys)
-        return card == .none ? nil : card
-    }
-
-    private var journeyStripShown: JourneyStrip? {
-        guard let copy = JourneyCopy.bundled else { return nil }
-        return JourneyLearnLogic.strip(load: journeyModel.load, course: course.wireCode, copy: copy)
-    }
-
-    private func journeyChip(unitID: String) -> JourneyHelpsWithChip? {
-        guard let copy = JourneyCopy.bundled else { return nil }
-        return JourneyLearnLogic.helpsWith(load: journeyModel.load, course: course.wireCode, unitID: unitID, copy: copy)
-    }
-
-    private func dismissJourneyOffer() {
-        let key = JourneyOfferDismissal.key(userID: journeyModel.userID ?? "unknown", course: course.wireCode)
-        JourneyOfferDismissal.dismiss(key: key, store: UserDefaultsJourneyDismissalStore(), now: Date())
-        journeyDismissedKeys.insert(key)
-    }
-
     /// A unit's banner and its lesson tiles, as plain List rows.
     @ViewBuilder
-    private func unitContent(_ unit: LearnWithAlphonsoKit.Unit, isCurrent: Bool) -> some View {
+    private func unitContent(_ unit: LearnWithAlphonsoKit.Unit) -> some View {
         unitBanner(unit)
-            .modifier(CurrentUnitMarker(active: isCurrent, onVisibility: { currentUnitVisible = $0 }))
-        if let chip = journeyChip(unitID: unit.id) {
-            JourneyHelpsWithChipView(chip: chip) { journeyRoute = JourneyLearnRoute(stepKey: $0) }
-                .listRowInsets(EdgeInsets())
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
-        }
         ForEach(Array(unit.lessons.enumerated()), id: \.element.id) { index, lesson in
             // A chunky tile with a status medallion: done (completed), next (the band's next lesson), or
             // its number. The link sits invisibly behind it, so List adds no disclosure chevron.
@@ -338,10 +276,6 @@ struct LessonBrowserView: View {
             .accessibilityAddTraits(.isButton)
             // Lazy List rows fire onAppear as they scroll into view, so the first screenful cascades in.
             .springEntrance(delay: Double(index % 8) * 0.04)
-            // A stable, level-independent identifier on whichever lesson renders first, for the screenshot UI test.
-            .accessibilityIdentifier(
-                unit.id == unitsForSelectedLevel.first?.id && index == 0 ? "firstLessonRow" : ""
-            )
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
         }
@@ -378,86 +312,6 @@ struct LessonBrowserView: View {
         .listRowSeparator(.hidden)
     }
 
-    /// "My path" / "Build my path": the value the rail card shows for the learner's goal.
-    private var railPathValue: String {
-        switch railPath?.phase ?? .loading {
-        case .loading: return "Loading"
-        case .failed: return "Couldn't load"
-        case .none: return "Set a goal"
-        case .ready(let path):
-            return path.goalIsSuggested ? "Suggested for you" : PathGoalCard.lines(for: path).headline
-        }
-    }
-
-    private func toggleForYou(_ detail: ForYouDetail) {
-        withAnimation(learnFoldAnimation(reduceMotion: reduceMotion)) {
-            forYouDetail = forYouDetail == detail ? nil : detail
-        }
-    }
-
-    /// The rail's cards. Team mission and weekly challenges appear only when there is something to show, as their
-    /// sections always did; Review and the path are always there (Review is the door to the queue, even at zero).
-    private var forYouItems: [LearnForYouRail.Item] {
-        let hasNoGoal = railPath?.hasNoPath == true
-        var items: [LearnForYouRail.Item] = [
-            LearnForYouRail.Item(
-                id: "review", emoji: "\u{1F4DA}", title: "Review",
-                value: dueReviewCount > 0 ? "\(dueReviewCount) due" : "All caught up",
-                spoken: "Review, \(reviewSubtitle)",
-                showsDot: dueReviewCount > 0,
-                action: { showingReview = true }),
-            LearnForYouRail.Item(
-                id: "path", emoji: "\u{1F9ED}",
-                title: hasNoGoal ? "Build my path" : "My path",
-                value: railPathValue,
-                spoken: "\(hasNoGoal ? "Build my path" : "My path"), \(railPathValue)",
-                expanded: hasNoGoal ? nil : (forYouDetail == .path),
-                action: {
-                    // No goal yet: straight to the planner (what the goal card did). With a goal: open its detail.
-                    // Still loading: nothing to open yet. Failed: try again.
-                    switch railPath?.phase ?? .loading {
-                    case .none: showingPathBuild = true
-                    case .ready: toggleForYou(.path)
-                    case .failed: Task { await railPath?.load() }
-                    case .loading: break
-                    }
-                }),
-        ]
-        if let mission = missionModel.mission {
-            let value = mission.status == .needsMembers ? "Invite a friend" : "\(mission.percent)% done"
-            items.append(LearnForYouRail.Item(
-                id: "team", emoji: "\u{1F3AF}", title: "Team mission", value: value,
-                spoken: "Team mission, \(value)",
-                expanded: forYouDetail == .team,
-                action: { toggleForYou(.team) }))
-        }
-        if !challenges.isEmpty || !quests.isEmpty || weeklyReadFailed {
-            let value = WeeklyQuests.railValue(
-                challengesDone: challenges.filter(\.completed).count, challengesTotal: challenges.count,
-                questCount: quests.count, failed: weeklyReadFailed)
-            // A finished quest that is not yet claimed is a reward waiting to be claimed (challenges pay themselves).
-            let claimReady = quests.contains(where: \.claimable)
-            items.append(LearnForYouRail.Item(
-                id: "weekly", emoji: "\u{2B50}", title: "Weekly", value: value,
-                spoken: "Weekly challenges, \(value)\(claimReady ? ", reward ready to claim" : "")",
-                showsDot: claimReady,
-                expanded: forYouDetail == .weekly,
-                action: { toggleForYou(.weekly) }))
-        }
-        if rehearsalsOn {
-            let card = RehearsalLearnEntry.card(state: rehearsalModel?.state)
-            let chip = RehearsalLearnEntry.chip(state: rehearsalModel?.state)
-            // First in the rail: testers could not find it at the end of a sideways row. Review stays reachable (it is
-            // the next card), and the order of the others is unchanged.
-            items.insert(LearnForYouRail.Item(
-                id: "rehearsal", emoji: "\u{1F4AC}", title: card.title, value: card.value,
-                spoken: [card.title, card.value, chip].compactMap { $0 }.joined(separator: ", "),
-                badge: chip,
-                action: { Task { await openRehearsal(.auto) } }), at: 0)
-        }
-        return items
-    }
-
     /// Reads the day the server says a freeze last saved the streak and shows the card when the learner has not
     /// dismissed that day. Any failure shows nothing; the client never infers a spend.
     private func loadFreezeSaved() async {
@@ -476,262 +330,174 @@ struct LessonBrowserView: View {
         withAnimation(learnFoldAnimation(reduceMotion: reduceMotion)) { freezeSavedDay = nil }
     }
 
-    /// Asks the server whether Rehearsals are on, when the retry policy says a look is due.
-    private func checkRehearsalFeature() async {
-        guard featureRetry.shouldCheck(now: Date()) else { return }
-        featureRetry.begin(now: Date())
-        let result = await RehearsalFeature.probe(baseURL: AppConfig.apiBaseURL)
-        featureRetry.record(result, now: Date())
-        // A failure to ask never turns an answered "on" back off.
-        if result == .on { rehearsalsOn = true } else if result == .off { rehearsalsOn = false }
-        // Off is an answer (the pending rehearsal reminders go); a failed ask tells the planner nothing.
-        if result == .on { notificationScheduler.setRehearsalsFeature(on: true) }
-        if result == .off { notificationScheduler.setRehearsalsFeature(on: false) }
-    }
+    /// One block of the top of Learn. Each is its own List row (or a few), the hero directly on the map.
+    @ViewBuilder
+    private func topRow(_ section: LearnSection, climb: LearnMap.Climb?) -> some View {
+        switch section {
+        case .status:
+            statusRows
+        case .hero:
+            if let climb { heroRow(climb) }
+        case .map:
+            if let climb {
+                LearnClimbMap(
+                    climb: climb,
+                    continueLessonID: courseContinueLessonID,
+                    onOpenLesson: { openedLesson = OpenedLesson(id: $0) }
+                )
+                .listRowInsets(EdgeInsets())
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+            }
+        case .notices:
+            // Finished lessons the server permanently rejected. Hidden when none.
+            DeadLetterNoticeSection(syncQueueStore: syncQueueStore)
 
-    /// Reads the state first, so the Pro sheet is decided on what the server says now: a learner who is not Pro with the
-    /// free rehearsal used and nothing going meets the sheet; everyone else opens the flow (the server still decides).
-    private func openRehearsal(_ start: RehearsalStart) async {
-        guard let model = rehearsalModel else { return }
-        rehearsalNotice = nil
-        await model.refresh()
-        guard let state = model.state else {
-            rehearsalNotice = (model.error ?? .failed).userMessage
-            return
-        }
-        // Pro comes from the app's one entitlement store (the one Hector and the paywall read). With none, it is unknown.
-        let pro = RehearsalProStatus.resolve(
-            hectorAvailable: state.hectorAvailable, storeIsPro: hectorAccess?.entitlementStore.isProIfKnown)
-        switch RehearsalEntry.decide(state: state, pro: pro) {
-        case .unavailable: rehearsalNotice = RehearsalError.retry.userMessage
-        case .paywall: showRehearsalPaywall = true
-        case .intake, .plan: rehearsalLaunch = RehearsalLaunch(start: start)
+            // Finished work still waiting to reach the server. Hidden when the queue is empty.
+            PendingSyncSection(syncQueueStore: syncQueueStore, session: session, isConnected: networkMonitor.isConnected)
         }
     }
 
-    /// Hands the loaded rehearsals and the path's rest day to the reminder planner, once BOTH are known for the course on
-    /// screen. Nothing before that: the planner then keeps the reminders that are pending (bounded, see
-    /// RehearsalReminderHold) instead of reading "none", so a reminder never lands on a rest day because the path had not
-    /// loaded, and never uses the previous course's rest day after a course switch.
-    private func feedRehearsalReminders() {
-        guard rehearsalsOn, let model = rehearsalModel, model.courseCode == course.wireCode, let state = model.state,
-              let path = railPath, path.courseCode == course.translationCourseCode else { return }
-        let restDay: Int?
-        switch path.phase {
-        case .ready(let loaded): restDay = RehearsalReminderFeed.restDay(fromPath: loaded.restDayValue)
-        case .none: restDay = nil  // loaded, and the learner has no plan: no rest day
-        case .loading, .failed: return
+    /// The slim status row, and under it (from the streak pill) the zero-freezes line and the freeze shop.
+    @ViewBuilder
+    private var statusRows: some View {
+        StatusHeaderView(progress: syncQueueStore.lastKnownProgress(),
+            onStreakTap: {
+                withAnimation(learnFoldAnimation(reduceMotion: reduceMotion)) { showingFreezeShop.toggle() }
+            },
+            freezeShopOpen: showingFreezeShop,
+            freezeSaved: freezeSavedDay != nil)
+            .listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+
+        if showingFreezeShop, let progress = syncQueueStore.lastKnownProgress() {
+            // No freezes: say how to earn the next one (shown when the streak pill is tapped).
+            if progress.streakFreezes == 0 {
+                Text(StreakFreezeCopy.zeroFreezesLine(streak: StatusHeaderView.shownStreak(progress)))
+                    .dsText(.footnote)
+                    .foregroundStyle(ds.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, AlphonsoDS.Space.gutter)
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+            }
+            // Only the freeze count goes back into the shared cache: its XP is whichever course updated last.
+            StreakFreezeRow(
+                cachedFreezes: progress.streakFreezes, course: course, session: session,
+                isOnline: networkMonitor.isConnected,
+                onFreezesChanged: { freezes in
+                    // Read the cache again now: the render-time copy may be older than a sync that landed since.
+                    guard let latest = syncQueueStore.lastKnownProgress() else { return }
+                    syncQueueStore.updateLastKnownProgress(StreakFreezeShop.cachedProgress(freezes: freezes, from: latest), synced: false)
+                }
+            )
+            .listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
         }
-        notificationScheduler.updateRehearsals(state, restDay: restDay)
     }
 
-    /// Changes whenever a pending rehearsal tap, the feature answer or the model's existence changes.
-    private var rehearsalTapKey: String {
-        "\(PushTapRouter.shared.pendingIfFresh?.id ?? "")-\(rehearsalsOn)-\(rehearsalModel != nil)"
+    /// The Fix card's lessons (weak spots that are lessons): part of the review chip, once each.
+    private var fixLessonIDs: [String] { LearnHeroCopy.fixLessonIDs(rehearsalHub.path?.path?.fix?.items ?? []) }
+
+    /// The level the learner's own next lesson is in, when it is not the level on screen ("Back to your level").
+    private var homeLevel: String? {
+        guard let id = courseContinueLessonID,
+              let unit = contentStore.bundle(for: course).units.first(where: { $0.lessons.contains { $0.id == id } }),
+              unit.level != selectedLevel else { return nil }
+        return unit.level
     }
 
-    /// A tapped reminder: that rehearsal's plan, or the list for a plain tap. Waits (the tap stays pending, and expires on
-    /// its own) while Rehearsals are not known to be on; the flow resolves the id against the loaded state, so a
-    /// rehearsal that is no longer active opens the list, never another plan.
-    private func consumeRehearsalTap() async {
-        let router = PushTapRouter.shared
-        let start: RehearsalStart
-        switch router.pendingIfFresh {
-        case .rehearsal(let id)?: start = .plan(id: id)
-        case .rehearsals?: start = .list
-        default: return
+    private func openReviewChip() {
+        switch LearnHeroCopy.reviewTap(dueCount: dueReviewCount, fixLessonIDs: fixLessonIDs) {
+        case .review: showingReview = true
+        case .lesson(let id): openedLesson = OpenedLesson(id: id)
+        case .nothing: break
         }
-        guard rehearsalsOn, rehearsalModel != nil else { return }
-        router.pending = nil
-        await openRehearsal(start)
     }
 
-    /// A pinned item opens its stage's call, or "How did it go?" for the follow-up.
-    private func openPinned(_ item: PathPinned) {
-        let start: RehearsalStart
-        if item.isFollowUp {
-            start = .outcome
-        } else if let stage = item.rehearsalStage {
-            start = .run(stage)
-        } else {
-            start = .auto
+    /// The Up next hero for the climb on screen.
+    private func heroRow(_ climb: LearnMap.Climb) -> some View {
+        LearnUpNextHero(
+                    kicker: climb.next == nil
+                        ? "Unit \(climb.strip.number) of \(climb.strip.count) \u{00B7} \(climb.strip.name)"
+                        : LearnHeroCopy.kicker(unitNumber: climb.strip.number, unitTitle: climb.strip.name),
+                    title: climb.next?.title ?? "You reached the top",
+                    subtitle: climb.next?.coverage ?? "Every lesson in this level is done. Nice climbing!",
+                    roomID: unitsForSelectedLevel.first(where: { $0.id == climb.unitID }).map { roomID(for: $0) } ?? LearnFold.roomArtFor(0),
+                    dueCount: LearnHeroCopy.reviewTotal(dueCount: dueReviewCount, fixLessonIDs: fixLessonIDs),
+                    finished: climb.next == nil,
+                    backToLevel: homeLevel,
+                    onBackToLevel: { if let level = homeLevel { setLevelByApp(level) } },
+                    onStart: {
+                        if let next = climb.next { openedLesson = OpenedLesson(id: next.lessonID) }
+                    },
+                    onReview: { openReviewChip() },
+                    onPath: {
+                        // No goal yet: straight to the planner (the road has nothing to show). With one: the road.
+                        if railPath?.hasNoPath == true { showingPathBuild = true } else { openedPath = OpenedPath(route: .road) }
+                    })
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+    }
+
+    /// Nothing else is up: a sheet over a sheet, a lesson or the planner would be swallowed or would interrupt.
+    private var canPresentPathReady: Bool {
+        onboardingSettled && !showingPlacementTest && !showingSettings && !showingReview && !showingPathBuild
+            && openedLesson == nil && openedPath == nil && !showingPathReady
+    }
+
+    /// Changes whenever something that decides the one-time sheet changes, so it is tried again then.
+    private var pathReadyKey: String {
+        "\(onboardingSettled)-\(showingPlacementTest)-\(showingSettings)-\(showingReview)-\(showingPathBuild)-"
+            + "\(openedLesson != nil)-\(openedPath != nil)-\(completedLessonIDs.isEmpty)-"
+            + "\(rehearsalHub.path?.path?.goalIsSuggested == true)"
+    }
+
+    /// "Your path is ready" as a one-time sheet: when the goal is only a suggestion, the learner has finished a lesson and
+    /// has not met the sheet for this course. It waits a moment after onboarding settles, goes up only with nothing else
+    /// presented, is recorded as seen only when it really appears, and is put away if it never does.
+    private var pathReadyCurrentOwner: String? {
+        session.userID.map { "\($0)|\(course.translationCourseCode)" }
+    }
+
+    private func presentPathReadyIfNew() {
+        pathReadyTask?.cancel()
+        pathReadyTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.5))
+            guard !Task.isCancelled, canPresentPathReady, let userID = session.userID, let hubPath = railPath,
+                  hubPath.courseCode == course.translationCourseCode, let path = hubPath.path else { return }
+            let seen = UserDefaults.standard.bool(forKey: PathReadySheet.seenKey(userID: userID, course: course.translationCourseCode))
+            guard PathReadySheet.shouldShow(
+                goalIsSuggested: path.goalIsSuggested, alreadySeen: seen, hasCompletedLesson: !completedLessonIDs.isEmpty) else { return }
+            pathReadySnapshot = path
+            pathReadyOwner = pathReadyCurrentOwner
+            pathReadyAppeared = false
+            showingPathReady = true
+            try? await Task.sleep(for: .seconds(2))
+            if !Task.isCancelled, !pathReadyAppeared { showingPathReady = false }
         }
-        Task { await openRehearsal(start) }
+    }
+
+    /// Recorded when the sheet is actually on screen, never before.
+    private func markPathReadySeen() {
+        guard let userID = session.userID else { return }
+        UserDefaults.standard.set(true, forKey: PathReadySheet.seenKey(userID: userID, course: course.translationCourseCode))
     }
 
     var body: some View {
         NavigationStack {
-            ScrollViewReader { scrollProxy in
+            ScrollViewReader { _ in
             List {
-                StatusHeaderView(progress: syncQueueStore.lastKnownProgress(),
-                    onStreakTap: {
-                        withAnimation(learnFoldAnimation(reduceMotion: reduceMotion)) { showingFreezeShop.toggle() }
-                    },
-                    freezeShopOpen: showingFreezeShop)
-                    .listRowInsets(EdgeInsets())
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-
-                // A freeze saved the streak: the server's own record, shown until the learner says "Nice".
-                if let savedDay = freezeSavedDay {
-                    let progress = syncQueueStore.lastKnownProgress()
-                    FreezeSavedCard(
-                        message: StreakFreezeCopy.savedBody(
-                            savedToday: savedDay == localDateString(Date()),
-                            streak: StatusHeaderView.shownStreak(progress),
-                            freezes: progress?.streakFreezes ?? 0),
-                        onDismiss: { dismissFreezeSaved(savedDay) })
-                        .listRowInsets(EdgeInsets())
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                }
-
-                // No freezes: say how to earn the next one.
-                if let progress = syncQueueStore.lastKnownProgress(), progress.streakFreezes == 0 {
-                    Text(StreakFreezeCopy.zeroFreezesLine(streak: StatusHeaderView.shownStreak(progress)))
-                        .dsText(.footnote)
-                        .foregroundStyle(ds.inkSoft)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, AlphonsoDS.Space.gutter)
-                        .listRowInsets(EdgeInsets())
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                }
-
-                if showingFreezeShop, let progress = syncQueueStore.lastKnownProgress() {
-                    // Only the freeze count goes back into the shared cache: its XP is whichever course updated last.
-                    StreakFreezeRow(
-                        cachedFreezes: progress.streakFreezes, course: course, session: session,
-                        isOnline: networkMonitor.isConnected,
-                        onFreezesChanged: { freezes in
-                            // Read the cache again now: the render-time copy may be older than a sync that landed since.
-                            guard let latest = syncQueueStore.lastKnownProgress() else { return }
-                            syncQueueStore.updateLastKnownProgress(StreakFreezeShop.cachedProgress(freezes: freezes, from: latest), synced: false)
-                        }
-                    )
-                    .listRowInsets(EdgeInsets())
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-                }
-
-                // The placement offer, first on the page (not under the map): a prominent card for learners who know
-                // "some" or are "confident", the small card for everyone else (and after "Not now"). Nothing once placed.
-                PlacementBannerSection(
-                    style: onboardingSettled && !isCheckingPlacement
-                        ? PlacementOffer.style(level: firstRunLevel, placementTaken: placementTaken, dismissed: offerDismissed, surface: .learn)
-                        : .none,
-                    onStart: { showingPlacementTest = true },
-                    onNotNow: {
-                        PlacementOfferLoader.dismiss(courseCode: course.code)
-                        offerDismissed = true
-                    })
-
-                // "My situations": up to three chips above the map, only while journeys are known on for the account.
-                if let strip = journeyStripShown {
-                    JourneySituationsStripView(strip: strip) { journeyRoute = JourneyLearnRoute(stepKey: $0) }
-                        .listRowInsets(EdgeInsets())
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                }
-
-                // The one map: the climbing map for the learner's unit in the band on screen (Path B). It replaces the
-                // old hero, never sits beside it. Its nodes and the start sheet open lessons through `openedLesson`.
-                if rehearsalsOn, let hero = railPath?.path?.heroPinned {
-                    // Event day: the 2-minute warm-up takes the hero for the day only.
-                    RehearsalHeroCard(item: hero) { openPinned(hero) }
-                        .listRowInsets(EdgeInsets())
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                } else if let climb = climbMap {
-                    LearnClimbMap(
-                        climb: climb,
-                        greeting: StatusHeaderView.greeting(streak: StatusHeaderView.shownStreak(syncQueueStore.lastKnownProgress())),
-                        continueLessonID: courseContinueLessonID,
-                        onOpenLesson: { openedLesson = OpenedLesson(id: $0) }
-                    )
-                    .listRowInsets(EdgeInsets())
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-                }
-
-                // Finished lessons the server permanently rejected. Hidden when none.
-                DeadLetterNoticeSection(syncQueueStore: syncQueueStore)
-
-                // Finished work still waiting to reach the server. Hidden when the queue is empty.
-                PendingSyncSection(syncQueueStore: syncQueueStore, session: session, isConnected: networkMonitor.isConnected)
-
-                // The way into the review queue lives in the For you rail (its first card). Before Phase 0 this was a
-                // tab of its own and ReviewQueueView was instantiated in exactly one place -- the tab bar -- so the
-                // card is what keeps the queue reachable, not a convenience shortcut.
-                //
-                // Shown even when nothing is due, rather than hidden: a card that vanished at zero would make the
-                // queue unreachable. The tab badge is the thing that hides at zero; this is the door.
-                //
-                // Presented rather than pushed (showingReview), because ReviewQueueView owns its own
-                // NavigationStack -- pushing it would nest two.
-                if let rehearsalNotice {
-                    Text(rehearsalNotice)
-                        .dsText(.footnote)
-                        .foregroundStyle(ds.wrongInk)
-                        .padding(.horizontal, AlphonsoDS.Space.gutter)
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                }
-
-                if let railPath {
-                    LearnPathCards(
-                        model: railPath, session: session, course: course,
-                        onBuild: { showingPathBuild = true },
-                        onOpenLesson: { openedLesson = OpenedLesson(id: $0) },
-                        onOpenReview: { showingReview = true },
-                        pinnedEnabled: rehearsalsOn, onOpenPinned: { openPinned($0) },
-                        onOpenRehearsalList: { Task { await openRehearsal(.list) } }
-                    )
-                    .listRowInsets(EdgeInsets())
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-                }
-
-                LearnForYouRail(items: forYouItems)
-                    .listRowInsets(EdgeInsets())
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-
-                // "Your journey", under the rail (and so under the rehearsal card). Absent unless journeys are known on.
-                if let journeyCard = journeyCardShown {
-                    JourneyLearnCardView(
-                        card: journeyCard,
-                        onOpen: { journeyRoute = JourneyLearnRoute(stepKey: $0) },
-                        onRetry: { Task { await journeyModel.refresh(session: session, course: course) } },
-                        onNotNow: { dismissJourneyOffer() })
-                        .listRowInsets(EdgeInsets())
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                }
-
-                // The opened card's full detail, in place under the rail. One card identity per course: a save or
-                // remove still in flight for the course the learner just left must not land in the new course's card.
-                if forYouDetail == .path {
-                    PathCardSection(session: session, course: course, contentStore: contentStore) { showingPathBuild = true }
-                        .id("\(course.translationCourseCode)-\(pathReloadToken)")
-                }
-                if forYouDetail == .team {
-                    TeamMissionSection(mission: missionModel.mission, plainInsets: true)
-                }
-                if forYouDetail == .weekly {
-                    if weeklyReadFailed {
-                        WeeklyLoadFailedSection {
-                            Task {
-                                await loadChallenges()
-                                await loadQuests()
-                            }
-                        }
-                    }
-                    WeeklyChallengesSection(challenges: challenges)
-                    WeeklyQuestsSection(quests: quests, notice: questNotice, claimingID: claimingQuestID) { quest in
-                        Task { await claimQuest(quest) }
-                    }
+                // Lessons first: the status row, the Up next hero, the climbing map, then only slim notices. The order
+                // is LearnLayout in the Kit (tested: nothing sits between the hero and the map).
+                let climb = climbMap
+                ForEach(LearnLayout.top(hasClimb: climb != nil), id: \.self) { section in
+                    topRow(section, climb: climb)
                 }
 
                 // Fallback for anyone RootView's post-sign-in placement
@@ -739,7 +505,11 @@ struct LessonBrowserView: View {
                 // account's default course only) -- mirrors learn.tsx's
                 // own persistent "Take the placement test" banner
                 // exactly. See PlacementView.swift's doc comment.
-                LearnUnitsHeader(selectedLevel: $selectedLevel, done: levelDoneCount, total: levelLessonCount)
+                LearnUnitsHeader(
+                    selectedLevel: $selectedLevel, done: levelDoneCount, total: levelLessonCount,
+                    showsPlacement: LearnLayout.showsPlacementLink(
+                        placementTaken: placementTaken, checking: isCheckingPlacement, onboardingSettled: onboardingSettled),
+                    onPlacement: { showingPlacementTest = true })
                     .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
@@ -779,26 +549,24 @@ struct LessonBrowserView: View {
                             .foldRowStyle()
                             if expandedFolds.contains(key) {
                                 ForEach(unitsForSelectedLevel.filter { unitIDs.contains($0.id) }) { unit in
-                                    unitContent(unit, isCurrent: false)
+                                    unitContent(unit)
                                 }
                             }
                         }
                     case .unit(let key, let unitID, let state, _, _):
-                        if let unit = unitsForSelectedLevel.first(where: { $0.id == unitID }) {
+                        // The current unit is the map above (its lessons are the nodes); only the units ahead fold here.
+                        // Without a climb (the timing table is missing) the current unit keeps its lesson rows.
+                        if state != .current || climbMap == nil, let unit = unitsForSelectedLevel.first(where: { $0.id == unitID }) {
                             Section {
-                                if state == .current {
-                                    unitContent(unit, isCurrent: true)
-                                } else {
-                                    LearnFoldRow(
-                                        title: "\(unit.eyebrow) · \(unit.title)",
-                                        detail: "",
-                                        isExpanded: expandedFolds.contains(key),
-                                        spokenDetail: ""
-                                    ) { toggleFold(key) }
-                                    .foldRowStyle()
-                                    if expandedFolds.contains(key) {
-                                        unitContent(unit, isCurrent: false)
-                                    }
+                                LearnFoldRow(
+                                    title: "\(unit.eyebrow) · \(unit.title)",
+                                    detail: "",
+                                    isExpanded: expandedFolds.contains(key),
+                                    spokenDetail: ""
+                                ) { toggleFold(key) }
+                                .foldRowStyle()
+                                if expandedFolds.contains(key) {
+                                    unitContent(unit)
                                 }
                             }
                         }
@@ -813,15 +581,21 @@ struct LessonBrowserView: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            // An inset, not an overlay: the list ends above the button, so it never covers a row.
-            .safeAreaInset(edge: .bottom) {
-                if !currentUnitVisible, currentUnit != nil {
-                    JumpToCurrentButton {
-                        withAnimation(learnFoldAnimation(reduceMotion: reduceMotion)) {
-                            scrollProxy.scrollTo(LearnFoldAnchor.current, anchor: .top)
+            // The freeze-saved notice is a toast over the top of the list, once per saved day.
+            .overlay(alignment: .top) {
+                if let savedDay = freezeSavedDay {
+                    let progress = syncQueueStore.lastKnownProgress()
+                    FreezeSavedToast(
+                        message: StreakFreezeCopy.savedBody(
+                            savedToday: savedDay == localDateString(Date()),
+                            streak: StatusHeaderView.shownStreak(progress),
+                            freezes: progress?.streakFreezes ?? 0),
+                        onDismiss: { dismissFreezeSaved(savedDay) })
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .task(id: savedDay) {
+                            try? await Task.sleep(for: .seconds(6))
+                            if !Task.isCancelled { dismissFreezeSaved(savedDay) }
                         }
-                    }
-                    .padding(.vertical, AlphonsoSpacing.sm)
                 }
             }
             // Learn sits on the flat cream surface (the hero card brings its own room); no full-screen clip.
@@ -835,78 +609,10 @@ struct LessonBrowserView: View {
             // Also re-run when onboarding settles and when a placement test is finished: both can change the
             // saved level while this screen is already on screen, and it used to keep showing A1 until relaunch.
             .task(id: "\(course.code)-\(onboardingSettled)-\(placementTaken)") { await loadLevel() }
-            .task { await missionModel.load(session: session) }
             // On every appearance of the tab, so a freeze a lesson just spent shows when the learner comes back.
             .task { await loadFreezeSaved() }
-            .task { await loadChallenges() }
-            .task(id: course.code) { await loadQuests() }
-            .task(id: course.translationCourseCode) {
-                let made = PathModel(session: session, courseCode: course.translationCourseCode)
-                railPath = made
-                await made.load()
-            }
-            // Asked on every appearance and on returning to the foreground, but the retry policy (Kit) spaces the asks: a
-            // failure no longer hides the card until relaunch, and a down server is not hammered.
-            .task { await checkRehearsalFeature() }
-            // And while the learner stays on Learn: the same backoff, so a card that failed to appear shows up by itself.
-            .task(id: rehearsalsOn) {
-                while !rehearsalsOn {
-                    guard let wait = featureRetry.secondsUntilNextCheck(now: Date()) else { return }
-                    try? await Task.sleep(for: .seconds(max(1, wait)))
-                    if Task.isCancelled { return }
-                    await checkRehearsalFeature()
-                }
-            }
-            .onChange(of: scenePhase) { _, phase in
-                if phase == .active {
-                    Task { await checkRehearsalFeature() }
-                    journeyModel.refreshInBackground(session: session, course: course)
-                }
-            }
-            // Journeys: the account's own switch first, then (only if on) the course's journey. Re-run on a course or
-            // account change. The task hangs off the List, never off a row that may not exist.
-            .task(id: "\(course.wireCode)-\(session.userID ?? "")") {
-                await journeyModel.refresh(session: session, course: course)
-            }
-            .sheet(item: $journeyRoute, onDismiss: {
-                Task { await journeyModel.refresh(session: session, course: course) }
-            }) { route in
-                JourneyLearnDestination(
-                    route: route, course: course, session: session, entitlementStore: hectorAccess?.entitlementStore,
-                    notificationScheduler: notificationScheduler,
-                    onOpenLesson: { id in
-                        journeyRoute = nil
-                        deepLink.open(.lesson(id))
-                    },
-                    onSomethingElse: {
-                        journeyRoute = nil
-                        Task { await openRehearsal(.list) }
-                    },
-                    onClose: { journeyRoute = nil })
-            }
-            .task(id: "\(course.wireCode)-\(rehearsalsOn)") {
-                // Another course (or the feature off) is NOT "no rehearsals": what the planner last knew of the old one
-                // stops counting, and the reminders already pending stay until this course's state has loaded.
-                notificationScheduler.forgetRehearsals()
-                guard rehearsalsOn else { rehearsalModel = nil; return }
-                let made = RehearsalModel(session: session, courseCode: course.wireCode)
-                rehearsalModel = made
-                await made.refresh()
-                feedRehearsalReminders()
-            }
-            // Every change to the rehearsals (a create, a close, a moved date, a finished run) and the path's rest day
-            // re-plan the reminder. A state that has not loaded feeds nothing.
-            .onChange(of: rehearsalModel?.state) { _, _ in feedRehearsalReminders() }
-            .onChange(of: railPath?.path?.restDay) { _, _ in feedRehearsalReminders() }
-            .onChange(of: railPath?.hasNoPath) { _, _ in feedRehearsalReminders() }
-            .onChange(of: railPath?.courseCode) { _, _ in feedRehearsalReminders() }
-            // A tapped rehearsal reminder (PushTapRouter) opens its plan once the feature check and the state can answer.
-            .task(id: rehearsalTapKey) { await consumeRehearsalTap() }
+            .task(id: pathReadyKey) { presentPathReadyIfNew() }
             .task(id: "\(course.code)-\(onboardingSettled)") { await checkPlacement() }
-            .task(id: course.code) {
-                offerDismissed = PlacementOfferLoader.isDismissed(courseCode: course.code)
-                firstRunLevel = await PlacementOfferLoader.firstRunLevel(session: session)
-            }
             .fullScreenCover(isPresented: $showingPlacementTest) {
                 PlacementView(contentStore: contentStore, session: session, course: course, onExit: {
                     // Walking away is not taking the test: the offer stays.
@@ -917,6 +623,8 @@ struct LessonBrowserView: View {
                 }
             }
             .navigationTitle("Learn with Alphonso")
+            // Inline, so the hero starts right under the bar.
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     CoursePicker(course: $activeCourse.course)
@@ -952,36 +660,41 @@ struct LessonBrowserView: View {
                     openedLesson = OpenedLesson(id: lessonID)
                 }
             }
+            .navigationDestination(item: $openedPath) { opened in
+                PathScreen(route: opened.route, session: session, course: course) { lessonID in
+                    openedLesson = OpenedLesson(id: lessonID)
+                }
+            }
             .sheet(isPresented: $showingPathBuild, onDismiss: {
-                // The goal may have been built, changed or removed: the rail card and any open detail read it again.
-                pathReloadToken += 1
-                Task { await railPath?.load() }
+                // The goal may have been built, changed or removed: the hub reads the path again and re-plans the reminders.
+                Task { await rehearsalHub.reload() }
             }) {
                 PathBuildView(session: session, course: course) { lessonID in
                     openedLesson = OpenedLesson(id: lessonID)
                 }
             }
-            .fullScreenCover(item: $rehearsalLaunch, onDismiss: {
-                // The plan, the stage ticks and today's pinned item may all have changed.
-                Task {
-                    await rehearsalModel?.refresh()
-                    await railPath?.load()
+            .sheet(isPresented: $showingPathReady, onDismiss: {
+                pathReadyAppeared = false
+                // The planner opens once this sheet has finished closing, so the second sheet is not lost to the first.
+                if pathReadyWantsBuild {
+                    pathReadyWantsBuild = false
+                    showingPathBuild = true
                 }
-            }) { launch in
-                if let model = rehearsalModel {
-                    RehearsalFlowView(
-                        model: model, course: course, session: session,
-                        entitlementStore: hectorAccess?.entitlementStore, notificationScheduler: notificationScheduler,
-                        start: launch.start,
-                        onClose: { rehearsalLaunch = nil })
+            }) {
+                if let path = pathReadySnapshot, pathReadyOwner == pathReadyCurrentOwner {
+                    PathReadySheetView(
+                        onShown: {
+                            pathReadyAppeared = true
+                            markPathReadySeen()
+                        },
+                        path: path, session: session, course: course,
+                        onSaved: { Task { await rehearsalHub.reload() } },
+                        onChangeTarget: {
+                            pathReadyWantsBuild = true
+                            showingPathReady = false
+                        },
+                        onClose: { showingPathReady = false })
                 }
-            }
-            .sheet(isPresented: $showRehearsalPaywall) {
-                // Reached only with the free rehearsal finished and nothing going: say what the learner already did.
-                RehearsalPaywallSheet(
-                    copy: RehearsalPaywallCopy.make(history: rehearsalModel?.state?.history ?? []),
-                    entitlementStore: hectorAccess?.entitlementStore,
-                    onClose: { showRehearsalPaywall = false })
             }
             .sheet(isPresented: $showingSettings) {
                 SettingsView(session: session, syncQueueStore: syncQueueStore, notificationScheduler: notificationScheduler)
@@ -1097,81 +810,6 @@ struct LessonBrowserView: View {
         selectedLevel = level
     }
 
-    /// A failed read keeps the last good list (never "nothing this week") and raises the retry. A cancelled load
-    /// leaves the section as it was.
-    private func loadChallenges() async {
-        guard let accessToken = await session.freshAccessToken() else {
-            challengesReadFailed = true
-            return
-        }
-        let client = ProgressSyncClient(supabaseURL: AppConfig.supabaseURL, anonKey: AppConfig.supabasePublishableKey, accessToken: accessToken)
-        do {
-            let result = try await client.getWeeklyChallenges()
-            guard !Task.isCancelled else { return }
-            challenges = result
-            challengesReadFailed = false
-        } catch {
-            guard !Task.isCancelled else { return }
-            challengesReadFailed = true
-        }
-    }
-
-    /// Quests are per course (the lessons quest counts this course's lessons). A failed read keeps this course's last
-    /// good list and raises the retry; switching course starts from an empty list.
-    private func loadQuests() async {
-        let loadingCourse = course.code
-        if questsCourse != loadingCourse {
-            quests = []
-            questsCourse = loadingCourse
-        }
-        questNotice = nil
-        guard let accessToken = await session.freshAccessToken() else {
-            questsReadFailed = true
-            return
-        }
-        let client = ProgressSyncClient(supabaseURL: AppConfig.supabaseURL, anonKey: AppConfig.supabasePublishableKey, accessToken: accessToken)
-        do {
-            let result = try await client.getWeeklyQuests(course: loadingCourse, weekStart: WeeklyQuests.weekStart())
-            guard !Task.isCancelled, course.code == loadingCourse else { return }
-            quests = result
-            questsReadFailed = false
-        } catch {
-            guard !Task.isCancelled, course.code == loadingCourse else { return }
-            questsReadFailed = true
-        }
-    }
-
-    /// Claims a finished quest with its weekly_quests id (never a challenge template id). The server enforces one
-    /// claim per quest per week; a refusal is shown with its own reason, not as a connection problem.
-    private func claimQuest(_ quest: WeeklyQuest) async {
-        guard claimingQuestID == nil, quest.claimable else { return }
-        claimingQuestID = quest.id
-        defer { claimingQuestID = nil }
-        let claimCourse = course.code
-        guard let accessToken = await session.freshAccessToken() else {
-            questNotice = "Check your connection and try again."
-            return
-        }
-        let client = ProgressSyncClient(supabaseURL: AppConfig.supabaseURL, anonKey: AppConfig.supabasePublishableKey, accessToken: accessToken)
-        do {
-            let result = try await client.claimWeeklyQuest(questID: quest.id, course: claimCourse, weekStart: WeeklyQuests.weekStart())
-            if result.ok {
-                questNotice = "+\(quest.xpReward) XP claimed!"
-                if let latest = try? await client.fetchProgress(course: claimCourse) {
-                    syncQueueStore.updateLastKnownProgress(latest)
-                }
-            } else {
-                questNotice = WeeklyQuests.claimMessage(reason: result.reason)
-            }
-            // Re-read either way: a refusal usually means the list on screen was stale.
-            if course.code == claimCourse {
-                quests = (try? await client.getWeeklyQuests(course: claimCourse, weekStart: WeeklyQuests.weekStart())) ?? quests
-            }
-        } catch {
-            questNotice = "Check your connection and try again."
-        }
-    }
-
     /// Placement is per-course, so this re-runs when the course changes. A failed check leaves the banner
     /// hidden rather than showing it on a network hiccup.
     private func checkPlacement() async {
@@ -1216,6 +854,9 @@ private struct LearnUnitsHeader: View {
     @Binding var selectedLevel: String
     let done: Int
     let total: Int
+    /// "Take placement" under the title, only while placement is still offered.
+    let showsPlacement: Bool
+    let onPlacement: () -> Void
 
     private var name: String {
         LessonBrowserView.levels.first { $0.id == selectedLevel }?.name ?? ""
@@ -1228,13 +869,14 @@ private struct LearnUnitsHeader: View {
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: AlphonsoSpacing.xs))
             : AnyLayout(HStackLayout(alignment: .center, spacing: AlphonsoSpacing.sm))
+        VStack(alignment: .leading, spacing: 0) {
         layout {
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(selectedLevel) \u{00B7} \(name)")
+                Text("Next units")
                     .dsText(.headline)
                     .foregroundStyle(ds.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("\(percent)% complete")
+                Text("\(selectedLevel) \u{00B7} \(name) \u{00B7} \(percent)% complete")
                     .dsText(.caption)
                     .monospacedDigit()
                     .foregroundStyle(ds.inkSoft)
@@ -1262,148 +904,21 @@ private struct LearnUnitsHeader: View {
             .accessibilityLabel("Level: \(selectedLevel), \(name)")
             .accessibilityHint("Double tap to change level")
         }
-        .padding(.horizontal, AlphonsoSpacing.md)
-    }
-}
-
-/// Same shape as web's WeeklyChallengesCard -- renders nothing until the host has loaded challenges (the host
-/// owns the load; see the note on LessonBrowserView's state), so it never disrupts the otherwise-offline list.
-private struct WeeklyChallengesSection: View {
-    @Environment(\.alphonsoDS) private var ds
-    let challenges: [WeeklyChallenge]
-
-    var body: some View {
-        if !challenges.isEmpty {
-            Section {
-                ForEach(challenges) { c in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(c.title)
-                            .dsText(.footnote)
-                            .strikethrough(c.completed)
-                            .foregroundStyle(c.completed ? ds.inkSoft : ds.ink)
-                        AlphonsoProgressBar(progress: Double(min(c.progress, c.threshold)) / Double(max(c.threshold, 1)))
-                        Text("\(min(c.progress, c.threshold))/\(c.threshold)")
-                            .dsText(.caption)
-                            .foregroundStyle(ds.inkSoft)
-                    }
-                    .padding(.vertical, 2)
-                }
-            } header: {
-                Text("This week's challenges")
-                    .dsText(.caption)
-                    .foregroundStyle(ds.flame)
-            }
-            .listRowBackground(ds.choiceTint)
-        }
-    }
-}
-
-/// A read of the weekly card failed: say so and offer Try again, as the web does; what loaded before stays below it.
-private struct WeeklyLoadFailedSection: View {
-    @Environment(\.alphonsoDS) private var ds
-    let onRetry: () -> Void
-
-    var body: some View {
-        Section {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Couldn't load this week's challenges and quests.")
-                    .dsText(.footnote)
-                    .foregroundStyle(ds.inkSoft)
-                Button("Try again", action: onRetry)
-                    .buttonStyle(.borderedProminent)
-            }
-            .padding(.vertical, 2)
-        }
-        .listRowBackground(ds.choiceTint)
-    }
-}
-
-/// This week's quests (weekly_quests): the challenges' look, plus a Claim button on a finished, unclaimed one.
-private struct WeeklyQuestsSection: View {
-    @Environment(\.alphonsoDS) private var ds
-    let quests: [WeeklyQuest]
-    let notice: String?
-    let claimingID: String?
-    let onClaim: (WeeklyQuest) -> Void
-
-    var body: some View {
-        if !quests.isEmpty {
-            Section {
-                ForEach(quests) { q in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("\(q.title) (+\(q.xpReward) XP)")
-                            .dsText(.footnote)
-                            .strikethrough(q.claimed)
-                            .foregroundStyle(q.claimed ? ds.inkSoft : ds.ink)
-                        AlphonsoProgressBar(progress: Double(min(q.progress, q.target)) / Double(max(q.target, 1)))
-                        HStack {
-                            Text("\(min(q.progress, q.target))/\(q.target)")
-                                .dsText(.caption)
-                                .foregroundStyle(ds.inkSoft)
-                            Spacer()
-                            if q.claimable {
-                                Button(claimingID == q.id ? "Claiming…" : "Claim") { onClaim(q) }
-                                    .disabled(claimingID != nil)
-                                    .buttonStyle(.borderedProminent)
-                                    .accessibilityLabel("Claim \(q.title), \(q.xpReward) XP")
-                            } else if q.claimed {
-                                Text("Claimed")
-                                    .dsText(.footnote)
-                                    .foregroundStyle(ds.action)
-                            }
-                        }
-                    }
-                    .padding(.vertical, 2)
-                }
-                if let notice {
-                    Text(notice)
+            // The quiet placement link, only while placement is still offered. Its own element (never merged into the
+            // heading above), so VoiceOver can act on it.
+            if showsPlacement {
+                Button(action: onPlacement) {
+                    Text("Take placement \u{203A}")
                         .dsText(.footnote)
-                        .foregroundStyle(ds.ink)
-                        .accessibilityAddTraits(.updatesFrequently)
-                }
-            } header: {
-                Text("This week's quests")
-                    .dsText(.caption)
-                    .foregroundStyle(ds.flame)
-            }
-            .listRowBackground(ds.choiceTint)
-        }
-    }
-}
-
-/// Mirrors learn.tsx's own persistent "Take the placement test" banner: shown only when the host has resolved
-/// that this course's placement genuinely hasn't been taken.
-private struct PlacementBannerSection: View {
-    @Environment(\.alphonsoDS) private var ds
-    let style: PlacementOffer.Style
-    let onStart: () -> Void
-    let onNotNow: () -> Void
-
-    var body: some View {
-        if style == .prominent {
-            PlacementOfferCard(onStart: onStart, onNotNow: onNotNow)
-                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
-        } else if style == .quiet {
-            Section {
-                Button(action: onStart) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Not sure where to start?")
-                            .dsText(.footnote)
-                            .foregroundStyle(ds.ink)
-                        Text("Take a quick placement test and we'll set your CEFR level for you.")
-                            .dsText(.caption)
-                            .foregroundStyle(ds.inkSoft)
-                        Text("Take the placement test")
-                            .dsText(.caption)
-                            .foregroundStyle(ds.action)
-                    }
-                    .padding(.vertical, 4)
+                        .foregroundStyle(ds.choice)
+                        .frame(minHeight: AlphonsoSpacing.minTouchTarget, alignment: .leading)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Take the placement test")
+                .accessibilityIdentifier("learnTakePlacement")
             }
-            .listRowBackground(ds.action.opacity(0.1))
         }
+        .padding(.horizontal, AlphonsoSpacing.md)
     }
 }

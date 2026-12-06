@@ -3,15 +3,15 @@ import LearnWithAlphonsoKit
 
 /// Learn's climbing map ("Path B", PARITY-SPEC-6): one unit as a climb up a night hill. The unit strip sits on top, the
 /// lessons wind up the trail from the foot (done green, the next one gold and bobbing, the rest locked), the unit's
-/// reward chest crowns the summit, and Alphonso waits at the trailhead. Once a unit is finished its earned chest sits at
-/// the foot of the next climb. Tapping the next lesson lifts a start sheet.
+/// reward chest crowns the summit. Once a unit is finished its earned chest sits at the foot of the next climb. Tapping
+/// the next lesson lifts a start sheet. Each node wears its lesson's topic as a 3D icon (LessonTopicIcon in the Kit); a
+/// done node has a check badge, a locked one a greyed icon and a lock badge. Alphonso lives on the Up next hero above.
 ///
 /// Every position comes from the shared model (`LearnMap.climb` in the Kit), which web and Android draw from too. This
 /// file only draws it. It replaces the old hero (LearnHeroStage); the unit list below it stays as the long-form way in.
 /// Matches src/components/LearnMap.tsx.
 struct LearnClimbMap: View {
     let climb: LearnMap.Climb
-    let greeting: String
     /// The course-wide Continue lesson (the learner's first lesson not done in the whole course), or nil. The map is one
     /// level's climb: when its next lesson is not that one, the sheet says "Start lesson", never "Continue".
     let continueLessonID: String?
@@ -19,7 +19,10 @@ struct LearnClimbMap: View {
 
     @Environment(\.alphonsoDS) private var ds
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// The trail draws itself the first time the map appears (at once under Reduce Motion).
+    @State private var trailDrawn = false
     @State private var sheetOpen = false
     /// A lesson chosen in the sheet; opened once the sheet has finished closing, so the push is not lost to the dismissal.
     @State private var pendingStart: String?
@@ -42,7 +45,6 @@ struct LearnClimbMap: View {
     }
 
     private var total: Int { climb.nodes.count }
-    private var showsAlphonso: Bool { !dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
         VStack(alignment: .leading, spacing: AlphonsoDS.Space.s2) {
@@ -50,11 +52,6 @@ struct LearnClimbMap: View {
                 strip
                     .padding(.horizontal, AlphonsoDS.Space.s3)
                     .padding(.top, AlphonsoDS.Space.s3)
-                if !showsAlphonso {
-                    greetingBubble
-                        .padding(.horizontal, AlphonsoDS.Space.s3)
-                        .padding(.top, AlphonsoDS.Space.s2)
-                }
                 climbArea
                     .frame(height: climbHeight)
             }
@@ -70,6 +67,13 @@ struct LearnClimbMap: View {
         }
         .padding(.horizontal, AlphonsoDS.Space.gutter)
         .padding(.vertical, AlphonsoDS.Space.s2)
+        .onAppear {
+            if reduceMotion {
+                trailDrawn = true
+            } else {
+                withAnimation(.easeInOut(duration: 1.3).delay(0.2)) { trailDrawn = true }
+            }
+        }
         // The "finish X first" hint is about this moment: it clears after a few seconds, and at once when the next
         // lesson changes, so the status line never holds a stale instruction.
         .onChange(of: climb.next?.lessonID) { _, _ in
@@ -208,10 +212,12 @@ struct LearnClimbMap: View {
             ZStack {
                 // Decoration: the wide soft trail and the dotted line along it.
                 trail(points)
+                    .trim(from: 0, to: trailDrawn ? 1 : 0.001)
                     .stroke(ds.onHero.opacity(0.15), style: StrokeStyle(lineWidth: 18, lineCap: .round, lineJoin: .round))
                     .accessibilityHidden(true)
                 trail(points)
                     .stroke(ds.onHeroKick.opacity(0.6), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round, dash: [1, 12]))
+                    .opacity(trailDrawn ? 1 : 0)
                     .accessibilityHidden(true)
 
                 // The climb, read from the foot to the summit: highest sort priority first, the foot being at the bottom.
@@ -226,6 +232,7 @@ struct LearnClimbMap: View {
                     }
                     ForEach(Array(climb.nodes.enumerated()), id: \.element.id) { index, node in
                         lessonNode(node, index: index)
+                            .springEntrance(response: 0.55, dampingFraction: 0.6, delay: 0.5 + Double(index) * 0.12, minScale: 0.35)
                             .accessibilitySortPriority(Double(total + 2 - index))
                             .position(spot(node.point.x, node.point.y))
                     }
@@ -236,11 +243,6 @@ struct LearnClimbMap: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Unit \(climb.strip.number) climb, from the foot to the summit")
 
-                if showsAlphonso {
-                    alphonso(width: width)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                        .accessibilitySortPriority(1)
-                }
             }
             .frame(width: width, height: geo.size.height)
         }
@@ -288,7 +290,7 @@ struct LearnClimbMap: View {
             } label: {
                 // The face bobs inside a still button: the hit area is this fixed 80 pt circle, outside the face's
                 // offset, so the tap target never moves under a finger.
-                ClimbNextFace(title: node.title)
+                ClimbNextFace(title: node.title, icon: LessonTopicIcon.assetName(forTitle: node.title))
                     .frame(width: 80, height: 80)
                     .contentShape(Circle())
             }
@@ -297,7 +299,7 @@ struct LearnClimbMap: View {
             .accessibilityAddTraits(.isButton)
         case .done:
             // A done lesson can be played again, as from the unit list.
-            Button { onOpenLesson(node.id) } label: { doneFace }
+            Button { onOpenLesson(node.id) } label: { doneFace(icon: LessonTopicIcon.assetName(forTitle: node.title)) }
                 .buttonStyle(.plain)
                 .accessibilityLabel(label)
                 .accessibilityAddTraits(.isButton)
@@ -308,34 +310,42 @@ struct LearnClimbMap: View {
                 } else {
                     showHint("Finish the lessons before it first.")
                 }
-            } label: { lockedFace }
+            } label: { lockedFace(icon: LessonTopicIcon.assetName(forTitle: node.title)) }
                 .buttonStyle(.plain)
                 .accessibilityLabel(label)
                 .accessibilityAddTraits(.isButton)
         }
     }
 
-    private var doneFace: some View {
-        DSIconView(icon: .check, size: 24)
-            .foregroundStyle(ds.onRight)
+    private func doneFace(icon: String) -> some View {
+        TopicIcon(assetName: icon, size: 32)
             .frame(width: 56, height: 56)
             .background(Circle().fill(ds.right))
             .shadow(color: ds.rightEdge, radius: 0, x: 0, y: 6)
+            .overlay(alignment: .bottomTrailing) { badge(LessonTopicIcon.doneBadgeSlug) }
     }
 
-    private var lockedFace: some View {
-        DSIconView(icon: .lock, size: 24)
-            .foregroundStyle(ds.inkFaint)
+    private func lockedFace(icon: String) -> some View {
+        TopicIcon(assetName: icon, size: 30, greyed: true)
             .frame(width: 52, height: 52)
             .background(Circle().fill(ds.onHero.opacity(0.85)))
             .shadow(color: ds.onHero.opacity(0.4), radius: 0, x: 0, y: 5)
+            .overlay(alignment: .bottomTrailing) { badge(LessonTopicIcon.lockBadgeSlug) }
+    }
+
+    /// The small 3D badge in a node's bottom-right corner: the check on a done lesson, the lock on a locked one.
+    private func badge(_ slug: String) -> some View {
+        TopicIcon(assetName: "Icon3D/\(slug)", size: 16)
+            .frame(width: 24, height: 24)
+            .background(Circle().fill(ds.card))
+            .shadow(color: ds.heroB.opacity(0.35), radius: 0, x: 0, y: 2)
+            .offset(x: 5, y: 3)
     }
 
     // MARK: Chests
 
     private func earnedChestBadge(size: CGFloat, iconSize: CGFloat) -> some View {
-        DSIconView(icon: .chest, size: iconSize)
-            .foregroundStyle(ds.onAction)
+        TopicIcon(assetName: "Icon3D/\(LessonTopicIcon.chestSlug)", size: iconSize + 6)
             .frame(width: size, height: size)
             .background(Circle().fill(RadialGradient(colors: [ds.actionHi, ds.action], center: UnitPoint(x: 0.36, y: 0.28), startRadius: 0, endRadius: size)))
             .shadow(color: ds.actionEdge, radius: 0, x: 0, y: 5)
@@ -360,15 +370,13 @@ struct LearnClimbMap: View {
             Button {
                 showHint("Finish this unit to open the chest.")
             } label: {
-                DSIconView(icon: .chest, size: 28)
-                    .foregroundStyle(ds.onHeroSoft)
+                TopicIcon(assetName: "Icon3D/\(LessonTopicIcon.chestSlug)", size: 34, greyed: true)
                     .frame(width: 56, height: 56)
                     .background(Circle().fill(ds.onHero.opacity(0.25)))
                     .shadow(color: ds.heroB, radius: 0, x: 0, y: 6)
                     .overlay(alignment: .topTrailing) {
-                        DSIconView(icon: .lock, size: 12)
-                            .foregroundStyle(ds.onHeroSoft)
-                            .frame(width: 20, height: 20)
+                        TopicIcon(assetName: "Icon3D/\(LessonTopicIcon.lockBadgeSlug)", size: 14)
+                            .frame(width: 22, height: 22)
                             .background(Circle().fill(ds.heroB))
                             .offset(x: 4, y: -4)
                     }
@@ -388,53 +396,18 @@ struct LearnClimbMap: View {
             .alignmentGuide(.top) { d in d[.bottom] + 6 }
             .accessibilityHidden(true)
     }
-
-    // MARK: Alphonso at the trailhead
-
-    /// The same top-of-the-climb line as the web once the unit has no next lesson; otherwise the screen's greeting.
-    private var shownGreeting: String {
-        climb.next == nil ? "You reached the top. Nice climbing!" : greeting
-    }
-
-    private var greetingBubble: some View {
-        Text(shownGreeting)
-            .dsText(.caption)
-            .foregroundStyle(ds.ink)
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, AlphonsoDS.Space.s2 + 2)
-            .padding(.vertical, AlphonsoDS.Space.s2)
-            .background(ds.surface, in: RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous))
-            .frame(maxWidth: .infinity, alignment: .trailing)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Alphonso: \(shownGreeting)")
-    }
-
-    @MainActor
-    private func alphonso(width: CGFloat) -> some View {
-        let figure = min(width * 0.34, 144)
-        return VStack(alignment: .trailing, spacing: AlphonsoDS.Space.s1) {
-            greetingBubble
-                .frame(width: figure)
-            if let face = LessonArt.expression(.happy) {
-                Image(uiImage: face)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: figure, height: figure)
-                    .accessibilityHidden(true)
-            }
-        }
-        .allowsHitTesting(false)
-    }
 }
 
 /// The next lesson's gold face. Its bob lives here, on the face, and never on the button that wraps it. The bob is off
 /// when Reduce Motion is on.
 private struct ClimbNextFace: View {
     let title: String
+    let icon: String
     @Environment(\.alphonsoDS) private var ds
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var bobbing = false
+    /// The soft ring that swells and fades around the next lesson (off under Reduce Motion).
+    @State private var pulsing = false
 
     var body: some View {
         face
@@ -445,19 +418,24 @@ private struct ClimbNextFace: View {
             .task(id: reduceMotion) {
                 var still = Transaction()
                 still.disablesAnimations = true
-                withTransaction(still) { bobbing = false }
+                withTransaction(still) { bobbing = false; pulsing = false }
                 guard !reduceMotion else { return }
                 try? await Task.sleep(nanoseconds: 50_000_000)
                 bobbing = true
+                pulsing = true
             }
     }
 
     private var face: some View {
-        DSIconView(icon: .play, size: 36)
-            .foregroundStyle(ds.onAction)
+        TopicIcon(assetName: icon, size: 44)
             .frame(width: 80, height: 80)
             .background {
                 ZStack {
+                    Circle()
+                        .strokeBorder(ds.actionHi, lineWidth: 3)
+                        .scaleEffect(pulsing ? 1.75 : 0.95)
+                        .opacity(pulsing ? 0 : 0.6)
+                        .animation(pulsing && !reduceMotion ? .easeOut(duration: 2.1).repeatForever(autoreverses: false) : nil, value: pulsing)
                     Circle().fill(ds.onHero.opacity(0.3)).padding(-9)
                     Circle().fill(RadialGradient(colors: [ds.actionHi, ds.action], center: UnitPoint(x: 0.36, y: 0.28), startRadius: 0, endRadius: 80))
                 }
@@ -587,5 +565,24 @@ private struct ClimbStartSheet: View {
         .background(ds.card, in: RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(label), \(value)")
+    }
+}
+
+/// A 3D topic icon (or badge) from the asset catalog. Decorative: the node's own label carries the meaning. A greyed icon
+/// is the locked look.
+private struct TopicIcon: View {
+    let assetName: String
+    let size: CGFloat
+    var greyed = false
+
+    var body: some View {
+        Image(assetName)
+            .resizable()
+            .interpolation(.high)
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .saturation(greyed ? 0 : 1)
+            .opacity(greyed ? 0.55 : 1)
+            .accessibilityHidden(true)
     }
 }

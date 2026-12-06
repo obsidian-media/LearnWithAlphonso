@@ -17,9 +17,11 @@ describe("iOS scenes follow-ups", () => {
   const browser = read("LessonBrowserView.swift");
   const listen = read("ListenView.swift");
 
-  it("VoiceOver hears Alphonso's greeting as its own element, and the climb's nodes as buttons", () => {
+  it("VoiceOver hears the hero's Start and kicker as buttons, and the climb's nodes as buttons", () => {
     expect(map).not.toContain('accessibilityLabel("Continue:');
-    expect(map).toContain('.accessibilityLabel("Alphonso: \\(shownGreeting)")');
+    const hero = read("LearnUpNextHero.swift");
+    expect(hero).toContain('.accessibilityLabel("Start \\(title)")');
+    expect(hero).toContain(".accessibilityAddTraits(.isButton)");
     expect(map).toContain(".accessibilityAddTraits(.isButton)");
   });
 

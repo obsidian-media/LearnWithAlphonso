@@ -103,18 +103,11 @@ describe("Learn tab: garden scene, one hero, standing Alphonso", () => {
     expect(browser).not.toContain("LearnHeroStage(");
   });
 
-  it("the greeting moved from the small banner into Alphonso's speech bubble, text unchanged", () => {
+  it("the small banner is gone and the greeting bubble with it: Alphonso waves from the Up next hero", () => {
     expect(header).not.toContain("AlphonsoMascotBanner");
-    expect(header).toContain("static func greeting(streak: Int) -> String");
-    expect(header).toContain(
-      `streak > 0 ? "Nice \\(streak)-day streak! Ready for today's lesson?" : "Ready for today's lesson?"`,
-    );
-    expect(browser).toContain("StatusHeaderView.greeting(streak:");
-    expect(map).toContain('.accessibilityLabel("Alphonso: \\(shownGreeting)")');
-    // The bubble text sits on the surface colour, not straight on the scene.
-    const bubble = between(map, "private var greetingBubble", "private func alphonso(");
-    expect(bubble).toContain("Text(shownGreeting)");
-    expect(bubble).toContain(".background(ds.surface");
+    expect(map).not.toContain("greetingBubble");
+    expect(browser).not.toContain("StatusHeaderView.greeting(streak:");
+    expect(read("LearnUpNextHero.swift")).toContain('"Alphonso-waving"');
   });
 
   it("the map's start sheet has one gold lesson button, wired to open the lesson through openedLesson", () => {
@@ -137,24 +130,21 @@ describe("Learn tab: garden scene, one hero, standing Alphonso", () => {
     expect(map).toContain("onOpenLesson(");
   });
 
-  it("Alphonso stands at the trailhead, bottom right, as decoration with his greeting readable", () => {
+  it("Alphonso stands in the hero, bottom right, as decoration", () => {
     expect(map).not.toContain("Figure-alphonso-waving");
-    const stand = between(map, "private func alphonso(", "/// The next lesson's gold face");
-    expect(stand).toContain("LessonArt.expression(.happy)");
+    const hero = read("LearnUpNextHero.swift");
+    const stand = between(hero, "private var figure: some View", "private var kickerButton");
+    expect(stand).toContain('"Alphonso-waving"');
     expect(stand).toContain(".accessibilityHidden(true)");
-    expect(map).toContain("alignment: .bottomTrailing");
+    expect(hero).toContain("ZStack(alignment: .bottomTrailing)");
   });
 
-  it("the stat chips, Up next card and everything below stay, on solid or material surfaces", () => {
+  it("the stat chips, Up next hero and the units below stay, on solid or material surfaces", () => {
     for (const keep of [
       "StatusHeaderView(progress:",
+      "LearnUpNextHero(",
       "LearnClimbMap(",
-      "LearnForYouRail(",
-      "PathCardSection(",
-      "TeamMissionSection(",
-      "WeeklyChallengesSection(",
-      "PlacementBannerSection(",
-      'title: "Review"',
+      "LearnLayout.top(",
       "DeadLetterNoticeSection(",
     ]) {
       expect(browser, keep).toContain(keep);

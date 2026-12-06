@@ -77,8 +77,18 @@ struct RootView: View {
     @State private var supportPushTap = SupportPushTap.shared
     /// A tapped friends / nudge / overtake push waiting to open its screen (PushTapRouter.swift).
     @State private var pushTapRouter = PushTapRouter.shared
+    /// The team mission, weekly challenges and quests (Profile's "This week"). Read here so the Profile tab can show a
+    /// dot while a quest reward waits to be claimed.
+    @State private var weeklyHub = WeeklyHubModel()
+    /// Rehearsals' feature answer and state, and the path: always on, so the reminders are kept right whichever tab is open.
+    @State private var rehearsalHub = RehearsalHub()
     /// A friend invite from a Universal Link or the Friends screen paste field (FriendInviteAccept.swift).
     @Environment(PendingInvite.self) private var pendingInvite
+
+    /// The Profile tab's dot: a bullet while a weekly quest reward is waiting to be claimed, otherwise no badge.
+    private var profileBadge: String? {
+        WeeklyHub.showsProfileDot(claimableQuestCount: weeklyHub.claimableCount) ? "\u{2022}" : nil
+    }
 
     var body: some View {
         // Group wraps every branch so .preferredColorScheme below covers
@@ -132,7 +142,7 @@ struct RootView: View {
                     // the tab bar's own region and the bar overlaps it (device
                     // check #12). See View.podcastMiniBar.
                     TabView(selection: $selectedTab) {
-                        LessonBrowserView(contentStore: contentStore, session: session, notificationScheduler: notificationScheduler, networkMonitor: networkMonitor, syncQueueStore: syncQueueStore, onboardingSettled: onboardingChecked && onboarding == nil, podcastPlayer: podcastPlayer, podcastDownloadManager: podcastDownloadManager, activeCourse: activeCourse, hectorAccess: HectorAccess(entitlementStore: entitlementStore, activeCourse: activeCourse, conversationStore: conversationStore))
+                        LessonBrowserView(contentStore: contentStore, session: session, notificationScheduler: notificationScheduler, networkMonitor: networkMonitor, syncQueueStore: syncQueueStore, onboardingSettled: onboardingChecked && onboarding == nil, podcastPlayer: podcastPlayer, podcastDownloadManager: podcastDownloadManager, rehearsalHub: rehearsalHub, activeCourse: activeCourse, hectorAccess: HectorAccess(entitlementStore: entitlementStore, activeCourse: activeCourse, conversationStore: conversationStore))
                             .podcastMiniBar(player: podcastPlayer, session: session, downloads: podcastDownloadManager, networkMonitor: networkMonitor)
                             .tabItem { Label("Learn", systemImage: "book.fill") }
                             .tag(RootTab.learn)
@@ -147,7 +157,7 @@ struct RootView: View {
                             .podcastMiniBar(player: podcastPlayer, session: session, downloads: podcastDownloadManager, networkMonitor: networkMonitor)
                             .tabItem { Label("Library", systemImage: "headphones") }
                             .tag(RootTab.listen)
-                        ConversationView(contentStore: contentStore, session: session, activeCourse: activeCourse, conversationStore: conversationStore, entitlementStore: entitlementStore)
+                        ConversationView(contentStore: contentStore, session: session, activeCourse: activeCourse, conversationStore: conversationStore, entitlementStore: entitlementStore, notificationScheduler: notificationScheduler, rehearsalHub: rehearsalHub)
                             .podcastMiniBar(player: podcastPlayer, session: session, downloads: podcastDownloadManager, networkMonitor: networkMonitor)
                             .tabItem { Label("Practice", systemImage: "mic.fill") }
                             .tag(RootTab.practice)
@@ -157,12 +167,20 @@ struct RootView: View {
                             .tag(RootTab.hector)
                         ProfileHubView(session: session, contentStore: contentStore, notificationScheduler: notificationScheduler,
                                        entitlementStore: entitlementStore, activeCourse: activeCourse, networkMonitor: networkMonitor, syncQueueStore: syncQueueStore,
+                                       weekly: weeklyHub,
                                        onEditAnswers: { firstRunCover = .complete(edit: true) })
                             .podcastMiniBar(player: podcastPlayer, session: session, downloads: podcastDownloadManager, networkMonitor: networkMonitor)
                             .tabItem { Label("Profile", systemImage: "person.crop.circle.fill") }
                             .tag(RootTab.profile)
+                            // A dot (a bullet badge) while a weekly quest reward is waiting to be claimed.
+                            .badge(profileBadge)
                     }
                     .environment(pathDeepLink)
+                    // Read once the tabs are up, on a course switch, on returning to the foreground and after a lesson: the
+                    // Rehearsals reminders and the Profile dot stay right whichever tab is open.
+                    .modifier(LearnSideStateKeeper(
+                        hub: rehearsalHub, weekly: weeklyHub, session: session, course: activeCourse.course,
+                        scheduler: notificationScheduler, queueRevision: syncQueueStore.queueRevision))
                     .onChange(of: pathDeepLink.pending) { _, destination in
                         if let destination, let tab = PathDeepLink.tab(for: destination) { selectedTab = tab }
                         // A podcast stop has nothing more to do once the Listen tab is showing.

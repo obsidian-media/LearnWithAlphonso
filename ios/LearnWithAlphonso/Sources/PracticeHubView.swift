@@ -8,6 +8,10 @@ struct PracticeHubView: View {
     let course: Course
     let conversationStore: ConversationStore
     let entitlementStore: EntitlementStore
+    /// For "Your rehearsal": the reminder planner and the rehearsal flow's own reminders.
+    let notificationScheduler: NotificationScheduler
+    /// The always-on Rehearsals and path state (RootView owns it).
+    let rehearsalHub: RehearsalHub
     private var ds: AlphonsoDS.Colors { AlphonsoDS.colors(AlphonsoThemeManager.shared.paletteID, night: false) }
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var data: PracticeHubData?
@@ -46,6 +50,8 @@ struct PracticeHubView: View {
                         }
                     }
                     Text(greeting).dsText(.caption).foregroundStyle(ds.inkSoft)
+                    // "Your rehearsal" and "Your journey": they moved here from the Learn tab (lessons first there).
+                    PracticePlanSection(session: session, course: course, entitlementStore: entitlementStore, notificationScheduler: notificationScheduler, hub: rehearsalHub)
                     if let data {
                         // The call cards: where the learner left off, then Today's picks (the Kit's rule).
                         PracticeHeroCarousel(cards: heroCards(data), call: { card in chat = false; target = card.target }, chat: { card in chat = true; target = card.target })

@@ -28,10 +28,11 @@ describe("Learn cards never depend on their own rendering to load", () => {
   const browser = read(`${APP}/LessonBrowserView.swift`);
   const mission = read(`${APP}/TeamMissionCardView.swift`);
   const teams = read(`${APP}/TeamsView.swift`);
+  const weekly = read(`${APP}/WeeklyHubViews.swift`);
   const sections = [
     ["TeamMissionSection", typeBody(mission, "struct TeamMissionSection")],
-    ["WeeklyChallengesSection", typeBody(browser, "private struct WeeklyChallengesSection")],
-    ["PlacementBannerSection", typeBody(browser, "private struct PlacementBannerSection")],
+    ["WeeklyChallengesSection", typeBody(weekly, "struct WeeklyChallengesSection")],
+    ["WeeklyQuestsSection", typeBody(weekly, "struct WeeklyQuestsSection")],
   ] as const;
 
   it("finds all three sections", () => {
@@ -46,13 +47,19 @@ describe("Learn cards never depend on their own rendering to load", () => {
     expect(body).not.toMatch(/Group\s*\{/);
   });
 
-  it("the Learn list loads the mission, challenges and placement check from tasks on the List", () => {
+  it("Learn loads the placement check from a task on the List; the weekly numbers load from tasks on always-present views", () => {
     const listTail = between(browser, ".scrollContentBackground(.hidden)", /\.navigationTitle\(/);
-    expect(listTail).toContain(".task { await missionModel.load(session: session) }");
-    expect(listTail).toContain(".task { await loadChallenges() }");
     expect(listTail).toContain(
       '.task(id: "\\(course.code)-\\(onboardingSettled)") { await checkPlacement() }',
     );
+    // Profile (the List) and the tab bar's own view read them, never a section that may draw nothing.
+    expect(read(`${APP}/ProfileHubView.swift`)).toContain(
+      '.task(id: "weekly-\\(activeCourse.course.wireCode)") { await weekly.loadAll(',
+    );
+    expect(read(`${APP}/RehearsalHub.swift`)).toContain(
+      "await weekly.loadAll(session: session, course: course)",
+    );
+    expect(read(`${APP}/RootView.swift`)).toContain("LearnSideStateKeeper(");
   });
 
   it("the team screen loads the mission from a task on its List, keyed on the member count", () => {
@@ -75,8 +82,10 @@ describe("The placement banner waits for onboarding", () => {
   const root = read(`${APP}/RootView.swift`);
   it("shows only once onboarding has settled", () => {
     // The offer (prominent or small) is decided only once onboarding has settled and placement has been checked.
-    expect(browser).toContain("style: onboardingSettled && !isCheckingPlacement");
-    expect(browser).toContain("placementTaken: placementTaken");
+    expect(browser).toContain("LearnLayout.showsPlacementLink(");
+    expect(browser).toContain(
+      "placementTaken: placementTaken, checking: isCheckingPlacement, onboardingSettled: onboardingSettled",
+    );
   });
   it("RootView settles after checkOnboarding and resets on an account change", () => {
     expect(root).toContain("onboardingSettled: onboardingChecked && onboarding == nil");
