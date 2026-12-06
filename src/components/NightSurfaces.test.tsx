@@ -162,7 +162,7 @@ describe("native parity (path and practice)", () => {
     expect(stp).not.toContain(".background(Color.White, SpeechBubbleShape");
   });
   it("iPhone: practice and path outlines use ds.edge, the picture bubble ds.card", () => {
-    for (const f of ["PracticeHubView", "PathViews", "LearnPathCards", "PracticeReplyBar"]) {
+    for (const f of ["PracticeHubView", "PathViews", "PracticePlanSection", "PracticeReplyBar"]) {
       const src = readFileSync(`ios/LearnWithAlphonso/Sources/${f}.swift`, "utf8");
       expect(src, f).not.toMatch(/(strokeBorder|\.stroke)\([^\n]*ds\.line/);
     }

@@ -117,21 +117,22 @@ describe("Learn is one climbing map: no full-screen clip, the greeting bubble si
   const browser = read("LessonBrowserView.swift");
   const map = read("LearnClimbMap.swift");
 
-  it("the screen has no full-screen clip or pinned bubble; the map draws the bubble itself", () => {
+  it("the screen has no full-screen clip or pinned bubble; the Up next hero is its own card above the map", () => {
     expect(browser).not.toContain(".screenScene(");
     expect(browser).not.toContain("ClipPin(");
-    expect(map).toContain("Text(shownGreeting)");
-    expect(browser).toContain("greeting: StatusHeaderView.greeting(streak:");
+    expect(browser).toContain("LearnUpNextHero(");
+    expect(map).not.toContain("greetingBubble");
   });
 
-  it("Alphonso is drawn at the trailhead at full strength, and VoiceOver still hears his greeting", () => {
+  it("Alphonso is drawn in the hero at full strength as decoration, and steps aside at accessibility text sizes", () => {
+    const hero = read("LearnUpNextHero.swift");
     expect(map).not.toContain("SceneFigure(");
-    expect(map).not.toContain("Figure-alphonso-waving");
-    expect(map).toContain("LessonArt.expression(.happy)");
-    expect(map).toContain('.accessibilityLabel("Alphonso: \\(shownGreeting)")');
-    // He is decoration, bottom right, sized from the map's width; at accessibility text sizes he steps aside.
-    expect(map).toContain("min(width * 0.34, 144)");
-    expect(map).toContain("showsAlphonso");
+    expect(hero).not.toContain("SceneFigure(");
+    expect(hero).toContain('Image(finished ? "Alphonso-levelup-cheer" : "Alphonso-waving")');
+    expect(hero).toContain(".accessibilityHidden(true)");
+    expect(hero).toContain(
+      "private var showsAlphonso: Bool { !dynamicTypeSize.isAccessibilitySize }",
+    );
   });
 });
 

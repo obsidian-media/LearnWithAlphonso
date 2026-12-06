@@ -32,7 +32,8 @@ describe("the gold design-system buttons, not the old navy and coral ones", () =
     "PaywallView.swift",
     "JourneyShareSheet.swift",
     "PathViews.swift",
-    "LearnPathCards.swift",
+    "PracticePlanSection.swift",
+    "PathReadySheetView.swift",
   ]) {
     it(`${file} has no legacy button style`, () => {
       expect(code(read(file))).not.toMatch(/\.alphonso(Primary|Secondary|Ember)\b/);

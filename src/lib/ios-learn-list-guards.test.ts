@@ -25,8 +25,8 @@ describe("Learn: the unit list", () => {
     expect(unitList).toMatch(/\.next\b/);
     expect(unitList).toMatch(/\.open\b/);
     expect(unitList).toContain("number: index + 1");
-    // The screenshot tests still find the first row.
-    expect(unitList).toContain('"firstLessonRow"');
+    // The screenshot tests still find a first lesson to tap: the Up next hero's Start button carries the id.
+    expect(read("LearnUpNextHero.swift")).toContain('.accessibilityIdentifier("firstLessonRow")');
     // The unit rows no longer use the plain dot card.
     expect(unitList.slice(0, unitList.indexOf("private func unitBanner("))).not.toContain(
       "AlphonsoRowCard(",
