@@ -59,8 +59,11 @@ struct ProfileHubView: View {
             // Fresh numbers whenever the tab is opened (RootView also reads them in the background for the tab's dot).
             .task(id: "weekly-\(activeCourse.course.wireCode)") { await weekly.loadAll(session: session, course: activeCourse.course) }
             .refreshable {
-                await load()
-                await weekly.loadAll(session: session, course: activeCourse.course)
+                // Both reads at once: the pull spinner waits for the slower one, not for the two added together.
+                async let overviewRead: Void = load()
+                async let weeklyRead: Void = weekly.loadAll(session: session, course: activeCourse.course)
+                await overviewRead
+                await weeklyRead
             }
             // The card depends on Pro; rebuild once the entitlement answers (it can land after the first load).
             .onChange(of: entitlementStore.isProIfKnown) { _, _ in Task { await load() } }
@@ -183,6 +186,11 @@ extension ProfileHubView {
                 Button("Try again") { Task { await load() } }.frame(minHeight: AlphonsoDS.Space.minTouch)
             }
             .frame(maxWidth: .infinity).listRowBackground(Color.clear)
+            // This week's team mission and challenges come from their own read: a failed overview must not hide them.
+            ProfileWeeklySection(model: weekly, session: session, course: activeCourse.course, syncQueueStore: syncQueueStore)
+                .listRowInsets(EdgeInsets(top: AlphonsoDS.Space.s2, leading: AlphonsoDS.Space.s4, bottom: AlphonsoDS.Space.s2, trailing: AlphonsoDS.Space.s4))
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
         }
     }
 

@@ -100,6 +100,11 @@ struct LessonBrowserView: View {
     /// The sheet really came on screen (it is recorded as seen only then, and put away if it never does).
     @State private var pathReadyAppeared = false
     @State private var pathReadyTask: Task<Void, Never>?
+    /// How far the list has scrolled, read only by the hero (it compresses a little as Learn scrolls).
+    @State private var heroScroll = LearnHeroScroll()
+    /// Learn's own list is on screen (it is covered by a pushed lesson or another tab). Starts true: the list is what the
+    /// learner first sees. The climbing map's return animation waits on it.
+    @State private var learnVisible = true
     /// The one-time "Your path is ready" sheet.
     @State private var showingPathReady = false
     @State private var pathReadyWantsBuild = false
@@ -343,6 +348,8 @@ struct LessonBrowserView: View {
                 LearnClimbMap(
                     climb: climb,
                     continueLessonID: courseContinueLessonID,
+                    userID: session.userID,
+                    covered: !learnVisible || openedLesson != nil,
                     onOpenLesson: { openedLesson = OpenedLesson(id: $0) }
                 )
                 .listRowInsets(EdgeInsets())
@@ -366,7 +373,8 @@ struct LessonBrowserView: View {
                 withAnimation(learnFoldAnimation(reduceMotion: reduceMotion)) { showingFreezeShop.toggle() }
             },
             freezeShopOpen: showingFreezeShop,
-            freezeSaved: freezeSavedDay != nil)
+            freezeSaved: freezeSavedDay != nil,
+            course: $activeCourse.course)
             .listRowInsets(EdgeInsets())
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
@@ -440,6 +448,7 @@ struct LessonBrowserView: View {
                         // No goal yet: straight to the planner (the road has nothing to show). With one: the road.
                         if railPath?.hasNoPath == true { showingPathBuild = true } else { openedPath = OpenedPath(route: .road) }
                     })
+                    .modifier(LearnHeroCompressModifier(scroll: heroScroll))
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
@@ -478,8 +487,13 @@ struct LessonBrowserView: View {
             pathReadyOwner = pathReadyCurrentOwner
             pathReadyAppeared = false
             showingPathReady = true
-            try? await Task.sleep(for: .seconds(2))
-            if !Task.isCancelled, !pathReadyAppeared { showingPathReady = false }
+            // A sheet that is only slow to rise must not be taken down under the learner: look again a few times, and put
+            // it away only when it has still not appeared after the whole wait (presentation provably failed).
+            for _ in 0..<PathReadySheet.watchdogChecks {
+                try? await Task.sleep(for: .seconds(PathReadySheet.watchdogCheckSeconds))
+                if Task.isCancelled || pathReadyAppeared { return }
+            }
+            showingPathReady = false
         }
     }
 
@@ -556,7 +570,7 @@ struct LessonBrowserView: View {
                     case .unit(let key, let unitID, let state, _, _):
                         // The current unit is the map above (its lessons are the nodes); only the units ahead fold here.
                         // Without a climb (the timing table is missing) the current unit keeps its lesson rows.
-                        if state != .current || climbMap == nil, let unit = unitsForSelectedLevel.first(where: { $0.id == unitID }) {
+                        if state != .current || climb == nil, let unit = unitsForSelectedLevel.first(where: { $0.id == unitID }) {
                             Section {
                                 LearnFoldRow(
                                     title: "\(unit.eyebrow) · \(unit.title)",
@@ -581,6 +595,9 @@ struct LessonBrowserView: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            .modifier(LearnHeroScrollReader(scroll: heroScroll))
+            .onAppear { learnVisible = true }
+            .onDisappear { learnVisible = false }
             // The freeze-saved notice is a toast over the top of the list, once per saved day.
             .overlay(alignment: .top) {
                 if let savedDay = freezeSavedDay {
@@ -626,9 +643,6 @@ struct LessonBrowserView: View {
             // Inline, so the hero starts right under the bar.
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    CoursePicker(course: $activeCourse.course)
-                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         showingSettings = true

@@ -6,7 +6,7 @@ import { DsIcon } from "@/components/ds/DsIcon";
 import { dsButtonClass } from "@/components/ds/buttons";
 import { Modal } from "@/components/Modal";
 import type { LearnMap as LearnMapModel, MapLessonNode, MapPoint } from "@/lib/learn-map";
-import { lastDrawn } from "@/lib/learn-map-memory";
+import { lastDrawn, mapMemoryKey } from "@/lib/learn-map-memory";
 
 /**
  * Learn's climbing map ("Path B", PARITY-SPEC-6): one unit as a climb up a night hill. The unit strip sits on top,
@@ -104,8 +104,11 @@ export function LearnMap({
   blocked,
   onBlocked,
   icons = {},
+  userId = null,
 }: {
   map: LearnMapModel;
+  /** The signed-in account: what the map last drew is remembered per account, never shared between learners. */
+  userId?: string | null;
   /** Alphonso's line at the trailhead. Left out, he is not drawn: Learn's hero already carries him. */
   greeting?: string;
   /**
@@ -149,16 +152,16 @@ export function LearnMap({
   // finished node's check pops, the gold trail extends and the next node lights up (all stilled by Reduce Motion).
   const done = map.strip.done;
   const [shownDone, setShownDone] = useState(() => {
-    const before = lastDrawn.get(map.unitId);
+    const before = lastDrawn.get(mapMemoryKey(userId, map.unitId));
     return before !== undefined && before < done ? before : done;
   });
   const [justDoneFrom] = useState(shownDone < done ? shownDone : null);
   useEffect(() => {
-    lastDrawn.set(map.unitId, done);
+    lastDrawn.set(mapMemoryKey(userId, map.unitId), done);
     if (shownDone === done) return;
     const frame = requestAnimationFrame(() => setShownDone(done));
     return () => cancelAnimationFrame(frame);
-  }, [map.unitId, done, shownDone]);
+  }, [userId, map.unitId, done, shownDone]);
   const walked = trailFraction(trail, offset + Math.min(shownDone, total));
   const nodeState = (n: MapLessonNode, i: number): MapLessonNode["state"] => {
     if (justDoneFrom === null || i < justDoneFrom) return n.state;

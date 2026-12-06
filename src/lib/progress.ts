@@ -3,6 +3,7 @@ import { create } from "zustand";
 import type { LeagueTier } from "../data/achievements";
 import type { Course } from "../data/courses";
 import { gainHearts, loseHeart, resolveHeartsRefill } from "./hearts";
+import { resetLearnMapMemory } from "./learn-map-memory";
 
 export function todayStr() {
   return new Date().toISOString().slice(0, 10);
@@ -133,6 +134,8 @@ export const useProgress = create<ProgressState>()((set, get) => ({
   adoptUser: (userId, fallback) => {
     const s = get();
     if (s.userId === userId) return s.course;
+    // Another account: what the Learn map last drew belonged to the previous one.
+    resetLearnMapMemory();
     // This browser's memory first; on a new device, the course the account chose (its learner profile); English last.
     const course = rememberedCourse(userId) ?? fallback ?? "en";
     set({ userId, course });
@@ -169,6 +172,9 @@ export const useProgress = create<ProgressState>()((set, get) => ({
   // setCourse() immediately before hydrate() with the just-fetched
   // snapshot). reset() has no such constraint, so it restores course here
   // explicitly instead.
-  reset: () =>
-    set({ ...initial, course: "en", userId: null, hydratedCourse: null, hydrated: true }),
+  reset: () => {
+    // Sign-out: the next learner starts with nothing remembered.
+    resetLearnMapMemory();
+    set({ ...initial, course: "en", userId: null, hydratedCourse: null, hydrated: true });
+  },
 }));

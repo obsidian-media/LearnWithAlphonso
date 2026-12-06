@@ -306,6 +306,37 @@ describe("LearnMap: the climbing map", () => {
     expect(screen.getByRole("status").textContent).toBe("");
   });
 
+  describe("the return animation's memory belongs to one account", () => {
+    const props = { greeting: "Hi", continueLessonId: null, blocked: false, onBlocked: () => {} };
+    const draw = (userId: string, done: string[]) =>
+      render(<LearnMap map={learnMap(units, new Set(done))!} userId={userId} {...props} />);
+
+    it("the same learner coming back starts from what was drawn (About Me is still next on the first frame)", () => {
+      draw("user-a", ["u1l1"]).unmount();
+      draw("user-a", ["u1l1", "u1l2"]);
+      expect(screen.getByRole("button", { name: /About Me, next/ })).toBeTruthy();
+    });
+
+    it("another learner on the same unit gets no replay of the first learner's count", () => {
+      draw("user-a", ["u1l1"]).unmount();
+      draw("user-b", ["u1l1", "u1l2"]);
+      // Drawn at once as it is: nothing is celebrated that this learner did not just do.
+      expect(screen.getByRole("link", { name: /About Me, done/ })).toBeTruthy();
+    });
+
+    it("signing out or switching account empties the memory", async () => {
+      const { lastDrawn } = await import("@/lib/learn-map-memory");
+      const { useProgress } = await import("@/lib/progress");
+      draw("user-a", ["u1l1"]).unmount();
+      expect(lastDrawn.size).toBe(1);
+      useProgress.getState().reset();
+      expect(lastDrawn.size).toBe(0);
+      draw("user-a", ["u1l1"]).unmount();
+      useProgress.getState().adoptUser("user-b");
+      expect(lastDrawn.size).toBe(0);
+    });
+  });
+
   it("the climb list fills the climb box (its items are absolute, so an unsized list would be hidden)", () => {
     // jsdom has no layout; e2e/signed-in.spec.ts measures the real boxes at 320 px.
     show([]);
