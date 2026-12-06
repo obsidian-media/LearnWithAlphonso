@@ -155,7 +155,7 @@ struct StatusHeaderView: View {
         let pill = hudPill(icon: {
             DSIconView(icon: .flameSolid, size: AlphonsoDS.Space.s5 + 2).foregroundStyle(ds.flame).pulsingGlow()
                 .overlay(alignment: .bottomTrailing) {
-                    if shown.state == .protected || freezeSaved {
+                    if shown.state == .protected || (freezeSaved && shown.streak > 0) {
                         // Missed days a streak freeze covers: the same snowflake the freeze row uses.
                         Image(systemName: "snowflake")
                             .font(.caption2.weight(.bold))

@@ -43,5 +43,7 @@ struct FreezeSavedToast: View {
         .accessibilityValue(message)
         .accessibilityHint("Double tap to dismiss")
         .accessibilityAddTraits(.isButton)
+        // Said aloud when it appears, so VoiceOver users hear the notice that used to be a card in the list.
+        .onAppear { AccessibilityNotification.Announcement("\(StreakFreezeCopy.savedTitle). \(message)").post() }
     }
 }

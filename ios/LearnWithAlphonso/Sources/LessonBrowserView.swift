@@ -377,7 +377,10 @@ struct LessonBrowserView: View {
                         if let next = climb.next { openedLesson = OpenedLesson(id: next.lessonID) }
                     },
                     onReview: { showingReview = true },
-                    onPath: { openedPath = OpenedPath(route: .road) })
+                    onPath: {
+                        // No goal yet: straight to the planner (the road has nothing to show). With one: the road.
+                        if railPath?.hasNoPath == true { showingPathBuild = true } else { openedPath = OpenedPath(route: .road) }
+                    })
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
@@ -410,8 +413,13 @@ struct LessonBrowserView: View {
         let key = PathReadySheet.seenKey(userID: userID, course: course.translationCourseCode)
         let seen = UserDefaults.standard.bool(forKey: key)
         guard PathReadySheet.shouldShow(goalIsSuggested: path.goalIsSuggested, alreadySeen: seen) else { return }
-        UserDefaults.standard.set(true, forKey: key)
         showingPathReady = true
+    }
+
+    /// Recorded when the sheet is actually on screen, never before.
+    private func markPathReadySeen() {
+        guard let userID = session.userID else { return }
+        UserDefaults.standard.set(true, forKey: PathReadySheet.seenKey(userID: userID, course: course.translationCourseCode))
     }
 
     var body: some View {
@@ -480,7 +488,8 @@ struct LessonBrowserView: View {
                         }
                     case .unit(let key, let unitID, let state, _, _):
                         // The current unit is the map above (its lessons are the nodes); only the units ahead fold here.
-                        if state != .current, let unit = unitsForSelectedLevel.first(where: { $0.id == unitID }) {
+                        // Without a climb (the timing table is missing) the current unit keeps its lesson rows.
+                        if state != .current || climbMap == nil, let unit = unitsForSelectedLevel.first(where: { $0.id == unitID }) {
                             Section {
                                 LearnFoldRow(
                                     title: "\(unit.eyebrow) · \(unit.title)",
@@ -611,6 +620,7 @@ struct LessonBrowserView: View {
             }) {
                 if let path = railPath?.path {
                     PathReadySheetView(
+                        onShown: { markPathReadySeen() },
                         path: path, session: session, course: course,
                         onSaved: { Task { await railPath?.load() } },
                         onChangeTarget: {
@@ -622,6 +632,8 @@ struct LessonBrowserView: View {
             }
             // Onboarding settling can be what lets the one-time sheet go up.
             .onChange(of: onboardingSettled) { _, _ in presentPathReadyIfNew() }
+            // A path that loaded while the placement test was open gets its prompt once the test closes.
+            .onChange(of: showingPlacementTest) { _, open in if !open { presentPathReadyIfNew() } }
             .sheet(isPresented: $showingSettings) {
                 SettingsView(session: session, syncQueueStore: syncQueueStore, notificationScheduler: notificationScheduler)
             }

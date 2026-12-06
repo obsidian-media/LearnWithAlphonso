@@ -31,7 +31,20 @@ final class WeeklyHubModel {
             missionPresent: mission != nil, challengeCount: challenges.count, questCount: quests.count, readFailed: readFailed)
     }
 
+    /// The account the numbers on screen belong to; another account's numbers are dropped before any read.
+    private var owner: String?
+
     func loadAll(session: Session, course: Course) async {
+        if owner != session.userID {
+            owner = session.userID
+            mission = nil
+            challenges = []
+            quests = []
+            questsCourse = nil
+            challengesReadFailed = false
+            questsReadFailed = false
+            questNotice = nil
+        }
         await loadMission(session: session)
         await loadChallenges(session: session)
         await loadQuests(session: session, course: course)
@@ -69,12 +82,14 @@ final class WeeklyHubModel {
     /// good list and raises the retry; switching course starts from an empty list.
     private func loadQuests(session: Session, course: Course) async {
         let loadingCourse = course.wireCode
+        // The old course's quests go before anything is awaited, so they never show under the new course.
         if questsCourse != loadingCourse {
             quests = []
             questsCourse = loadingCourse
         }
         questNotice = nil
         guard let accessToken = await session.freshAccessToken() else {
+            guard !Task.isCancelled, questsCourse == loadingCourse else { return }
             questsReadFailed = true
             return
         }
@@ -106,7 +121,7 @@ final class WeeklyHubModel {
             let result = try await client.claimWeeklyQuest(questID: quest.id, course: claimCourse, weekStart: WeeklyQuests.weekStart())
             if result.ok {
                 questNotice = "+\(quest.xpReward) XP claimed!"
-                if let latest = try? await client.fetchProgress(course: claimCourse) {
+                if let latest = try? await client.fetchProgress(course: claimCourse), questsCourse == claimCourse {
                     syncQueueStore.updateLastKnownProgress(latest)
                 }
             } else {

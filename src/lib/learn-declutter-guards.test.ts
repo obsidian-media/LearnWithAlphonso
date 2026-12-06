@@ -53,7 +53,8 @@ describe("iOS Learn", () => {
     expect(browser).not.toContain("LearnForYouRail(");
     expect(browser).not.toContain("forYouDetail");
     expect(browser).toContain("onReview: { showingReview = true }");
-    expect(browser).toContain("onPath: { openedPath = OpenedPath(route: .road) }");
+    expect(browser).toContain("openedPath = OpenedPath(route: .road)");
+    expect(browser).toContain("if railPath?.hasNoPath == true { showingPathBuild = true }");
     // The team mission and the weekly challenges are on Profile, Rehearsals and Journeys on Practice.
     expect(read(`${IOS}/ProfileHubView.swift`)).toContain("ProfileWeeklySection(");
     expect(read(`${IOS}/PracticeHubView.swift`)).toContain("PracticePlanSection(");

@@ -6,6 +6,8 @@ import LearnWithAlphonsoKit
 /// shown). "Looks good" saves the suggested goal as the learner's own; "Change target" opens the planner. Every word comes
 /// from the server's path, as the card's did.
 struct PathReadySheetView: View {
+    /// Called when the sheet appears, so "seen" is recorded only for a sheet the learner actually met.
+    let onShown: () -> Void
     let path: LearningPath
     let session: Session
     let course: Course
@@ -34,6 +36,7 @@ struct PathReadySheetView: View {
                         .buttonStyle(.dsButton()).disabled(saving)
                     Button("Change target") { onChangeTarget() }
                         .buttonStyle(.dsButton(.secondary))
+                        .disabled(saving)
                 }
                 .padding(.top, AlphonsoDS.Space.s2)
                 if saveFailed {
@@ -44,6 +47,8 @@ struct PathReadySheetView: View {
             .padding(AlphonsoDS.Space.s5)
         }
         .background(ds.surface.ignoresSafeArea())
+        .interactiveDismissDisabled(saving)
+        .onAppear { onShown() }
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
         .presentationBackground(ds.surface)
