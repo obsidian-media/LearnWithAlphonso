@@ -63,11 +63,11 @@ describe("streak freeze purchase on iOS", () => {
   it("the Learn screen shows the row under the status header, for the active course", () => {
     const header = browser.indexOf("StatusHeaderView(progress:");
     const at = browser.indexOf("StreakFreezeRow(");
-    const next = browser.indexOf("case .hero:");
+    const next = browser.indexOf("private func heroRow(");
     expect(header).toBeGreaterThan(-1);
     expect(at).toBeGreaterThan(header);
     expect(at).toBeLessThan(next);
-    const call = between(browser, "StreakFreezeRow(", "case .hero:");
+    const call = between(browser, "StreakFreezeRow(", "private func heroRow(");
     expect(call).toContain("course: course");
     expect(call).toContain("isOnline: networkMonitor.isConnected");
   });
@@ -98,7 +98,7 @@ describe("streak freeze purchase on iOS", () => {
       "public static func recoveryMessage",
     );
     expect(cached).toContain("xp: p.xp");
-    const wire = between(browser, "onFreezesChanged:", "case .hero:");
+    const wire = between(browser, "onFreezesChanged:", "private func heroRow(");
     expect(wire).toContain("StreakFreezeShop.cachedProgress(freezes: freezes, from: latest)");
     expect(wire).toContain("syncQueueStore.lastKnownProgress()");
     expect(browser).not.toMatch(/updateLastKnownProgress\([^)]*\.xp/);

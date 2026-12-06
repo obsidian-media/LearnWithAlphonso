@@ -74,9 +74,9 @@ struct PracticePlanSection: View {
     }
 
     private var rows: [PracticePlanRow] {
-        PracticePlan.rows(
+        PracticePlan.rows(PracticePlan.Inputs(
             rehearsalsOn: rehearsalsOn, heroPinned: heroItem != nil, pinned: pinnedItem != nil,
-            moreLink: moreLinkText != nil, journeyStrip: journeyStripShown != nil, journeyCard: journeyCardShown != nil)
+            moreLink: moreLinkText != nil, journeyStrip: journeyStripShown != nil, journeyCard: journeyCardShown != nil))
     }
 
     // MARK: Body
@@ -140,7 +140,7 @@ struct PracticePlanSection: View {
         .task(id: rehearsalTapKey) { await consumeRehearsalTap() }
         .sheet(item: $journeyRoute, onDismiss: {
             Task { await journeyModel.refresh(session: session, course: course) }
-        }) { route in
+        }, content: { route in
             JourneyLearnDestination(
                 route: route, course: course, session: session, entitlementStore: entitlementStore,
                 notificationScheduler: notificationScheduler,
@@ -153,14 +153,14 @@ struct PracticePlanSection: View {
                     Task { await openRehearsal(.list) }
                 },
                 onClose: { journeyRoute = nil })
-        }
+        })
         .fullScreenCover(item: $rehearsalLaunch, onDismiss: {
             // The plan, the stage ticks and today's pinned item may all have changed.
             Task {
                 await rehearsalModel?.refresh()
                 await railPath?.load()
             }
-        }) { launch in
+        }, content: { launch in
             if let model = rehearsalModel {
                 RehearsalFlowView(
                     model: model, course: course, session: session,
@@ -168,7 +168,7 @@ struct PracticePlanSection: View {
                     start: launch.start,
                     onClose: { rehearsalLaunch = nil })
             }
-        }
+        })
         .sheet(isPresented: $showRehearsalPaywall) {
             // Reached only with the free rehearsal finished and nothing going: say what the learner already did.
             RehearsalPaywallSheet(
@@ -188,7 +188,7 @@ struct PracticePlanSection: View {
                     .padding(.horizontal, -AlphonsoDS.Space.gutter)
             }
         case .rehearsalEntry:
-            entryRow
+            RehearsalEntryRow(state: rehearsalModel?.state) { Task { await openRehearsal(.auto) } }
         case .rehearsalPinned:
             if let item = pinnedItem { RehearsalPinnedRow(item: item) { openPinned(item) } }
         case .rehearsalMore:
@@ -202,50 +202,30 @@ struct PracticePlanSection: View {
                 .accessibilityLabel(text)
             }
         case .journeyStrip:
-            if let strip = journeyStripShown {
-                JourneySituationsStripView(strip: strip) { journeyRoute = JourneyLearnRoute(stepKey: $0) }
-                    .padding(.horizontal, -AlphonsoDS.Space.gutter)
-            }
+            journeyStripRow
         case .journeyCard:
-            if let card = journeyCardShown {
-                JourneyLearnCardView(
-                    card: card,
-                    onOpen: { journeyRoute = JourneyLearnRoute(stepKey: $0) },
-                    onRetry: { Task { await journeyModel.refresh(session: session, course: course) } },
-                    onNotNow: { dismissJourneyOffer() })
-                    .padding(.horizontal, -AlphonsoDS.Space.gutter)
-            }
+            journeyCardRow
         }
     }
 
-    /// The rehearsal row: "Rehearse / a real talk", or the rehearsal going with its date; a "2 going" chip for several.
-    private var entryRow: some View {
-        let card = RehearsalLearnEntry.card(state: rehearsalModel?.state)
-        let chip = RehearsalLearnEntry.chip(state: rehearsalModel?.state)
-        return Button { Task { await openRehearsal(.auto) } } label: {
-            HStack(spacing: AlphonsoDS.Space.s3) {
-                Icon3DView(emoji: "\u{1F4AC}", size: AlphonsoDS.Space.s8)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(card.title).dsText(.headline).foregroundStyle(ds.ink)
-                    Text(card.value).dsText(.caption).foregroundStyle(ds.inkSoft)
-                }
-                Spacer(minLength: 0)
-                if let chip {
-                    Text(chip).dsText(.caption).foregroundStyle(ds.onAction)
-                        .padding(.horizontal, AlphonsoDS.Space.s2)
-                        .background(Capsule().fill(ds.action))
-                }
-                Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(ds.inkFaint)
-                    .accessibilityHidden(true)
-            }
-            .padding(AlphonsoDS.Space.s3)
-            .frame(maxWidth: .infinity, minHeight: AlphonsoDS.Space.minTouch, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous).fill(ds.card.opacity(0.94)))
-            .overlay(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous).strokeBorder(ds.edge, lineWidth: 2))
-            .contentShape(Rectangle())
+    @ViewBuilder
+    private var journeyStripRow: some View {
+        if let strip = journeyStripShown {
+            JourneySituationsStripView(strip: strip) { journeyRoute = JourneyLearnRoute(stepKey: $0) }
+                .padding(.horizontal, -AlphonsoDS.Space.gutter)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel([card.title, card.value, chip].compactMap { $0 }.joined(separator: ", "))
+    }
+
+    @ViewBuilder
+    private var journeyCardRow: some View {
+        if let card = journeyCardShown {
+            JourneyLearnCardView(
+                card: card,
+                onOpen: { journeyRoute = JourneyLearnRoute(stepKey: $0) },
+                onRetry: { Task { await journeyModel.refresh(session: session, course: course) } },
+                onNotNow: { dismissJourneyOffer() })
+                .padding(.horizontal, -AlphonsoDS.Space.gutter)
+        }
     }
 
     // MARK: Rehearsal machinery (moved from the Learn tab, unchanged)
@@ -337,5 +317,41 @@ struct PracticePlanSection: View {
         let key = JourneyOfferDismissal.key(userID: journeyModel.userID ?? "unknown", course: course.wireCode)
         JourneyOfferDismissal.dismiss(key: key, store: UserDefaultsJourneyDismissalStore(), now: Date())
         journeyDismissedKeys.insert(key)
+    }
+}
+
+/// The rehearsal row: "Rehearse / a real talk", or the rehearsal going with its date; a "2 going" chip for several.
+private struct RehearsalEntryRow: View {
+    let state: RehearsalState?
+    let onOpen: () -> Void
+    @Environment(\.alphonsoDS) private var ds
+
+    var body: some View {
+        let card = RehearsalLearnEntry.card(state: state)
+        let chip = RehearsalLearnEntry.chip(state: state)
+        Button(action: onOpen) {
+            HStack(spacing: AlphonsoDS.Space.s3) {
+                Icon3DView(emoji: "\u{1F4AC}", size: AlphonsoDS.Space.s8)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(card.title).dsText(.headline).foregroundStyle(ds.ink)
+                    Text(card.value).dsText(.caption).foregroundStyle(ds.inkSoft)
+                }
+                Spacer(minLength: 0)
+                if let chip {
+                    Text(chip).dsText(.caption).foregroundStyle(ds.onAction)
+                        .padding(.horizontal, AlphonsoDS.Space.s2)
+                        .background(Capsule().fill(ds.action))
+                }
+                Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(ds.inkFaint)
+                    .accessibilityHidden(true)
+            }
+            .padding(AlphonsoDS.Space.s3)
+            .frame(maxWidth: .infinity, minHeight: AlphonsoDS.Space.minTouch, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous).fill(ds.card.opacity(0.94)))
+            .overlay(RoundedRectangle(cornerRadius: AlphonsoDS.Radius.control, style: .continuous).strokeBorder(ds.edge, lineWidth: 2))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel([card.title, card.value, chip].compactMap { $0 }.joined(separator: ", "))
     }
 }

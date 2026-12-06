@@ -325,66 +325,9 @@ struct LessonBrowserView: View {
     private func topRow(_ section: LearnSection, climb: LearnMap.Climb?) -> some View {
         switch section {
         case .status:
-            StatusHeaderView(progress: syncQueueStore.lastKnownProgress(),
-                onStreakTap: {
-                    withAnimation(learnFoldAnimation(reduceMotion: reduceMotion)) { showingFreezeShop.toggle() }
-                },
-                freezeShopOpen: showingFreezeShop,
-                freezeSaved: freezeSavedDay != nil)
-                .listRowInsets(EdgeInsets())
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
-
-            if showingFreezeShop, let progress = syncQueueStore.lastKnownProgress() {
-                // No freezes: say how to earn the next one (shown when the streak pill is tapped).
-                if progress.streakFreezes == 0 {
-                    Text(StreakFreezeCopy.zeroFreezesLine(streak: StatusHeaderView.shownStreak(progress)))
-                        .dsText(.footnote)
-                        .foregroundStyle(ds.inkSoft)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, AlphonsoDS.Space.gutter)
-                        .listRowInsets(EdgeInsets())
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                }
-                // Only the freeze count goes back into the shared cache: its XP is whichever course updated last.
-                StreakFreezeRow(
-                    cachedFreezes: progress.streakFreezes, course: course, session: session,
-                    isOnline: networkMonitor.isConnected,
-                    onFreezesChanged: { freezes in
-                        // Read the cache again now: the render-time copy may be older than a sync that landed since.
-                        guard let latest = syncQueueStore.lastKnownProgress() else { return }
-                        syncQueueStore.updateLastKnownProgress(StreakFreezeShop.cachedProgress(freezes: freezes, from: latest), synced: false)
-                    }
-                )
-                .listRowInsets(EdgeInsets())
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
-            }
+            statusRows
         case .hero:
-            if let climb {
-                LearnUpNextHero(
-                    kicker: climb.next == nil
-                        ? "Unit \(climb.strip.number) of \(climb.strip.count) \u{00B7} \(climb.strip.name)"
-                        : LearnHeroCopy.kicker(unitNumber: climb.strip.number, unitTitle: climb.strip.name),
-                    title: climb.next?.title ?? "You reached the top",
-                    subtitle: climb.next?.coverage ?? "Every lesson in this level is done. Nice climbing!",
-                    roomID: unitsForSelectedLevel.first(where: { $0.id == climb.unitID }).map { roomID(for: $0) } ?? LearnFold.roomArtFor(0),
-                    dueCount: dueReviewCount,
-                    finished: climb.next == nil,
-                    onStart: {
-                        if let next = climb.next { openedLesson = OpenedLesson(id: next.lessonID) }
-                    },
-                    onReview: { showingReview = true },
-                    onPath: {
-                        // No goal yet: straight to the planner (the road has nothing to show). With one: the road.
-                        if railPath?.hasNoPath == true { showingPathBuild = true } else { openedPath = OpenedPath(route: .road) }
-                    })
-                    .listRowInsets(EdgeInsets())
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-            }
+            if let climb { heroRow(climb) }
         case .map:
             if let climb {
                 LearnClimbMap(
@@ -403,6 +346,72 @@ struct LessonBrowserView: View {
             // Finished work still waiting to reach the server. Hidden when the queue is empty.
             PendingSyncSection(syncQueueStore: syncQueueStore, session: session, isConnected: networkMonitor.isConnected)
         }
+    }
+
+    /// The slim status row, and under it (from the streak pill) the zero-freezes line and the freeze shop.
+    @ViewBuilder
+    private var statusRows: some View {
+        StatusHeaderView(progress: syncQueueStore.lastKnownProgress(),
+            onStreakTap: {
+                withAnimation(learnFoldAnimation(reduceMotion: reduceMotion)) { showingFreezeShop.toggle() }
+            },
+            freezeShopOpen: showingFreezeShop,
+            freezeSaved: freezeSavedDay != nil)
+            .listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+
+        if showingFreezeShop, let progress = syncQueueStore.lastKnownProgress() {
+            // No freezes: say how to earn the next one (shown when the streak pill is tapped).
+            if progress.streakFreezes == 0 {
+                Text(StreakFreezeCopy.zeroFreezesLine(streak: StatusHeaderView.shownStreak(progress)))
+                    .dsText(.footnote)
+                    .foregroundStyle(ds.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, AlphonsoDS.Space.gutter)
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+            }
+            // Only the freeze count goes back into the shared cache: its XP is whichever course updated last.
+            StreakFreezeRow(
+                cachedFreezes: progress.streakFreezes, course: course, session: session,
+                isOnline: networkMonitor.isConnected,
+                onFreezesChanged: { freezes in
+                    // Read the cache again now: the render-time copy may be older than a sync that landed since.
+                    guard let latest = syncQueueStore.lastKnownProgress() else { return }
+                    syncQueueStore.updateLastKnownProgress(StreakFreezeShop.cachedProgress(freezes: freezes, from: latest), synced: false)
+                }
+            )
+            .listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+        }
+    }
+
+    /// The Up next hero for the climb on screen.
+    private func heroRow(_ climb: LearnMap.Climb) -> some View {
+        LearnUpNextHero(
+                    kicker: climb.next == nil
+                        ? "Unit \(climb.strip.number) of \(climb.strip.count) \u{00B7} \(climb.strip.name)"
+                        : LearnHeroCopy.kicker(unitNumber: climb.strip.number, unitTitle: climb.strip.name),
+                    title: climb.next?.title ?? "You reached the top",
+                    subtitle: climb.next?.coverage ?? "Every lesson in this level is done. Nice climbing!",
+                    roomID: unitsForSelectedLevel.first(where: { $0.id == climb.unitID }).map { roomID(for: $0) } ?? LearnFold.roomArtFor(0),
+                    dueCount: dueReviewCount,
+                    finished: climb.next == nil,
+                    onStart: {
+                        if let next = climb.next { openedLesson = OpenedLesson(id: next.lessonID) }
+                    },
+                    onReview: { showingReview = true },
+                    onPath: {
+                        // No goal yet: straight to the planner (the road has nothing to show). With one: the road.
+                        if railPath?.hasNoPath == true { showingPathBuild = true } else { openedPath = OpenedPath(route: .road) }
+                    })
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
     }
 
     /// "Your path is ready" as a one-time sheet: when the goal is only a suggestion and this learner has not met the sheet
@@ -424,7 +433,7 @@ struct LessonBrowserView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollViewReader { scrollProxy in
+            ScrollViewReader { _ in
             List {
                 // Lessons first: the status row, the Up next hero, the climbing map, then only slim notices. The order
                 // is LearnLayout in the Kit (tested: nothing sits between the hero and the map).
@@ -860,4 +869,3 @@ private struct LearnUnitsHeader: View {
         .padding(.horizontal, AlphonsoSpacing.md)
     }
 }
-

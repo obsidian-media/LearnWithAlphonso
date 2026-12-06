@@ -54,18 +54,37 @@ public enum PracticePlanRow: Hashable, Sendable {
 public enum PracticePlan {
     /// The same conditions the Learn tab used. Nothing rehearsal-shaped while Rehearsals are off. On the event day the
     /// warm-up hero is shown (and the pinned row is not repeated). The journey rows depend only on the journey read.
-    public static func rows(
-        rehearsalsOn: Bool, heroPinned: Bool, pinned: Bool, moreLink: Bool, journeyStrip: Bool, journeyCard: Bool
-    ) -> [PracticePlanRow] {
-        var out: [PracticePlanRow] = []
-        if rehearsalsOn {
-            if heroPinned { out.append(.rehearsalHero) }
-            out.append(.rehearsalEntry)
-            if pinned && !heroPinned { out.append(.rehearsalPinned) }
-            if moreLink { out.append(.rehearsalMore) }
+    public struct Inputs: Equatable, Sendable {
+        public var rehearsalsOn: Bool
+        public var heroPinned: Bool
+        public var pinned: Bool
+        public var moreLink: Bool
+        public var journeyStrip: Bool
+        public var journeyCard: Bool
+
+        public init(
+            rehearsalsOn: Bool, heroPinned: Bool = false, pinned: Bool = false, moreLink: Bool = false,
+            journeyStrip: Bool = false, journeyCard: Bool = false
+        ) {
+            self.rehearsalsOn = rehearsalsOn
+            self.heroPinned = heroPinned
+            self.pinned = pinned
+            self.moreLink = moreLink
+            self.journeyStrip = journeyStrip
+            self.journeyCard = journeyCard
         }
-        if journeyStrip { out.append(.journeyStrip) }
-        if journeyCard { out.append(.journeyCard) }
+    }
+
+    public static func rows(_ input: Inputs) -> [PracticePlanRow] {
+        var out: [PracticePlanRow] = []
+        if input.rehearsalsOn {
+            if input.heroPinned { out.append(.rehearsalHero) }
+            out.append(.rehearsalEntry)
+            if input.pinned && !input.heroPinned { out.append(.rehearsalPinned) }
+            if input.moreLink { out.append(.rehearsalMore) }
+        }
+        if input.journeyStrip { out.append(.journeyStrip) }
+        if input.journeyCard { out.append(.journeyCard) }
         return out
     }
 }

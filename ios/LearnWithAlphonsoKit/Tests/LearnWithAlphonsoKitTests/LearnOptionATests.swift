@@ -65,29 +65,29 @@ final class LearnOptionATests: XCTestCase {
 
     func testNothingRehearsalOnPracticeWhileTheFeatureIsOff() {
         XCTAssertEqual(
-            PracticePlan.rows(rehearsalsOn: false, heroPinned: true, pinned: true, moreLink: true, journeyStrip: false, journeyCard: false),
+            PracticePlan.rows(PracticePlan.Inputs(rehearsalsOn: false, heroPinned: true, pinned: true, moreLink: true, journeyStrip: false, journeyCard: false)),
             [])
     }
 
     func testRehearsalRowsFollowTheOldLearnConditions() {
         XCTAssertEqual(
-            PracticePlan.rows(rehearsalsOn: true, heroPinned: false, pinned: false, moreLink: false, journeyStrip: false, journeyCard: false),
+            PracticePlan.rows(PracticePlan.Inputs(rehearsalsOn: true, heroPinned: false, pinned: false, moreLink: false, journeyStrip: false, journeyCard: false)),
             [.rehearsalEntry])
         XCTAssertEqual(
-            PracticePlan.rows(rehearsalsOn: true, heroPinned: false, pinned: true, moreLink: true, journeyStrip: false, journeyCard: false),
+            PracticePlan.rows(PracticePlan.Inputs(rehearsalsOn: true, heroPinned: false, pinned: true, moreLink: true, journeyStrip: false, journeyCard: false)),
             [.rehearsalEntry, .rehearsalPinned, .rehearsalMore])
         // Event day: the hero carries the pinned item, so the pinned row is not repeated.
         XCTAssertEqual(
-            PracticePlan.rows(rehearsalsOn: true, heroPinned: true, pinned: true, moreLink: false, journeyStrip: false, journeyCard: false),
+            PracticePlan.rows(PracticePlan.Inputs(rehearsalsOn: true, heroPinned: true, pinned: true, moreLink: false, journeyStrip: false, journeyCard: false)),
             [.rehearsalHero, .rehearsalEntry])
     }
 
     func testJourneyRowsDependOnlyOnTheJourneyRead() {
         XCTAssertEqual(
-            PracticePlan.rows(rehearsalsOn: false, heroPinned: false, pinned: false, moreLink: false, journeyStrip: true, journeyCard: true),
+            PracticePlan.rows(PracticePlan.Inputs(rehearsalsOn: false, heroPinned: false, pinned: false, moreLink: false, journeyStrip: true, journeyCard: true)),
             [.journeyStrip, .journeyCard])
         XCTAssertEqual(
-            PracticePlan.rows(rehearsalsOn: true, heroPinned: false, pinned: false, moreLink: false, journeyStrip: false, journeyCard: true),
+            PracticePlan.rows(PracticePlan.Inputs(rehearsalsOn: true, heroPinned: false, pinned: false, moreLink: false, journeyStrip: false, journeyCard: true)),
             [.rehearsalEntry, .journeyCard])
     }
 
