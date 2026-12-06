@@ -76,7 +76,7 @@ function playerProblems(playerText: string, lockedText: string): string[] {
 function levelSaveProblems(browserText: string): string[] {
   const browser = code(browserText);
   const out: string[] = [];
-  const save = between(browser, "private func saveLevel(", "private func loadChallenges");
+  const save = between(browser, "private func saveLevel(", "private func setLevelByApp");
   if (!save.includes("await LevelSave.run {") || !save.includes("try await client.setCefrLevel("))
     out.push("the save is not retried");
   // The token is read inside the retried closure, so a token that expired between tries is refreshed.

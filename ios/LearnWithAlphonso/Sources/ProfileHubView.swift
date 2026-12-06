@@ -26,6 +26,9 @@ struct ProfileHubView: View {
     let activeCourse: ActiveCourseModel
     let networkMonitor: NetworkMonitor
     let syncQueueStore: SyncQueueStore
+    /// The team mission, weekly challenges and quests (they moved here from the Learn tab). Owned by RootView, which also
+    /// reads it for the dot on this tab.
+    let weekly: WeeklyHubModel
     /// Opens the first-run questions again ("Edit your answers"; RootView's cover).
     var onEditAnswers: () -> Void = {}
 
@@ -53,7 +56,12 @@ struct ProfileHubView: View {
             .background(ds.surface)
             .navigationTitle("Profile")
             .task(id: activeCourse.course.wireCode) { await load() }
-            .refreshable { await load() }
+            // Fresh numbers whenever the tab is opened (RootView also reads them in the background for the tab's dot).
+            .task(id: "weekly-\(activeCourse.course.wireCode)") { await weekly.loadAll(session: session, course: activeCourse.course) }
+            .refreshable {
+                await load()
+                await weekly.loadAll(session: session, course: activeCourse.course)
+            }
             // The card depends on Pro; rebuild once the entitlement answers (it can land after the first load).
             .onChange(of: entitlementStore.isProIfKnown) { _, _ in Task { await load() } }
         }
@@ -128,6 +136,8 @@ extension ProfileHubView {
                 switch tab {
                 case .overview:
                     ProfileWeekSection(model: m)
+                    // The team mission and this week's challenges and quests, with the Claim buttons.
+                    ProfileWeeklySection(model: weekly, session: session, course: course, syncQueueStore: syncQueueStore)
                     ProfileAchievementsPreview(model: m, catalogCount: contentStore.achievements.count, action: { destination = .achievements })
                     // Only when there is a card to show: an empty section still takes a list row and leaves a gap.
                     if m.hector != nil {

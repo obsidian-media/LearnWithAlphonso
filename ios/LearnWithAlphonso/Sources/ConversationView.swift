@@ -7,9 +7,12 @@ struct ConversationView: View {
     let activeCourse: ActiveCourseModel
     let conversationStore: ConversationStore
     let entitlementStore: EntitlementStore
+    let notificationScheduler: NotificationScheduler
+    let rehearsalHub: RehearsalHub
     var body: some View {
         PracticeHubView(contentStore: contentStore, session: session, course: activeCourse.course,
-                        conversationStore: conversationStore, entitlementStore: entitlementStore).id(activeCourse.course)
+                        conversationStore: conversationStore, entitlementStore: entitlementStore,
+                        notificationScheduler: notificationScheduler, rehearsalHub: rehearsalHub).id(activeCourse.course)
     }
 }
 func practiceSectionLabel(_ text: String) -> some View {

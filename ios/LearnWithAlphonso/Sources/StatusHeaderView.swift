@@ -18,6 +18,8 @@ struct StatusHeaderView: View {
     var onStreakTap: (() -> Void)? = nil
     /// Whether that row is showing, spoken as the pill's value.
     var freezeShopOpen = false
+    /// A freeze just saved the streak (the toast on Learn): the pill shows its snowflake too.
+    var freezeSaved = false
     @Environment(\.alphonsoDS) private var ds
 
     var body: some View {
@@ -153,7 +155,7 @@ struct StatusHeaderView: View {
         let pill = hudPill(icon: {
             DSIconView(icon: .flameSolid, size: AlphonsoDS.Space.s5 + 2).foregroundStyle(ds.flame).pulsingGlow()
                 .overlay(alignment: .bottomTrailing) {
-                    if shown.state == .protected {
+                    if shown.state == .protected || (freezeSaved && shown.streak > 0) {
                         // Missed days a streak freeze covers: the same snowflake the freeze row uses.
                         Image(systemName: "snowflake")
                             .font(.caption2.weight(.bold))
