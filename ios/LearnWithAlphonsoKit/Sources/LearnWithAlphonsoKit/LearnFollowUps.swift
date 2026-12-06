@@ -85,7 +85,7 @@ public struct RefreshCoalescer: Equatable, Sendable {
             inFlight = true
             return true
         }
-        if force { rerunQueued = false }
+        if force { rerunQueued = true }
         return false
     }
 
