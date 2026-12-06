@@ -26,34 +26,45 @@ function sourceFiles(dir: string): string[] {
   return out;
 }
 
+const Q = "[\"'`]";
 const BOUNDS: [name: string, test: RegExp][] = [
   ["paged", /\.range\(/],
   ["count or head", /head:\s*true/],
-  ["one course", /\.eq\(\s*"language"/],
-  ["one lesson", /\.(eq|in)\(\s*"lesson_id"/],
-  ["a time window", /\.gte\(\s*"completed_at"/],
+  ["one course", new RegExp(`\\.eq\\(\\s*${Q}language${Q}`)],
+  ["one lesson", new RegExp(`\\.eq\\(\\s*${Q}lesson_id${Q}`)],
+  // A short literal list of ids is a bound; a variable or a large array is not.
+  [
+    "a few lessons",
+    new RegExp(`\\.in\\(\\s*${Q}lesson_id${Q}\\s*,\\s*\\[[^\\]\\n]{0,120}\\]\\s*\\)`),
+  ],
+  ["a time window", new RegExp(`\\.gte\\(\\s*${Q}completed_at${Q}`)],
   ["one row", /\.limit\(1\)|\.maybeSingle\(|\.single\(/],
   ["a write", /\.(insert|upsert|update|delete)\(/],
 ];
 
 type Read = { where: string; bounds: string[] };
 
+// `.from(` of this table in any quote style, with whitespace or a line break inside the call.
+const FROM_COMPLETIONS = new RegExp(`from\\(\\s*${Q}lesson_completions${Q}`, "g");
+
 function reads(): Read[] {
   const found: Read[] = [];
   for (const dir of DIRS) {
     for (const file of sourceFiles(path.join(ROOT, dir))) {
-      const lines = fs.readFileSync(file, "utf8").split("\n");
-      lines.forEach((line, i) => {
-        if (!line.includes('.from("lesson_completions")')) return;
-        // The statement: this line to the start of the next query (or 8 lines), so a neighbour's bound is not borrowed.
-        let end = i + 1;
-        while (end < lines.length && end < i + 8 && !lines[end].includes(".from(")) end++;
-        const text = lines.slice(i, end).join("\n");
+      const source = fs.readFileSync(file, "utf8");
+      for (const match of source.matchAll(FROM_COMPLETIONS)) {
+        const start = match.index;
+        const line = source.slice(0, start).split("\n").length;
+        // The statement: from here to the next query (or 8 lines), so a neighbour's bound is not borrowed.
+        const rest = source.slice(start + match[0].length);
+        const next = rest.search(/\.from\(/);
+        let text = rest.slice(0, next === -1 ? undefined : next);
+        text = text.split("\n").slice(0, 8).join("\n");
         found.push({
-          where: `${path.relative(ROOT, file).replaceAll("\\", "/")}:${i + 1}`,
+          where: `${path.relative(ROOT, file).replaceAll("\\", "/")}:${line}`,
           bounds: BOUNDS.filter(([, re]) => re.test(text)).map(([name]) => name),
         });
-      });
+      }
     }
   }
   return found;
@@ -61,7 +72,7 @@ function reads(): Read[] {
 
 describe("reads of lesson_completions", () => {
   it("finds the reads (the scan cannot go silent)", () => {
-    expect(reads().length).toBeGreaterThanOrEqual(12);
+    expect(reads().length).toBeGreaterThanOrEqual(15);
   });
 
   it("every read is paged or bounded by a course, a lesson, a window, a count, a row or a write", () => {
