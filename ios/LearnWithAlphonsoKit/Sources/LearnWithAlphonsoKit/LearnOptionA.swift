@@ -13,7 +13,7 @@ public enum LearnLayout {
     /// The top of Learn. With a climb the Up next hero sits directly on the map: nothing is ever drawn between them
     /// (that was the whole complaint: the lessons were buried under cards). The slim notices come after the map.
     public static func top(hasClimb: Bool) -> [LearnSection] {
-        hasClimb ? [.status, .hero, .notices, .map] : [.status, .notices]
+        hasClimb ? [.status, .hero, .map, .notices] : [.status, .notices]
     }
 
     /// "Take placement" in the units header: only while placement is still offered, i.e. the course's placement is not
