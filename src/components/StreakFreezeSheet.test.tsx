@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { FreezeShieldPill } from "./StreakFreezeSheet";
+import { useProgress } from "../lib/progress";
 import fixture from "../../tests/fixtures/streak-freeze-copy.json";
 
 describe("the shield opens the streak-freeze explainer", () => {
@@ -49,5 +50,20 @@ describe("the shield opens the streak-freeze explainer", () => {
     expect(done).toHaveFocus();
     await user.keyboard("{Escape}");
     expect(shield).toHaveFocus();
+  });
+});
+
+describe("the zero-freezes line lives in the explainer now (it was a line on Learn)", () => {
+  it("with no freeze in hand the sheet names the next milestone; with one it says nothing extra", async () => {
+    const user = userEvent.setup();
+    useProgress.setState({ hydrated: true, streak: 12, streakFreezes: 0 });
+    const none = render(<FreezeShieldPill freezes={0} />);
+    await user.click(screen.getByRole("button", { name: /0 streak freezes/ }));
+    expect(screen.getByRole("dialog")).toHaveTextContent(/Reach a \d+-day streak to earn one\./);
+    none.unmount();
+    useProgress.setState({ streakFreezes: 1 });
+    render(<FreezeShieldPill freezes={1} />);
+    await user.click(screen.getByRole("button", { name: /1 streak freeze\./ }));
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("to earn one");
   });
 });

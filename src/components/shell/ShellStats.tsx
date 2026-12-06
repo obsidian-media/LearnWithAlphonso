@@ -44,7 +44,9 @@ export function StatPills({ stats }: { stats: ShellStatsData }) {
   return (
     <>
       <StatPill
-        icon={<Icon3D emoji="🔥" size={20} />}
+        icon={
+          <Icon3D emoji="🔥" size={20} className={shown.state === "protected" ? "" : "la-flame"} />
+        }
         value={hydrated ? streak : 0}
         color="text-ds-flame"
         label={hydrated ? streakAriaLabel(shown) : "Streak"}
