@@ -119,6 +119,19 @@ public enum PracticePlan {
     }
 }
 
+/// When the always-on state may be re-read. A foreground return is throttled so it cannot hammer the server; a lesson's
+/// own signals (the queue revision moves when it is queued and again when its sync ends) are forced, so the read after the
+/// sync is never skipped.
+public enum RefreshThrottle {
+    public static let window: TimeInterval = 20
+
+    public static func shouldRun(lastCompleted: Date?, now: Date, window: TimeInterval = RefreshThrottle.window, force: Bool) -> Bool {
+        if force { return true }
+        guard let lastCompleted else { return true }
+        return now.timeIntervalSince(lastCompleted) >= window
+    }
+}
+
 /// A block of the Profile "This week" section (the team mission and the weekly challenges moved here from Learn).
 public enum WeeklyHubSection: Equatable, Sendable {
     case team, loadFailed, challenges, quests

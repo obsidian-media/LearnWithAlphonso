@@ -84,6 +84,19 @@ describe("iOS Learn", () => {
       "RehearsalFeature.probe",
     ])
       expect(practice, gone).not.toContain(gone);
+    // The anchor that keeps the section's tasks alive while no row is shown.
+    expect(practice).toContain("Color.clear.frame(height: 0)");
+    // The hub empties itself for another account or course BEFORE its first await, so nothing stale is ever shown.
+    const refresh = hub.slice(
+      hub.indexOf("func refresh(session: Session"),
+      hub.indexOf("func refreshCurrent("),
+    );
+    expect(refresh.indexOf("adoptIdentity()")).toBeGreaterThan(-1);
+    expect(refresh.indexOf("adoptIdentity()")).toBeLessThan(refresh.indexOf("await "));
+    // A lesson's signal is never throttled; the foreground return is. Both go through refreshCurrent.
+    expect(keeper).toMatch(/onChange\(of: scenePhase\)[\s\S]*?refreshAll\(force: false\)/);
+    expect(keeper).toMatch(/onChange\(of: queueRevision\)[\s\S]*?refreshAll\(force: true\)/);
+    expect(keeper).toContain("await hub.refreshCurrent(force: force)");
     // Goal changes reach the planner through the hub.
     const browser = read(`${IOS}/LessonBrowserView.swift`);
     expect(browser).toContain("onSaved: { Task { await rehearsalHub.reload() } }");

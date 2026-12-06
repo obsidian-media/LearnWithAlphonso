@@ -95,6 +95,8 @@ struct LessonBrowserView: View {
     private var railPath: PathModel? { rehearsalHub.path }
     /// The path as it was when the sheet went up, so a reload underneath cannot blank the open sheet.
     @State private var pathReadySnapshot: LearningPath?
+    /// Whose snapshot it is ("user|course"): it is shown and recorded only for that learner and course.
+    @State private var pathReadyOwner: String?
     /// The sheet really came on screen (it is recorded as seen only then, and put away if it never does).
     @State private var pathReadyAppeared = false
     @State private var pathReadyTask: Task<Void, Never>?
@@ -459,15 +461,21 @@ struct LessonBrowserView: View {
     /// "Your path is ready" as a one-time sheet: when the goal is only a suggestion, the learner has finished a lesson and
     /// has not met the sheet for this course. It waits a moment after onboarding settles, goes up only with nothing else
     /// presented, is recorded as seen only when it really appears, and is put away if it never does.
+    private var pathReadyCurrentOwner: String? {
+        session.userID.map { "\($0)|\(course.translationCourseCode)" }
+    }
+
     private func presentPathReadyIfNew() {
         pathReadyTask?.cancel()
         pathReadyTask = Task { @MainActor in
             try? await Task.sleep(for: .seconds(1.5))
-            guard !Task.isCancelled, canPresentPathReady, let userID = session.userID, let path = railPath?.path else { return }
+            guard !Task.isCancelled, canPresentPathReady, let userID = session.userID, let hubPath = railPath,
+                  hubPath.courseCode == course.translationCourseCode, let path = hubPath.path else { return }
             let seen = UserDefaults.standard.bool(forKey: PathReadySheet.seenKey(userID: userID, course: course.translationCourseCode))
             guard PathReadySheet.shouldShow(
                 goalIsSuggested: path.goalIsSuggested, alreadySeen: seen, hasCompletedLesson: !completedLessonIDs.isEmpty) else { return }
             pathReadySnapshot = path
+            pathReadyOwner = pathReadyCurrentOwner
             pathReadyAppeared = false
             showingPathReady = true
             try? await Task.sleep(for: .seconds(2))
@@ -673,7 +681,7 @@ struct LessonBrowserView: View {
                     showingPathBuild = true
                 }
             }) {
-                if let path = pathReadySnapshot {
+                if let path = pathReadySnapshot, pathReadyOwner == pathReadyCurrentOwner {
                     PathReadySheetView(
                         onShown: {
                             pathReadyAppeared = true

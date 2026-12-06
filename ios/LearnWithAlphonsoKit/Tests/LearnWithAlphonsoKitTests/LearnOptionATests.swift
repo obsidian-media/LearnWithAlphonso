@@ -139,6 +139,17 @@ final class LearnOptionATests: XCTestCase {
             [.rehearsalEntry, .journeyCard])
     }
 
+    // MARK: Refresh throttle
+
+    func testForegroundRefreshIsThrottledButALessonSignalNeverIs() {
+        let now = Date()
+        XCTAssertTrue(RefreshThrottle.shouldRun(lastCompleted: nil, now: now, force: false))
+        XCTAssertFalse(RefreshThrottle.shouldRun(lastCompleted: now.addingTimeInterval(-5), now: now, force: false))
+        XCTAssertTrue(RefreshThrottle.shouldRun(lastCompleted: now.addingTimeInterval(-21), now: now, force: false))
+        // The sync-end signal arrives inside the window of the enqueue signal's refresh: it must still run.
+        XCTAssertTrue(RefreshThrottle.shouldRun(lastCompleted: now.addingTimeInterval(-1), now: now, force: true))
+    }
+
     // MARK: Team mission and Weekly on Profile
 
     func testWeeklyHubSectionsFollowTheOldRailConditions() {

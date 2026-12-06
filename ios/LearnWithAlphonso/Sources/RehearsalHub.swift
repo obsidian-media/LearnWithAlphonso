@@ -18,7 +18,9 @@ final class RehearsalHub {
     @ObservationIgnored private var session: Session?
     @ObservationIgnored private var course: Course?
     @ObservationIgnored private var scheduler: NotificationScheduler?
-    @ObservationIgnored private var builtFor: String?
+    /// The account and course the models belong to; another one empties them before anything is awaited.
+    @ObservationIgnored private var identity: String?
+    /// When the last refresh COMPLETED (a refresh that is still running has not made anything fresher yet).
     @ObservationIgnored private var lastRefresh: Date?
 
     /// Reads everything for this account and course: the feature answer, the rehearsal state and the path, then feeds the
@@ -27,17 +29,19 @@ final class RehearsalHub {
         self.session = session
         self.course = course
         self.scheduler = scheduler
-        lastRefresh = Date()
+        // Before any await: after a sign-out and sign-in nothing of the previous account or course stays on screen.
+        adoptIdentity()
         await checkFeature()
-        rebuildIfNeeded()
+        ensureModel()
         await reload()
+        lastRefresh = Date()
     }
 
-    /// The same read with what the hub already knows. `force: false` skips it when one just ran (a lesson finishing and a
-    /// sync ending both ask).
+    /// The same read with what the hub already knows. `force: false` skips it when one completed a moment ago (returning to
+    /// the foreground); a lesson's own signals are never throttled, so the sync that ends after the lesson is always read.
     func refreshCurrent(force: Bool = true) async {
         guard let session, let course, let scheduler else { return }
-        if !force, let last = lastRefresh, Date().timeIntervalSince(last) < 20 { return }
+        guard RefreshThrottle.shouldRun(lastCompleted: lastRefresh, now: Date(), force: force) else { return }
         await refresh(session: session, course: course, scheduler: scheduler)
     }
 
@@ -72,17 +76,28 @@ final class RehearsalHub {
         if result == .off { scheduler?.setRehearsalsFeature(on: false) }
     }
 
-    /// New models when the course, the account or the feature answer changed. Another course (or the feature off) is NOT
-    /// "no rehearsals": what the planner last knew of the old one stops counting, and the reminders already pending stay
-    /// until this course's state has loaded.
-    private func rebuildIfNeeded() {
+    /// Empties the models when the account or the course changed (synchronously, so a stale path or rehearsal is never
+    /// shown for another learner). Another course is NOT "no rehearsals": what the planner last knew of the old one stops
+    /// counting, and the reminders already pending stay until this course's state has loaded.
+    private func adoptIdentity() {
         guard let session, let course else { return }
-        let key = "\(course.wireCode)-\(rehearsalsOn)-\(session.userID ?? "")"
-        guard key != builtFor else { return }
-        builtFor = key
+        let key = "\(course.wireCode)-\(session.userID ?? "")"
+        guard key != identity else { return }
+        identity = key
         scheduler?.forgetRehearsals()
-        model = rehearsalsOn ? RehearsalModel(session: session, courseCode: course.wireCode) : nil
+        model = nil
         path = PathModel(session: session, courseCode: course.translationCourseCode)
+    }
+
+    /// The rehearsal model exists while Rehearsals are on. One that already exists is kept (it may be running an open flow);
+    /// it is dropped only when the feature goes off.
+    private func ensureModel() {
+        guard let session, let course else { return }
+        if !rehearsalsOn {
+            model = nil
+        } else if model == nil {
+            model = RehearsalModel(session: session, courseCode: course.wireCode)
+        }
     }
 
     /// Hands the loaded rehearsals and the path's rest day to the reminder planner, once BOTH are known for the course on
@@ -128,7 +143,8 @@ struct LearnSideStateKeeper: ViewModifier {
                 if phase == .active { Task { await refreshAll(force: false) } }
             }
             .onChange(of: queueRevision) { _, _ in
-                Task { await refreshAll(force: false) }
+                // A lesson was queued, or its sync ended: always read, never throttled.
+                Task { await refreshAll(force: true) }
             }
             .onChange(of: hub.model?.state) { _, _ in hub.feed() }
             .onChange(of: hub.path?.path?.restDay) { _, _ in hub.feed() }
