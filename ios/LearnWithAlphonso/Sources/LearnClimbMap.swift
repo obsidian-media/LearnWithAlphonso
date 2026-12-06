@@ -16,6 +16,11 @@ struct LearnClimbMap: View {
     /// level's climb: when its next lesson is not that one, the sheet says "Start lesson", never "Continue".
     let continueLessonID: String?
     let onOpenLesson: (String) -> Void
+    /// The signed-in account: what the map last drew is remembered per account.
+    let userID: String?
+    /// Learn is covered (a lesson, the review, a sheet is up, or another tab is showing). The return animation waits for
+    /// this to end, so it is never played unseen.
+    let covered: Bool
 
     @Environment(\.alphonsoDS) private var ds
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -35,17 +40,16 @@ struct LearnClimbMap: View {
     @State private var shownDone: Int
     /// The nodes (bottom first) that finished since the map was last drawn: their check badges pop.
     @State private var justFinished: Range<Int>
-    /// Whether the map is on screen. A lesson is pushed over Learn and finishes while Learn is still alive underneath, so
-    /// the animation waits for the map to be seen again (the push's pop fires onAppear) instead of playing unseen.
-    @State private var onScreen = false
 
-    init(climb: LearnMap.Climb, continueLessonID: String?, onOpenLesson: @escaping (String) -> Void) {
+    init(climb: LearnMap.Climb, continueLessonID: String?, userID: String?, covered: Bool, onOpenLesson: @escaping (String) -> Void) {
         self.climb = climb
         self.continueLessonID = continueLessonID
+        self.userID = userID
+        self.covered = covered
         self.onOpenLesson = onOpenLesson
         let memory = LearnClimbMapMemory.memory
-        _shownDone = State(initialValue: memory.startCount(unitID: climb.unitID, done: climb.strip.done))
-        _justFinished = State(initialValue: memory.newlyFinished(unitID: climb.unitID, done: climb.strip.done))
+        _shownDone = State(initialValue: memory.startCount(userID: userID, unitID: climb.unitID, done: climb.strip.done))
+        _justFinished = State(initialValue: memory.newlyFinished(userID: userID, unitID: climb.unitID, done: climb.strip.done))
     }
 
     /// Room above the summit (for the chest) and below the foot (for the trailhead chest and the Start pill).
@@ -81,7 +85,7 @@ struct LearnClimbMap: View {
     /// Remembers what was drawn and, when it is behind, plays the difference once the trail has drawn in.
     private func settleDrawnState(animatedAfter delay: Double) {
         let done = doneCount
-        LearnClimbMapMemory.memory.record(unitID: climb.unitID, done: done)
+        LearnClimbMapMemory.memory.record(userID: userID, unitID: climb.unitID, done: done)
         guard shownDone != done else { return }
         if reduceMotion {
             shownDone = done
@@ -112,7 +116,6 @@ struct LearnClimbMap: View {
         .padding(.horizontal, AlphonsoDS.Space.gutter)
         .padding(.vertical, AlphonsoDS.Space.s2)
         .onAppear {
-            onScreen = true
             let entrancePlayed = trailDrawn
             if reduceMotion {
                 trailDrawn = true
@@ -121,20 +124,24 @@ struct LearnClimbMap: View {
             }
             // Back from a lesson: the new check, the longer gold trail and the lit-up next node play (after the entrance
             // when it is still drawing in).
-            settleDrawnState(animatedAfter: entrancePlayed ? 0.5 : 1.3)
+            if !covered { settleDrawnState(animatedAfter: entrancePlayed ? 0.5 : 1.3) }
         }
-        .onDisappear { onScreen = false }
+        // Learn's own covered state decides when the map is seen again (not a list row's own disappear event): the lesson that
+        // was just finished is popped, the animation plays.
+        .onChange(of: covered) { _, nowCovered in
+            if !nowCovered { settleDrawnState(animatedAfter: 0.5) }
+        }
         // Another unit (the level changed): draw it as it is, nothing to play.
         .onChange(of: climb.unitID) { _, _ in
             shownDone = doneCount
             justFinished = 0..<0
-            LearnClimbMapMemory.memory.record(unitID: climb.unitID, done: doneCount)
+            LearnClimbMapMemory.memory.record(userID: userID, unitID: climb.unitID, done: doneCount)
         }
         // A lesson finished (or its sync landed) while the map is on screen: play it now.
         .onChange(of: climb.strip.done) { _, new in
             if new > shownDone { justFinished = shownDone..<new }
             // Covered by a lesson: leave the map as it was; onAppear plays it when the learner is back.
-            if onScreen { settleDrawnState(animatedAfter: 0.1) }
+            if !covered { settleDrawnState(animatedAfter: 0.1) }
         }
         // The "finish X first" hint is about this moment: it clears after a few seconds, and at once when the next
         // lesson changes, so the status line never holds a stale instruction.

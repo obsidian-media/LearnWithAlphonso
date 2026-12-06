@@ -7,7 +7,14 @@ import LearnWithAlphonsoKit
 @Observable
 final class LearnHeroScroll {
     /// Points scrolled down from the top (0 at rest and while pulled down).
-    var offset: CGFloat = 0
+    private(set) var offset: CGFloat = 0
+
+    /// Keeps only 0 to `LearnHeroCompress.distance` (the hero looks the same beyond it) and writes only a changed value,
+    /// so the hero stops re-evaluating once the learner has scrolled past the window.
+    func set(_ raw: CGFloat) {
+        let clamped = CGFloat(LearnHeroCompress.clamped(offset: Double(raw)))
+        if clamped != offset { offset = clamped }
+    }
 }
 
 /// Put on Learn's List: reads the list's own scroll offset (iOS 18 and later). Earlier systems have no such API, so the
@@ -18,9 +25,9 @@ struct LearnHeroScrollReader: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 18.0, *) {
             content.onScrollGeometryChange(for: CGFloat.self) { geometry in
-                max(0, geometry.contentOffset.y + geometry.contentInsets.top)
+                CGFloat(LearnHeroCompress.clamped(offset: Double(geometry.contentOffset.y + geometry.contentInsets.top)))
             } action: { _, y in
-                scroll.offset = y
+                scroll.set(y)
             }
         } else {
             content
@@ -70,7 +77,7 @@ private struct LearnHeroScrollFallback: View {
             guard let minY else { return }
             if baseline == nil { baseline = minY }
             // Pulled down (minY above baseline) is 0; scrolled up grows.
-            scroll.offset = max(0, (baseline ?? minY) - minY)
+            scroll.set((baseline ?? minY) - minY)
         }
     }
 }

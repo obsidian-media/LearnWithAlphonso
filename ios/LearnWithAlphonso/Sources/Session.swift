@@ -501,6 +501,8 @@ final class Session {
         proactiveRefreshTask?.cancel()
         proactiveRefreshTask = nil
         state = .signedOut
+        // What Learn's map last drew belonged to this account; the next learner starts with nothing remembered.
+        LearnClimbMapMemory.memory.reset()
         errorMessage = nil
         self.notice = notice
         emailFlow = EmailCodeFlow()

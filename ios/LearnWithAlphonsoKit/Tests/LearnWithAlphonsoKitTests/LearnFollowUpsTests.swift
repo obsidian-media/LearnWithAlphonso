@@ -35,6 +35,19 @@ final class LearnFollowUpsTests: XCTestCase {
         }
     }
 
+    func testScrollOffsetIsClampedToTheCompressWindow() {
+        XCTAssertEqual(LearnHeroCompress.clamped(offset: -50), 0)
+        XCTAssertEqual(LearnHeroCompress.clamped(offset: 100), 100)
+        XCTAssertEqual(LearnHeroCompress.clamped(offset: 9000), LearnHeroCompress.distance)
+        XCTAssertEqual(LearnHeroCompress.clamped(offset: .infinity), 0)
+        // Clamping never changes how the hero looks.
+        for offset in [-10.0, 0, 120, 220, 800] {
+            XCTAssertEqual(
+                LearnHeroCompress.values(offset: LearnHeroCompress.clamped(offset: offset), reduceMotion: false),
+                LearnHeroCompress.values(offset: offset, reduceMotion: false))
+        }
+    }
+
     func testReduceMotionNeverCompressesTheHero() {
         XCTAssertEqual(LearnHeroCompress.values(offset: 400, reduceMotion: true), LearnHeroCompress.rest)
     }
@@ -43,39 +56,50 @@ final class LearnFollowUpsTests: XCTestCase {
 
     func testFirstVisitPlaysNothing() {
         let memory = LearnMapMemory()
-        XCTAssertEqual(memory.startCount(unitID: "u1", done: 3), 3)
-        XCTAssertTrue(memory.newlyFinished(unitID: "u1", done: 3).isEmpty)
+        XCTAssertEqual(memory.startCount(userID: "a", unitID: "u1", done: 3), 3)
+        XCTAssertTrue(memory.newlyFinished(userID: "a", unitID: "u1", done: 3).isEmpty)
     }
 
     func testReturningAfterALessonPlaysTheNewlyFinishedNode() {
         var memory = LearnMapMemory()
-        memory.record(unitID: "u1", done: 2)
+        memory.record(userID: "a", unitID: "u1", done: 2)
         // One lesson finished meanwhile: it starts drawn at 2 and the node at index 2 is the one that pops.
-        XCTAssertEqual(memory.startCount(unitID: "u1", done: 3), 2)
-        XCTAssertEqual(Array(memory.newlyFinished(unitID: "u1", done: 3)), [2])
+        XCTAssertEqual(memory.startCount(userID: "a", unitID: "u1", done: 3), 2)
+        XCTAssertEqual(Array(memory.newlyFinished(userID: "a", unitID: "u1", done: 3)), [2])
         // Several at once (offline lessons that synced together).
-        XCTAssertEqual(Array(memory.newlyFinished(unitID: "u1", done: 5)), [2, 3, 4])
+        XCTAssertEqual(Array(memory.newlyFinished(userID: "a", unitID: "u1", done: 5)), [2, 3, 4])
     }
 
     func testMemoryIsPerUnitAndNothingPlaysWhenTheCountHasNotMoved() {
         var memory = LearnMapMemory()
-        memory.record(unitID: "u1", done: 2)
-        XCTAssertTrue(memory.newlyFinished(unitID: "u1", done: 2).isEmpty)
-        XCTAssertTrue(memory.newlyFinished(unitID: "u2", done: 4).isEmpty)
+        memory.record(userID: "a", unitID: "u1", done: 2)
+        XCTAssertTrue(memory.newlyFinished(userID: "a", unitID: "u1", done: 2).isEmpty)
+        XCTAssertTrue(memory.newlyFinished(userID: "a", unitID: "u2", done: 4).isEmpty)
     }
 
     func testACountThatWentDownPlaysNothing() {
         var memory = LearnMapMemory()
-        memory.record(unitID: "u1", done: 5)
-        XCTAssertEqual(memory.startCount(unitID: "u1", done: 1), 1)
-        XCTAssertTrue(memory.newlyFinished(unitID: "u1", done: 1).isEmpty)
+        memory.record(userID: "a", unitID: "u1", done: 5)
+        XCTAssertEqual(memory.startCount(userID: "a", unitID: "u1", done: 1), 1)
+        XCTAssertTrue(memory.newlyFinished(userID: "a", unitID: "u1", done: 1).isEmpty)
+    }
+
+    func testAnotherAccountOnTheSameUnitPlaysNothing() {
+        var memory = LearnMapMemory()
+        memory.record(userID: "a", unitID: "u1", done: 2)
+        // Account B signs in on this device and has 5 done in the same unit: nothing is "just finished" for B.
+        XCTAssertEqual(memory.startCount(userID: "b", unitID: "u1", done: 5), 5)
+        XCTAssertTrue(memory.newlyFinished(userID: "b", unitID: "u1", done: 5).isEmpty)
+        XCTAssertTrue(memory.newlyFinished(userID: nil, unitID: "u1", done: 5).isEmpty)
+        // And A still gets its own replay.
+        XCTAssertEqual(Array(memory.newlyFinished(userID: "a", unitID: "u1", done: 3)), [2])
     }
 
     func testResetForgetsEverything() {
         var memory = LearnMapMemory()
-        memory.record(unitID: "u1", done: 1)
+        memory.record(userID: "a", unitID: "u1", done: 1)
         memory.reset()
-        XCTAssertEqual(memory.startCount(unitID: "u1", done: 4), 4)
+        XCTAssertEqual(memory.startCount(userID: "a", unitID: "u1", done: 4), 4)
     }
 
     func testTrailFractionIsByLength() {

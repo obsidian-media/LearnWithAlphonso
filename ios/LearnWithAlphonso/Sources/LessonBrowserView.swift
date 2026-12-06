@@ -102,6 +102,9 @@ struct LessonBrowserView: View {
     @State private var pathReadyTask: Task<Void, Never>?
     /// How far the list has scrolled, read only by the hero (it compresses a little as Learn scrolls).
     @State private var heroScroll = LearnHeroScroll()
+    /// Learn's own list is on screen (it is covered by a pushed lesson or another tab). Starts true: the list is what the
+    /// learner first sees. The climbing map's return animation waits on it.
+    @State private var learnVisible = true
     /// The one-time "Your path is ready" sheet.
     @State private var showingPathReady = false
     @State private var pathReadyWantsBuild = false
@@ -345,6 +348,8 @@ struct LessonBrowserView: View {
                 LearnClimbMap(
                     climb: climb,
                     continueLessonID: courseContinueLessonID,
+                    userID: session.userID,
+                    covered: !learnVisible || openedLesson != nil,
                     onOpenLesson: { openedLesson = OpenedLesson(id: $0) }
                 )
                 .listRowInsets(EdgeInsets())
@@ -591,6 +596,8 @@ struct LessonBrowserView: View {
             }
             .scrollContentBackground(.hidden)
             .modifier(LearnHeroScrollReader(scroll: heroScroll))
+            .onAppear { learnVisible = true }
+            .onDisappear { learnVisible = false }
             // The freeze-saved notice is a toast over the top of the list, once per saved day.
             .overlay(alignment: .top) {
                 if let savedDay = freezeSavedDay {

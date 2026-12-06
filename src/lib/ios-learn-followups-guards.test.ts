@@ -70,15 +70,27 @@ describe("hero compress-on-scroll", () => {
 
 describe("return-to-Learn animation", () => {
   it("starts from what the map last drew, then moves to the real count", () => {
-    expect(map).toContain("memory.startCount(unitID: climb.unitID, done: climb.strip.done)");
-    expect(map).toContain("LearnClimbMapMemory.memory.record(unitID: climb.unitID, done: done)");
+    expect(map).toContain(
+      "memory.startCount(userID: userID, unitID: climb.unitID, done: climb.strip.done)",
+    );
+    expect(map).toContain(
+      "LearnClimbMapMemory.memory.record(userID: userID, unitID: climb.unitID, done: done)",
+    );
     expect(map).toContain(
       "withAnimation(.easeInOut(duration: 0.9).delay(delay)) { shownDone = done }",
     );
   });
-  it("waits for the map to be on screen: a lesson finishes while Learn is still alive underneath", () => {
-    expect(map).toContain("if onScreen { settleDrawnState(animatedAfter: 0.1) }");
-    expect(map).toContain(".onDisappear { onScreen = false }");
+  it("waits for Learn's own covered state, not the list row's onDisappear", () => {
+    expect(map).toContain("if !covered { settleDrawnState(animatedAfter: 0.1) }");
+    expect(map).toContain(".onChange(of: covered)");
+    expect(map).not.toContain("onDisappear");
+    expect(browser).toContain("covered: !learnVisible || openedLesson != nil");
+    expect(browser).toContain(".onDisappear { learnVisible = false }");
+  });
+  it("the memory is per account, and a sign-out empties it", () => {
+    expect(browser).toContain("userID: session.userID");
+    expect(norm(read(`${IOS}/Session.swift`))).toContain("LearnClimbMapMemory.memory.reset()");
+    expect(scroll).toContain("LearnHeroCompress.clamped(offset:");
   });
   it("is skipped under Reduce Motion (the drawn count is the real one, the badge does not pop)", () => {
     expect(map).toContain("reduceMotion ? doneCount : min(shownDone, doneCount)");

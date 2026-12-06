@@ -174,6 +174,7 @@ function LearnPage() {
   const placementTakenAt = useProgress((s) => s.placementTakenAt);
   const setCefrLevelLocal = useProgress((s) => s.setCefrLevelLocal);
   const course = useProgress((s) => s.course);
+  const userId = useProgress((s) => s.userId);
   // Journeys are fetched, shown and retried ONLY when the server's per-account switch is known to be on; while it is
   // unknown or off there is no /api/journey request, no listener and nothing on screen. (Learn keeps only the small
   // "Helps with" chip on a unit; the journey itself lives in Practice.)
@@ -463,6 +464,7 @@ function LearnPage() {
             <LearnMap
               key={climb.unitId}
               map={climb}
+              userId={userId}
               icons={topicIcons}
               continueLessonId={here?.lessonId ?? null}
               blocked={outOfHearts}

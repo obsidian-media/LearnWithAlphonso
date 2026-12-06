@@ -24,6 +24,13 @@ public enum LearnHeroCompress {
         return min(1, max(0, offset / distance))
     }
 
+    /// The offset worth keeping: 0 to `distance`. Outside that window the hero looks the same, so nothing past it needs to
+    /// be written to the observable that re-renders the hero.
+    public static func clamped(offset: Double) -> Double {
+        guard offset.isFinite else { return 0 }
+        return min(distance, max(0, offset))
+    }
+
     public static func values(offset: Double, reduceMotion: Bool) -> Values {
         if reduceMotion { return rest }
         let p = progress(offset: offset)
@@ -31,29 +38,32 @@ public enum LearnHeroCompress {
     }
 }
 
-/// What Learn's climbing map last drew, per unit, so that coming back to Learn after a lesson can play the difference:
+/// What Learn's climbing map last drew, per account and unit, so that coming back to Learn after a lesson can play the difference:
 /// the finished node's check pops, the gold trail grows to the next node and that node lights up. A pure value: the app
 /// keeps one for the life of the process (web keeps a module-level map, src/lib/learn-map-memory.ts). A first visit has
-/// nothing remembered and so nothing to play.
+/// nothing remembered and so nothing to play. Remembered per ACCOUNT as well as per unit: another learner signing in on the
+/// same device never gets a celebration built from the previous learner's count.
 public struct LearnMapMemory: Equatable, Sendable {
     private var drawn: [String: Int] = [:]
 
     public init() {}
 
+    private static func key(_ userID: String?, _ unitID: String) -> String { "\(userID ?? "")|\(unitID)" }
+
     /// The finished-lesson count the map should START from: what it last drew when that is behind `done`; otherwise
-    /// `done` itself (a first visit, or a count that went down, such as a reset).
-    public func startCount(unitID: String, done: Int) -> Int {
-        if let before = drawn[unitID], before < done { return before }
+    /// `done` itself (a first visit, another account, or a count that went down, such as a reset).
+    public func startCount(userID: String?, unitID: String, done: Int) -> Int {
+        if let before = drawn[Self.key(userID, unitID)], before < done { return before }
         return done
     }
 
     /// The node indexes (bottom of the climb first) that finished since the map was last drawn.
-    public func newlyFinished(unitID: String, done: Int) -> Range<Int> {
-        startCount(unitID: unitID, done: done)..<done
+    public func newlyFinished(userID: String?, unitID: String, done: Int) -> Range<Int> {
+        startCount(userID: userID, unitID: unitID, done: done)..<done
     }
 
-    public mutating func record(unitID: String, done: Int) {
-        drawn[unitID] = done
+    public mutating func record(userID: String?, unitID: String, done: Int) {
+        drawn[Self.key(userID, unitID)] = done
     }
 
     public mutating func reset() {

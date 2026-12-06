@@ -225,7 +225,7 @@ describe("iOS map is one unit on its own night hill", () => {
   it("the map gets the course-wide Continue lesson and the open-lesson callback", () => {
     const browser = read(`${IOS}/LessonBrowserView.swift`);
     expect(browser).toMatch(
-      /LearnClimbMap\(\s*climb: climb,\s*continueLessonID: courseContinueLessonID,\s*onOpenLesson:/,
+      /LearnClimbMap\(\s*climb: climb,\s*continueLessonID: courseContinueLessonID,\s*userID: session\.userID,\s*covered: [^,]+,\s*onOpenLesson:/,
     );
     expect(read(`${IOS}/LearnFoldViews.swift`)).not.toContain("LessonArt.room");
   });
