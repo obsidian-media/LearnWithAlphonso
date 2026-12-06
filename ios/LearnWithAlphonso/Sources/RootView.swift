@@ -77,8 +77,16 @@ struct RootView: View {
     @State private var supportPushTap = SupportPushTap.shared
     /// A tapped friends / nudge / overtake push waiting to open its screen (PushTapRouter.swift).
     @State private var pushTapRouter = PushTapRouter.shared
+    /// The team mission, weekly challenges and quests (Profile's "This week"). Read here so the Profile tab can show a
+    /// dot while a quest reward waits to be claimed.
+    @State private var weeklyHub = WeeklyHubModel()
     /// A friend invite from a Universal Link or the Friends screen paste field (FriendInviteAccept.swift).
     @Environment(PendingInvite.self) private var pendingInvite
+
+    /// The Profile tab's dot: a bullet while a weekly quest reward is waiting to be claimed, otherwise no badge.
+    private var profileBadge: String? {
+        WeeklyHub.showsProfileDot(claimableQuestCount: weeklyHub.claimableCount) ? "\u{2022}" : nil
+    }
 
     var body: some View {
         // Group wraps every branch so .preferredColorScheme below covers
@@ -147,7 +155,7 @@ struct RootView: View {
                             .podcastMiniBar(player: podcastPlayer, session: session, downloads: podcastDownloadManager, networkMonitor: networkMonitor)
                             .tabItem { Label("Library", systemImage: "headphones") }
                             .tag(RootTab.listen)
-                        ConversationView(contentStore: contentStore, session: session, activeCourse: activeCourse, conversationStore: conversationStore, entitlementStore: entitlementStore)
+                        ConversationView(contentStore: contentStore, session: session, activeCourse: activeCourse, conversationStore: conversationStore, entitlementStore: entitlementStore, notificationScheduler: notificationScheduler)
                             .podcastMiniBar(player: podcastPlayer, session: session, downloads: podcastDownloadManager, networkMonitor: networkMonitor)
                             .tabItem { Label("Practice", systemImage: "mic.fill") }
                             .tag(RootTab.practice)
@@ -157,12 +165,17 @@ struct RootView: View {
                             .tag(RootTab.hector)
                         ProfileHubView(session: session, contentStore: contentStore, notificationScheduler: notificationScheduler,
                                        entitlementStore: entitlementStore, activeCourse: activeCourse, networkMonitor: networkMonitor, syncQueueStore: syncQueueStore,
+                                       weekly: weeklyHub,
                                        onEditAnswers: { firstRunCover = .complete(edit: true) })
                             .podcastMiniBar(player: podcastPlayer, session: session, downloads: podcastDownloadManager, networkMonitor: networkMonitor)
                             .tabItem { Label("Profile", systemImage: "person.crop.circle.fill") }
                             .tag(RootTab.profile)
+                            // A dot (a bullet badge) while a weekly quest reward is waiting to be claimed.
+                            .badge(profileBadge)
                     }
                     .environment(pathDeepLink)
+                    // Read once the tabs are up, and again on a course switch, so the dot is right before Profile is opened.
+                    .task(id: activeCourse.course.wireCode) { await weeklyHub.loadAll(session: session, course: activeCourse.course) }
                     .onChange(of: pathDeepLink.pending) { _, destination in
                         if let destination, let tab = PathDeepLink.tab(for: destination) { selectedTab = tab }
                         // A podcast stop has nothing more to do once the Listen tab is showing.
