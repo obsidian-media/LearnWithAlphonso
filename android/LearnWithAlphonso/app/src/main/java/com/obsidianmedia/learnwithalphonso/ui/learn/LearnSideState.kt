@@ -56,11 +56,11 @@ class RehearsalSideState(private val container: AppContainer) : ViewModel() {
     /**
      * Another account or course empties the state at once, synchronously (before any read is awaited). Another course is NOT
      * "no rehearsals": the planner is told the old course stops counting, and the reminders already pending stay until this
-     * course has loaded.
+     * course has loaded. True when it emptied the state (another account or course), false when nothing changed.
      */
-    fun adopt(userId: String?, course: Course) {
+    fun adopt(userId: String?, course: Course): Boolean {
         val key = "${userId.orEmpty()}|${course.code}"
-        if (key == identity) return
+        if (key == identity) return false
         identity = key
         lastCompleted = null
         generation++
@@ -68,6 +68,7 @@ class RehearsalSideState(private val container: AppContainer) : ViewModel() {
         _rehearsal.value = null
         _journey.value = null
         container.reminders.onRehearsalCourse(course.code)
+        return true
     }
 
     /**
