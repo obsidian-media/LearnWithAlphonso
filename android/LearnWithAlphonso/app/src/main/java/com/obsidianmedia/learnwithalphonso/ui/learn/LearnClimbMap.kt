@@ -1,6 +1,10 @@
 package com.obsidianmedia.learnwithalphonso.ui.learn
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -9,6 +13,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,8 +59,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -87,6 +95,7 @@ import androidx.compose.ui.unit.dp
 import com.obsidianmedia.learnwithalphonso.R
 import com.obsidianmedia.learnwithalphonso.core.content.VocabImageRef
 import com.obsidianmedia.learnwithalphonso.core.logic.LearnMap
+import com.obsidianmedia.learnwithalphonso.core.logic.LessonTopicIcon
 import com.obsidianmedia.learnwithalphonso.core.logic.deriveVocab
 import com.obsidianmedia.learnwithalphonso.core.logic.typeKey
 import com.obsidianmedia.learnwithalphonso.ui.firstrun.BodyType
@@ -103,7 +112,7 @@ import kotlinx.coroutines.delay
 /**
  * Learn's climbing map ("Path B", PARITY-SPEC-6), drawn from the shared model (core LearnMap): one unit as a climb up a
  * night hill. The unit strip sits on top, the lessons wind up the trail from the foot (done green, the next one gold
- * and bobbing, the rest locked), the unit's reward chest crowns the summit, and Alphonso waits at the trailhead. Tapping
+ * and bobbing, the rest locked), the unit's reward chest crowns the summit, (Alphonso is on the Up next hero above it). Tapping
  * the next lesson lifts a start sheet. Same behaviour and words as src/components/LearnMap.tsx.
  */
 
@@ -139,7 +148,6 @@ internal fun climbUnitsOf(units: List<com.obsidianmedia.learnwithalphonso.core.c
 @Composable
 internal fun LearnClimbMap(
     climb: LearnMap.Climb,
-    greeting: String,
     /** The course-wide Continue lesson, or null. The map is one level's climb: when its next lesson is not that one, the sheet says "Start lesson". */
     continueLessonId: String?,
     reduceMotion: Boolean,
@@ -164,10 +172,16 @@ internal fun LearnClimbMap(
     val total = climb.nodes.size
     val nextNode = climb.nodes.firstOrNull { it.state == LearnMap.NodeState.NEXT }
     val earnedTrailhead = climb.trailhead is LearnMap.Trailhead.EarnedChest
-    val alphonso = rememberFirstRunAsset("lesson/happy.webp")
-    // At large font sizes the greeting takes its own full-width row and Alphonso steps aside, so nothing overlaps the climb.
-    val big = LocalDensity.current.fontScale >= 1.3f
     val sceneShape = RoundedCornerShape(AlphonsoTokens.Radius.bubble)
+    // The entrance plays once per unit per visit (scrolling the map back into view must not replay it); every motion is off under reduced motion.
+    var entered by rememberSaveable(climb.unitId) { mutableStateOf(false) }
+    val trailProgress = remember(climb.unitId) { Animatable(if (reduceMotion || entered) 1f else 0f) }
+    LaunchedEffect(climb.unitId, reduceMotion) {
+        if (!reduceMotion && !entered) {
+            trailProgress.animateTo(1f, tween(durationMillis = 900, delayMillis = 150, easing = FastOutSlowInEasing))
+            entered = true
+        }
+    }
     val trail = remember(climb, earnedTrailhead) {
         buildList {
             if (earnedTrailhead) add(Trailhead)
@@ -187,7 +201,7 @@ internal fun LearnClimbMap(
                 BoxWithConstraints(Modifier.fillMaxSize().padding(top = TopRoom, bottom = FootRoom).semantics { isTraversalGroup = true }) {
                     val w = maxWidth
                     val h = maxHeight
-                    Canvas(Modifier.fillMaxSize()) { drawTrail(trail, ds.onHero.copy(alpha = 0.15f), ds.onHeroKick.copy(alpha = 0.6f)) }
+                    Canvas(Modifier.fillMaxSize()) { drawTrail(trail, ds.onHero.copy(alpha = 0.15f), ds.onHeroKick.copy(alpha = 0.6f), trailProgress.value) }
                     var order = 0f
                     if (earnedTrailhead) {
                         val n = climb.strip.number - 1
@@ -209,7 +223,7 @@ internal fun LearnClimbMap(
                         Placed(
                             node.point, w, h, size,
                             Modifier.testTag("climb-node-${node.id}").semantics { traversalIndex = idx; contentDescription = label }.clickable(role = Role.Button, onClick = onTap),
-                        ) { NodeFace(node, reduceMotion) }
+                        ) { PopIn(index = i, enabled = !reduceMotion && !entered) { NodeFace(node, reduceMotion) } }
                         order += 1f
                     }
                     // The summit chest: a picture once earned, a button that explains itself while locked.
@@ -223,18 +237,7 @@ internal fun LearnClimbMap(
                         Text("Unit reward", style = OverlineType, color = ds.onHeroKick, maxLines = 1, modifier = floatAbove(6.dp).clearAndSetSemantics { })
                     }
                 }
-                if (!big) {
-                    // Alphonso at the trailhead, bottom right, with his greeting. Decorative apart from the greeting words.
-                    Column(
-                        Modifier.align(Alignment.BottomEnd).fillMaxWidth(0.34f).widthIn(max = 144.dp).semantics { traversalIndex = 2f },
-                        horizontalAlignment = Alignment.End,
-                    ) {
-                        GreetingBubble(greeting, Modifier.padding(end = AlphonsoTokens.Space.s2, bottom = AlphonsoTokens.Space.s1))
-                        alphonso?.let { Image(it, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth().aspectRatio(1f).clearAndSetSemantics { }) }
-                    }
-                }
             }
-            if (big) GreetingBubble(greeting, Modifier.padding(AlphonsoTokens.Space.s3).semantics { traversalIndex = 2f })
         }
         // Keyed on the tap count: a repeat tap makes a fresh live-region node, so TalkBack has a change to speak.
         key(hintTap) {
@@ -256,15 +259,6 @@ internal fun LearnClimbMap(
             onClose = { sheetOpen = false },
         )
     }
-}
-
-@Composable
-private fun GreetingBubble(text: String, modifier: Modifier = Modifier) {
-    val ds = LocalAlphonsoTokens.current
-    Text(
-        text, style = CaptionType, color = ds.ink,
-        modifier = modifier.clip(RoundedCornerShape(AlphonsoTokens.Radius.control)).background(ds.surface).padding(horizontal = AlphonsoTokens.Space.s2, vertical = AlphonsoTokens.Space.s1),
-    )
 }
 
 /** "Unit N of M . name", "done / total" and a thin gold progress bar. */
@@ -307,14 +301,20 @@ private fun Scene(modifier: Modifier) {
     )
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTrail(points: List<LearnMap.Point>, soft: Color, dots: Color) {
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTrail(points: List<LearnMap.Point>, soft: Color, dots: Color, progress: Float = 1f) {
     if (points.size < 2) return
-    val path = Path().apply {
+    val full = Path().apply {
         points.forEachIndexed { i, p ->
             val x = (p.x * size.width).toFloat()
             val y = (p.y * size.height).toFloat()
             if (i == 0) moveTo(x, y) else lineTo(x, y)
         }
+    }
+    // The trail draws itself from the foot up: a growing piece of the same path.
+    val path = if (progress >= 1f) full else Path().also { out ->
+        val measure = PathMeasure()
+        measure.setPath(full, false)
+        measure.getSegment(0f, measure.length * progress.coerceIn(0f, 1f), out, true)
     }
     drawPath(path, soft, style = Stroke(width = 18.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     drawPath(path, dots, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(1f, 12.dp.toPx()), 0f)))
@@ -342,16 +342,54 @@ private fun BoxScope.floatBelow(gap: Dp): Modifier = Modifier.align(Alignment.Bo
     layout(0, 0) { p.place(-p.width / 2, gap.roundToPx()) }
 }
 
+/** A node pops in (a springy scale from nothing), one after another from the foot of the climb. Stays put once it has. */
+@Composable
+private fun PopIn(index: Int, enabled: Boolean, content: @Composable () -> Unit) {
+    val scale = remember { Animatable(if (enabled) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        if (scale.value < 1f) {
+            delay(250L + index * 70L)
+            scale.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium))
+        }
+    }
+    Box(
+        Modifier.fillMaxSize().graphicsLayer { scaleX = scale.value; scaleY = scale.value; alpha = (scale.value * 2f).coerceIn(0f, 1f) },
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+/** A lesson's 3D topic icon (the Fluent 3D set in assets/icons3d), greyed when the lesson is locked. */
+@Composable
+internal fun Icon3d(slug: String, size: Dp, modifier: Modifier = Modifier, greyed: Boolean = false) {
+    val image = rememberFirstRunAsset(LessonTopicIcon.assetPath(slug))
+    image?.let {
+        Image(
+            it, contentDescription = null, contentScale = ContentScale.Fit,
+            modifier = modifier.size(size).clearAndSetSemantics { },
+            alpha = if (greyed) 0.55f else 1f,
+            colorFilter = if (greyed) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null,
+        )
+    }
+}
+
 @Composable
 private fun NodeFace(node: LearnMap.Node, reduceMotion: Boolean) {
     val ds = LocalAlphonsoTokens.current
+    val topic = LessonTopicIcon.slugForTitle(node.title)
     when (node.state) {
-        LearnMap.NodeState.DONE -> Disc(
-            NodeDone, Brush.radialGradient(listOf(lerp(ds.onHero, ds.right, 0.58f), ds.right)), ds.rightEdge, 6.dp,
-        ) { Icon(painterResource(R.drawable.ds_check), null, tint = ds.onRight, modifier = Modifier.size(AlphonsoTokens.Space.s6).clearAndSetSemantics { }) }
-        LearnMap.NodeState.LOCKED -> Disc(
-            NodeLocked, Brush.radialGradient(listOf(ds.onHero, lerp(ds.heroA, ds.onHero, 0.68f))), ds.onHero.copy(alpha = 0.4f), 5.dp,
-        ) { Icon(painterResource(R.drawable.ds_lock), null, tint = ds.inkSoft, modifier = Modifier.size(AlphonsoTokens.Space.s6).clearAndSetSemantics { }) }
+        LearnMap.NodeState.DONE -> Box(Modifier.size(NodeDone)) {
+            Disc(NodeDone, Brush.radialGradient(listOf(lerp(ds.onHero, ds.right, 0.58f), ds.right)), ds.rightEdge, 6.dp) {
+                Icon3d(topic, NodeDone * 0.58f)
+            }
+            // The small 3D check, bottom right.
+            Icon3d(LessonTopicIcon.DONE_BADGE_SLUG, 22.dp, Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 4.dp))
+        }
+        LearnMap.NodeState.LOCKED -> Box(Modifier.size(NodeLocked)) {
+            Disc(NodeLocked, Brush.radialGradient(listOf(ds.onHero, lerp(ds.heroA, ds.onHero, 0.68f))), ds.onHero.copy(alpha = 0.4f), 5.dp) {
+                Icon3d(topic, NodeLocked * 0.58f, greyed = true)
+            }
+            Icon3d(LessonTopicIcon.LOCK_BADGE_SLUG, 20.dp, Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 4.dp))
+        }
         LearnMap.NodeState.NEXT -> {
             val bob = !reduceMotion
             // The face bobs inside a still clickable node: the tap target never moves under a finger.
@@ -361,8 +399,9 @@ private fun NodeFace(node: LearnMap.Node, reduceMotion: Boolean) {
                     drawCircle(ds.heroA.copy(alpha = 0.9f), radius = size.minDimension / 2f + 10.dp.toPx())
                     drawCircle(ds.onHero.copy(alpha = 0.3f), radius = size.minDimension / 2f + 9.dp.toPx())
                 })
+                if (!reduceMotion) PulsingRing(ds.action)
                 Disc(NodeNext, Brush.radialGradient(listOf(ds.actionHi, ds.action)), ds.actionEdge, 8.dp) {
-                    Icon(painterResource(R.drawable.ds_play), null, tint = ds.onAction, modifier = Modifier.size(AlphonsoTokens.Space.s8 + 4.dp).clearAndSetSemantics { })
+                    Icon3d(topic, NodeNext * 0.58f)
                 }
                 Text(
                     node.title, style = CaptionType, color = ds.ink, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
@@ -377,6 +416,20 @@ private fun NodeFace(node: LearnMap.Node, reduceMotion: Boolean) {
             }
         }
     }
+}
+
+/** A ring that swells and fades around the next lesson, again and again. Scale and opacity only. */
+@Composable
+private fun PulsingRing(color: Color) {
+    val transition = rememberInfiniteTransition(label = "climb-ring")
+    val t by transition.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(durationMillis = 1600, easing = LinearEasing), RepeatMode.Restart), label = "climb-ring-t",
+    )
+    Box(
+        Modifier.fillMaxSize().graphicsLayer { val k = 1f + 0.45f * t; scaleX = k; scaleY = k; alpha = 0.55f * (1f - t) }
+            .border(3.dp, color, CircleShape),
+    )
 }
 
 /** A round node: a drop edge under a gradient face, the glyph in the middle. Glyphs carry no semantics of their own. */
@@ -403,7 +456,7 @@ private fun BobBox(on: Boolean, modifier: Modifier, content: @Composable BoxScop
     }
 }
 
-/** The unit's reward chest: gold with a check badge once earned, muted with a small lock badge while locked. */
+/** The unit's reward chest: the 3D trophy, with a 3D check badge once earned and a 3D lock badge while locked. */
 @Composable
 private fun ChestFace(earned: Boolean, size: Dp, glyph: Dp) {
     val ds = LocalAlphonsoTokens.current
@@ -411,14 +464,12 @@ private fun ChestFace(earned: Boolean, size: Dp, glyph: Dp) {
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         Box(Modifier.fillMaxSize().offset(y = 5.dp).background(if (earned) ds.actionEdge else ds.heroB, CircleShape))
         Box(Modifier.fillMaxSize().background(face, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(painterResource(R.drawable.ds_chest), null, tint = if (earned) ds.onAction else ds.onHeroSoft, modifier = Modifier.size(glyph).clearAndSetSemantics { })
+            Icon3d(LessonTopicIcon.CHEST_SLUG, glyph + 8.dp, greyed = !earned)
         }
-        Box(
-            Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp).size(AlphonsoTokens.Space.s5).background(if (earned) ds.right else ds.heroB, CircleShape).clearAndSetSemantics { },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(painterResource(if (earned) R.drawable.ds_check else R.drawable.ds_lock), null, tint = if (earned) ds.onRight else ds.onHeroSoft, modifier = Modifier.size(12.dp))
-        }
+        Icon3d(
+            if (earned) LessonTopicIcon.DONE_BADGE_SLUG else LessonTopicIcon.LOCK_BADGE_SLUG, 20.dp,
+            Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 4.dp),
+        )
     }
 }
 

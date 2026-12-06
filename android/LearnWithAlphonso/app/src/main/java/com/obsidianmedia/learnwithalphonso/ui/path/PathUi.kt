@@ -133,7 +133,7 @@ sealed interface PathUi {
 }
 
 /** One instance per course (screens key it by course code), so a slow answer for a course the learner left is dropped. */
-class PathViewModel(private val courseCode: String, private val api: PathApi) : ViewModel() {
+class PathViewModel(val courseCode: String, private val api: PathApi) : ViewModel() {
     private val _ui = MutableStateFlow<PathUi>(PathUi.Loading)
     val ui: StateFlow<PathUi> = _ui.asStateFlow()
     private val _busy = MutableStateFlow(false)
@@ -188,7 +188,7 @@ class PathViewModel(private val courseCode: String, private val api: PathApi) : 
 
 @Composable
 fun rememberPathViewModel(container: AppContainer, course: Course): PathViewModel {
-    val vm: PathViewModel = viewModel(key = "path-" + course.code) { PathViewModel(course.code, container.pathClient) }
+    val vm: PathViewModel = viewModel(key = "path-" + course.code + "-" + (container.session.userId ?: "")) { PathViewModel(course.code, container.pathClient) }
     // This view-model outlives the screen, so reload on every entry: after a lesson the numbers must be fresh.
     LaunchedEffect(vm) { vm.reload(quiet = true) }
     // The rehearsal reminder skips the rest day, so the planner is told this course's rest day once the path has loaded (and again when it changes).

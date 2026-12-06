@@ -92,6 +92,12 @@ import com.obsidianmedia.learnwithalphonso.ui.league.SeasonScreen
 import com.obsidianmedia.learnwithalphonso.ui.league.TeamsScreen
 import com.obsidianmedia.learnwithalphonso.ui.profile.ProfileHubScreen
 import com.obsidianmedia.learnwithalphonso.ui.learn.LearnScreen
+import com.obsidianmedia.learnwithalphonso.ui.learn.LearnSideStateKeeper
+import com.obsidianmedia.learnwithalphonso.ui.learn.LearnViewModel
+import com.obsidianmedia.learnwithalphonso.ui.learn.RehearsalSideState
+import com.obsidianmedia.learnwithalphonso.core.logic.WeeklyHub
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import com.obsidianmedia.learnwithalphonso.ui.lesson.LessonScreen
 import com.obsidianmedia.learnwithalphonso.ui.listen.ListenFolderScreen
 import com.obsidianmedia.learnwithalphonso.ui.listen.StoriesLibraryScreen
@@ -335,6 +341,23 @@ private fun SignedInApp(
 
     // While a full-screen cover (first run, name, notifications) is up, the app beneath it is hidden from TalkBack.
     val coverShown = firstRunCover != null || namePresentation?.takeIf { it.userId == userId } != null || (userId != null && notificationsShownFor == userId)
+
+    // The always-on half of Learn's old job: the lesson numbers, the weekly numbers, the rehearsal and journey reads, the path and
+    // the reminder feed. They live here, not on a tab, so they run whichever tab is open (Learn is lessons-first now, and
+    // Rehearsals, Journeys and the weekly numbers have moved to Practice and Profile).
+    val activeCourse by container.activeCourse.course.collectAsState()
+    val learnVm: LearnViewModel = viewModel(key = "learn-" + (userId ?: "")) {
+        LearnViewModel(
+            container.content, container.progressClient, container.syncStore, initialCourse = container.activeCourse.course.value, userId = userId,
+            freezeSavedSeen = com.obsidianmedia.learnwithalphonso.data.PrefsFreezeSavedSeen(container.prefs, userId),
+        )
+    }
+    val sideState: RehearsalSideState = viewModel(key = "side-" + (userId ?: "")) { RehearsalSideState(container) }
+    val pathVm = com.obsidianmedia.learnwithalphonso.ui.path.rememberPathViewModel(container, activeCourse)
+    LearnSideStateKeeper(container, sideState, learnVm, pathVm, userId, activeCourse)
+    // A dot on the Profile tab while a weekly quest reward is waiting to be claimed (there is no other "new" signal).
+    val learnState by learnVm.state.collectAsState()
+    val profileDot = WeeklyHub.showsProfileDot(learnState.quests.count { it.claimable })
     Box(Modifier.fillMaxSize().then(if (coverShown) Modifier.clearAndSetSemantics { } else Modifier)) {
     Scaffold(
         containerColor = ds.surface,
@@ -357,7 +380,13 @@ private fun SignedInApp(
                                     restoreState = true
                                 }
                             },
-                            icon = { Icon(tab.icon, contentDescription = null) },
+                            icon = {
+                                if (tab.route == Routes.PROFILE && profileDot) {
+                                    BadgedBox(badge = { Badge() }) { Icon(tab.icon, contentDescription = "Reward ready to claim") }
+                                } else {
+                                    Icon(tab.icon, contentDescription = null)
+                                }
+                            },
                             label = { Text(tab.label, style = CaptionType) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = ds.choice,
@@ -402,18 +431,13 @@ private fun SignedInApp(
         ) {
             composable(Routes.LEARN) {
                 LearnScreen(
-                    container,
+                    container, learnVm, pathVm, coverUp = coverShown,
                     onOpenLesson = { course, id -> nav.navigate(Routes.lesson(course.code, id)) },
                     onOpenReview = { course -> nav.navigate(Routes.review(course.code)) },
                     onOpenPlacement = { course -> nav.navigate(Routes.placement(course.code)) },
                     onOpenSettings = { nav.navigate(Routes.SETTINGS) },
                     onOpenPath = { nav.navigate(Routes.PATH) },
-                    onOpenRehearsal = { mode -> nav.navigate(Routes.rehearsal(mode)) },
-                    onOpenRehearsalStage = { id, stage -> nav.navigate(Routes.rehearsalCall(id, stage.wire)) },
-                    onOpenRehearsalPro = { nav.navigate(Routes.REHEARSAL_PRO) },
-                    onOpenJourney = { step -> nav.navigate(Routes.journey(step)) },
                     onBuildPath = { nav.navigate(Routes.PATH_BUILD) },
-                    onOpenPathRef = openPathRef,
                 )
             }
             composable(Routes.REHEARSAL, arguments = listOf(androidx.navigation.navArgument("mode") { defaultValue = "" })) { entry ->
@@ -502,13 +526,22 @@ private fun SignedInApp(
                 val listenVm: ListenViewModel = viewModel(owner) { ListenViewModel(container.podcastClient, { container.downloads.entries() }, { container.connectivity.isConnected.value }, { container.activeCourse.course.value.code }, { container.downloads.removeAll(it) }, { container.podcastPlayer.state.value.episode?.id }, onFolders = { container.podcastFolders.value = it }) }
                 ListenFolderScreen(container, listenVm, entry.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }, onOpenFolder = { nav.navigate(Routes.listenFolder(it)) })
             }
-            composable(Routes.PRACTICE) { PracticeScreen(container, onOpenScenario = { id, mode -> nav.navigate(Routes.scenario(id, mode)) }, onOpenCampaign = { id, scene, mode -> nav.navigate(Routes.campaign(id, scene, mode)) }, onHector = { nav.navigate(Routes.HECTOR) }) }
+            composable(Routes.PRACTICE) {
+                PracticeScreen(
+                    container, onOpenScenario = { id, mode -> nav.navigate(Routes.scenario(id, mode)) }, onOpenCampaign = { id, scene, mode -> nav.navigate(Routes.campaign(id, scene, mode)) }, onHector = { nav.navigate(Routes.HECTOR) },
+                    side = sideState, pathVm = pathVm,
+                    onOpenRehearsal = { mode -> nav.navigate(Routes.rehearsal(mode)) },
+                    onOpenRehearsalStage = { id, stage -> nav.navigate(Routes.rehearsalCall(id, stage.wire)) },
+                    onOpenRehearsalPro = { nav.navigate(Routes.REHEARSAL_PRO) },
+                    onOpenJourney = { step -> nav.navigate(Routes.journey(step)) },
+                )
+            }
             composable(Routes.SCENARIO) { entry -> ScenarioConversationScreen(container, entry.arguments?.getString("id") ?: "", chatMode = entry.arguments?.getString("mode") == "chat", onBack = { nav.popBackStack() }, onOpenMemory = { nav.navigate(Routes.MEMORY) }) }
             composable(Routes.CAMPAIGN) { entry -> CampaignConversationScreen(container, entry.arguments?.getString("id") ?: "", startScene = entry.arguments?.getString("scene")?.toIntOrNull() ?: 0, chatMode = entry.arguments?.getString("mode") == "chat", onBack = { nav.popBackStack() }, onOpenMemory = { nav.navigate(Routes.MEMORY) }) }
             composable(Routes.HECTOR) { HectorTab(container, onOpenPlacement = { course -> nav.navigate(Routes.placement(course.code)) }) }
             composable(Routes.PROFILE) {
                 ProfileHubScreen(
-                    container = container,
+                    container = container, learn = learnVm,
                     onEditAnswers = { firstRunCover = FirstRunCover.Complete(edit = true) },
                     onOpenLeague = { nav.navigate(Routes.LEAGUE) },
                     onOpenFriends = { nav.navigate(Routes.FRIENDS) },

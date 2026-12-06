@@ -39,6 +39,8 @@ fun ProfileHubScreen(
     container: AppContainer, onEditAnswers: () -> Unit,
     onOpenLeague: () -> Unit, onOpenFriends: () -> Unit, onOpenInvite: () -> Unit = {}, onOpenAchievements: () -> Unit, onOpenSettings: () -> Unit,
     onOpenReview: (Course) -> Unit, onOpenPaywall: () -> Unit, onOpenMemory: () -> Unit = {},
+    /** The always-on Learn view-model: "This week" (the team mission, the weekly challenges and quests) lives here now. Null in screenshot harnesses. */
+    learn: com.obsidianmedia.learnwithalphonso.ui.learn.LearnViewModel? = null,
 ) {
     val course by container.activeCourse.course.collectAsState()
     val isPro = container.entitlements.state.collectAsState().value.let { if (it.known) it.isPro else null }
@@ -88,6 +90,7 @@ fun ProfileHubScreen(
                         ProfileTab.OVERVIEW -> {
                             if (!m.hasAnyActivity) Text("Your first lesson starts your streak and fills in this page.", color = ds.ink)
                             ProfileWeekSection(m)
+                            if (learn != null) ProfileWeeklySection(container, learn)
                             ProfileAchievementsPreview(m, onClick = onOpenAchievements)
                             ProfileHector(m, onPaywall = onOpenPaywall)
                             ProfileMemory(memorySummary, onOpenMemory)

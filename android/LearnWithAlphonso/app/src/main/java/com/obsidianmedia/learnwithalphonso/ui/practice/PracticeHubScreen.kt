@@ -75,8 +75,28 @@ internal data class PracticeTarget(val scenario: Scenario? = null, val campaign:
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PracticeScreen(container: AppContainer, onOpenScenario: (String, String) -> Unit, onOpenCampaign: (String, Int, String) -> Unit, onHector: () -> Unit) {
+fun PracticeScreen(
+    container: AppContainer, onOpenScenario: (String, String) -> Unit, onOpenCampaign: (String, Int, String) -> Unit, onHector: () -> Unit,
+    /** "Your rehearsal" and "Your journey" (they left Learn): the always-on state from the tab host, and where their taps go. Null in harnesses. */
+    side: com.obsidianmedia.learnwithalphonso.ui.learn.RehearsalSideState? = null,
+    pathVm: com.obsidianmedia.learnwithalphonso.ui.path.PathViewModel? = null,
+    onOpenRehearsal: (mode: String) -> Unit = {},
+    onOpenRehearsalStage: (id: String, stage: com.obsidianmedia.learnwithalphonso.core.rehearsal.Stage) -> Unit = { _, _ -> },
+    onOpenRehearsalPro: () -> Unit = {},
+    onOpenJourney: (stepKey: String?) -> Unit = {},
+) {
     val course by container.activeCourse.course.collectAsState()
+    // Offer keys the learner tapped "Not now" on in this visit (the stored dismissal is the long memory).
+    var journeyDismissedKey by remember { mutableStateOf<String?>(null) }
+    val plan = if (side != null && pathVm != null) rememberPracticePlan(container, course, side, pathVm, journeyDismissedKey) else null
+    val planSection: (@Composable () -> Unit)? = if (plan != null && side != null && plan.rows.isNotEmpty()) {
+        {
+            PracticePlanSection(
+                plan, container, course, side, onNotNowJourney = { journeyDismissedKey = it },
+                onOpenRehearsal = onOpenRehearsal, onOpenRehearsalStage = onOpenRehearsalStage, onOpenRehearsalPro = onOpenRehearsalPro, onOpenJourney = onOpenJourney,
+            )
+        }
+    } else null
     var data by remember(course) { mutableStateOf<PracticeHubData?>(null) }
     var failed by remember(course) { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
@@ -93,7 +113,8 @@ fun PracticeScreen(container: AppContainer, onOpenScenario: (String, String) -> 
         if (sayingPicture) { SayThePictureScreen(container, course) { sayingPicture = false }; return@run }
         if (sayingItRight) { PronunciationScreen(container, course) { sayingItRight = false }; return@run }
         PracticeHubContent(course, container.content.scenarios(course), container.content.campaigns(course), data, failed,
-            initialMode, entitlement.known && !entitlement.isPro, { reload++ }, onOpenScenario, onOpenCampaign, onHector, onSayPicture = { sayingPicture = true }, onSayItRight = { sayingItRight = true })
+            initialMode, entitlement.known && !entitlement.isPro, { reload++ }, onOpenScenario, onOpenCampaign, onHector, onSayPicture = { sayingPicture = true }, onSayItRight = { sayingItRight = true },
+            topSection = planSection)
     }
 }
 
@@ -106,6 +127,8 @@ internal fun PracticeHubContent(
     onOpenScenario: (String, String) -> Unit, onOpenCampaign: (String, Int, String) -> Unit, onHector: () -> Unit,
     onSayPicture: () -> Unit = {},
     onSayItRight: () -> Unit = {},
+    /** "Your rehearsal" / "Your journey" at the top of the hub; null (no item at all) when there is nothing to show. */
+    topSection: (@Composable () -> Unit)? = null,
 ) {
     val ds = LocalAlphonsoTokens.current
     var level by remember { mutableStateOf("All") }
@@ -133,6 +156,8 @@ internal fun PracticeHubContent(
                 Text(greeting, style = Type.caption.toTextStyle(), color = ds.inkSoft)
             }
         }
+        // "Your rehearsal" and "Your journey": one compact section right under the heading (they used to sit on Learn).
+        if (topSection != null) item(key = "practice-plan") { topSection() }
         if (data != null) {
             // The call cards: where the learner left off, then Today's picks (the core's rule).
             item {
