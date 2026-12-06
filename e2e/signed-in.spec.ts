@@ -161,6 +161,13 @@ test("a learner signs in, names themselves, finishes a lesson and it is saved", 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/learn");
+  // A learner with a finished lesson and a suggested goal meets the one-time "Your path is ready" sheet; answer it
+  // (Escape is "later") so the page behind it is reachable.
+  const pathSheet = page.getByRole("dialog").filter({ hasText: "Your path is ready" });
+  await pathSheet
+    .waitFor({ state: "visible", timeout: 10_000 })
+    .then(() => page.keyboard.press("Escape"))
+    .catch(() => {});
   const climb = page.getByRole("list", { name: /climb, from the foot to the summit/ });
   await expect(climb).toBeVisible({ timeout: 30_000 });
   await expect(

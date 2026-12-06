@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { MobileFrame } from "../../components/AppShell";
+import { PracticeFocus } from "../../components/practice/PracticeFocus";
 import { PracticeHub, type StartTarget } from "../../components/practice/PracticeHub";
 import { useProgress } from "../../lib/progress";
 import { useAvatarPreference } from "../../lib/avatar/preference";
@@ -65,6 +66,7 @@ function ConversePage() {
         onRetry={() => void hub.refetch()}
         initialMode={callByDefault ? "call" : "chat"}
         onStart={start}
+        topSlot={<PracticeFocus course={course} />}
       />
     </MobileFrame>
   );

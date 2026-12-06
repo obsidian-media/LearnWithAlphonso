@@ -111,18 +111,18 @@ test("a narrow phone does not scroll sideways with the shield in the top bar", a
   await noSideScroll(page);
 });
 
-test("the saved card shows once after a recorded spend and stays gone after Nice", async ({
+test("the saved toast shows once after a recorded spend and stays gone after Nice", async ({
   page,
 }) => {
   await page.setViewportSize(PHONE);
   await setup(page, { streak: 13, streakFreezes: 1 }, today());
   await page.goto("/learn");
-  const card = page.getByRole("region", { name: "Your freeze saved your streak" });
+  const card = page.getByRole("status", { name: "Your freeze saved your streak" });
   await expect(card).toContainText("Streak saved");
   await expect(card).toContainText(
     "You missed yesterday, so a freeze covered it. Streak still 13. 1 freeze left.",
   );
-  await expect(card.locator("img")).toHaveAttribute("src", "/mascots/alphonso-levelup-cheer.webp");
+  await expect(card.locator('img[src="/mascots/alphonso-levelup-cheer.webp"]')).toBeVisible();
   await shot(page, "a2-phone-saved");
   await card.getByRole("button", { name: "Nice" }).click();
   await expect(card).toBeHidden();
@@ -136,14 +136,19 @@ test("no recorded spend, no card", async ({ page }) => {
   await setup(page, {}, null);
   await page.goto("/learn");
   await expect(page.getByRole("heading", { name: "Learn", exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Your freeze saved your streak" })).toBeHidden();
+  await expect(page.getByRole("status", { name: "Your freeze saved your streak" })).toBeHidden();
 });
 
-test("zero freezes: the line names the next real milestone", async ({ page }) => {
+test("zero freezes: tapping the shield names the next real milestone", async ({ page }) => {
   await page.setViewportSize(PHONE);
   await setup(page, { streak: 4, streakFreezes: 0 }, null);
   await page.goto("/learn");
-  await expect(page.getByText("Reach a 10-day streak to earn one.")).toBeVisible();
+  await page.getByRole("button", { name: "0 streak freezes. What are streak freezes?" }).click();
+  await expect(
+    page
+      .getByRole("dialog", { name: "Streak freezes" })
+      .getByText("Reach a 10-day streak to earn one."),
+  ).toBeVisible();
   await shot(page, "a3-phone-zero");
 });
 

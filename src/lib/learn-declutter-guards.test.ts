@@ -13,11 +13,23 @@ const KT =
 
 describe("web Learn", () => {
   const learn = read("src/routes/_authenticated/learn.tsx");
-  it("mounts the rail and the climbing map (which replaced the hero), and no longer stacks the old cards", () => {
-    expect(learn).toContain("<ForYouRail");
-    // Path B (PARITY-SPEC-6): the climbing map replaces Learn A's Continue hero; both never show.
+  it("is lessons first (Learn option A): one hero, then the climbing map, and none of the old cards", () => {
+    expect(learn).toContain("<LearnHero");
     expect(learn).toContain("<LearnMap");
-    expect(learn).not.toContain("<LearnHero");
+    expect(learn.indexOf("<LearnHero")).toBeLessThan(learn.indexOf("<LearnMap"));
+    for (const gone of [
+      "<ForYouRail",
+      "<PathCards",
+      "<JourneyCard",
+      "<SituationsStrip",
+      "<RehearsalHero",
+      "<RehearsalFirstRunLine",
+      "<PlacementOfferCard",
+      "<FreezeSavedCard",
+      "<ZeroFreezesLine",
+      "Jump to current",
+    ])
+      expect(learn, gone).not.toContain(gone);
     expect(learn).not.toMatch(/<PathCard\b|<WeeklySocialCards\b|<SegmentedControl\b/);
     expect(learn).not.toContain("Review missed items");
   });
@@ -25,14 +37,30 @@ describe("web Learn", () => {
     expect(learn).not.toContain("streakAriaLabel");
     expect(learn).not.toMatch(/🔥|aria-label=\{`\$\{xp\} XP`\}/);
   });
-  it("the level picker is a labelled menu on the units header", () => {
-    expect(learn).toMatch(/data-learn-units-header[\s\S]*Select CEFR level[\s\S]*<select/);
+  it("the level picker is a labelled menu on the units header, next to the quiet placement link", () => {
+    expect(learn).toMatch(
+      /data-learn-units-header[\s\S]*Take placement[\s\S]*Select CEFR level[\s\S]*<select/,
+    );
   });
-  it("the rail keeps every card's destination", () => {
-    const rail = read("src/components/learn/ForYouRail.tsx");
-    for (const to of ['to="/review"', "pathHref", "<TeamMissionCard", "<WeeklyChallengesCard"])
-      expect(rail).toContain(to);
-    expect(rail).toContain('"/path/build"');
+  it("what left Learn went somewhere: review to the hero chip, the rest to Practice and Profile", () => {
+    expect(read("src/components/learn/LearnHero.tsx")).toContain('to: "/review"');
+    const practice = read("src/components/practice/PracticeFocus.tsx");
+    for (const moved of [
+      "<RehearsalHero",
+      "<RehearsalRailCard",
+      "<PinnedRehearsalRows",
+      "<RehearsalFirstRunLine",
+      "<SituationsStrip",
+      "<JourneyCard",
+    ])
+      expect(practice, moved).toContain(moved);
+    expect(read("src/routes/_authenticated/converse.tsx")).toContain("<PracticeFocus");
+    const profile = read("src/components/profile/TeamWeeklySection.tsx");
+    for (const card of ["<TeamMissionCard", "<WeeklyChallengesCard", "<WeeklyQuestsCard"])
+      expect(profile, card).toContain(card);
+    expect(read("src/routes/_authenticated/profile.tsx")).toContain("<TeamWeeklySection");
+    expect(read("src/routes/_authenticated/learn.tsx")).toContain("<PathReadySheet");
+    expect(read("src/routes/_authenticated/learn.tsx")).toContain("<FreezeSavedToast");
   });
 });
 
@@ -236,9 +264,11 @@ describe("review follow-ups", () => {
     expect(screen).toContain("LocalDensity.current.fontScale");
     expect(read(`${IOS}/LearnUpNextHero.swift`)).toContain("@ScaledMetric");
   });
-  it("web: only the nested card suppresses retry-on-mount, so the rail retries a failed load on return", () => {
+  it("web: only the nested card suppresses retry-on-mount, so the Profile section retries a failed load on return", () => {
     expect(read("src/lib/use-team-mission.ts")).toContain("nested ? { retryOnMount: false }");
-    expect(read("src/components/learn/ForYouRail.tsx")).toContain("<TeamMissionCard nested />");
+    expect(read("src/components/profile/TeamWeeklySection.tsx")).toContain(
+      "<TeamMissionCard nested />",
+    );
   });
 });
 

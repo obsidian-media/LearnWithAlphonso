@@ -67,6 +67,18 @@ vi.mock("@/integrations/supabase/client", () => ({
 const saveLearnerProfile = vi.fn();
 vi.mock("../../lib/learner-profile.functions", () => ({ saveLearnerProfile }));
 
+// "Team and weekly" (and the tab dot) read the team mission, this week's challenges and quests: nothing this page's
+// tests are about, so they answer "nothing". TeamWeeklySection.test.tsx covers them.
+vi.mock("../../lib/teams.functions", () => ({
+  getTeamMission: async () => null,
+  getMyTeam: async () => null,
+}));
+vi.mock("../../lib/challenges.functions", () => ({ getWeeklyChallenges: async () => [] }));
+vi.mock("../../lib/quests.functions", () => ({
+  getWeeklyQuestProgress: async () => [],
+  claimWeeklyQuest: vi.fn(),
+}));
+
 const { withAiConsent } = await import("../../lib/__testutils__/ai-consent");
 const { Route } = await import("./profile");
 const { useProgress } = await import("../../lib/progress");

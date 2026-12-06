@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { DsButton } from "./ds/Blocks";
 import { Icon3D } from "./Icon3D";
 import { Modal } from "./Modal";
+import { ZeroFreezesLine } from "./FreezeSavedCard";
 import {
   FREEZE_FACTS,
   FREEZE_SHEET_DONE,
@@ -33,6 +34,8 @@ export function StreakFreezeSheet({ freezes, onDone }: { freezes: number; onDone
           <p className="ds-type-footnote text-ds-ink-soft">{FREEZE_SHEET_SUBTITLE}</p>
         </div>
       </div>
+      {/* With no freeze in hand, say when the next one comes (it was a line on Learn; now it is here). */}
+      <ZeroFreezesLine />
       <h2 id={titleId} className="ds-type-title font-extrabold text-ds-ink">
         {FREEZE_SHEET_TITLE}
       </h2>
