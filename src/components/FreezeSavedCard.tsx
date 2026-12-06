@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { browserToday } from "../lib/streak-display";
 import { useProgress } from "../lib/progress";
 import {
@@ -14,12 +14,16 @@ import {
 import { useShownStreak } from "../lib/use-shown-streak";
 import { DsButton } from "./ds/Blocks";
 
+/** How long the toast stays before it leaves on its own (and counts as seen). */
+const TOAST_MS = 7000;
+
 /**
- * "Your freeze saved your streak": Alphonso cheering, shown once on the Learn page after the server recorded a spend
- * (user_progress.freeze_saved_on). It stays until "Nice" is tapped, then this device remembers that day, so it shows
- * again only for a later spend. Nothing is guessed here: no recorded spend, no card.
+ * "Your freeze saved your streak", as a toast on Learn: Alphonso cheering, shown once after the server recorded a spend
+ * (user_progress.freeze_saved_on). It leaves after a few seconds or on "Nice", and then this device remembers that day
+ * (the same record the old card used), so it shows again only for a later spend. Nothing is guessed here: no recorded
+ * spend, no toast.
  */
-export function FreezeSavedCard() {
+export function FreezeSavedToast() {
   const userId = useProgress((s) => s.userId);
   const hydrated = useProgress((s) => s.hydrated);
   const freezes = useProgress((s) => s.streakFreezes);
@@ -28,7 +32,7 @@ export function FreezeSavedCard() {
     userId ? readFreezeSavedSeen(userId) : null,
   );
   const [savedOn, setSavedOn] = useState<string | null>(null);
-  // Read afresh on every visit to Learn: a lesson finished a moment ago may have spent the freeze. A failed read is no card.
+  // Read afresh on every visit to Learn: a lesson finished a moment ago may have spent the freeze. A failed read is no toast.
   useEffect(() => {
     if (!hydrated || !userId) return;
     let alive = true;
@@ -42,51 +46,62 @@ export function FreezeSavedCard() {
       alive = false;
     };
   }, [hydrated, userId]);
-  if (
-    !hydrated ||
-    !userId ||
-    !shouldShowFreezeSaved(savedOn, seen ?? readFreezeSavedSeen(userId))
-  ) {
-    return null;
-  }
+  const visible =
+    hydrated &&
+    Boolean(userId) &&
+    shouldShowFreezeSaved(savedOn, seen ?? readFreezeSavedSeen(userId!));
+  const dismiss = () => {
+    if (!userId || !savedOn) return;
+    writeFreezeSavedSeen(userId, savedOn);
+    setSeen(savedOn);
+  };
+  const dismissRef = useRef(dismiss);
+  dismissRef.current = dismiss;
+  useEffect(() => {
+    if (!visible) return;
+    const t = setTimeout(() => dismissRef.current(), TOAST_MS);
+    return () => clearTimeout(t);
+  }, [visible]);
+  if (!visible) return null;
   const savedDay = savedOn as string;
   return (
-    <section
+    <div
       data-freeze-saved=""
+      role="status"
       aria-label={FREEZE_SAVED_TITLE}
-      className="mb-4 flex items-center gap-2.5 overflow-hidden rounded-[18px] bg-gradient-to-br from-ds-hero-a to-ds-hero-b py-3 pl-3.5 pr-2 text-ds-on-hero"
+      className="la-toast-in fixed inset-x-3 top-16 z-40 mx-auto flex max-w-[406px] items-center gap-2.5 rounded-[18px] border-2 border-ds-choice bg-ds-card py-2.5 pl-3.5 pr-2 text-ds-ink shadow-[var(--ds-shadow-floating)]"
     >
+      <img
+        src="/icons3d/snowflake.png"
+        alt=""
+        width={30}
+        height={30}
+        className="size-[30px] flex-none"
+      />
       <div className="min-w-0 flex-1">
-        <p className="ds-type-overline text-ds-on-hero-kick">{FREEZE_SAVED_KICKER}</p>
+        <p className="ds-type-overline text-ds-action-text">{FREEZE_SAVED_KICKER}</p>
         <h2 className="ds-type-headline font-extrabold">{FREEZE_SAVED_TITLE}</h2>
-        <p className="ds-type-footnote mt-1 opacity-90">
+        <p className="ds-type-footnote mt-0.5 text-ds-ink-soft">
           {freezeSavedBody({
             savedToday: savedDay === browserToday(),
             streak: shown.streak,
             freezes,
           })}
         </p>
-        <DsButton
-          small
-          className="mt-2"
-          onClick={() => {
-            writeFreezeSavedSeen(userId, savedDay);
-            setSeen(savedDay);
-          }}
-        >
-          {FREEZE_SAVED_DONE}
-        </DsButton>
       </div>
+      <DsButton small onClick={dismiss}>
+        {FREEZE_SAVED_DONE}
+      </DsButton>
       <img
         src="/mascots/alphonso-levelup-cheer.webp"
         alt=""
-        width={92}
-        height={92}
+        width={56}
+        height={56}
         decoding="async"
         draggable={false}
-        className="-my-2 size-[92px] flex-none object-contain"
+        className="-my-2 size-14 flex-none object-contain"
       />
-    </section>
+    </div>
   );
 }
 

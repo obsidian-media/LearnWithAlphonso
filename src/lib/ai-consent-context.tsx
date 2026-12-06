@@ -55,6 +55,8 @@ export type AiConsent = {
   /** Call on a 403 ai-consent-required: consent was withdrawn elsewhere. */
   markWithdrawn: () => void;
   refresh: () => Promise<void>;
+  /** The consent sheet is open, or asked for and waiting its turn: no other modal may open meanwhile. */
+  sheetOpen?: boolean;
 };
 
 const AiConsentContext = createContext<AiConsent | null>(null);
@@ -165,8 +167,9 @@ export function AiConsentProvider({
       setConsent,
       markWithdrawn,
       refresh,
+      sheetOpen,
     }),
-    [status, grantedAt, requestConsent, setConsent, markWithdrawn, refresh],
+    [status, grantedAt, requestConsent, setConsent, markWithdrawn, refresh, sheetOpen],
   );
 
   return (

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
-import { describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { learnMap, mapPoint, type MapUnit } from "@/lib/learn-map";
+import { resetLearnMapMemory } from "@/lib/learn-map-memory";
 import { LearnMap } from "./LearnMap";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -61,6 +62,8 @@ function show(
   return map;
 }
 
+beforeEach(() => resetLearnMapMemory());
+
 const climb = () => screen.getByRole("list", { name: /climb, from the foot to the summit/ });
 
 describe("LearnMap: the climbing map", () => {
@@ -102,12 +105,12 @@ describe("LearnMap: the climbing map", () => {
     expect(height).toBeGreaterThanOrEqual(360);
   });
 
-  it("each state draws its design-system mark, never an emoji", () => {
+  it("each state draws a 3D picture, never an emoji", () => {
     show(["u1l1"]);
     const map = document.querySelector("[data-learn-map]")!;
     expect(map.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
     for (const li of within(climb()).getAllByRole("listitem")) {
-      expect(li.querySelector("svg")).not.toBeNull();
+      expect(li.querySelector("img")).not.toBeNull();
     }
   });
 
@@ -322,9 +325,130 @@ describe("LearnMap: the climbing map", () => {
     expect(onBlocked).toHaveBeenCalledTimes(1);
   });
 
-  it("Alphonso waits at the trailhead with his greeting", () => {
+  it("Alphonso waits at the trailhead with his greeting, when the screen asks for him", () => {
     show([]);
     expect(screen.getByText("Ready for today's lesson?")).toBeTruthy();
     expect(document.querySelector('img[src="/avatar/base.webp"]')?.getAttribute("alt")).toBe("");
+  });
+
+  it("without a greeting he is not drawn (Learn's hero already carries him)", () => {
+    const map = learnMap(units, new Set())!;
+    render(<LearnMap map={map} continueLessonId={null} blocked={false} onBlocked={() => {}} />);
+    expect(document.querySelector('img[src="/avatar/base.webp"]')).toBeNull();
+  });
+});
+
+describe("LearnMap: topic icons, badges and the trophy (Learn option A)", () => {
+  const src = (el: Element | null) => el?.querySelector("img")?.getAttribute("src");
+  const withIcons = (completed: string[]) => {
+    const map = learnMap(units, new Set(completed))!;
+    render(
+      <LearnMap
+        map={map}
+        icons={{ u1l1: "waving_hand", u1l2: "briefcase" }}
+        continueLessonId={null}
+        blocked={false}
+        onBlocked={() => {}}
+      />,
+    );
+  };
+  const node = (state: string, nth = 0) => document.querySelectorAll(`[data-node=${state}]`)[nth]!;
+
+  it("every node shows its lesson's topic icon, centred in the face; a lesson with none wears the books", () => {
+    withIcons(["u1l1"]);
+    expect(src(node("done"))).toBe("/icons3d/waving_hand.png");
+    expect(src(node("next"))).toBe("/icons3d/briefcase.png");
+    expect(src(node("locked"))).toBe("/icons3d/books.png");
+  });
+
+  it("a done node gets the 3D check badge, bottom right, and no lock", () => {
+    withIcons(["u1l1"]);
+    const done = node("done");
+    expect(done.querySelector("[data-badge=check_mark_button]")).not.toBeNull();
+    expect(done.querySelector("[data-badge=locked]")).toBeNull();
+    expect(done.querySelector("[data-badge]")!.className).toMatch(/-bottom-.*-right-/);
+  });
+
+  it("a locked node shows the topic icon greyed with a 3D lock badge; the next node has neither badge", () => {
+    withIcons(["u1l1"]);
+    const locked = node("locked");
+    expect(locked.querySelector("[data-badge=locked]")).not.toBeNull();
+    expect(locked.querySelector("img")!.className).toContain("grayscale");
+    expect(node("next").querySelector("[data-badge]")).toBeNull();
+  });
+
+  it("the unit reward is the 3D trophy: a lock badge until earned, a check once earned", () => {
+    withIcons([]);
+    const locked = document.querySelector("[data-chest=locked]")!;
+    expect(src(locked)).toBe("/icons3d/trophy.png");
+    expect(locked.querySelector("[data-badge=locked]")).not.toBeNull();
+    cleanup();
+    withIcons(["u1l1", "u1l2", "u1l3"]);
+    const trailhead = document.querySelector("[data-chest=trailhead]")!;
+    expect(src(trailhead)).toBe("/icons3d/trophy.png");
+    expect(trailhead.querySelector("[data-badge=check_mark_button]")).not.toBeNull();
+    cleanup();
+    show(["u1l1", "u1l2", "u1l3", "u2l1"]);
+    const earned = document.querySelector("[data-chest=earned]")!;
+    expect(src(earned)).toBe("/icons3d/trophy.png");
+    expect(earned.querySelector("[data-badge=check_mark_button]")).not.toBeNull();
+  });
+
+  it("the next node pulses a ring and carries a bobbing START flag; both are decoration", () => {
+    withIcons([]);
+    const next = screen.getByRole("button", { name: /, next$/ });
+    expect(next.querySelector("[data-ring]")!.className).toContain("la-ring");
+    const flag = next.querySelector("[data-bob]")!;
+    expect(flag.textContent).toBe("Start");
+    expect(flag.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("every Learn option A animation is inside the no-preference media query, so Reduce Motion sees none", () => {
+    const css = readFileSync("src/styles.css", "utf8");
+    const start = css.indexOf(".la-draw-line {");
+    const query = css.indexOf("@media (prefers-reduced-motion: no-preference)", start);
+    expect(query).toBeGreaterThan(start);
+    // Outside that block (the part before it) no `animation:` is declared for a la- class.
+    const before = css.slice(start, query);
+    expect(before).not.toMatch(/animation\s*:/);
+    for (const name of [
+      "la-rise",
+      "la-pop",
+      "la-draw",
+      "la-pulse",
+      "la-breathe",
+      "la-flicker",
+      "la-shine",
+    ])
+      expect(css.slice(query)).toContain(`@keyframes ${name}`);
+  });
+
+  it("coming back after a lesson, the finished node's check pops and the gold trail extends", async () => {
+    // First visit: one lesson done. Leave. Second visit: two done -> the second node's check pops.
+    const first = learnMap(units, new Set(["u1l1"]))!;
+    const props = { continueLessonId: null, blocked: false, onBlocked: () => {} };
+    const a = render(<LearnMap map={first} {...props} />);
+    const walkedBefore = a.container
+      .querySelector("[data-walked]")!
+      .getAttribute("stroke-dasharray");
+    a.unmount();
+    const second = learnMap(units, new Set(["u1l1", "u1l2"]))!;
+    const b = render(<LearnMap map={second} {...props} />);
+    // At first paint it still shows the earlier state, with the new check popping...
+    expect(b.container.querySelectorAll(".la-check-pop")).toHaveLength(0);
+    const walkedStart = b.container
+      .querySelector("[data-walked]")!
+      .getAttribute("stroke-dasharray");
+    expect(walkedStart).toBe(walkedBefore);
+    // ...then moves on: the trail grows and the second lesson is done.
+    await waitFor(
+      () =>
+        expect(
+          b.container.querySelector("[data-walked]")!.getAttribute("stroke-dasharray"),
+        ).not.toBe(walkedBefore),
+      { timeout: 4000 },
+    );
+    expect(b.container.querySelectorAll("[data-node=done]")).toHaveLength(2);
+    expect(b.container.querySelectorAll(".la-check-pop")).toHaveLength(1);
   });
 });

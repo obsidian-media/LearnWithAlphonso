@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import type { LearningPath, PinnedItem } from "@/lib/path-plan";
+import type { PinnedItem } from "@/lib/path-plan";
 import pathCases from "../../../tests/fixtures/rehearsal-path-cases.json";
 
 /**
- * "+N more" on Today (3A): the nearest rehearsal gets the one pinned item, the rest are one small link away.
+ * "+N more" under the pinned rehearsal item (3A; these rows live in the Practice hub now): the nearest rehearsal gets the one pinned item, the rest are one small link away.
  * The cases come from the server's shared fixture, so the web shows what the engine counted.
  */
 vi.mock("@tanstack/react-router", () => ({
@@ -27,27 +27,15 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("@/lib/use-pro-status", () => ({ useProStatus: () => ({ state: "free" }) }));
 vi.mock("@/components/WebPaywall", () => ({ WebPaywallSheet: () => <p>paywall</p> }));
 vi.mock("@/lib/learning-path-client", () => ({ usePath: vi.fn() }));
-vi.mock("@/lib/learning-goal-client", () => ({ saveGoal: vi.fn() }));
-vi.mock("../path/PathParts", () => ({
-  ItemLink: () => null,
-  ItemRow: () => <span>row</span>,
-}));
 
 const { PinnedRows, MoreRehearsalsLink } = await import("./PinnedRehearsal");
-const { TodayCard } = await import("./PathCards");
+const { PinnedRehearsalRows } = await import("./PinnedRehearsal");
 
 type Case = {
   name: string;
   expected: { pinned: PinnedItem[]; pinnedMore: number };
 };
 const cases = (pathCases as unknown as { cases: Case[] }).cases;
-
-const path = (pinned: PinnedItem[], pinnedMore?: number) =>
-  ({
-    today: { items: [] },
-    pinned,
-    ...(pinnedMore === undefined ? {} : { pinnedMore }),
-  }) as unknown as LearningPath;
 
 describe("MoreRehearsalsLink", () => {
   it("says '+1 more rehearsal', then '+2 more rehearsals', and opens the list", () => {
@@ -70,7 +58,7 @@ describe("MoreRehearsalsLink", () => {
   });
 });
 
-describe("Today: PinnedRows and TodayCard with pinnedMore", () => {
+describe("PinnedRows and PinnedRehearsalRows with pinnedMore", () => {
   const item: PinnedItem = {
     kind: "stage",
     rehearsalId: "11111111-1111-4111-8111-111111111111",
@@ -106,17 +94,19 @@ describe("Today: PinnedRows and TodayCard with pinnedMore", () => {
   });
 
   it("with nothing pinned but others going, a standalone 'Your rehearsals (N)' still shows", () => {
-    render(<TodayCard path={path([], 1)} />);
+    render(<PinnedRehearsalRows pinned={[]} pinnedMore={1} />);
     expect(screen.getByRole("link", { name: "Your rehearsals (2)" })).toBeInTheDocument();
   });
 
-  it("with nothing at all the card is absent", () => {
-    const { container } = render(<TodayCard path={path([])} />);
+  it("with nothing at all the list is absent", () => {
+    const { container } = render(<PinnedRehearsalRows pinned={[]} />);
     expect(container).toBeEmptyDOMElement();
   });
 
   it.each(cases.map((c) => [c.name, c] as const))("fixture case: %s", (_name, c) => {
-    render(<TodayCard path={path(c.expected.pinned, c.expected.pinnedMore || undefined)} />);
+    render(
+      <PinnedRehearsalRows pinned={c.expected.pinned} pinnedMore={c.expected.pinnedMore || 0} />,
+    );
     const n = c.expected.pinnedMore;
     if (n === 0) {
       expect(screen.queryByRole("link", { name: /more rehearsal|Your rehearsals \(/ })).toBeNull();

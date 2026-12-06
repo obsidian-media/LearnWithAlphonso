@@ -127,6 +127,33 @@ export function MoreRehearsalsLink({
   );
 }
 
+/**
+ * The rehearsal's pinned items as a list (the part of the old Today card that was about rehearsals; Today itself is
+ * gone from Learn): the nearest event's one item, "+N more" under it, or "Your rehearsals (N)" when the nearest event
+ * has nothing pinned today. Nothing at all (and no list) when no rehearsal is going.
+ */
+export function PinnedRehearsalRows({
+  pinned,
+  pinnedMore = 0,
+}: {
+  pinned: PinnedItem[] | undefined;
+  pinnedMore?: number;
+}) {
+  const items = pinned ?? [];
+  if (items.length === 0 && pinnedMore === 0) return null;
+  return (
+    <ul className="grid gap-2" data-pinned-rehearsals="">
+      <PinnedRows pinned={items} more={pinnedMore} />
+      {/* Other rehearsals are going but the nearest has nothing pinned today: still one way to the list. */}
+      {items.length === 0 && pinnedMore > 0 && (
+        <li>
+          <MoreRehearsalsLink more={pinnedMore} standalone />
+        </li>
+      )}
+    </ul>
+  );
+}
+
 /** The event-day hero item for this course, or null (every other day, after the event, or while the path is unknown). */
 export function useHeroPinned(course: Course): PinnedItem | null {
   const { state } = usePath(course);

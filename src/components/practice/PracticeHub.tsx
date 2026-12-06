@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { DsIcon } from "../ds/DsIcon";
 import { DsButton } from "../ds/Blocks";
@@ -73,6 +73,7 @@ export function PracticeHub({
   onStart,
   error = false,
   onRetry,
+  topSlot,
 }: {
   course: Course;
   /** The learner's rows, or null while they load (or when they could not be loaded). */
@@ -82,6 +83,8 @@ export function PracticeHub({
   /** The learner's rows could not be loaded: show "Could not load Practice." with Try again instead of loading forever. */
   error?: boolean;
   onRetry?: () => void;
+  /** Drawn right under the header, above the call cards (the page puts "Your rehearsal" and "Your journey" here). */
+  topSlot?: ReactNode;
 }) {
   const reduce = usePrefersReducedMotion();
   const rows = useMemo(() => data?.stars ?? [], [data]);
@@ -228,6 +231,8 @@ export function PracticeHub({
           </p>
         )}
       </header>
+
+      {topSlot}
 
       {/* The call cards: swipe, or use the dots. Never auto-advances. */}
       <section
