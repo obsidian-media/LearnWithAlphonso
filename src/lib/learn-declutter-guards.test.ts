@@ -141,22 +141,32 @@ describe("Android Learn", () => {
     expect(screen).not.toContain('Text("Continue lesson"');
     expect(climbMap.match(/"Continue lesson"/g)?.length).toBe(1);
   });
-  it("one rail replaces the Review row and the stacked path, mission and challenge cards", () => {
-    // Exactly one rail call: the Rehearsals card is put FIRST in the same list (testers could not find it at the end).
-    expect(screen.match(/(?<!fun )\bForYouRail\(/g)?.length).toBe(1);
-    expect(screen).toContain("ForYouRail(listOfNotNull(rehearsalItem) + cards)");
+  it("lessons first: no rail, the hero's review chip and kicker replace it, and each rail detail has its own home", () => {
+    // The For you rail is gone (Option A): Review is the hero's chip, My path is the hero's kicker, and the team mission and the
+    // weekly challenges and quests are Profile's "This week". Rehearsals went to Practice, first in their section.
+    expect(screen).not.toContain("ForYouRail");
     expect(screen).not.toContain('item(key = "review")');
     expect(screen).not.toContain('item(key = "team-mission")');
-    expect(screen).toContain("{ onOpenReview(state.course) }");
-    expect(screen).toContain('if (hasNoGoal) onBuildPath() else toggleForYou("path")');
-    for (const detail of ['"path" ->', '"team" ->', '"weekly" ->'])
-      expect(screen).toContain(detail);
+    expect(screen).toContain("onOpenReview(state.course)");
+    expect(screen).toContain("onReview = ::openReviewChip");
+    expect(screen).toContain("LearnHeroCopy.reviewTap(dueCount, fixLessonIds)");
+    expect(screen).toContain("onPath = { if (pathUi is PathUi.None) onBuildPath() else onOpenPath() }");
+    const profile = read(`${KT.replace(/\/learn$/, "/profile")}/WeeklyHubUi.kt`);
+    for (const detail of ["TeamMissionCard(", "ChallengesCard(", "QuestsCard(", "WeeklyLoadFailedCard("])
+      expect(profile, detail).toContain(detail);
+    expect(read(`${KT.replace(/\/learn$/, "/profile")}/ProfileHubScreen.kt`)).toContain(
+      "ProfileWeeklySection(container, learn)",
+    );
   });
-  it("every rail card is a button with one spoken label and an expanded state", () => {
-    const card = screen.slice(screen.indexOf("fun ForYouRail"));
-    expect(card).toContain("clickable(role = Role.Button");
-    expect(card).toContain("contentDescription = item.spoken");
-    expect(card).toContain('"Expanded" else "Collapsed"');
+  it("every fold row and the hero's review chip is a button with one spoken label (and an expanded state on the folds)", () => {
+    const fold = screen.slice(screen.indexOf("private fun FoldHeaderRow"));
+    expect(fold).toContain("clickable(role = Role.Button");
+    expect(fold).toContain('contentDescription = "$kind, $label"');
+    expect(fold).toContain('"Expanded" else "Collapsed"');
+    const hero = read(`${KT}/LearnUpNextHero.kt`);
+    const chip = hero.slice(hero.indexOf("private fun ReviewChip"));
+    expect(chip).toContain("clickable(role = Role.Button");
+    expect(chip).toContain('LearnHeroCopy.reviewChipSpoken(total) ?: "Review"');
   });
   it("the level picker is a menu on the units header", () => {
     expect(screen).toContain("private fun UnitsHeader");
@@ -232,7 +242,10 @@ describe("review follow-ups", () => {
       /\.sheet\(isPresented: \$showingPathBuild, onDismiss:[\s\S]*rehearsalHub\.reload\(\)/,
     );
     const screen = read(`${KT}/LearnScreen.kt`);
-    expect(screen).toContain("showsDot = claimReady");
+    // The claim dot moved with the weekly card: it is the Profile tab's badge now (the tab host draws it).
+    expect(read("android/LearnWithAlphonso/app/src/main/java/com/obsidianmedia/learnwithalphonso/ui/RootScreen.kt")).toContain(
+      "WeeklyHub.showsProfileDot(learnState.quests.count { it.claimable })",
+    );
     expect(screen).toContain("LocalDensity.current.fontScale");
     expect(read(`${IOS}/LearnUpNextHero.swift`)).toContain("@ScaledMetric");
   });
@@ -243,9 +256,10 @@ describe("review follow-ups", () => {
 });
 
 describe("Learn does not scroll its own hero out of view", () => {
-  it("Android: the only animateScrollToItem is the Jump to current button", () => {
+  it("Android: nothing scrolls the list by itself (the Jump to current button went with the current unit's list)", () => {
     const screen = read(`${KT}/LearnScreen.kt`);
-    expect(screen.match(/animateScrollToItem/g)?.length).toBe(1);
+    expect(screen).not.toContain("animateScrollToItem");
+    expect(screen).not.toContain("Jump to current");
     expect(screen).not.toContain("var scrolled by remember");
   });
   it("iOS: no first-show scroll to the next lesson (the status row and hero are the top)", () => {
@@ -285,7 +299,10 @@ describe("the hero's room is the unit's mapped room on iOS (web and Android draw
     expect(read(`${IOS}/LessonBrowserView.swift`)).toContain(
       "LessonData.roomMap?.roomID(forUnit: unit.id)",
     );
-    expect(read(`${KT}/LearnScreen.kt`)).not.toContain("unitRooms");
+    // Android's Up next hero paints the unit's mapped room behind it (the same bundled table), under the hero-a to hero-b scrim.
+    expect(read(`${KT}/LearnScreen.kt`)).toContain('context.assets.open("content/unit-rooms.json")');
+    expect(read(`${KT}/LearnScreen.kt`)).toContain("unitRooms[it.id]");
+    expect(read(`${KT}/LearnUpNextHero.kt`)).toContain('rememberFirstRunAsset("scenes/$roomId.webp")');
     expect(read(`${KT}/LearnClimbMap.kt`)).toContain(
       "Brush.verticalGradient(listOf(ds.heroA, ds.heroB))",
     );
