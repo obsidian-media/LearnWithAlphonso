@@ -3,6 +3,7 @@ import { lazy, Suspense } from "react";
 import type { ReactNode } from "react";
 import { COURSES } from "../data/course-meta";
 import { useProgress } from "../lib/progress";
+import { useProfileDot } from "../lib/use-profile-dot";
 import { hasPanel, useViewportTier, type ViewportTier } from "../lib/use-viewport-tier";
 import { DsIcon } from "./ds/DsIcon";
 import { PodcastPlayer } from "./PodcastPlayer";
@@ -167,27 +168,46 @@ const NAV_ITEMS: NavItem[] = [
   },
 ];
 
+/** The small red dot on a tab that has something waiting (Profile, when a weekly reward can be claimed). */
+function TabDot({ className = "" }: { className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      data-tab-dot=""
+      className={`la-badge-in absolute size-2.5 rounded-full border-2 border-ds-card bg-ds-wrong ${className}`}
+    />
+  );
+}
+
+/** What a tab with a dot says besides its name, so the dot is not sight-only. */
+const DOT_NOTE = "weekly reward ready to claim";
+
 function TabItem({
   to,
   label,
   active,
+  dot = false,
   children,
 }: {
   to: string;
   label: string;
   active: boolean;
+  dot?: boolean;
   children: ReactNode;
 }) {
   return (
     <Link
       to={to}
       className="group flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 py-1"
-      aria-label={label}
+      aria-label={dot ? `${label}, ${DOT_NOTE}` : label}
       // Link marks only an exact match; a tab stays lit across its area (/league under Profile), so say so too.
       aria-current={active ? "page" : undefined}
     >
-      <span className={`transition-colors ${active ? "text-ds-choice" : "text-ds-ink-faint"}`}>
+      <span
+        className={`relative transition-colors ${active ? "text-ds-choice" : "text-ds-ink-faint"}`}
+      >
         {children}
+        {dot ? <TabDot className="-right-1.5 -top-0.5" /> : null}
       </span>
       <span
         className={`ds-type-caption transition-colors ${active ? "text-ds-brand" : "text-ds-ink-soft"}`}
@@ -200,6 +220,7 @@ function TabItem({
 
 export function BottomTabs() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const profileDot = useProfileDot();
   return (
     <nav
       aria-label="Main"
@@ -207,7 +228,13 @@ export function BottomTabs() {
     >
       <div className="mx-auto flex max-w-[430px] items-stretch px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-1">
         {NAV_ITEMS.map((item) => (
-          <TabItem key={item.to} to={item.to} label={item.label} active={item.active(pathname)}>
+          <TabItem
+            key={item.to}
+            to={item.to}
+            label={item.label}
+            active={item.active(pathname)}
+            dot={item.to === "/profile" && profileDot}
+          >
             {item.icon("size-5")}
           </TabItem>
         ))}
@@ -226,17 +253,19 @@ function RailLink({
   active,
   labelled,
   icon,
+  dot = false,
 }: {
   to: string;
   label: string;
   active: boolean;
   labelled: boolean;
   icon: ReactNode;
+  dot?: boolean;
 }) {
   return (
     <Link
       to={to}
-      aria-label={label}
+      aria-label={dot ? `${label}, ${DOT_NOTE}` : label}
       title={labelled ? undefined : label}
       aria-current={active ? "page" : undefined}
       className={`ds-type-footnote flex min-h-[52px] items-center rounded-2xl font-extrabold tracking-wide transition-colors motion-reduce:transition-none ${RAIL_FOCUS} ${
@@ -247,7 +276,10 @@ function RailLink({
         active ? "bg-ds-choice-tint text-ds-choice" : "text-ds-ink-soft hover:bg-ds-sunk"
       }`}
     >
-      <span className={active ? "text-ds-choice" : "text-ds-ink-faint"}>{icon}</span>
+      <span className={`relative ${active ? "text-ds-choice" : "text-ds-ink-faint"}`}>
+        {icon}
+        {dot ? <TabDot className="-right-1 -top-0.5" /> : null}
+      </span>
       {labelled ? <span>{label}</span> : null}
     </Link>
   );
@@ -267,6 +299,7 @@ export function DesktopRail({ labelled }: { labelled: boolean }) {
   const course = useProgress((s) => s.course);
   const level = useProgress((s) => s.cefrLevel);
   const courseMeta = COURSES.find((c) => c.id === course);
+  const profileDot = useProfileDot();
   return (
     // A labelled landmark, so the logo, Settings and the learner card are inside a region (axe "region") and a screen
     // reader can jump to the sidebar. Its "Main" navigation is nested inside.
@@ -303,6 +336,7 @@ export function DesktopRail({ labelled }: { labelled: boolean }) {
             active={item.active(pathname) && !(onSettings && item.to === "/profile")}
             labelled={labelled}
             icon={item.icon("size-6")}
+            dot={item.to === "/profile" && profileDot}
           />
         ))}
       </nav>

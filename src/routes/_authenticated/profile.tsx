@@ -1,5 +1,6 @@
 import { ProfileSettings } from "../../components/profile/ProfileSettings";
 import { PathProfileCard } from "../../components/path/PathProfileCard";
+import { TeamWeeklySection } from "../../components/profile/TeamWeeklySection";
 import { DELETE_WEB_SUBSCRIPTION_NOTE } from "@/lib/account-deletion-copy";
 import { createFileRoute, useNavigate, useRouterState, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type Ref } from "react";
@@ -185,6 +186,7 @@ function ProfilePage() {
                 {tab === "overview" && (
                   <>
                     <ThisWeek o={o} />
+                    <TeamWeeklySection />
                     <AchievementsPreview
                       o={o}
                       onOpen={() => {
