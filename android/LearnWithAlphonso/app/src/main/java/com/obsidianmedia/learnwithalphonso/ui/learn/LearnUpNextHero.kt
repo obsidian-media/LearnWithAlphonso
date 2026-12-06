@@ -129,7 +129,9 @@ internal fun LearnUpNextHero(
     var entered by rememberSaveable { mutableStateOf(false) }
     val rise = remember { Animatable(if (reduceMotion || entered) 1f else 0f) }
     LaunchedEffect(reduceMotion) {
-        if (!reduceMotion && !entered) rise.animateTo(1f, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessLow))
+        // Reduced motion turning on mid-rise lands the card at once.
+        if (reduceMotion) rise.snapTo(1f)
+        else if (!entered) rise.animateTo(1f, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessLow))
         entered = true
     }
     Box(

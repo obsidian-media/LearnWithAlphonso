@@ -36,7 +36,12 @@ import kotlinx.coroutines.launch
  * One instance per signed-in account (the host keys it by user id). Another account or course empties the state before
  * anything is awaited, so nothing of the previous learner is ever shown for the next one.
  */
-class RehearsalSideState(private val container: AppContainer) : ViewModel() {
+class RehearsalSideState internal constructor(
+    private val src: SideSources,
+    private val clock: () -> Long = System::currentTimeMillis,
+) : ViewModel() {
+    constructor(container: AppContainer) : this(ContainerSideSources(container))
+
     private val _rehearsal = MutableStateFlow<RehearsalState?>(null)
     /** This course's rehearsal state; null while off, unknown, or not read yet. A failed re-read keeps what was showing. */
     val rehearsal: StateFlow<RehearsalState?> = _rehearsal.asStateFlow()
@@ -45,10 +50,9 @@ class RehearsalSideState(private val container: AppContainer) : ViewModel() {
     /** The learner's journey read; null while still loading (the journeys loader asks only once the switch is known on). */
     val journey: StateFlow<JourneyLearnLoad?> = _journey.asStateFlow()
 
-    private val loader = RehearsalEntryLoader({ container.rehearsalsEnabledOrNull() }, container.rehearsalClient, journeysOn = { container.journeysEnabledOrNull() })
-
     // The account and course the state belongs to.
     private var identity: String? = null
+    private var identityUser: String? = null
     // When the last refresh COMPLETED (one still running has not made anything fresher yet), in epoch millis.
     private var lastCompleted: Long? = null
     private var generation = 0
@@ -57,63 +61,98 @@ class RehearsalSideState(private val container: AppContainer) : ViewModel() {
     /**
      * Another account or course empties the state at once, synchronously (before any read is awaited). Another course is NOT
      * "no rehearsals": the planner is told the old course stops counting, and the reminders already pending stay until this
-     * course has loaded. True when it emptied the state (another account or course), false when nothing changed.
+     * course has loaded. Another ACCOUNT on the same course clears everything the planner was told too (a course code that
+     * did not change would not). True when it emptied the state, false when nothing changed.
+     *
+     * Safe to call while composing: it is idempotent (the same account and course returns at once, changing nothing), and a
+     * recomposition that is thrown away leaves only a state that the next call would have emptied anyway.
      */
     fun adopt(userId: String?, course: Course): Boolean {
-        val key = "${userId.orEmpty()}|${course.code}"
+        val user = userId.orEmpty()
+        val key = "$user|${course.code}"
         if (key == identity) return false
+        val accountChanged = identity != null && user != identityUser
         identity = key
+        identityUser = user
         lastCompleted = null
         generation++
         job?.cancel()
         _rehearsal.value = null
         _journey.value = null
-        container.reminders.onRehearsalCourse(course.code)
+        if (accountChanged) src.onAccountChanged()
+        src.onCourse(course.code)
         return true
     }
 
     /**
      * Reads everything for this account and course and feeds the planner. [force] false skips it when one completed a moment
-     * ago (returning to the foreground); a lesson's own signals are forced and never throttled.
+     * ago (returning to the foreground); a lesson's own signals are forced and never throttled. Returns the read, or null when
+     * it was skipped.
      */
-    fun refresh(userId: String?, course: Course, force: Boolean = true) {
+    fun refresh(userId: String?, course: Course, force: Boolean = true): Job? {
         adopt(userId, course)
-        if (!RefreshThrottle.shouldRun(lastCompleted, System.currentTimeMillis(), force)) return
+        if (!RefreshThrottle.shouldRun(lastCompleted, clock(), force)) return null
         val mine = ++generation
         val key = identity
         job?.cancel()
-        job = viewModelScope.launch {
-            container.reminders.onRehearsalCourse(course.code)
+        return viewModelScope.launch {
+            src.onCourse(course.code)
             coroutineScope {
                 launch {
-                    val loaded = loader.load(course.code)
+                    val loaded = src.loadRehearsals(course.code)
                     if (mine != generation || key != identity) return@launch
                     // Off is an answer (the pending rehearsal reminders go); a failed read tells the planner nothing.
                     when (loaded) {
-                        is EntryLoad.Loaded -> container.reminders.onRehearsalsLoaded(course.code, loaded.forReminders)
-                        EntryLoad.Off -> container.reminders.onRehearsalsFeature(false)
+                        is EntryLoad.Loaded -> src.onRehearsalsLoaded(course.code, loaded.forReminders)
+                        EntryLoad.Off -> src.onRehearsalsOff()
                         EntryLoad.Failed -> Unit
                     }
                     _rehearsal.value = RehearsalEntryLoader.merge(_rehearsal.value, loaded)
                 }
                 launch {
                     // Asked only once the learner's own journeys switch is known on; an off or unreadable one means no request at all.
-                    val read = container.journeyLearnLoader.load(course.code)
+                    val read = src.loadJourney(course.code)
                     if (mine == generation && key == identity) _journey.value = read
                 }
             }
-            if (mine == generation && key == identity) lastCompleted = System.currentTimeMillis()
-        }
+            if (mine == generation && key == identity) lastCompleted = clock()
+        }.also { job = it }
     }
 
     /** A resume: a bounded retry of a failed rehearsal read or journey read, otherwise the throttled refresh. */
-    fun onResume(userId: String?, course: Course) {
-        val retry = loader.shouldRetryOnResume() || (_journey.value != null && container.journeyLearnLoader.shouldReloadOnResume())
-        refresh(userId, course, force = retry)
+    fun onResume(userId: String?, course: Course): Job? {
+        val retry = src.retryRehearsalsOnResume() || (_journey.value != null && src.reloadJourneyOnResume())
+        return refresh(userId, course, force = retry)
     }
 
     /** The journey strip or card asked for a re-read (a retry line, or a journey screen closed). */
-    fun reloadJourney(userId: String?, course: Course) = refresh(userId, course, force = true)
+    fun reloadJourney(userId: String?, course: Course): Job? = refresh(userId, course, force = true)
+}
+
+/** Everything [RehearsalSideState] asks of the outside world, so the app's own rules can be tested without an [AppContainer]. */
+internal interface SideSources {
+    suspend fun loadRehearsals(course: String): EntryLoad
+    suspend fun loadJourney(course: String): JourneyLearnLoad
+    fun retryRehearsalsOnResume(): Boolean
+    fun reloadJourneyOnResume(): Boolean
+    /** The reminder planner is told which course is on screen. */
+    fun onCourse(course: String)
+    /** Another account signed in: nothing the planner was told for the previous one counts. */
+    fun onAccountChanged()
+    fun onRehearsalsLoaded(course: String, state: RehearsalState)
+    fun onRehearsalsOff()
+}
+
+private class ContainerSideSources(private val container: AppContainer) : SideSources {
+    private val loader = RehearsalEntryLoader({ container.rehearsalsEnabledOrNull() }, container.rehearsalClient, journeysOn = { container.journeysEnabledOrNull() })
+    override suspend fun loadRehearsals(course: String) = loader.load(course)
+    override suspend fun loadJourney(course: String) = container.journeyLearnLoader.load(course)
+    override fun retryRehearsalsOnResume() = loader.shouldRetryOnResume()
+    override fun reloadJourneyOnResume() = container.journeyLearnLoader.shouldReloadOnResume()
+    override fun onCourse(course: String) = container.reminders.onRehearsalCourse(course)
+    override fun onAccountChanged() = container.reminders.onRehearsalAccountChanged()
+    override fun onRehearsalsLoaded(course: String, state: RehearsalState) = container.reminders.onRehearsalsLoaded(course, state)
+    override fun onRehearsalsOff() = container.reminders.onRehearsalsFeature(false)
 }
 
 /**
@@ -137,10 +176,10 @@ fun LearnSideStateKeeper(container: AppContainer, side: RehearsalSideState, lear
     // Launch and any change of account or course: read at once.
     LaunchedEffect(userId, course) {
         lastRead[0] = System.currentTimeMillis()
+        // A new view-model (another account) and a new path view-model (another course) read on creation, and selectCourse reads,
+        // so only the side state needs asking here.
         if (learnVm.state.value.course != course) learnVm.selectCourse(course)
         side.refresh(userId, course, force = true)
-        pathVm.reload(quiet = true)
-        learnVm.refresh()
     }
     // Back to the foreground: throttled, except a failed read gets its bounded retry.
     val firstResume = remember(userId, course) { booleanArrayOf(true) }

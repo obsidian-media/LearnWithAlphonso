@@ -177,7 +177,10 @@ internal fun LearnClimbMap(
     var entered by rememberSaveable(climb.unitId) { mutableStateOf(false) }
     val trailProgress = remember(climb.unitId) { Animatable(if (reduceMotion || entered) 1f else 0f) }
     LaunchedEffect(climb.unitId, reduceMotion) {
-        if (!reduceMotion && !entered) {
+        if (reduceMotion) {
+            // Reduced motion turning on mid-draw lands the trail at once.
+            trailProgress.snapTo(1f)
+        } else if (!entered) {
             trailProgress.animateTo(1f, tween(durationMillis = 900, delayMillis = 150, easing = FastOutSlowInEasing))
             entered = true
         }
@@ -223,7 +226,7 @@ internal fun LearnClimbMap(
                         Placed(
                             node.point, w, h, size,
                             Modifier.testTag("climb-node-${node.id}").semantics { traversalIndex = idx; contentDescription = label }.clickable(role = Role.Button, onClick = onTap),
-                        ) { PopIn(index = i, enabled = !reduceMotion && !entered) { NodeFace(node, reduceMotion) } }
+                        ) { PopIn(index = i, enabled = !reduceMotion && !entered, reduceMotion = reduceMotion) { NodeFace(node, reduceMotion) } }
                         order += 1f
                     }
                     // The summit chest: a picture once earned, a button that explains itself while locked.
@@ -344,8 +347,10 @@ private fun BoxScope.floatBelow(gap: Dp): Modifier = Modifier.align(Alignment.Bo
 
 /** A node pops in (a springy scale from nothing), one after another from the foot of the climb. Stays put once it has. */
 @Composable
-private fun PopIn(index: Int, enabled: Boolean, content: @Composable () -> Unit) {
+private fun PopIn(index: Int, enabled: Boolean, reduceMotion: Boolean, content: @Composable () -> Unit) {
     val scale = remember { Animatable(if (enabled) 0f else 1f) }
+    // Reduced motion turning on mid-pop lands the node at once.
+    LaunchedEffect(reduceMotion) { if (reduceMotion) scale.snapTo(1f) }
     LaunchedEffect(Unit) {
         if (scale.value < 1f) {
             delay(250L + index * 70L)

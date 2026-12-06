@@ -282,7 +282,7 @@ describe("review follow-ups", () => {
       read(
         "android/LearnWithAlphonso/app/src/main/java/com/obsidianmedia/learnwithalphonso/ui/RootScreen.kt",
       ),
-    ).toContain("WeeklyHub.showsProfileDot(learnState.quests.count { it.claimable })");
+    ).toContain("WeeklyHub.showsProfileDot(learnStateHolder.value.quests.count { it.claimable })");
     expect(screen).toContain("LocalDensity.current.fontScale");
     expect(read(`${IOS}/LearnUpNextHero.swift`)).toContain("@ScaledMetric");
   });

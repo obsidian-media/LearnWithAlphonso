@@ -49,6 +49,8 @@ internal fun ProfileWeeklySection(container: AppContainer, learnVm: LearnViewMod
     val missionVm: TeamMissionViewModel = viewModel(key = "team-mission-profile") { TeamMissionViewModel(container.progressClient) }
     val mission by missionVm.state.collectAsState()
     LaunchedEffect(missionVm) { missionVm.refresh() }
+    // The weekly numbers too, so the dot and this section are current on every entry (the host's reads are throttled or signal-driven).
+    LaunchedEffect(learnVm) { learnVm.refresh() }
 
     val sections = WeeklyHub.sections(mission != null, state.challenges.size, state.quests.size, state.weeklyLoadFailed)
     if (sections.isEmpty()) return

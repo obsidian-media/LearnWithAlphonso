@@ -51,6 +51,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -356,8 +357,22 @@ private fun SignedInApp(
     val pathVm = com.obsidianmedia.learnwithalphonso.ui.path.rememberPathViewModel(container, activeCourse)
     LearnSideStateKeeper(container, sideState, learnVm, pathVm)
     // A dot on the Profile tab while a weekly quest reward is waiting to be claimed (there is no other "new" signal).
-    val learnState by learnVm.state.collectAsState()
-    val profileDot = WeeklyHub.showsProfileDot(learnState.quests.count { it.claimable })
+    // Only the Boolean is read here: a derived state, so a change in Learn's state that leaves the dot alone does not recompose the
+    // tab bar and the whole NavHost.
+    val learnStateHolder = learnVm.state.collectAsState()
+    val profileDot by remember(learnVm) { derivedStateOf { WeeklyHub.showsProfileDot(learnStateHolder.value.quests.count { it.claimable }) } }
+    // Back from a Rehearsal or Journey screen: what those screens changed is read again now (not throttled).
+    var previousRoute by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(currentRoute) {
+        val before = previousRoute
+        previousRoute = currentRoute
+        val wasThere = before != null && (before.startsWith("rehearsal") || before.startsWith("journey"))
+        val isThere = currentRoute != null && (currentRoute.startsWith("rehearsal") || currentRoute.startsWith("journey"))
+        if (wasThere && !isThere) {
+            sideState.refresh(userId, activeCourse, force = true)
+            pathVm.reload(quiet = true)
+        }
+    }
     Box(Modifier.fillMaxSize().then(if (coverShown) Modifier.clearAndSetSemantics { } else Modifier)) {
     Scaffold(
         containerColor = ds.surface,

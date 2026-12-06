@@ -81,6 +81,15 @@ fun PracticeScreen(
     plan: PracticePlanWiring? = null,
 ) {
     val course by container.activeCourse.course.collectAsState()
+    // Coming back to this tab, or back from a Rehearsal or Journey screen (which is a resume of this entry, not of the app): the
+    // rows are read again, throttled, with the bounded retry of a failed read, and the path (its pinned item) with them.
+    if (plan != null) {
+        androidx.lifecycle.compose.LifecycleResumeEffect(plan.side, course) {
+            plan.side.onResume(container.session.userId, course)
+            plan.pathVm.reload(quiet = true)
+            onPauseOrDispose { }
+        }
+    }
     // Offer keys the learner tapped "Not now" on in this visit (the stored dismissal is the long memory).
     var journeyDismissedKey by remember { mutableStateOf<String?>(null) }
     val planModel = if (plan != null) rememberPracticePlan(container, course, plan.side, plan.pathVm, journeyDismissedKey) else null

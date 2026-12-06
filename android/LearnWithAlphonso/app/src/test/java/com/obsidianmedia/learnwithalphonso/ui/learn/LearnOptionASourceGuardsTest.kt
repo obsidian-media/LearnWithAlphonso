@@ -93,6 +93,11 @@ class LearnOptionASourceGuardsTest {
         assertTrue(weekly.indexOf("missionVm.refresh()") in 0 until weekly.indexOf("if (sections.isEmpty()) return"))
         val root = read("RootScreen.kt")
         assertTrue("WeeklyHub.showsProfileDot(" in root && "BadgedBox(" in root)
+        // The dot is a derived Boolean, so Learn's other state changes do not recompose the tab bar and the NavHost.
+        assertTrue("derivedStateOf { WeeklyHub.showsProfileDot(" in root)
+        assertEquals(0, Regex("""val learnState by""").findAll(root).count())
+        // Profile reads the weekly numbers again on entry.
+        assertTrue("LaunchedEffect(learnVm) { learnVm.refresh() }" in weekly)
     }
 
     @Test
@@ -111,6 +116,11 @@ class LearnOptionASourceGuardsTest {
         val collector = keeper.substringAfter("container.syncStore.queueChanges")
         assertTrue("side.refresh(userNow, courseNow, force = true)" in collector)
         assertTrue(".drop(1)" in collector)
+        // Practice reads again when its own entry resumes (back from a Rehearsal or Journey screen), and the tab host forces a read
+        // when one of those routes pops.
+        val practice = read("practice/PracticeHubScreen.kt")
+        assertTrue("LifecycleResumeEffect(plan.side, course)" in practice && "plan.side.onResume(" in practice)
+        assertTrue("wasThere && !isThere" in root && "sideState.refresh(userId, activeCourse, force = true)" in root)
         // Learn no longer starts any of it.
         val learn = learn
         assertTrue("rehearsalLoader" !in learn && "onRehearsalCourse" !in learn && "RehearsalEntryLoader" !in learn)
