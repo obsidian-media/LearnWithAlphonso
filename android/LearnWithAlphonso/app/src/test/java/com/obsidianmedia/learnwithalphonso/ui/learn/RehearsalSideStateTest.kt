@@ -99,7 +99,7 @@ class RehearsalSideStateTest {
         assertTrue(side.adopt("u1", Course.FRENCH))
         assertNull(side.rehearsal.value)
         assertNull(side.journey.value)
-        assertFalse("account" in src.told)
+        assertEquals("only the first adoption said the account changed", 1, src.told.count { it == "account" })
         // Another account on the same course: emptied, and the planner's inputs are cleared too.
         val again = side.refresh("u1", Course.FRENCH)!!
         src.pending[1].gate.complete(loaded)
@@ -108,6 +108,22 @@ class RehearsalSideStateTest {
         assertTrue(side.adopt("u2", Course.FRENCH))
         assertNull(side.rehearsal.value)
         assertTrue("account" in src.told)
+    }
+
+    @Test
+    fun `a new instance for another account clears the planner before anything else, as the host creates one per account`() = runBlocking {
+        val src = FakeSources()
+        // Account A's instance told the planner about English rehearsals.
+        val a = RehearsalSideState(src) { 1_000L }
+        val read = a.refresh("u1", Course.ENGLISH)!!
+        src.pending[0].gate.complete(loaded)
+        read.join()
+        assertTrue("loaded:en" in src.told)
+        src.told.clear()
+        // Account B signs in on the same course: the host keys the view-model by account, so it is a fresh instance.
+        val b = RehearsalSideState(src) { 1_000L }
+        assertTrue(b.adopt("u2", Course.ENGLISH))
+        assertEquals("the planner is cleared first, then told the course", listOf("account", "course:en"), src.told)
     }
 
     @Test

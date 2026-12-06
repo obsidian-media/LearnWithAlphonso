@@ -71,7 +71,10 @@ class RehearsalSideState internal constructor(
         val user = userId.orEmpty()
         val key = "$user|${course.code}"
         if (key == identity) return false
-        val accountChanged = identity != null && user != identityUser
+        // A first adoption counts as an account change: the host keys this view-model by account, so another account always arrives
+        // as a fresh instance (identity null). The planner's inputs live in the app, not here, and an in-process one may be the
+        // previous account's; at a cold start they are empty already, so clearing them is harmless.
+        val accountChanged = identity == null || user != identityUser
         identity = key
         identityUser = user
         lastCompleted = null
