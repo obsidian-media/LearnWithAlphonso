@@ -22,6 +22,8 @@ final class RehearsalHub {
     @ObservationIgnored private var identity: String?
     /// When the last refresh COMPLETED (a refresh that is still running has not made anything fresher yet).
     @ObservationIgnored private var lastRefresh: Date?
+    /// Overlapping `refreshCurrent` calls (returning to the foreground while a lesson's sync lands) run one at a time.
+    @ObservationIgnored private var coalescer = RefreshCoalescer()
 
     /// Reads everything for this account and course: the feature answer, the rehearsal state and the path, then feeds the
     /// planner. Safe to call on launch, on a course or account change, on returning to the foreground and after a lesson.
@@ -42,7 +44,11 @@ final class RehearsalHub {
     func refreshCurrent(force: Bool = true) async {
         guard let session, let course, let scheduler else { return }
         guard RefreshThrottle.shouldRun(lastCompleted: lastRefresh, now: Date(), force: force) else { return }
-        await refresh(session: session, course: course, scheduler: scheduler)
+        // One at a time: a request during a running refresh is dropped, except a forced one, which runs once after it.
+        guard coalescer.request(force: force) else { return }
+        repeat {
+            await refresh(session: session, course: course, scheduler: scheduler)
+        } while coalescer.finish()
     }
 
     /// Re-reads the rehearsal state and the path (after the flow closed, a goal was saved or the planner was used), then

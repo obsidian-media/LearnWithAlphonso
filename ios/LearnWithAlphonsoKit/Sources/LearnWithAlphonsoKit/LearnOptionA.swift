@@ -69,6 +69,11 @@ public enum LearnHeroCopy {
 public enum PathReadySheet {
     public static func seenKey(userID: String, course: String) -> String { "pathReadySheetSeen.v1.\(userID).\(course)" }
 
+    /// The sheet is put away if it has not appeared after `watchdogChecks` looks, `watchdogCheckSeconds` apart. A sheet
+    /// that is merely slow (a busy main thread, another presentation finishing) gets the whole wait, not the first look.
+    public static let watchdogChecks = 3
+    public static let watchdogCheckSeconds: Double = 2
+
     /// Shown when the goal is only a suggestion and this learner has not met the sheet for this course yet.
     /// Like the web, only once the learner has completed at least one lesson: a brand-new learner meets the lessons first.
     public static func shouldShow(goalIsSuggested: Bool, alreadySeen: Bool, hasCompletedLesson: Bool) -> Bool {

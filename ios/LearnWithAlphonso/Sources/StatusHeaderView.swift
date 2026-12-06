@@ -20,9 +20,20 @@ struct StatusHeaderView: View {
     var freezeShopOpen = false
     /// A freeze just saved the streak (the toast on Learn): the pill shows its snowflake too.
     var freezeSaved = false
+    /// The course switch, drawn as a compact "English" chip in this row (it used to sit in the navigation bar). nil: no chip.
+    var course: Binding<Course>? = nil
     @Environment(\.alphonsoDS) private var ds
 
     var body: some View {
+        if progress == nil, let course {
+            // Before the first sync there are no pills, but the course switch must still be there.
+            HStack {
+                CourseChip(course: course)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, AlphonsoDS.Space.gutter)
+            .padding(.vertical, AlphonsoDS.Space.s2)
+        }
         if let progress {
             VStack(spacing: AlphonsoDS.Space.s2) {
                 // Streak/hearts/XP/league in one HStack has no wrap fallback
@@ -37,6 +48,7 @@ struct StatusHeaderView: View {
                     // 1. Everything in one row -- the original layout,
                     // used as long as it actually fits.
                     HStack(spacing: AlphonsoDS.Space.s2) {
+                        courseChip
                         streakPill(progress: progress)
                         heartsPill(progress: progress)
                         statPill(icon: .boltSolid, tint: ds.xp, label: "XP", value: "\(progress.xp)")
@@ -44,15 +56,20 @@ struct StatusHeaderView: View {
                         leagueBadge(progress: progress)
                     }
 
-                    // 2. Three stat pills on their own row, league badge
-                    // below -- tried once the full row above no longer fits.
+                    // 2. The course chip and the league badge on one row, the three stat pills on their own row
+                    // below -- tried once the full row above no longer fits. The pill row is the original second
+                    // layout's, so it fits wherever that did.
                     VStack(alignment: .leading, spacing: AlphonsoDS.Space.s2) {
+                        HStack(spacing: AlphonsoDS.Space.s2) {
+                            courseChip
+                            Spacer(minLength: 0)
+                            leagueBadge(progress: progress)
+                        }
                         HStack(spacing: AlphonsoDS.Space.s2) {
                             streakPill(progress: progress)
                             heartsPill(progress: progress)
                             statPill(icon: .boltSolid, tint: ds.xp, label: "XP", value: "\(progress.xp)")
                         }
-                        leagueBadge(progress: progress)
                     }
 
                     // 3. Fully stacked -- the fallback ViewThatFits commits
@@ -61,6 +78,7 @@ struct StatusHeaderView: View {
                     // Each pill is left-aligned on its own row rather than
                     // centered/stretched, matching how the rows above read.
                     VStack(alignment: .leading, spacing: AlphonsoDS.Space.s1) {
+                        courseChip
                         streakPill(progress: progress)
                         heartsPill(progress: progress)
                         statPill(icon: .boltSolid, tint: ds.xp, label: "XP", value: "\(progress.xp)")
@@ -75,6 +93,12 @@ struct StatusHeaderView: View {
             .padding(.vertical, AlphonsoDS.Space.s2)
             .springEntrance(response: 0.55, dampingFraction: 0.7, minScale: 0.9)
         }
+    }
+
+    /// The course chip, or nothing when the host passed no course binding.
+    @ViewBuilder
+    private var courseChip: some View {
+        if let course { CourseChip(course: course) }
     }
 
     /// What Alphonso says on the Learn screen. The path map shows it in his speech bubble.
@@ -192,5 +216,42 @@ struct StatusHeaderView: View {
             .padding(.horizontal, AlphonsoDS.Space.s3)
             .padding(.vertical, AlphonsoDS.Space.s1 + 2)
             .background(LeagueTierPalette.color(for: progress.leagueTier), in: Capsule())
+    }
+}
+
+/// The course switch as a compact chip: the course's name and a chevron, opening a menu of the three courses. It is one
+/// small control in the status row, never wider than its name, so every layout of the row still fits it.
+struct CourseChip: View {
+    @Binding var course: Course
+    @Environment(\.alphonsoDS) private var ds
+
+    private static func name(of course: Course) -> String {
+        switch course {
+        case .english: return "English"
+        case .french: return "French"
+        case .spanish: return "Spanish"
+        }
+    }
+
+    var body: some View {
+        Menu {
+            Picker("Course", selection: $course) {
+                ForEach([Course.english, .french, .spanish], id: \.wireCode) { Text(Self.name(of: $0)).tag($0) }
+            }
+        } label: {
+            HStack(spacing: AlphonsoDS.Space.s1) {
+                Text(Self.name(of: course)).dsText(.caption).lineLimit(1)
+                Image(systemName: "chevron.down").font(.caption2.weight(.bold)).accessibilityHidden(true)
+            }
+            .foregroundStyle(ds.choice)
+            .padding(.horizontal, AlphonsoDS.Space.s3)
+            .frame(minHeight: AlphonsoDS.Space.minTouch)
+            .fixedSize(horizontal: true, vertical: false)
+            .background(Capsule().fill(ds.card.opacity(0.94)))
+            .overlay(Capsule().strokeBorder(ds.line, lineWidth: 1))
+        }
+        .accessibilityLabel("Course")
+        .accessibilityValue(Self.name(of: course))
+        .accessibilityHint("Double tap to change course")
     }
 }

@@ -143,9 +143,9 @@ function mapProblems(browserText: string, mapText: string): string[] {
 
   // VoiceOver.
   need(
-    map.includes(
-      '"Lesson \\(index + 1) of \\(total), \\(node.title), \\(stateWord(node.state))"',
-    ) &&
+    map.includes('"Lesson \\(index + 1) of \\(total), \\(node.title), \\(stateWord(state))"') &&
+      // The word is the state as DRAWN (the return animation may still be catching up), never a stale one.
+      map.includes("let state = drawnState(of: node, index: index)") &&
       map.includes('return "done"') &&
       map.includes('return "next"') &&
       map.includes('return "locked"'),

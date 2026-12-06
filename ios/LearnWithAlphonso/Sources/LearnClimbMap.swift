@@ -29,6 +29,24 @@ struct LearnClimbMap: View {
     @State private var hint: String?
     /// Counts hint taps, so tapping the same locked node again restarts the 6 s clock (and announces again).
     @State private var hintTap = 0
+    /// How many lessons the map is DRAWN as finished. Coming back to Learn after a lesson it starts at what the map last drew
+    /// (`LearnClimbMapMemory`) and then moves to the real count, so the new check pops, the gold trail grows and the next
+    /// node lights up. A first visit starts at the real count and plays nothing.
+    @State private var shownDone: Int
+    /// The nodes (bottom first) that finished since the map was last drawn: their check badges pop.
+    @State private var justFinished: Range<Int>
+    /// Whether the map is on screen. A lesson is pushed over Learn and finishes while Learn is still alive underneath, so
+    /// the animation waits for the map to be seen again (the push's pop fires onAppear) instead of playing unseen.
+    @State private var onScreen = false
+
+    init(climb: LearnMap.Climb, continueLessonID: String?, onOpenLesson: @escaping (String) -> Void) {
+        self.climb = climb
+        self.continueLessonID = continueLessonID
+        self.onOpenLesson = onOpenLesson
+        let memory = LearnClimbMapMemory.memory
+        _shownDone = State(initialValue: memory.startCount(unitID: climb.unitID, done: climb.strip.done))
+        _justFinished = State(initialValue: memory.newlyFinished(unitID: climb.unitID, done: climb.strip.done))
+    }
 
     /// Room above the summit (for the chest) and below the foot (for the trailhead chest and the Start pill).
     private static let topRoom: CGFloat = 44
@@ -45,6 +63,32 @@ struct LearnClimbMap: View {
     }
 
     private var total: Int { climb.nodes.count }
+    private var doneCount: Int { climb.strip.done }
+
+    /// What the map draws as finished right now: the real count, except while the return animation is still catching up.
+    /// Reduce Motion never plays it.
+    private var drawnDone: Int { reduceMotion ? doneCount : min(shownDone, doneCount) }
+
+    /// A node's state as drawn: the real one, except that during the return animation the nodes between the remembered and
+    /// the real count are still drawn unfinished (the first of them the next lesson, the rest locked).
+    private func drawnState(of node: LearnMap.Node, index: Int) -> UnitPathState {
+        let shown = drawnDone
+        guard shown < doneCount else { return node.state }
+        if index < shown { return .done }
+        return index == shown ? .next : .locked
+    }
+
+    /// Remembers what was drawn and, when it is behind, plays the difference once the trail has drawn in.
+    private func settleDrawnState(animatedAfter delay: Double) {
+        let done = doneCount
+        LearnClimbMapMemory.memory.record(unitID: climb.unitID, done: done)
+        guard shownDone != done else { return }
+        if reduceMotion {
+            shownDone = done
+        } else {
+            withAnimation(.easeInOut(duration: 0.9).delay(delay)) { shownDone = done }
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: AlphonsoDS.Space.s2) {
@@ -68,11 +112,29 @@ struct LearnClimbMap: View {
         .padding(.horizontal, AlphonsoDS.Space.gutter)
         .padding(.vertical, AlphonsoDS.Space.s2)
         .onAppear {
+            onScreen = true
+            let entrancePlayed = trailDrawn
             if reduceMotion {
                 trailDrawn = true
             } else {
                 withAnimation(.easeInOut(duration: 1.3).delay(0.2)) { trailDrawn = true }
             }
+            // Back from a lesson: the new check, the longer gold trail and the lit-up next node play (after the entrance
+            // when it is still drawing in).
+            settleDrawnState(animatedAfter: entrancePlayed ? 0.5 : 1.3)
+        }
+        .onDisappear { onScreen = false }
+        // Another unit (the level changed): draw it as it is, nothing to play.
+        .onChange(of: climb.unitID) { _, _ in
+            shownDone = doneCount
+            justFinished = 0..<0
+            LearnClimbMapMemory.memory.record(unitID: climb.unitID, done: doneCount)
+        }
+        // A lesson finished (or its sync landed) while the map is on screen: play it now.
+        .onChange(of: climb.strip.done) { _, new in
+            if new > shownDone { justFinished = shownDone..<new }
+            // Covered by a lesson: leave the map as it was; onAppear plays it when the learner is back.
+            if onScreen { settleDrawnState(animatedAfter: 0.1) }
         }
         // The "finish X first" hint is about this moment: it clears after a few seconds, and at once when the next
         // lesson changes, so the status line never holds a stale instruction.
@@ -219,6 +281,12 @@ struct LearnClimbMap: View {
                     .stroke(ds.onHeroKick.opacity(0.6), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round, dash: [1, 12]))
                     .opacity(trailDrawn ? 1 : 0)
                     .accessibilityHidden(true)
+                // The gold trail: how far the learner has climbed. It grows when a lesson has just been finished.
+                trail(points)
+                    .trim(from: 0, to: max(walked(points), 0.0001))
+                    .stroke(ds.onHeroKick, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+                    .opacity(trailDrawn && walked(points) > 0 ? 1 : 0)
+                    .accessibilityHidden(true)
 
                 // The climb, read from the foot to the summit: highest sort priority first, the foot being at the bottom.
                 ZStack {
@@ -261,6 +329,13 @@ struct LearnClimbMap: View {
         return points
     }
 
+    /// How far along the trail (0 to 1, by length) the climb has reached: the trailhead chest when there is one, then one
+    /// node per finished lesson. The Kit does the sum.
+    private func walked(_ points: [CGPoint]) -> Double {
+        let lengths = zip(points, points.dropFirst()).map { a, b in Double(hypot(b.x - a.x, b.y - a.y)) }
+        return LearnMapMemory.trailFraction(segmentLengths: lengths, pointIndex: (hasTrailheadChest ? 1 : 0) + min(drawnDone, total))
+    }
+
     private func trail(_ points: [CGPoint]) -> Path {
         Path { path in
             guard let first = points.first else { return }
@@ -281,8 +356,9 @@ struct LearnClimbMap: View {
 
     @ViewBuilder
     private func lessonNode(_ node: LearnMap.Node, index: Int) -> some View {
-        let label = "Lesson \(index + 1) of \(total), \(node.title), \(stateWord(node.state))"
-        switch node.state {
+        let state = drawnState(of: node, index: index)
+        let label = "Lesson \(index + 1) of \(total), \(node.title), \(stateWord(state))"
+        switch state {
         case .next:
             Button {
                 hint = nil
@@ -299,7 +375,9 @@ struct LearnClimbMap: View {
             .accessibilityAddTraits(.isButton)
         case .done:
             // A done lesson can be played again, as from the unit list.
-            Button { onOpenLesson(node.id) } label: { doneFace(icon: LessonTopicIcon.assetName(forTitle: node.title)) }
+            Button { onOpenLesson(node.id) } label: {
+                doneFace(icon: LessonTopicIcon.assetName(forTitle: node.title), pop: justFinished.contains(index))
+            }
                 .buttonStyle(.plain)
                 .accessibilityLabel(label)
                 .accessibilityAddTraits(.isButton)
@@ -317,12 +395,13 @@ struct LearnClimbMap: View {
         }
     }
 
-    private func doneFace(icon: String) -> some View {
+    /// `pop`: the lesson was finished since the map was last drawn, so its check badge pops in.
+    private func doneFace(icon: String, pop: Bool) -> some View {
         TopicIcon(assetName: icon, size: 32)
             .frame(width: 56, height: 56)
             .background(Circle().fill(ds.right))
             .shadow(color: ds.rightEdge, radius: 0, x: 0, y: 6)
-            .overlay(alignment: .bottomTrailing) { badge(LessonTopicIcon.doneBadgeSlug) }
+            .overlay(alignment: .bottomTrailing) { PopIn(active: pop) { badge(LessonTopicIcon.doneBadgeSlug) } }
     }
 
     private func lockedFace(icon: String) -> some View {
@@ -584,5 +663,30 @@ private struct TopicIcon: View {
             .saturation(greyed ? 0 : 1)
             .opacity(greyed ? 0.55 : 1)
             .accessibilityHidden(true)
+    }
+}
+
+/// What Learn's climbing map last drew per unit, for the life of the app process (the web keeps the same in
+/// src/lib/learn-map-memory.ts). The rules are `LearnMapMemory` in the Kit.
+@MainActor
+enum LearnClimbMapMemory {
+    static var memory = LearnMapMemory()
+}
+
+/// Scales its content in from nothing the first time it appears, when `active` (the check badge of a lesson that has just
+/// been finished). Plain and still under Reduce Motion, and whenever it is not active.
+private struct PopIn<Content: View>: View {
+    let active: Bool
+    @ViewBuilder var content: Content
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var popped = false
+
+    var body: some View {
+        content
+            .scaleEffect(active && !reduceMotion && !popped ? 0.01 : 1)
+            .onAppear {
+                guard active, !reduceMotion else { return }
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.5)) { popped = true }
+            }
     }
 }
