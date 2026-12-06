@@ -443,6 +443,63 @@ describe("Learn page: the Up next hero", () => {
     expect(container.querySelectorAll("[data-learn-hero]")).toHaveLength(1);
   });
 
+  it("counts its unit like the map's strip: level-local, not course-wide", async () => {
+    // Every A1 lesson done: the learner's place is the first A2 unit. The strip says "Unit 1 of N" for the A2 level, and so does the hero.
+    const a1 = getCourse("en").curriculum.filter((u) => u.level === "A1");
+    const a2 = getCourse("en").curriculum.filter((u) => u.level === "A2");
+    useProgress.setState({
+      cefrLevel: "A2",
+      completedLessons: a1.flatMap((u) => u.lessons.map((l) => l.id)),
+    });
+    renderPage();
+    const hero = await screen.findByRole("region", { name: "Up next" });
+    expect(hero).toHaveTextContent(`Up next · Unit 1 · ${a2[0].title}`);
+    expect(
+      screen.getByRole("heading", { name: `Unit 1 of ${a2.length} · ${a2[0].title}` }),
+    ).toBeInTheDocument();
+  });
+
+  it("offers Back to your level when the menu is on another level than the learner's place", async () => {
+    useProgress.setState({ cefrLevel: "A2" }); // nothing done: the place is A1
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByRole("region", { name: "Up next" });
+    await user.click(screen.getByRole("button", { name: "Back to your level (A1)" }));
+    expect(useProgress.getState().cefrLevel).toBe("A1");
+    expect(screen.queryByRole("button", { name: /Back to your level/ })).toBeNull();
+  });
+
+  it("the review chip also counts weak spots: fix-only opens the refresher, due-only opens Review, both add up without double counting", async () => {
+    const fix = {
+      items: [
+        { id: "weakspots", ref: { kind: "review", id: "weakspots" } },
+        { id: "a1p1l1", ref: { kind: "lesson", id: "a1p1l1" } },
+      ],
+    };
+    pathState.current = { kind: "ready", path: { pinned: [], goal: { suggested: false }, fix } };
+    const fixOnly = renderPage();
+    // The planner's Review item is the due queue itself: only the refresher lesson adds one.
+    const chip = await screen.findByRole("link", { name: "1 to review" });
+    expect(chip).toHaveAttribute("href", "/lesson/a1p1l1");
+    fixOnly.unmount();
+
+    fetchDueReviews.mockResolvedValue({ due: [{ itemKey: "a" }, { itemKey: "b" }], total: 2 });
+    pathState.current = { kind: "loading" };
+    const dueOnly = renderPage();
+    expect(await screen.findByRole("link", { name: "2 to review" })).toHaveAttribute(
+      "href",
+      "/review",
+    );
+    dueOnly.unmount();
+
+    pathState.current = { kind: "ready", path: { pinned: [], goal: { suggested: false }, fix } };
+    renderPage();
+    expect(await screen.findByRole("link", { name: "3 to review" })).toHaveAttribute(
+      "href",
+      "/review",
+    );
+  });
+
   it("moves on to the next lesson once one is done", async () => {
     useProgress.setState({ completedLessons: [firstLesson.id] });
     renderPage();
@@ -479,6 +536,8 @@ describe("Learn page: the Up next hero", () => {
     expect(await screen.findByText("Course complete")).toBeInTheDocument();
     expect(container.querySelector("[data-learn-hero]")).toBeNull();
     expect(container.querySelector("[data-learn-map]")).not.toBeNull();
+    // A finished course still has a way to My path.
+    expect(screen.getByRole("link", { name: "My path" })).toHaveAttribute("href", "/path");
   });
 
   it("no hero before the progress has loaded (it would say a lesson the learner may have done)", async () => {
@@ -490,6 +549,21 @@ describe("Learn page: the Up next hero", () => {
 });
 
 describe("Learn page: the path-ready sheet", () => {
+  it("does not open for a brand-new learner (no lesson finished yet): it would sit on top of the first-run prompts", async () => {
+    pathState.current = {
+      kind: "ready",
+      path: {
+        pinned: [],
+        goal: { suggested: true, built: "Built" },
+        goalLabel: "Reach B1",
+        progress: { targetLevel: "B1", targetDate: null },
+      },
+    };
+    renderPage();
+    await screen.findByRole("region", { name: "Up next" });
+    expect(screen.queryByRole("dialog", { name: "Reach B1" })).toBeNull();
+  });
+
   const suggested = {
     kind: "ready",
     path: {
@@ -502,6 +576,7 @@ describe("Learn page: the path-ready sheet", () => {
 
   it("opens once over Learn for a suggested goal, and not again after it is dismissed", async () => {
     pathState.current = suggested;
+    useProgress.setState({ completedLessons: [firstLesson.id] });
     localStorage.removeItem("lwa.pathReadySeen.v1.en");
     const first = renderPage();
     const sheet = await screen.findByRole("dialog", { name: "Reach B1 by June" });

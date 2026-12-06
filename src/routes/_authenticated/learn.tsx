@@ -4,6 +4,7 @@ import { MobileFrame } from "../../components/AppShell";
 import { LearnHero } from "../../components/learn/LearnHero";
 import { PathReadySheet } from "../../components/learn/PathReadySheet";
 import { HelpsWithChip } from "../../components/learn/HelpsWithChip";
+import { usePath } from "../../lib/learning-path-client";
 import { useJourney } from "../../lib/use-journey";
 import { useJourneysFlag } from "../../lib/use-journeys-flag";
 import { HeartsModal } from "../../components/HeartsModal";
@@ -196,6 +197,12 @@ function LearnPage() {
   const buyHeartWithXp = useServerFn(buyHeartWithXpRemote);
   // The placement link is offered only while no placement exists; `hydrated` guards it so it never flashes for a
   // learner who has already placed.
+  // Weak spots ("Fix before it sticks") fold into the hero's review chip. The planner's Review item IS the due queue,
+  // so only its other items (refresher lessons) add to the count.
+  const { state: pathState } = usePath(course);
+  const fixItems = (pathState.kind === "ready" ? (pathState.path.fix?.items ?? []) : []).filter(
+    (i) => i.ref?.kind !== "review",
+  );
   const placementOffered = hydrated && !placementTakenAt;
   const curriculum = getCourse(course).curriculum;
   const outOfHearts = hydrated && hearts <= 0;
@@ -324,6 +331,13 @@ function LearnPage() {
   );
   const hereUnit = here ? curriculum.find((u) => u.id === here.unitId) : undefined;
   const hereLesson = hereUnit?.lessons.find((l) => l.id === here?.lessonId);
+  // "Unit N" counts the units of the level the unit is in, exactly like the map's strip ("Unit N of M").
+  const hereUnitNumber = hereUnit
+    ? curriculum.filter((u) => u.level === hereUnit.level).findIndex((u) => u.id === hereUnit.id) +
+      1
+    : 0;
+  const fixLesson = fixItems.find((i) => i.ref?.kind === "lesson");
+  const reviewCount = dueCount + fixItems.length;
   // The climbing map is one LEVEL's climb (the level on screen, units in curriculum order, so "Unit N of M" counts
   // the same units as the list). Its next lesson is the course-wide Continue lesson only when the learner's place is
   // in this level; LearnMap then says Continue, and otherwise Start.
@@ -412,13 +426,15 @@ function LearnPage() {
         {/* The one hero: the next lesson, and the way into review. Nothing sits between it and the map. */}
         {here && hereUnit && hereLesson && (
           <LearnHero
-            unitNumber={here.index}
+            unitNumber={hereUnitNumber}
             unitId={hereUnit.id}
             unitTitle={hereUnit.title}
             lessonId={hereLesson.id}
             lessonTitle={hereLesson.title}
             lessonSubtitle={hereLesson.subtitle}
-            dueCount={dueCount}
+            reviewCount={reviewCount}
+            reviewsDue={dueCount > 0}
+            reviewLessonId={fixLesson?.ref?.kind === "lesson" ? fixLesson.ref.id : null}
             blocked={outOfHearts}
             onBlocked={() => setShowHeartsModal(true)}
           />
@@ -432,6 +448,12 @@ function LearnPage() {
             <p className="mt-1 text-sm text-ds-ink-soft">
               You have finished every unit. Review keeps it fresh.
             </p>
+            <Link
+              to="/path"
+              className="mt-2 inline-flex min-h-11 items-center font-extrabold text-ds-choice ds-type-footnote"
+            >
+              My path
+            </Link>
           </div>
         )}
 
@@ -445,6 +467,15 @@ function LearnPage() {
               blocked={outOfHearts}
               onBlocked={() => setShowHeartsModal(true)}
             />
+            {hereUnit && hereUnit.level !== level && (
+              <button
+                type="button"
+                onClick={() => pick(hereUnit.level)}
+                className="mt-1 inline-flex min-h-11 items-center font-extrabold text-ds-choice ds-type-footnote"
+              >
+                Back to your level ({hereUnit.level})
+              </button>
+            )}
             <HelpsWithChip unitId={climb.unitId} course={course} state={journeyState} />
           </div>
         )}

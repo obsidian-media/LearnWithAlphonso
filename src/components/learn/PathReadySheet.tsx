@@ -5,6 +5,8 @@ import { Modal } from "@/components/Modal";
 import { dsButtonClass } from "@/components/ds/buttons";
 import { saveGoal } from "@/lib/learning-goal-client";
 import { usePath } from "@/lib/learning-path-client";
+import { useNamePromptBlocking, useNamePromptHeld } from "@/lib/name-prompt-gate";
+import { useProgress } from "@/lib/progress";
 
 /**
  * "Your path is ready", once. The suggested goal (what it was built from, and the two ways to answer it) used to be a
@@ -36,6 +38,12 @@ export function PathReadySheet({ course }: { course: Course }) {
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const titleId = useId();
+  // Never two modals: the name prompt (and the first run's own screens, which hold it back) go first, and a brand
+  // new learner has just met the app, so the sheet waits until they have finished a lesson.
+  const nameBlocking = useNamePromptBlocking();
+  const nameHeld = useNamePromptHeld();
+  const hasLesson = useProgress((s) => s.hydrated && s.completedLessons.length > 0);
+  if (!hasLesson || nameBlocking || nameHeld) return null;
   if (state.kind !== "ready" || !state.path.goal.suggested) return null;
   if (closedFor === course || readSeen(course)) return null;
   const path = state.path;

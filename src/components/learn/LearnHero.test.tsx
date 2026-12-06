@@ -28,7 +28,9 @@ const props = {
   lessonId: "u2l3",
   lessonTitle: "Free Time",
   lessonSubtitle: "Hobbies and likes",
-  dueCount: 0,
+  reviewCount: 0,
+  reviewsDue: false,
+  reviewLessonId: null as string | null,
   blocked: false,
   onBlocked: () => {},
 };
@@ -78,13 +80,23 @@ describe("LearnHero (Up next)", () => {
   });
 
   it("the review chip is hidden at 0 and shows '+ N to review' above it", () => {
-    const { rerender, container } = render(<LearnHero {...props} dueCount={0} />);
+    const { rerender, container } = render(<LearnHero {...props} reviewCount={0} />);
     expect(container.querySelector("[data-review-chip]")).toBeNull();
     expect(screen.queryByRole("link", { name: /to review/ })).toBeNull();
-    rerender(<LearnHero {...props} dueCount={6} />);
+    rerender(<LearnHero {...props} reviewCount={6} reviewsDue />);
     const chip = screen.getByRole("link", { name: "6 to review" });
     expect(chip).toHaveAttribute("href", "/review");
     expect(chip).toHaveTextContent(/\+6.*to review/);
+  });
+
+  it("with only weak-spot fixes left the chip opens the first refresher lesson; with reviews due it opens Review", () => {
+    const { rerender } = render(<LearnHero {...props} reviewCount={2} reviewLessonId="a1p1l1" />);
+    expect(screen.getByRole("link", { name: "2 to review" })).toHaveAttribute(
+      "href",
+      "/lesson/a1p1l1",
+    );
+    rerender(<LearnHero {...props} reviewCount={3} reviewsDue reviewLessonId="a1p1l1" />);
+    expect(screen.getByRole("link", { name: "3 to review" })).toHaveAttribute("href", "/review");
   });
 
   it("compresses a little as the page scrolls (transform and opacity only), and not at all with Reduce Motion", () => {

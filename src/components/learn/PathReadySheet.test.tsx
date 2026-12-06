@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import fixtures from "../../lib/learning-path.fixtures.json";
 import type { LearningPath } from "../../lib/path-plan";
@@ -22,6 +22,8 @@ const usePathMock = vi.fn();
 vi.mock("../../lib/learning-path-client", () => ({ usePath: usePathMock }));
 
 const { PathReadySheet } = await import("./PathReadySheet");
+const { useProgress } = await import("../../lib/progress");
+const { setNamePromptBlocking, holdNamePrompt } = await import("../../lib/name-prompt-gate");
 
 const fx = fixtures as unknown as Record<string, LearningPath>;
 const ready = (path: LearningPath, reload = vi.fn()) =>
@@ -31,6 +33,10 @@ beforeEach(() => {
   saveGoal.mockReset().mockResolvedValue(undefined);
   usePathMock.mockReset();
   localStorage.clear();
+  useProgress.getState().reset();
+  // The sheet waits until the learner has finished a lesson.
+  useProgress.setState({ hydrated: true, completedLessons: ["a1p1l1"] });
+  setNamePromptBlocking(false);
 });
 
 describe("the one-time 'Your path is ready' sheet (it was a card on Learn)", () => {
@@ -104,6 +110,27 @@ describe("the one-time 'Your path is ready' sheet (it was a card on Learn)", () 
     en.unmount();
     render(<PathReadySheet course="fr" />);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("never over another modal: not while the name prompt is open or held, and not before a first lesson", () => {
+    ready(fx.noGoal);
+    setNamePromptBlocking(true);
+    const open = render(<PathReadySheet course="en" />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // The name prompt closes: the sheet takes its turn.
+    act(() => setNamePromptBlocking(false));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    open.unmount();
+
+    const release = holdNamePrompt();
+    const held = render(<PathReadySheet course="en" />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    release();
+    held.unmount();
+
+    useProgress.setState({ completedLessons: [] });
+    render(<PathReadySheet course="en" />);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("a saved goal has no sheet at all", () => {

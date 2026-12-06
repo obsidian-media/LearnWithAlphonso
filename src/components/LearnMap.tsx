@@ -45,6 +45,12 @@ const NODE_CLASS: Record<MapLessonNode["state"], string> = {
     "size-[52px] bg-[radial-gradient(circle_at_36%_28%,var(--c-on-hero),color-mix(in_srgb,var(--c-on-hero)_68%,var(--c-hero-a)))] shadow-[0_5px_0_0_color-mix(in_srgb,var(--c-on-hero)_40%,transparent)]",
 };
 
+const CAPTION_CLASS: Record<MapLessonNode["state"], string> = {
+  done: "mt-2.5 ds-type-caption text-ds-on-hero-soft",
+  next: "mt-3.5 text-sm text-ds-on-hero-kick",
+  locked: "mt-2.5 ds-type-caption text-ds-on-hero-soft opacity-75",
+};
+
 const FOCUS =
   "focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-ds-on-hero-kick";
 
@@ -66,7 +72,7 @@ function Badge3d({
     <span
       aria-hidden="true"
       data-badge={slug}
-      className={`absolute grid place-items-center rounded-full bg-ds-card shadow-[0_2px_0_rgb(14_20_48/0.35)] ${
+      className={`absolute grid place-items-center rounded-full bg-ds-card shadow-[0_2px_0_color-mix(in_srgb,var(--c-hero-b)_35%,transparent)] ${
         pop ? "la-check-pop" : ""
       } ${className}`}
     >
@@ -154,14 +160,11 @@ export function LearnMap({
     return () => cancelAnimationFrame(frame);
   }, [map.unitId, done, shownDone]);
   const walked = trailFraction(trail, offset + Math.min(shownDone, total));
-  const nodeState = (n: MapLessonNode, i: number): MapLessonNode["state"] =>
-    justDoneFrom === null || i < justDoneFrom
-      ? n.state
-      : i < shownDone
-        ? "done"
-        : i === shownDone
-          ? "next"
-          : "locked";
+  const nodeState = (n: MapLessonNode, i: number): MapLessonNode["state"] => {
+    if (justDoneFrom === null || i < justDoneFrom) return n.state;
+    if (i < shownDone) return "done";
+    return i === shownDone ? "next" : "locked";
+  };
 
   return (
     <section aria-labelledby={stripId} data-learn-map="">
@@ -312,7 +315,7 @@ export function LearnMap({
                       src={icon3d(slug)}
                       alt=""
                       draggable={false}
-                      className={`${state === "next" ? "size-[54%]" : "size-[46%]"} object-contain drop-shadow-[0_2px_2px_rgb(14_20_48/0.35)] ${
+                      className={`${state === "next" ? "size-[54%]" : "size-[46%]"} object-contain drop-shadow-[0_2px_2px_color-mix(in_srgb,var(--c-hero-b)_35%,transparent)] ${
                         state === "locked" ? "grayscale opacity-55" : ""
                       }`}
                     />
@@ -332,11 +335,7 @@ export function LearnMap({
                   <span
                     aria-hidden="true"
                     className={`pointer-events-none absolute left-1/2 top-full w-32 -translate-x-1/2 text-center font-display font-extrabold leading-tight [text-shadow:0_1px_6px_color-mix(in_srgb,var(--c-hero-b)_80%,transparent)] ${
-                      state === "next"
-                        ? "mt-3.5 text-sm text-ds-on-hero-kick"
-                        : state === "locked"
-                          ? "mt-2.5 text-[12.5px] text-ds-on-hero-soft opacity-75"
-                          : "mt-2.5 text-[12.5px] text-ds-on-hero-soft"
+                      CAPTION_CLASS[state]
                     }`}
                   >
                     {n.title}
@@ -434,7 +433,7 @@ export function LearnMap({
                         src={icon3d("trophy")}
                         alt=""
                         draggable={false}
-                        className={`size-[60%] object-contain drop-shadow-[0_2px_2px_rgb(14_20_48/0.35)] ${
+                        className={`size-[60%] object-contain drop-shadow-[0_2px_2px_color-mix(in_srgb,var(--c-hero-b)_35%,transparent)] ${
                           map.chest.earned ? "" : "grayscale-[0.35]"
                         }`}
                       />

@@ -18,7 +18,9 @@ export function LearnHero({
   lessonId,
   lessonTitle,
   lessonSubtitle,
-  dueCount,
+  reviewCount,
+  reviewLessonId,
+  reviewsDue,
   blocked,
   onBlocked,
 }: {
@@ -29,8 +31,15 @@ export function LearnHero({
   lessonId: string;
   lessonTitle: string;
   lessonSubtitle: string;
-  /** Review items due now; the chip shows only when this is above 0. */
-  dueCount: number;
+  /** Things to review now (due reviews plus weak-spot fixes); the chip shows only when this is above 0. */
+  reviewCount: number;
+  /**
+   * With nothing due, the chip opens this weak-spot refresher lesson instead of Review. Left out (or with reviews due),
+   * the chip opens /review.
+   */
+  reviewLessonId?: string | null;
+  /** Reviews are due (so the chip opens Review whatever the weak-spot list holds). */
+  reviewsDue: boolean;
   /** Out of hearts: Start opens the hearts dialog instead of the lesson. */
   blocked: boolean;
   onBlocked: () => void;
@@ -62,6 +71,12 @@ export function LearnHero({
     };
   }, []);
 
+  // Reviews due open Review; with only weak-spot fixes left, the chip opens the first refresher lesson.
+  const reviewTarget =
+    reviewsDue || !reviewLessonId
+      ? ({ to: "/review" } as const)
+      : ({ to: "/lesson/$id", params: { id: reviewLessonId } } as const);
+
   const startClass =
     "la-shine relative flex min-h-14 w-full items-center justify-center gap-2 overflow-hidden rounded-[18px] bg-ds-action font-display text-xl font-extrabold tracking-[0.01em] text-ds-on-action shadow-[0_5px_0_var(--c-action-edge)] transition-transform duration-[var(--ds-duration-press)] active:translate-y-1 active:shadow-[0_1px_0_var(--c-action-edge)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-on-hero-kick";
 
@@ -86,11 +101,11 @@ export function LearnHero({
         <div className="grid gap-0.5">
           <Link
             to="/path"
-            className="text-[11px] font-extrabold uppercase leading-snug tracking-[0.08em] text-ds-on-hero-kick underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-on-hero-kick"
+            className="ds-type-overline font-extrabold uppercase leading-snug text-ds-on-hero-kick underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-on-hero-kick"
           >
             Up next · Unit {unitNumber} · {unitTitle}
           </Link>
-          <h2 className="mt-0.5 break-words font-display text-[30px] font-extrabold leading-[1.05] tracking-[-0.01em] text-ds-on-hero">
+          <h2 className="mt-0.5 break-words font-display ds-type-numeral-x-l font-extrabold leading-[1.05] text-ds-on-hero">
             {lessonTitle}
           </h2>
           {lessonSubtitle ? (
@@ -118,19 +133,19 @@ export function LearnHero({
             Start
           </Link>
         )}
-        {dueCount > 0 ? (
+        {reviewCount > 0 ? (
           <Link
-            to="/review"
+            {...reviewTarget}
             data-review-chip=""
-            aria-label={`${dueCount} to review`}
-            className="inline-flex min-h-[34px] items-center gap-1.5 justify-self-start rounded-[14px] border-2 border-ds-on-hero/35 bg-ds-on-hero/15 py-[3px] pl-3 pr-2.5 text-[13px] font-extrabold text-ds-on-hero focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-on-hero-kick"
+            aria-label={`${reviewCount} to review`}
+            className="inline-flex min-h-[34px] items-center gap-1.5 justify-self-start rounded-[14px] border-2 border-ds-on-hero/35 bg-ds-on-hero/15 py-[3px] pl-3 pr-2.5 ds-type-footnote font-extrabold text-ds-on-hero focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-on-hero-kick"
           >
             <span aria-hidden="true">+</span>
             <b
               aria-hidden="true"
               className="la-badge-in tnum inline-grid h-5 min-w-5 place-items-center rounded-[10px] bg-ds-action px-1.5 text-xs leading-none text-ds-on-action"
             >
-              {dueCount}
+              {reviewCount}
             </b>
             <span aria-hidden="true">to review</span>
             <span aria-hidden="true" className="opacity-80">

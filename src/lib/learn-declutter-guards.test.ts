@@ -43,7 +43,7 @@ describe("web Learn", () => {
     );
   });
   it("what left Learn went somewhere: review to the hero chip, the rest to Practice and Profile", () => {
-    expect(read("src/components/learn/LearnHero.tsx")).toContain('to="/review"');
+    expect(read("src/components/learn/LearnHero.tsx")).toContain('to: "/review"');
     const practice = read("src/components/practice/PracticeFocus.tsx");
     for (const moved of [
       "<RehearsalHero",
