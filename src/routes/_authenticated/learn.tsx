@@ -399,7 +399,7 @@ function LearnPage() {
         <FreezeSavedToast />
         <PathReadySheet course={course} />
         {/* The course, as a compact chip row (the stats live in the app's top bar). */}
-        <div role="group" aria-label="Course" className="mb-3 flex justify-end gap-1.5">
+        <div role="group" aria-label="Course" className="mb-3 flex flex-wrap justify-end gap-1.5">
           {COURSES.map((c) => (
             <button
               key={c.id}
@@ -481,7 +481,7 @@ function LearnPage() {
         )}
 
         <div
-          className="mb-3 mt-5 flex items-center justify-between gap-3"
+          className="mb-3 mt-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
           data-learn-units-header=""
         >
           <div className="min-w-0">
@@ -490,7 +490,7 @@ function LearnPage() {
               {meta.id} · {meta.name} · {pct}% complete
             </span>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex flex-wrap items-center gap-x-2">
             {placementOffered && (
               <Link
                 to="/placement"
