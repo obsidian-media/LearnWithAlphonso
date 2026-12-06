@@ -95,8 +95,6 @@ internal class HeroModel(
     val kicker: String,
     val title: String,
     val subtitle: String,
-    /** The unit's room painting (assets/scenes/<id>.webp). */
-    val roomId: String,
     /** The review chip's count (due reviews plus the weak-spot lessons); the chip is absent at zero. */
     val reviewCount: Int,
     /** True when the level has no lesson left: the hero says so instead of offering Start. */
@@ -115,7 +113,14 @@ internal class HeroActions(
 )
 
 @Composable
-internal fun LearnUpNextHero(model: HeroModel, actions: HeroActions, reduceMotion: Boolean, modifier: Modifier = Modifier) {
+internal fun LearnUpNextHero(
+    model: HeroModel,
+    /** The unit's room painting (assets/scenes/<id>.webp). */
+    roomId: String,
+    actions: HeroActions,
+    reduceMotion: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val ds = LocalAlphonsoTokens.current
     val shape = RoundedCornerShape(AlphonsoTokens.Radius.sheet - 2.dp)
     // At the largest text sizes Alphonso steps aside, so the words get the whole card.
@@ -138,7 +143,7 @@ internal fun LearnUpNextHero(model: HeroModel, actions: HeroActions, reduceMotio
             }
             .heightIn(min = 232.dp).clip(shape).border(1.dp, ds.line, shape),
     ) {
-        HeroScene(model.roomId, Modifier.matchParentSize())
+        HeroScene(roomId, Modifier.matchParentSize())
         if (showsAlphonso) HeroFigure(model.finished, reduceMotion, Modifier.align(Alignment.BottomEnd))
         HeroWords(model, actions, reduceMotion, Modifier.padding(end = if (showsAlphonso) 104.dp else 0.dp))
     }

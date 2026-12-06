@@ -311,11 +311,11 @@ fun LearnScreen(
                                             else LearnHeroCopy.kicker(c.strip.number, c.strip.name),
                                         title = c.next?.title ?: "You reached the top",
                                         subtitle = c.next?.coverage ?: "Every lesson in this level is done. Nice climbing!",
-                                        roomId = unit?.let { unitRooms[it.id] } ?: LearnFold.roomArtFor(unitIndex),
                                         reviewCount = reviewTotal,
                                         finished = c.next == null,
                                         backToLevel = homeLevel,
                                     ),
+                                    unit?.let { unitRooms[it.id] } ?: LearnFold.roomArtFor(unitIndex),
                                     HeroActions(
                                         onBackToLevel = { homeLevel?.let { vm.selectLevel(it) } },
                                         onStart = { c.next?.let { onOpenLesson(state.course, it.lessonId) } },

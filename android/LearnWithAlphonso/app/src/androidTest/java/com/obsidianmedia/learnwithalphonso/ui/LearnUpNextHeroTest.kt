@@ -32,9 +32,10 @@ class LearnUpNextHeroTest {
             AlphonsoTheme(AlphonsoThemeId.ROYAL, systemDark = false) {
                 LearnUpNextHero(
                     HeroModel(
-                        kicker = "Up next · Unit 3 · The Daily Routine", title = "Morning Habits", subtitle = "Wake up, wash, eat", roomId = "bedroom",
+                        kicker = "Up next · Unit 3 · The Daily Routine", title = "Morning Habits", subtitle = "Wake up, wash, eat",
                         reviewCount = review, finished = finished, backToLevel = back,
                     ),
+                    "bedroom",
                     HeroActions(onBackToLevel = {}, onStart = onStart, onReview = onReview, onPath = onPath),
                     reduceMotion = true,
                 )
