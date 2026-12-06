@@ -6,6 +6,7 @@ import { DsIcon } from "@/components/ds/DsIcon";
 import { dsButtonClass } from "@/components/ds/buttons";
 import { Modal } from "@/components/Modal";
 import type { LearnMap as LearnMapModel, MapLessonNode, MapPoint } from "@/lib/learn-map";
+import { lastDrawn } from "@/lib/learn-map-memory";
 
 /**
  * Learn's climbing map ("Path B", PARITY-SPEC-6): one unit as a climb up a night hill. The unit strip sits on top,
@@ -18,9 +19,9 @@ import type { LearnMap as LearnMapModel, MapLessonNode, MapPoint } from "@/lib/l
  * the map stays as the long-form way in.
  */
 
-/** Room above the summit (for the chest) and below the foot (for the trailhead chest and the Start pill), in px. */
+/** Room above the summit (for the chest) and below the foot (for the trailhead chest and the node labels), in px. */
 const TOP_ROOM = 44;
-const FOOT_ROOM = 52;
+const FOOT_ROOM = 72;
 /** Where a finished unit's chest sits at the foot of the next climb: left of the first lesson, at the very bottom. */
 const TRAILHEAD: MapPoint = { x: 0.15, y: 1 };
 /** How long the "finish X first" hint stays. */
@@ -38,18 +39,57 @@ const STATE_WORD: Record<MapLessonNode["state"], string> = {
 };
 
 const NODE_CLASS: Record<MapLessonNode["state"], string> = {
-  done: "size-14 bg-[radial-gradient(circle_at_36%_28%,color-mix(in_srgb,var(--c-right)_58%,var(--c-on-hero)),var(--c-right))] text-ds-on-right shadow-[0_6px_0_0_var(--c-right-edge)]",
-  next: "size-20 bg-[radial-gradient(circle_at_36%_28%,var(--c-action-hi),var(--c-action))] text-ds-on-action shadow-[0_8px_0_0_var(--c-action-edge),0_0_0_9px_color-mix(in_srgb,var(--c-on-hero)_30%,transparent),0_0_36px_8px_color-mix(in_srgb,var(--c-action)_55%,transparent)]",
+  done: "size-14 bg-[radial-gradient(circle_at_36%_28%,color-mix(in_srgb,var(--c-right)_58%,var(--c-on-hero)),var(--c-right))] shadow-[0_6px_0_0_var(--c-right-edge)]",
+  next: "size-20 bg-[radial-gradient(circle_at_36%_28%,var(--c-action-hi),var(--c-action))] shadow-[0_8px_0_0_var(--c-action-edge),0_0_0_9px_color-mix(in_srgb,var(--c-on-hero)_30%,transparent),0_0_36px_8px_color-mix(in_srgb,var(--c-action)_55%,transparent)]",
   locked:
-    "size-[52px] bg-[radial-gradient(circle_at_36%_28%,var(--c-on-hero),color-mix(in_srgb,var(--c-on-hero)_68%,var(--c-hero-a)))] text-ds-ink-faint shadow-[0_5px_0_0_color-mix(in_srgb,var(--c-on-hero)_40%,transparent)]",
+    "size-[52px] bg-[radial-gradient(circle_at_36%_28%,var(--c-on-hero),color-mix(in_srgb,var(--c-on-hero)_68%,var(--c-hero-a)))] shadow-[0_5px_0_0_color-mix(in_srgb,var(--c-on-hero)_40%,transparent)]",
 };
-
-const NODE_ICON = { done: "check", next: "play", locked: "lock" } as const;
 
 const FOCUS =
   "focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-ds-on-hero-kick";
 
 const at = (p: MapPoint) => ({ left: `${p.x * 100}%`, top: `${p.y * 100}%` });
+
+const icon3d = (slug: string) => `/icons3d/${slug}.png`;
+
+/** A small round 3D badge on a node's corner (a check, a lock). Decoration: the node's own name carries the state. */
+function Badge3d({
+  slug,
+  className = "",
+  pop = false,
+}: {
+  slug: "check_mark_button" | "locked";
+  className?: string;
+  pop?: boolean;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      data-badge={slug}
+      className={`absolute grid place-items-center rounded-full bg-ds-card shadow-[0_2px_0_rgb(14_20_48/0.35)] ${
+        pop ? "la-check-pop" : ""
+      } ${className}`}
+    >
+      <img src={icon3d(slug)} alt="" draggable={false} className="size-[70%]" />
+    </span>
+  );
+}
+
+/** How far along the trail (0 to 1, by length) point `index` lies, measured in the same 100 by 100 space the line is drawn in. */
+function trailFraction(points: readonly MapPoint[], index: number): number {
+  const length = (to: number) => {
+    let sum = 0;
+    for (let i = 1; i <= to; i++) {
+      sum += Math.hypot(
+        (points[i]!.x - points[i - 1]!.x) * 100,
+        (points[i]!.y - points[i - 1]!.y) * 100,
+      );
+    }
+    return sum;
+  };
+  const total = length(points.length - 1);
+  return total === 0 ? 0 : length(Math.min(index, points.length - 1)) / total;
+}
 
 export function LearnMap({
   map,
@@ -57,9 +97,11 @@ export function LearnMap({
   continueLessonId,
   blocked,
   onBlocked,
+  icons = {},
 }: {
   map: LearnMapModel;
-  greeting: string;
+  /** Alphonso's line at the trailhead. Left out, he is not drawn: Learn's hero already carries him. */
+  greeting?: string;
   /**
    * The course-wide Continue lesson (the learner's first lesson not done in the whole course), or null. The map is
    * one level's climb: when its next lesson is not that one, the sheet says "Start lesson", never "Continue".
@@ -68,6 +110,8 @@ export function LearnMap({
   /** Out of hearts: starting a lesson opens the hearts modal instead. */
   blocked: boolean;
   onBlocked: () => void;
+  /** lesson id -> the 3D icon slug of its topic (src/data/topic-icons.ts). A lesson without one wears the books. */
+  icons?: Record<string, string>;
 }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
@@ -87,10 +131,37 @@ export function LearnMap({
     return () => clearTimeout(t);
   }, [hint, hintTap]);
   const stripId = useId();
+  const maskId = `trail-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const total = map.nodes.length;
   const nextNode = map.nodes.find((n) => n.state === "next") ?? null;
   // The trail: from the trailhead chest (when there is one) through every lesson to the summit chest.
+  const offset = map.trailhead.kind === "chest" ? 1 : 0;
   const trail = [...(map.trailhead.kind === "chest" ? [TRAILHEAD] : []), ...map.nodes, map.chest];
+  const trailPoints = trail.map((p) => `${p.x * 100},${p.y * 100}`).join(" ");
+
+  // Coming back to Learn after finishing a lesson: the climb starts where it was last drawn and moves on, so the
+  // finished node's check pops, the gold trail extends and the next node lights up (all stilled by Reduce Motion).
+  const done = map.strip.done;
+  const [shownDone, setShownDone] = useState(() => {
+    const before = lastDrawn.get(map.unitId);
+    return before !== undefined && before < done ? before : done;
+  });
+  const [justDoneFrom] = useState(shownDone < done ? shownDone : null);
+  useEffect(() => {
+    lastDrawn.set(map.unitId, done);
+    if (shownDone === done) return;
+    const frame = requestAnimationFrame(() => setShownDone(done));
+    return () => cancelAnimationFrame(frame);
+  }, [map.unitId, done, shownDone]);
+  const walked = trailFraction(trail, offset + Math.min(shownDone, total));
+  const nodeState = (n: MapLessonNode, i: number): MapLessonNode["state"] =>
+    justDoneFrom === null || i < justDoneFrom
+      ? n.state
+      : i < shownDone
+        ? "done"
+        : i === shownDone
+          ? "next"
+          : "locked";
 
   return (
     <section aria-labelledby={stripId} data-learn-map="">
@@ -117,7 +188,7 @@ export function LearnMap({
         </div>
 
         <div
-          className="relative mx-3 mt-3 rounded-2xl border border-ds-on-hero/15 bg-ds-on-hero/10 px-3.5 py-2.5 text-ds-on-hero"
+          className="la-strip-in relative mx-3 mt-3 rounded-2xl border border-ds-on-hero/15 bg-ds-on-hero/10 px-3.5 py-2.5 text-ds-on-hero"
           data-learn-strip=""
         >
           <div className="flex items-baseline justify-between gap-3">
@@ -151,22 +222,57 @@ export function LearnMap({
               preserveAspectRatio="none"
               className="absolute inset-0 size-full overflow-visible"
             >
+              <defs>
+                {/* The dotted trail shows through a line that draws itself, so the dots appear as it goes. */}
+                <mask
+                  id={maskId}
+                  maskUnits="userSpaceOnUse"
+                  x="-50"
+                  y="-50"
+                  width="200"
+                  height="200"
+                >
+                  <polyline
+                    points={trailPoints}
+                    pathLength={1}
+                    fill="none"
+                    stroke="white"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    vectorEffect="non-scaling-stroke"
+                    className="la-draw-line [stroke-width:24px]"
+                  />
+                </mask>
+              </defs>
               <polyline
-                points={trail.map((p) => `${p.x * 100},${p.y * 100}`).join(" ")}
+                points={trailPoints}
+                pathLength={1}
                 fill="none"
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 vectorEffect="non-scaling-stroke"
-                className="stroke-ds-on-hero/15 [stroke-width:18px]"
+                className="la-draw-line stroke-ds-on-hero/15 [stroke-width:18px]"
               />
               <polyline
-                points={trail.map((p) => `${p.x * 100},${p.y * 100}`).join(" ")}
+                points={trailPoints}
                 fill="none"
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 strokeDasharray="1 12"
                 vectorEffect="non-scaling-stroke"
+                mask={`url(#${maskId})`}
                 className="stroke-ds-on-hero-kick/60 [stroke-width:3px]"
+              />
+              {/* The ground already covered, in gold: it grows when a lesson is finished. */}
+              <polyline
+                data-walked=""
+                points={trailPoints}
+                pathLength={1}
+                fill="none"
+                strokeLinejoin="round"
+                vectorEffect="non-scaling-stroke"
+                strokeDasharray={`${walked} 2`}
+                className="la-walk stroke-ds-action [stroke-width:5px]"
               />
             </svg>
 
@@ -177,37 +283,67 @@ export function LearnMap({
             >
               {map.trailhead.kind === "chest" && (
                 <li
-                  className="absolute -translate-x-1/2 -translate-y-1/2"
-                  style={at(TRAILHEAD)}
+                  className="la-node-in absolute -translate-x-1/2 -translate-y-1/2"
+                  style={{ ...at(TRAILHEAD), "--i": 0 } as React.CSSProperties}
                   data-chest="trailhead"
                 >
                   <span
                     role="img"
                     aria-label={`Unit ${map.strip.number - 1} reward, earned`}
-                    className="relative grid size-12 place-items-center rounded-full bg-[radial-gradient(circle_at_36%_28%,var(--c-action-hi),var(--c-action))] text-ds-on-action shadow-[0_5px_0_0_var(--c-action-edge)]"
+                    className="relative grid size-12 place-items-center rounded-full bg-[radial-gradient(circle_at_36%_28%,var(--c-action-hi),var(--c-action))] shadow-[0_5px_0_0_var(--c-action-edge)]"
                   >
-                    <DsIcon name="chest" className="size-6" />
-                    <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-ds-right text-ds-on-right">
-                      <DsIcon name="check" className="size-3" />
-                    </span>
+                    <img src={icon3d("trophy")} alt="" draggable={false} className="size-[62%]" />
+                    <Badge3d slug="check_mark_button" className="-bottom-0.5 -right-1 size-5" />
                   </span>
                 </li>
               )}
 
               {map.nodes.map((n, i) => {
-                const label = `Lesson ${i + 1} of ${total}, ${n.title}, ${STATE_WORD[n.state]}`;
+                const state = nodeState(n, i);
+                const label = `Lesson ${i + 1} of ${total}, ${n.title}, ${STATE_WORD[state]}`;
+                const slug = icons[n.id] ?? "books";
+                const justFinished =
+                  justDoneFrom !== null && i === shownDone - 1 && i >= justDoneFrom;
                 const face = (
                   <span
-                    className={`relative grid place-items-center rounded-full ${NODE_CLASS[n.state]}`}
+                    className={`relative grid place-items-center rounded-full ${NODE_CLASS[state]}`}
                   >
-                    <DsIcon
-                      name={NODE_ICON[n.state]}
-                      className={n.state === "next" ? "size-9" : "size-6"}
+                    <img
+                      src={icon3d(slug)}
+                      alt=""
+                      draggable={false}
+                      className={`${state === "next" ? "size-[54%]" : "size-[46%]"} object-contain drop-shadow-[0_2px_2px_rgb(14_20_48/0.35)] ${
+                        state === "locked" ? "grayscale opacity-55" : ""
+                      }`}
                     />
+                    {state === "done" && (
+                      <Badge3d
+                        slug="check_mark_button"
+                        pop={justFinished}
+                        className="-bottom-0.5 -right-1 size-6"
+                      />
+                    )}
+                    {state === "locked" && (
+                      <Badge3d slug="locked" className="-bottom-0.5 -right-1 size-6" />
+                    )}
+                  </span>
+                );
+                const caption = (
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute left-1/2 top-full w-32 -translate-x-1/2 text-center font-display font-extrabold leading-tight [text-shadow:0_1px_6px_color-mix(in_srgb,var(--c-hero-b)_80%,transparent)] ${
+                      state === "next"
+                        ? "mt-3.5 text-sm text-ds-on-hero-kick"
+                        : state === "locked"
+                          ? "mt-2.5 text-[12.5px] text-ds-on-hero-soft opacity-75"
+                          : "mt-2.5 text-[12.5px] text-ds-on-hero-soft"
+                    }`}
+                  >
+                    {n.title}
                   </span>
                 );
                 const node =
-                  n.state === "next" ? (
+                  state === "next" ? (
                     <button
                       type="button"
                       aria-label={label}
@@ -218,39 +354,42 @@ export function LearnMap({
                       }}
                       className={`relative block rounded-full ${FOCUS}`}
                     >
-                      {/* The face bobs inside a still button: the tap target never moves under a finger. */}
-                      <span data-bob="" className="relative block map-node-bounce">
-                        <span
-                          aria-hidden="true"
-                          className="absolute bottom-full left-1/2 mb-2 max-w-[11rem] -translate-x-1/2 truncate rounded-lg bg-ds-surface px-2.5 py-1 font-display text-xs font-extrabold text-ds-ink shadow-[var(--ds-shadow-floating)]"
-                        >
-                          {n.title}
-                        </span>
-                        {face}
-                        <span
-                          aria-hidden="true"
-                          className="absolute left-1/2 top-full mt-2 -translate-x-1/2 whitespace-nowrap rounded-full bg-ds-surface px-3 py-0.5 font-display text-xs font-extrabold uppercase tracking-widest text-ds-action-text shadow-[var(--ds-shadow-floating)]"
-                        >
+                      {/* A soft ring that pulses outward from the next lesson. */}
+                      <span
+                        aria-hidden="true"
+                        data-ring=""
+                        className="la-ring pointer-events-none absolute -inset-0.5 rounded-full border-[3px] border-ds-action-hi opacity-50"
+                      />
+                      {/* The flag bobs, inside a still button: the tap target never moves under a finger. */}
+                      <span
+                        data-bob=""
+                        aria-hidden="true"
+                        className="map-node-bounce pointer-events-none absolute bottom-full left-1/2 mb-3 -translate-x-1/2"
+                      >
+                        <span className="relative block rounded-full bg-ds-surface px-3 py-0.5 font-display text-xs font-extrabold uppercase tracking-[0.14em] text-ds-action-text shadow-[var(--ds-shadow-floating)] after:absolute after:-bottom-1 after:left-1/2 after:size-[9px] after:-translate-x-1/2 after:rotate-45 after:rounded-[2px] after:bg-ds-surface after:content-['']">
                           Start
                         </span>
                       </span>
+                      {face}
+                      {caption}
                     </button>
-                  ) : n.state === "done" && !blocked ? (
+                  ) : state === "done" && !blocked ? (
                     // A done lesson can be played again, as from the unit list.
                     <Link
                       to="/lesson/$id"
                       params={{ id: n.id }}
                       aria-label={label}
-                      className={`block rounded-full ${FOCUS}`}
+                      className={`relative block rounded-full ${FOCUS}`}
                     >
                       {face}
+                      {caption}
                     </Link>
                   ) : (
                     <button
                       type="button"
                       aria-label={label}
                       onClick={() => {
-                        if (n.state === "done") onBlocked();
+                        if (state === "done") onBlocked();
                         else
                           showHint(
                             nextNode
@@ -258,17 +397,18 @@ export function LearnMap({
                               : "Finish the lessons before it first.",
                           );
                       }}
-                      className={`block rounded-full ${FOCUS}`}
+                      className={`relative block rounded-full ${FOCUS}`}
                     >
                       {face}
+                      {caption}
                     </button>
                   );
                 return (
                   <li
                     key={n.id}
-                    data-node={n.state}
-                    className="absolute -translate-x-1/2 -translate-y-1/2"
-                    style={at(n)}
+                    data-node={state}
+                    className="la-node-in absolute -translate-x-1/2 -translate-y-1/2"
+                    style={{ ...at(n), "--i": i + offset } as React.CSSProperties}
                   >
                     {node}
                   </li>
@@ -276,8 +416,8 @@ export function LearnMap({
               })}
 
               <li
-                className="absolute -translate-x-1/2 -translate-y-1/2"
-                style={at(map.chest)}
+                className="la-node-in absolute -translate-x-1/2 -translate-y-1/2"
+                style={{ ...at(map.chest), "--i": total + offset } as React.CSSProperties}
                 data-chest={map.chest.earned ? "earned" : "locked"}
               >
                 {(() => {
@@ -286,20 +426,22 @@ export function LearnMap({
                       aria-hidden="true"
                       className={`relative grid size-14 place-items-center rounded-full ${
                         map.chest.earned
-                          ? "bg-[radial-gradient(circle_at_36%_28%,var(--c-action-hi),var(--c-action))] text-ds-on-action shadow-[0_6px_0_0_var(--c-action-edge),0_0_0_7px_color-mix(in_srgb,var(--c-on-hero-kick)_25%,transparent)]"
-                          : "bg-[radial-gradient(circle_at_36%_28%,color-mix(in_srgb,var(--c-on-hero)_55%,var(--c-hero-a)),color-mix(in_srgb,var(--c-on-hero)_25%,var(--c-hero-a)))] text-ds-on-hero-soft shadow-[0_6px_0_0_var(--c-hero-b)]"
+                          ? "bg-[radial-gradient(circle_at_36%_28%,var(--c-action-hi),var(--c-action))] shadow-[0_6px_0_0_var(--c-action-edge),0_0_0_7px_color-mix(in_srgb,var(--c-on-hero-kick)_25%,transparent)]"
+                          : "bg-[radial-gradient(circle_at_36%_28%,color-mix(in_srgb,var(--c-on-hero)_55%,var(--c-hero-a)),color-mix(in_srgb,var(--c-on-hero)_25%,var(--c-hero-a)))] shadow-[0_6px_0_0_var(--c-hero-b)]"
                       }`}
                     >
-                      <DsIcon name="chest" className="size-7" />
-                      <span
-                        className={`absolute -right-1 -top-1 grid size-5 place-items-center rounded-full ${
-                          map.chest.earned
-                            ? "bg-ds-right text-ds-on-right"
-                            : "bg-ds-hero-b text-ds-on-hero-soft"
+                      <img
+                        src={icon3d("trophy")}
+                        alt=""
+                        draggable={false}
+                        className={`size-[60%] object-contain drop-shadow-[0_2px_2px_rgb(14_20_48/0.35)] ${
+                          map.chest.earned ? "" : "grayscale-[0.35]"
                         }`}
-                      >
-                        <DsIcon name={map.chest.earned ? "check" : "lock"} className="size-3" />
-                      </span>
+                      />
+                      <Badge3d
+                        slug={map.chest.earned ? "check_mark_button" : "locked"}
+                        className="-right-1.5 -top-1.5 size-6"
+                      />
                     </span>
                   );
                   // An earned chest is a picture with a name; a locked one explains itself on a tap, like a locked
@@ -321,7 +463,7 @@ export function LearnMap({
                 })()}
                 <span
                   aria-hidden="true"
-                  className="absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 whitespace-nowrap ds-type-overline text-ds-on-hero-kick"
+                  className="absolute bottom-full left-1/2 mb-2.5 -translate-x-1/2 whitespace-nowrap ds-type-overline text-ds-on-hero-kick"
                 >
                   Unit reward
                 </span>
@@ -329,17 +471,19 @@ export function LearnMap({
             </ol>
           </div>
 
-          {/* Alphonso at the trailhead, bottom right, with his greeting. */}
-          <div className="pointer-events-none absolute bottom-0 right-0 flex w-[34%] max-w-36 flex-col items-end">
-            <p className="mb-1 mr-2 max-w-full rounded-xl bg-ds-surface px-2.5 py-1.5 font-display text-xs font-bold leading-snug text-ds-ink shadow-[var(--ds-shadow-floating)]">
-              {greeting}
-            </p>
-            <img
-              src="/avatar/base.webp"
-              alt=""
-              className="aspect-square w-full object-contain object-bottom"
-            />
-          </div>
+          {/* Alphonso at the trailhead, bottom right, with his greeting (only when the screen asks for him). */}
+          {greeting ? (
+            <div className="pointer-events-none absolute bottom-0 right-0 flex w-[34%] max-w-36 flex-col items-end">
+              <p className="mb-1 mr-2 max-w-full rounded-xl bg-ds-surface px-2.5 py-1.5 font-display text-xs font-bold leading-snug text-ds-ink shadow-[var(--ds-shadow-floating)]">
+                {greeting}
+              </p>
+              <img
+                src="/avatar/base.webp"
+                alt=""
+                className="aspect-square w-full object-contain object-bottom"
+              />
+            </div>
+          ) : null}
         </div>
       </div>
 
