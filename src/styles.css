@@ -332,9 +332,11 @@
 .la-draw-line {
   stroke-dasharray: 1;
 }
+
 .la-walk {
   transition: none;
 }
+
 .la-shine::after {
   content: "";
   position: absolute;
@@ -344,7 +346,7 @@
   width: 38%;
   pointer-events: none;
   opacity: 0;
-  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 55%), transparent);
   transform: translateX(-160%) skewX(-18deg);
 }
 @media (prefers-reduced-motion: no-preference) {
